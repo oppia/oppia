@@ -333,3 +333,191 @@ class AuditMigrateWebPlatformParameterConfigSnapshotModelsJobTests(
                 snapshot_id, strict=False
             )
         )
+
+
+class AuditWebPlatformParameterConfigModelsJobTests(job_test_utils.JobTestBase):
+    """Tests for AuditWebPlatformParameterConfigModelsJob."""
+
+    JOB_CLASS: Type[
+        web_platform_parameter_config_migration_jobs.AuditWebPlatformParameterConfigModelsJob
+    ] = web_platform_parameter_config_migration_jobs.AuditWebPlatformParameterConfigModelsJob
+
+    def _save_config_models(self, web_default_value: bool) -> None:
+        """Stores a legacy model and a web copy for audit testing."""
+        legacy_model = config_models.PlatformParameterModel.create(
+            param_name='parameter_name',
+            rule_dicts=[{'filters': [], 'value_when_matched': False}],
+            rule_schema_version=1,
+            default_value=False,
+        )
+        legacy_model.update_timestamps()
+        web_model = config_models.WebPlatformParameterConfigModel.create(
+            param_name='parameter_name',
+            rule_dicts=[{'filters': [], 'value_when_matched': False}],
+            rule_schema_version=1,
+            default_value=web_default_value,
+        )
+        web_model.version = legacy_model.version
+        web_model.created_on = legacy_model.created_on
+        web_model.last_updated = legacy_model.last_updated
+        web_model.update_timestamps(update_last_updated_time=False)
+        self.put_multi([legacy_model, web_model])
+
+    def test_audit_verifies_matching_models(self) -> None:
+        self._save_config_models(web_default_value=False)
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'VERIFIED WEB PLATFORM PARAMETER CONFIG MODEL: '
+                    'parameter_name.'
+                ),
+            ]
+        )
+
+    def test_audit_reports_mismatched_model_data(self) -> None:
+        self._save_config_models(web_default_value=True)
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'WEB PLATFORM PARAMETER CONFIG MODEL MIGRATION FAILED: '
+                    'parameter_name (mismatched fields: default_value).'
+                ),
+            ]
+        )
+
+    def test_audit_reports_missing_web_model(self) -> None:
+        legacy_model = config_models.PlatformParameterModel.create(
+            param_name='parameter_name',
+            rule_dicts=[],
+            rule_schema_version=1,
+            default_value=False,
+        )
+        legacy_model.update_timestamps()
+        self.put_multi([legacy_model])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'WEB PLATFORM PARAMETER CONFIG MODEL MIGRATION FAILED: '
+                    'parameter_name (missing '
+                    'WebPlatformParameterConfigModel).'
+                ),
+            ]
+        )
+
+
+class AuditWebPlatformParameterConfigSnapshotModelsJobTests(
+    job_test_utils.JobTestBase
+):
+    """Tests for AuditWebPlatformParameterConfigSnapshotModelsJob."""
+
+    JOB_CLASS: Type[
+        web_platform_parameter_config_migration_jobs.AuditWebPlatformParameterConfigSnapshotModelsJob
+    ] = web_platform_parameter_config_migration_jobs.AuditWebPlatformParameterConfigSnapshotModelsJob
+
+    def _save_snapshot_models(self, commit_message: str) -> None:
+        """Stores legacy snapshots and corresponding web copies."""
+        snapshot_id = 'parameter_name-1'
+        legacy_metadata = (
+            config_models.PlatformParameterSnapshotMetadataModel.create(
+                snapshot_id,
+                'committer_id',
+                feconf.COMMIT_TYPE_CREATE,
+                'initial commit',
+                [],
+            )
+        )
+        legacy_content = (
+            config_models.PlatformParameterSnapshotContentModel.create(
+                snapshot_id, {'rules': [], 'default_value': False}
+            )
+        )
+        legacy_metadata.update_timestamps()
+        legacy_content.update_timestamps()
+        metadata_data = legacy_metadata.to_dict()
+        metadata_data['commit_message'] = commit_message
+        web_metadata = (
+            config_models.WebPlatformParameterConfigSnapshotMetadataModel(
+                id=snapshot_id, **metadata_data
+            )
+        )
+        web_content = (
+            config_models.WebPlatformParameterConfigSnapshotContentModel(
+                id=snapshot_id, **legacy_content.to_dict()
+            )
+        )
+        web_metadata.update_timestamps(update_last_updated_time=False)
+        web_content.update_timestamps(update_last_updated_time=False)
+        self.put_multi(
+            [legacy_metadata, legacy_content, web_metadata, web_content]
+        )
+
+    def test_audit_verifies_matching_snapshot_models(self) -> None:
+        self._save_snapshot_models(commit_message='initial commit')
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'VERIFIED WEB PLATFORM PARAMETER CONFIG SNAPSHOT '
+                    'METADATA: parameter_name-1.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'VERIFIED WEB PLATFORM PARAMETER CONFIG SNAPSHOT '
+                    'CONTENT: parameter_name-1.'
+                ),
+            ]
+        )
+
+    def test_audit_reports_mismatched_snapshot_data(self) -> None:
+        self._save_snapshot_models(commit_message='changed commit')
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'WEB PLATFORM PARAMETER CONFIG SNAPSHOT METADATA '
+                    'MIGRATION FAILED: parameter_name-1 '
+                    '(mismatched fields: commit_message).'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'VERIFIED WEB PLATFORM PARAMETER CONFIG SNAPSHOT '
+                    'CONTENT: parameter_name-1.'
+                ),
+            ]
+        )
+
+    def test_audit_reports_missing_web_snapshots(self) -> None:
+        snapshot_id = 'parameter_name-1'
+        legacy_metadata = (
+            config_models.PlatformParameterSnapshotMetadataModel.create(
+                snapshot_id,
+                'committer_id',
+                feconf.COMMIT_TYPE_CREATE,
+                'initial commit',
+                [],
+            )
+        )
+        legacy_content = (
+            config_models.PlatformParameterSnapshotContentModel.create(
+                snapshot_id, {'rules': [], 'default_value': False}
+            )
+        )
+        legacy_metadata.update_timestamps()
+        legacy_content.update_timestamps()
+        self.put_multi([legacy_metadata, legacy_content])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'WEB PLATFORM PARAMETER CONFIG SNAPSHOT METADATA '
+                    'MIGRATION FAILED: parameter_name-1 (missing '
+                    'WebPlatformParameterConfigSnapshotMetadataModel).'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'WEB PLATFORM PARAMETER CONFIG SNAPSHOT CONTENT '
+                    'MIGRATION FAILED: parameter_name-1 (missing '
+                    'WebPlatformParameterConfigSnapshotContentModel).'
+                ),
+            ]
+        )

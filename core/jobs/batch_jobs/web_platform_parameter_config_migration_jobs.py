@@ -25,12 +25,106 @@ from core.platform import models
 from core.storage.config import gae_models as config_models
 
 import apache_beam as beam
+from typing import Dict, Iterable, List, Optional, Tuple, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import datastore_services
 
 datastore_services = models.Registry.import_datastore_services()
+
+_AuditModel = Union[
+    config_models.PlatformParameterModel,
+    config_models.WebPlatformParameterConfigModel,
+    config_models.PlatformParameterSnapshotMetadataModel,
+    config_models.WebPlatformParameterConfigSnapshotMetadataModel,
+    config_models.PlatformParameterSnapshotContentModel,
+    config_models.WebPlatformParameterConfigSnapshotContentModel,
+]
+
+
+def _audit_migrated_model_pair(
+    model_key: Tuple[Optional[str], str],
+    models_by_type: Dict[str, Iterable[_AuditModel]],
+    record_type: str,
+    target_model_type: str,
+) -> List[job_run_result.JobRunResult]:
+    """Checks whether a legacy model and its migrated copy have the same data."""
+    legacy_model = next(iter(models_by_type['legacy']), None)
+    if legacy_model is None:
+        return []
+
+    model_id = model_key[1]
+    web_model = next(iter(models_by_type['web']), None)
+    if web_model is None:
+        return [
+            job_run_result.JobRunResult.as_stdout(
+                '%s MIGRATION FAILED: %s (missing %s).'
+                % (record_type, model_id, target_model_type)
+            )
+        ]
+
+    legacy_data = legacy_model.to_dict()
+    web_data = web_model.to_dict()
+    mismatched_fields = sorted(
+        field
+        for field in set(legacy_data) | set(web_data)
+        if legacy_data.get(field) != web_data.get(field)
+    )
+    if mismatched_fields:
+        return [
+            job_run_result.JobRunResult.as_stdout(
+                '%s MIGRATION FAILED: %s (mismatched fields: %s).'
+                % (record_type, model_id, ', '.join(mismatched_fields))
+            )
+        ]
+
+    return [
+        job_run_result.JobRunResult.as_stdout(
+            'VERIFIED %s: %s.' % (record_type, model_id)
+        )
+    ]
+
+
+def _audit_model_collections(
+    legacy_models: beam.PCollection[_AuditModel],
+    web_models: beam.PCollection[_AuditModel],
+    record_type: str,
+    target_model_type: str,
+) -> beam.PCollection[job_run_result.JobRunResult]:
+    """Joins legacy and web models and verifies each legacy record."""
+    legacy_models_by_key = (
+        legacy_models
+        | 'Key legacy %s records for audit' % record_type
+        # Pylint does not recognize the input piped into this transform.
+        >> beam.WithKeys(  # pylint: disable=no-value-for-parameter
+            lambda model: (model.key.namespace(), model.id)
+        )
+    )
+    web_models_by_key = (
+        web_models
+        | 'Key web %s records for audit' % record_type
+        # Pylint does not recognize the input piped into this transform.
+        >> beam.WithKeys(  # pylint: disable=no-value-for-parameter
+            lambda model: (model.key.namespace(), model.id)
+        )
+    )
+    models_by_key = {
+        'legacy': legacy_models_by_key,
+        'web': web_models_by_key,
+    } | 'Group %s records for audit' % record_type >> beam.CoGroupByKey()
+    return (
+        models_by_key
+        | 'Audit %s records' % record_type
+        >> beam.FlatMapTuple(
+            lambda model_key, models_by_type: _audit_migrated_model_pair(
+                model_key,
+                models_by_type,
+                record_type,
+                target_model_type,
+            )
+        )
+    )
 
 
 class MigrateWebPlatformParameterConfigJob(base_jobs.JobBase):
@@ -223,3 +317,98 @@ class AuditMigrateWebPlatformParameterConfigSnapshotModelsJob(
     """Audit-only variant of the snapshot migration job."""
 
     DATASTORE_UPDATES_ALLOWED = False
+
+
+class AuditWebPlatformParameterConfigModelsJob(base_jobs.JobBase):
+    """Checks that migrated web parameter config models match legacy data."""
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Checks that each active legacy model was copied correctly."""
+        legacy_models = (
+            self.pipeline
+            | 'Get legacy platform parameter configs for audit'
+            >> ndb_io.GetModels(
+                config_models.PlatformParameterModel.get_all(
+                    include_deleted=False
+                )
+            )
+        )
+        web_models = (
+            self.pipeline
+            | 'Get web platform parameter configs for audit'
+            >> ndb_io.GetModels(
+                config_models.WebPlatformParameterConfigModel.get_all(
+                    include_deleted=False
+                )
+            )
+        )
+        return _audit_model_collections(
+            legacy_models,
+            web_models,
+            'WEB PLATFORM PARAMETER CONFIG MODEL',
+            'WebPlatformParameterConfigModel',
+        )
+
+
+class AuditWebPlatformParameterConfigSnapshotModelsJob(base_jobs.JobBase):
+    """Checks migrated web parameter snapshot models against legacy data."""
+
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Checks that all legacy snapshot data was copied correctly."""
+        legacy_metadata_models = (
+            self.pipeline
+            | 'Get legacy platform parameter snapshot metadata for audit'
+            >> ndb_io.GetModels(
+                config_models.PlatformParameterSnapshotMetadataModel.get_all(
+                    include_deleted=True
+                )
+            )
+        )
+        web_metadata_models = (
+            self.pipeline
+            | 'Get web platform parameter snapshot metadata for audit'
+            >> ndb_io.GetModels(
+                config_models.WebPlatformParameterConfigSnapshotMetadataModel.get_all(
+                    include_deleted=True
+                )
+            )
+        )
+
+        legacy_content_models = (
+            self.pipeline
+            | 'Get legacy platform parameter snapshot content for audit'
+            >> ndb_io.GetModels(
+                config_models.PlatformParameterSnapshotContentModel.get_all(
+                    include_deleted=True
+                )
+            )
+        )
+        web_content_models = (
+            self.pipeline
+            | 'Get web platform parameter snapshot content for audit'
+            >> ndb_io.GetModels(
+                config_models.WebPlatformParameterConfigSnapshotContentModel.get_all(
+                    include_deleted=True
+                )
+            )
+        )
+        metadata_results = _audit_model_collections(
+            legacy_metadata_models,
+            web_metadata_models,
+            'WEB PLATFORM PARAMETER CONFIG SNAPSHOT METADATA',
+            'WebPlatformParameterConfigSnapshotMetadataModel',
+        )
+        content_results = _audit_model_collections(
+            legacy_content_models,
+            web_content_models,
+            'WEB PLATFORM PARAMETER CONFIG SNAPSHOT CONTENT',
+            'WebPlatformParameterConfigSnapshotContentModel',
+        )
+        return (
+            (
+                metadata_results,
+                content_results,
+            )
+            | 'Flatten platform parameter snapshot audit results'
+            >> beam.Flatten()
+        )
