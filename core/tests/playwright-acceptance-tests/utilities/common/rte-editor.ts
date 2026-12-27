@@ -41,7 +41,10 @@ export class RTEEditor {
     this.user = user;
   }
 
-  /** Enters LaTeX and commits the field so Angular can validate the formula. */
+  /**
+   * Enters LaTeX and commits the field so Angular can validate the formula.
+   * @param {string} latex - The expression to render in the formula preview.
+   */
   async typeMathExpression(latex: string): Promise<void> {
     const modal = this.user.page.locator(rteHelperModalSelector);
     const input = modal.locator(

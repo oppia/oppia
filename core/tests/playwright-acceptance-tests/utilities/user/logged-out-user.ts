@@ -1681,14 +1681,20 @@ export class LoggedOutUser extends BaseUser {
     );
   }
 
-  /** Checks the learner validation message, including errors shown before submit. */
+  /**
+   * Checks the learner validation message, including errors shown before submit.
+   * @param {string} expectedError - The expected validation message.
+   */
   async expectAnswerErrorMessageToBe(expectedError: string): Promise<void> {
     await expect(this.page.locator(formErrorContainer)).toContainText(
       expectedError
     );
   }
 
-  /** Checks both the hint dialog title and its contents. */
+  /**
+   * Checks both the hint dialog title and its contents.
+   * @param {string} expectedHint - The expected text in the hint dialog.
+   */
   async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
     const modal = this.page.locator('ngb-modal-window').filter({
       has: this.page.locator(gotItButtonSelector),

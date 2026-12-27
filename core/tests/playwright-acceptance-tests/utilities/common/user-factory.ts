@@ -18,7 +18,7 @@
  * Mirrors Puppeteer's pattern for consistent behavior across test frameworks.
  */
 
-import {Browser, BrowserContextOptions, Page} from '@playwright/test';
+import {Browser, Page} from '@playwright/test';
 import testConstants, {BLOG_RIGHTS} from './test-constants';
 import {showMessage} from './show-message';
 import {BaseUser, BaseUserFactory} from './playwright-utils';
@@ -300,7 +300,6 @@ export class UserFactory {
    * @param {string | string[]} args - The arguments to pass to the role
    *     assignment function.
    * @param {TUtilities} utilities - Test utilities to compose onto the user.
-   * @param {BrowserContextOptions} contextOptions - Device settings for the user's context.
    */
   static createNewUser = async function <
     TRoles extends (keyof typeof USER_ROLE_MAPPING)[] = never[],
@@ -311,15 +310,13 @@ export class UserFactory {
     browser: Browser,
     roles: OptionalRoles<TRoles> = [] as OptionalRoles<TRoles>,
     args?: string | string[],
-    utilities: TUtilities | undefined = undefined,
-    contextOptions: BrowserContextOptions = {}
+    utilities: TUtilities | undefined = undefined
   ): Promise<
     BasicRolesUser &
       MultipleRoleIntersection<TRoles> &
       TestUserUtilityIntersection<TUtilities>
   > {
     const context = await browser.newContext({
-      ...contextOptions,
       recordVideo: {
         dir: VIDEO_RECORDING_DIR,
       },

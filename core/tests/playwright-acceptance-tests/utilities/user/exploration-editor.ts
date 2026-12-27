@@ -292,7 +292,6 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 } as const;
 
 const addTitleBar = 'input#explorationTitle';
-const mathExpressionInput = '.e2e-test-guppy-div';
 const ROLES_SAVE_TIMEOUT_MSECS = 90000;
 
 const feedbackTabButton = '.e2e-test-feedback-tab';
@@ -365,7 +364,11 @@ const creatorDashboardContainerSelector =
   '.e2e-test-creator-dashboard-container';
 
 export class ExplorationEditor extends BaseUser {
-  /** Inserts a formula and optionally checks contiguous text in its rendered SVG. */
+  /**
+   * Inserts a formula and optionally checks contiguous text in its rendered SVG.
+   * @param {string} latex - The formula to insert.
+   * @param {string} expectedText - Text expected in one SVG text node, if given.
+   */
   async addMathFormulaToCardContent(
     latex: string,
     expectedText?: string
@@ -389,7 +392,11 @@ export class ExplorationEditor extends BaseUser {
     await expect(this.page.locator(stateContentInputField)).toBeHidden();
   }
 
-  /** Enters a Guppy expression through keyboard events rather than input fill. */
+  /**
+   * Enters a Guppy expression through keyboard events rather than input fill.
+   * @param {Locator} editor - The active Guppy editor.
+   * @param {string} expression - The expression to type, or an empty string to clear.
+   */
   private async replaceMathExpression(
     editor: Locator,
     expression: string
@@ -407,19 +414,30 @@ export class ExplorationEditor extends BaseUser {
     }
   }
 
-  /** Configures numeric, algebraic, or equation rules using their Guppy editor. */
+  /**
+   * Configures numeric, algebraic, or equation rules using their Guppy editor.
+   * @param {string} rule - The response rule to select.
+   * @param {string} expression - The expected mathematical expression.
+   */
   async updateMathExpressionLearnerAnswerInResponseModal(
     rule: string,
     expression: string
   ): Promise<void> {
     await this.updateRuleInResponseModalTo(rule);
     await this.replaceMathExpression(
-      this.page.locator(responseModalBodySelector).locator(mathExpressionInput),
+      this.page
+        .locator(responseModalBodySelector)
+        .locator(ruleEditorInResponseModalSelector)
+        .locator(algebraicExpressionEditorSelector),
       expression
     );
   }
 
-  /** Adds a numeric, algebraic, or equation solution and its explanation. */
+  /**
+   * Adds a numeric, algebraic, or equation solution and its explanation.
+   * @param {string} expression - The solution to enter.
+   * @param {string} explanation - The explanation to save with the solution.
+   */
   async addMathExpressionSolutionToState(
     expression: string,
     explanation: string
@@ -427,25 +445,33 @@ export class ExplorationEditor extends BaseUser {
     await this.page.locator(addSolutionButton).click();
     const modal = this.page.locator(solutionModalSelector);
     await this.replaceMathExpression(
-      modal.locator(mathExpressionInput),
+      modal.locator(algebraicExpressionEditorSelector),
       expression
     );
     await modal.locator(submitAnswerButton).click();
     await this.addSolutionExplanationAndSave(explanation);
   }
 
-  /** Replaces the learner's Guppy answer, including intentionally empty input. */
+  /**
+   * Replaces the learner's Guppy answer, including intentionally empty input.
+   * @param {string} expression - The learner answer, which may be empty.
+   */
   async submitExpressionAnswer(expression: string): Promise<void> {
     await this.replaceMathExpression(
       this.page
         .locator('oppia-interaction-display')
-        .locator(mathExpressionInput),
+        .locator(algebraicExpressionEditorSelector),
       expression
     );
     await this.page.locator(submitAnswerButton).click();
   }
 
-  /** Selects the allowed algebraic variables and saves customization. */
+  /**
+   * Selects the allowed algebraic variables and saves customization.
+   * @param {string | string[]} variables - The allowed variable names.
+   * @param {boolean} representDivisionUsingFraction - Whether to display division
+   * @param     as a fraction.
+   */
   async customizeAlgebraicExpressionInputInteraction(
     variables: string | string[],
     representDivisionUsingFraction: boolean
@@ -467,7 +493,11 @@ export class ExplorationEditor extends BaseUser {
     await expect(customization).toBeHidden();
   }
 
-  /** Fills the actual number-with-units input rather than its component host. */
+  /**
+   * Fills the actual number-with-units input rather than its component host.
+   * @param {string} rule - The response rule to select.
+   * @param {string} answer - The expected value with its units.
+   */
   async updateNumberWithUnitsLearnerAnswerInResponseModal(
     rule: string,
     answer: string
@@ -481,7 +511,11 @@ export class ExplorationEditor extends BaseUser {
     await expect(input).toHaveValue(answer);
   }
 
-  /** Replaces each ratio field in the selected response rule. */
+  /**
+   * Replaces each ratio field in the selected response rule.
+   * @param {string} rule - The response rule to select.
+   * @param {string[]} values - The ratios in field order.
+   */
   async updateRatioExpressionInputLearnerAnswerInResponseModal(
     rule: string,
     values: string[]
@@ -489,7 +523,8 @@ export class ExplorationEditor extends BaseUser {
     await this.updateRuleInResponseModalTo(rule);
     const inputs = this.page
       .locator(responseModalBodySelector)
-      .locator('oppia-rule-editor input');
+      .locator(ruleEditorInResponseModalSelector)
+      .locator('input');
     await expect(inputs).toHaveCount(values.length);
     for (let i = 0; i < values.length; i++) {
       await inputs.nth(i).fill(values[i]);
@@ -505,24 +540,35 @@ export class ExplorationEditor extends BaseUser {
     );
     await expect(header).toBeVisible();
     const modal = this.page.locator('ngb-modal-window').filter({has: header});
-    await modal.locator('.e2e-test-modal-close-button').click();
+    await modal.locator(closeModalButtonSelector).click();
     await expect(modal).toBeHidden();
   }
 
-  /** Selects a response rule before filling its interaction-specific fields. */
+  /**
+   * Selects a response rule before filling its interaction-specific fields.
+   * @param {string} rule - The rule label, optionally including input ellipses.
+   */
   async updateRuleInResponseModalTo(rule: string): Promise<void> {
     const ruleSelect = this.page
       .locator(responseModalBodySelector)
       .locator('oppia-rule-type-selector mat-select');
     await ruleSelect.click();
+    // Match the full label, allowing only trailing input placeholders. Math
+    // equations have two, while some callers already include the ellipsis.
+    const escapedRule = rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const label = new RegExp(`^${escapedRule}(?:\\s+\\.\\.\\.)*$`);
     // The modal marks the Material overlay aria-hidden despite visible options.
     await this.page
-      .getByRole('option', {name: rule, includeHidden: true})
+      .getByRole('option', {name: label, includeHidden: true})
       .click();
-    await expect(ruleSelect).toContainText(rule);
+    await expect(ruleSelect).toHaveText(label);
   }
 
-  /** Configures the expected set using a separate field for each element. */
+  /**
+   * Configures the expected set using a separate field for each element.
+   * @param {string} rule - The response rule to select.
+   * @param {string[]} values - The expected set elements.
+   */
   async updateSetInputLearnerAnswerInResponseModal(
     rule: string,
     values: string[]
@@ -534,7 +580,11 @@ export class ExplorationEditor extends BaseUser {
     );
   }
 
-  /** Removes existing set rows within a shared timeout for all deletions. */
+  /**
+   * Removes existing set rows within a shared timeout for all deletions.
+   * @param {Locator} editor - The set editor containing the rows.
+   * @param {number} desiredCount - The maximum number of rows to retain.
+   */
   private async deleteExcessSetInputFields(
     editor: Locator,
     desiredCount: number
@@ -552,9 +602,7 @@ export class ExplorationEditor extends BaseUser {
 
     try {
       while (true) {
-        remainingTimeout();
         const previousCount = await fields.count();
-        remainingTimeout();
         if (previousCount <= desiredCount) {
           return;
         }
@@ -576,7 +624,11 @@ export class ExplorationEditor extends BaseUser {
     }
   }
 
-  /** Populates a set editor, including its initially empty or existing rows. */
+  /**
+   * Populates a set editor, including its initially empty or existing rows.
+   * @param {Locator} editor - The set editor to populate.
+   * @param {string[]} values - The elements to enter in order.
+   */
   private async fillSetInput(editor: Locator, values: string[]): Promise<void> {
     await expect(editor).toBeVisible();
     const fields = editor.locator(textInputField);
@@ -594,7 +646,11 @@ export class ExplorationEditor extends BaseUser {
     await expect(fields).toHaveCount(values.length);
   }
 
-  /** Adds every set element to the solution before saving its explanation. */
+  /**
+   * Adds every set element to the solution before saving its explanation.
+   * @param {string[]} values - The elements of the solution set.
+   * @param {string} explanation - The explanation to save with the solution.
+   */
   async addSetInputSolutionToState(
     values: string[],
     explanation: string
@@ -608,7 +664,11 @@ export class ExplorationEditor extends BaseUser {
     await this.addSolutionExplanationAndSave(explanation);
   }
 
-  /** Enters a learner set, optionally leaving duplicate validation unsubmitted. */
+  /**
+   * Enters a learner set, optionally leaving duplicate validation unsubmitted.
+   * @param {string[]} values - The elements to enter in the preview.
+   * @param {boolean} submitAnswer - Whether to submit after filling the fields.
+   */
   async submitInputSetAnswer(
     values: string[],
     submitAnswer: boolean = true
@@ -624,7 +684,12 @@ export class ExplorationEditor extends BaseUser {
     }
   }
 
-  /** Checks the current preview content after selecting a card in the editor. */
+  /**
+   * Checks the current preview content after selecting a card in the editor.
+   * @param {string} cardName - The card name used in assertion failures.
+   * @param {string} content - The expected card content.
+   * @param {boolean} exactMatch - Whether the entire text must match.
+   */
   async expectPreviewCardContentToBe(
     cardName: string,
     content: string,
@@ -2930,42 +2995,16 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Gets the active rule editor in the response modal.
-   */
-  private async getResponseRuleEditor(): Promise<Locator> {
-    const editor = this.page
-      .locator(responseModalBodySelector)
-      .locator(ruleEditorInResponseModalSelector);
-    await editor.waitFor({state: 'visible'});
-    return editor;
-  }
-
-  /**
-   * Dismisses the math keyboard when it is open on a mobile viewport.
-   */
-  private async dismissMathKeyboardIfVisible(): Promise<void> {
-    const hideKeyboardButton = this.page.locator('.e2e-test-osk-hide-button');
-    if (
-      this.isViewportAtMobileWidth() &&
-      (await hideKeyboardButton.isVisible().catch(() => false))
-    ) {
-      await hideKeyboardButton.click();
-      await hideKeyboardButton.waitFor({state: 'hidden'});
-    }
-  }
-
-  /**
    * Updates a numeric-expression response rule and expression.
    */
   async updateNumericExpressionLearnerAnswerInResponseModal(
     rule: string,
     expression: string
   ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
-    await this.page.locator(editorSelector).click();
-    await this.typeInInputField(editorSelector, expression);
-    await this.dismissMathKeyboardIfVisible();
+    await this.updateMathExpressionLearnerAnswerInResponseModal(
+      rule,
+      expression
+    );
   }
 
   /**
@@ -2975,11 +3014,10 @@ export class ExplorationEditor extends BaseUser {
     rule: string,
     expression: string
   ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
-    await this.page.locator(editorSelector).click();
-    await this.typeInInputField(editorSelector, expression);
-    await this.dismissMathKeyboardIfVisible();
+    await this.updateMathExpressionLearnerAnswerInResponseModal(
+      rule,
+      expression
+    );
   }
 
   /**
@@ -2989,27 +3027,7 @@ export class ExplorationEditor extends BaseUser {
     rule: string,
     equation: string
   ): Promise<void> {
-    await this.updateRuleInResponseModalTo(rule);
-    const editorSelector = `${responseModalBodySelector} ${ruleEditorInResponseModalSelector} ${algebraicExpressionEditorSelector}`;
-    await this.page.locator(editorSelector).click();
-    await this.typeInInputField(editorSelector, equation);
-    await this.dismissMathKeyboardIfVisible();
-  }
-
-  /**
-   * Adds an expression solution and its explanation.
-   */
-  private async addMathExpressionSolution(
-    expression: string,
-    explanation: string
-  ): Promise<void> {
-    await this.clickOnElementWithSelector(addSolutionButton);
-    const editorSelector = `oppia-add-or-update-solution-modal ${algebraicExpressionEditorSelector}`;
-    await this.page.locator(editorSelector).click();
-    await this.typeInInputField(editorSelector, expression);
-    await this.dismissMathKeyboardIfVisible();
-    await this.clickOnElementWithSelector(submitAnswerButton);
-    await this.addSolutionExplanationAndSave(explanation);
+    await this.updateMathExpressionLearnerAnswerInResponseModal(rule, equation);
   }
 
   /**
@@ -3019,7 +3037,7 @@ export class ExplorationEditor extends BaseUser {
     solution: string,
     explanation: string
   ): Promise<void> {
-    await this.addMathExpressionSolution(solution, explanation);
+    await this.addMathExpressionSolutionToState(solution, explanation);
   }
 
   /**
@@ -3029,7 +3047,7 @@ export class ExplorationEditor extends BaseUser {
     solution: string,
     explanation: string
   ): Promise<void> {
-    await this.addMathExpressionSolution(solution, explanation);
+    await this.addMathExpressionSolutionToState(solution, explanation);
   }
 
   /**
@@ -3039,7 +3057,7 @@ export class ExplorationEditor extends BaseUser {
     solution: string,
     explanation: string
   ): Promise<void> {
-    await this.addMathExpressionSolution(solution, explanation);
+    await this.addMathExpressionSolutionToState(solution, explanation);
   }
 
   /**

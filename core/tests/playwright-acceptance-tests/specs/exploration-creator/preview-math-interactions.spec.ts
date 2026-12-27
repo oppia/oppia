@@ -19,7 +19,7 @@
  * EC.EE. Preview Math interactions.
  */
 
-import {expect, test} from '@playwright/test';
+import {test} from '@playwright/test';
 
 import {UserFactory} from '../../utilities/common/user-factory';
 import {
@@ -40,36 +40,16 @@ const CARD_NAMES = {
   NINTH: '9th Card',
 };
 
-test.describe.configure({mode: 'serial', timeout: 600000});
+test.describe.configure({mode: 'serial'});
 
 test.describe('Exploration Editor', function () {
   let explorationEditor: ExplorationEditor & LoggedInUser & LoggedOutUser;
 
-  test.beforeAll(async function ({
-    browser,
-    viewport,
-    isMobile,
-    hasTouch,
-    userAgent,
-  }) {
+  test.beforeAll(async function ({browser}) {
     explorationEditor = await UserFactory.createNewUser(
       'explorationEditor',
       'exploration_editor@example.com',
-      browser,
-      [],
-      undefined,
-      undefined,
-      {viewport, isMobile, hasTouch, userAgent}
-    );
-
-    // Verify the factory's context uses the project's responsive viewport.
-    expect(viewport).not.toBeNull();
-    if (!viewport) {
-      throw new Error('The math preview suite requires a configured viewport.');
-    }
-    expect(explorationEditor.viewport).toEqual(viewport);
-    expect(explorationEditor.isViewportAtMobileWidth()).toBe(
-      process.env.MOBILE === 'true'
+      browser
     );
 
     await explorationEditor.navigateToCreatorDashboardPage();
@@ -77,8 +57,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.dismissWelcomeModal(true);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Fraction Input" interaction', async function () {
     // Add Fraction Input Interaction.
     await explorationEditor.updateCardContent('Enter a fraction: 1/2.');
@@ -134,8 +112,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.SECOND);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Set Input" interaction', async function () {
     // Add Set Input Interaction.
     await explorationEditor.updateCardContent('Enter a set.');
@@ -197,8 +173,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.FOURTH);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Numeric Expression" interaction', async function () {
     // Add a numeric expression interaction.
     await explorationEditor.updateCardContent('Enter a numeric expression.');
@@ -260,8 +234,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.FIFTH);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Algebraic Expression" interaction', async function () {
     // Add an algebraic expression interaction.
     await explorationEditor.updateCardContent('Enter an algebraic expression.');
@@ -331,8 +303,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.SIXTH);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Math Equation" interaction', async function () {
     // Add a math equation interaction.
     await explorationEditor.updateCardContent('Enter a math equation.');
@@ -397,8 +367,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.SEVENTH);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Number With Units" interaction', async function () {
     // Add a number with units input interaction.
     await explorationEditor.updateCardContent('Enter a number with units.');
@@ -459,8 +427,6 @@ test.describe('Exploration Editor', function () {
     await explorationEditor.navigateToCard(CARD_NAMES.EIGHTH);
   });
 
-  // Math interactions require heavy MathJax rendering and take significantly
-  // longer to load and evaluate in CI environments, requiring a 10-minute timeout.
   test('should be able to preview "Ratio Expression Input" interaction', async function () {
     // Add a ratio expression input interaction.
     await explorationEditor.updateCardContent('Enter a ratio expression.');
