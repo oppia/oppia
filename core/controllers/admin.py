@@ -1289,12 +1289,11 @@ class AdminHandler(
                     study_guide,
                     'Added study guide',
                     [
-                        topic_domain.TopicChange(
+                        study_guide_domain.StudyGuideChange(
                             {
-                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                                'cmd': 'create_new',
+                                'topic_id': topic_id_1,
                                 'subtopic_id': 1,
-                                'title': 'Dummy Subtopic Title',
-                                'url_fragment': 'dummy-fragment',
                             }
                         )
                     ],
@@ -1305,12 +1304,11 @@ class AdminHandler(
                     subtopic_page,
                     'Added subtopic',
                     [
-                        topic_domain.TopicChange(
+                        subtopic_page_domain.SubtopicPageChange(
                             {
-                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                                'cmd': 'create_new',
+                                'topic_id': topic_id_1,
                                 'subtopic_id': 1,
-                                'title': 'Dummy Subtopic Title',
-                                'url_fragment': 'dummy-fragment',
                             }
                         )
                     ],
@@ -1761,12 +1759,11 @@ class AdminHandler(
                     subtopic_page,
                     'Added subtopic',
                     [
-                        topic_domain.TopicChange(
+                        subtopic_page_domain.SubtopicPageChange(
                             {
-                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                                'cmd': 'create_new',
+                                'topic_id': topic_id,
                                 'subtopic_id': 1,
-                                'title': 'Dummy Subtopic Title',
-                                'url_fragment': 'dummy-subtopic-fragment',
                             }
                         )
                     ],

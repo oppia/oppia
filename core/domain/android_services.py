@@ -261,12 +261,11 @@ def initialize_android_test_data() -> str:
         subtopic_page,
         'Added subtopic',
         [
-            topic_domain.TopicChange(
+            subtopic_page_domain.SubtopicPageChange(
                 {
-                    'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                    'cmd': 'create_new',
+                    'topic_id': topic_id,
                     'subtopic_id': 1,
-                    'title': 'Dummy Subtopic Title',
-                    'url_fragment': 'dummy-fragment',
                 }
             )
         ],

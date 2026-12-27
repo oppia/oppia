@@ -29,6 +29,7 @@ from core.domain import (
     exp_services,
     skill_fetchers,
     story_fetchers,
+    subtopic_page_domain,
     topic_fetchers,
     topic_services,
 )
@@ -37,12 +38,16 @@ from core.tests import test_utils
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import secrets_services, translation_models
+    from mypy_imports import (
+        secrets_services,
+        subtopic_models,
+        translation_models,
+    )
 
 secrets_services = models.Registry.import_secrets_services()
 
-(translation_models,) = models.Registry.import_models(
-    [models.Names.TRANSLATION]
+(subtopic_models, translation_models) = models.Registry.import_models(
+    [models.Names.SUBTOPIC, models.Names.TRANSLATION]
 )
 
 
@@ -83,6 +88,25 @@ class InitializeAndroidTestDataTests(test_utils.GenericTestBase):
         exploration.validate(strict=True)
         for node in story.story_contents.nodes:
             self.assertEqual(node.exploration_id, exp_id)
+        subtopic_page_id = (
+            subtopic_page_domain.SubtopicPage.get_subtopic_page_id(
+                topic.id, 1
+            )
+        )
+        commit_log = subtopic_models.SubtopicPageCommitLogEntryModel.get_commit(
+            subtopic_page_id, 1
+        )
+        assert commit_log is not None
+        self.assertEqual(
+            commit_log.commit_cmds,
+            [
+                {
+                    'cmd': 'create_new',
+                    'topic_id': topic.id,
+                    'subtopic_id': 1,
+                }
+            ],
+        )
 
     def test_initialize_structure_thumbnails_exist(self) -> None:
         # To validate the thumbnails for topics ans stories can be fetched
