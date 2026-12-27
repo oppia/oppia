@@ -21,7 +21,8 @@ import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {NoninteractiveTabs} from './oppia-noninteractive-tabs.component';
-import {NgbNavModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbNavConfig, NgbNavModule} from '@ng-bootstrap/ng-bootstrap';
+import {By} from '@angular/platform-browser';
 
 describe('NoninteractiveTabs', () => {
   let component: NoninteractiveTabs;
@@ -48,6 +49,7 @@ describe('NoninteractiveTabs', () => {
   }));
 
   beforeEach(() => {
+    TestBed.inject(NgbNavConfig).animation = false;
     fixture = TestBed.createComponent(NoninteractiveTabs);
     component = fixture.componentInstance;
 
@@ -121,5 +123,36 @@ describe('NoninteractiveTabs', () => {
         content: 'This set of tabs shows some hints.',
       },
     ]);
+  });
+
+  it('should make the selected tab content keyboard focusable', () => {
+    fixture.detectChanges();
+
+    const tabs = fixture.debugElement.queryAll(By.css('button[role="tab"]'));
+    expect(tabs.length).toBe(2);
+    expect(tabs[0].nativeElement.getAttribute('aria-selected')).toBe('true');
+
+    let content = fixture.debugElement.query(
+      By.css('[role="tabpanel"] [tabindex="0"]')
+    );
+    expect(content.nativeElement.getAttribute('aria-label')).toBe(
+      'Hint introduction'
+    );
+    content.nativeElement.focus();
+    expect(document.activeElement).toBe(content.nativeElement);
+
+    tabs[1].nativeElement.click();
+    fixture.detectChanges();
+
+    expect(tabs[1].nativeElement.getAttribute('aria-selected')).toBe('true');
+    content = fixture.debugElement.query(
+      By.css('[role="tabpanel"] [tabindex="0"]')
+    );
+    expect(content.nativeElement.getAttribute('aria-label')).toBe('Hint 1');
+    expect(
+      content.query(By.css('oppia-rte-output-display')).properties.rteString
+    ).toBe('This is a first hint.');
+    content.nativeElement.focus();
+    expect(document.activeElement).toBe(content.nativeElement);
   });
 });

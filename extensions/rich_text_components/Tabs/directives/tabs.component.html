@@ -1,15 +1,15 @@
 <nav ngbNav #nav="ngbNav" class="nav-tabs">
   <ng-container ngbNavItem *ngFor="let tabContent of tabContents; let idx = index">
     <div class="e2e-test-non-interactive-tabs-headers">
-      <a ngbNavLink [class]="'e2e-test-element-' + idx">{{ tabContent.title }}</a>
+      <button type="button" ngbNavLink [class]="'e2e-test-element-' + idx">{{ tabContent.title }}</button>
     </div>
     <ng-template ngbNavContent>
-      <span>
+      <div tabindex="0" role="group" [attr.aria-label]="tabContent.title">
         <br>
         <oppia-rte-output-display [class]="'e2e-test-non-interactive-tab-content e2e-test-tab-content-' + idx"
                                   [rteString]="tabContent.content">
         </oppia-rte-output-display>
-      </span>
+      </div>
     </ng-template>
   </ng-container>
 </nav>
