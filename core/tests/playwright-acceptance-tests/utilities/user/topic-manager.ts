@@ -71,12 +71,15 @@ const topicsTab = 'a.e2e-test-topics-tab';
 const closeSaveModalButton = '.e2e-test-close-save-modal-button';
 const desktopTopicSelector = 'a.e2e-test-topic-name';
 const topicStatusDropdownSelector = '.e2e-test-select-topic-status-dropdown';
+const topicStatusDropdownValueSelector = `${topicStatusDropdownSelector} .mat-select-value-text`;
 const keywordDropdownSelector = '.e2e-test-select-keyword-dropdown';
 const multiSelectionInputSelector = '.e2e-test-multi-selection-input';
 const sortDropdownSelector = '.e2e-test-select-sort-dropdown';
+const sortDropdownValueSelector = `${sortDropdownSelector} .mat-select-value-text`;
 const displayMobileFiltersButton = '.e2e-test-mobile-toggle-filter';
 const closeMobileFiltersButton = '.e2e-test-mobile-filter-close';
 const skillStatusDropdownSelector = '.e2e-test-select-skill-status-dropdown';
+const skillStatusDropdownValueSelector = `${skillStatusDropdownSelector} .mat-select-value-text`;
 const multiSelectionInputChipSelector = '.e2e-test-multi-selection-chip';
 const storyTitleSelector = '.e2e-test-story-title';
 const storyEditorContainerSelector = '.e2e-test-story-editor';
@@ -355,10 +358,7 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(topicStatusDropdownSelector);
     await this.selectMatOption(status, true);
 
-    await this.expectTextContentToBe(
-      `${topicStatusDropdownSelector} .mat-select-value-text`,
-      status
-    );
+    await this.expectTextContentToBe(topicStatusDropdownValueSelector, status);
 
     showMessage(`Filtered topics by status: ${status}`);
 
@@ -387,10 +387,7 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(sortDropdownSelector);
     await this.selectMatOption(sortOption);
 
-    await this.expectTextContentToBe(
-      `${sortDropdownSelector} .mat-select-value-text`,
-      sortOption
-    );
+    await this.expectTextContentToBe(sortDropdownValueSelector, sortOption);
 
     if (this.isViewportAtMobileWidth()) {
       await this.clickOnElementWithSelector(closeMobileFiltersButton);
@@ -551,10 +548,7 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(skillStatusDropdownSelector);
     await this.selectMatOption(status, true);
 
-    await this.expectTextContentToBe(
-      `${skillStatusDropdownSelector} .mat-select-value-text`,
-      status
-    );
+    await this.expectTextContentToBe(skillStatusDropdownValueSelector, status);
 
     if (this.isViewportAtMobileWidth()) {
       await this.clickOnElementWithSelector(closeMobileFiltersButton);
@@ -606,10 +600,7 @@ export class TopicManager extends BaseUser {
     await this.clickOnElementWithSelector(sortDropdownSelector);
     await this.selectMatOption(sortOption);
 
-    await this.expectTextContentToBe(
-      `${sortDropdownSelector} .mat-select-value-text`,
-      sortOption
-    );
+    await this.expectTextContentToBe(sortDropdownValueSelector, sortOption);
 
     if (this.isViewportAtMobileWidth()) {
       await this.clickOnElementWithSelector(closeMobileFiltersButton);
@@ -1757,22 +1748,16 @@ export class TopicManager extends BaseUser {
 
     // Post-check: Ensure all fields are reset.
     await this.expectTextContentToBe(
-      `${sortDropdownSelector} .mat-select-value-text`,
+      sortDropdownValueSelector,
       'Most Recently Updated'
     );
 
     if (await this.isElementVisible(topicStatusDropdownSelector, true, 5000)) {
-      await this.expectTextContentToBe(
-        `${topicStatusDropdownSelector} .mat-select-value-text`,
-        'All'
-      );
+      await this.expectTextContentToBe(topicStatusDropdownValueSelector, 'All');
     }
 
     if (await this.isElementVisible(skillStatusDropdownSelector)) {
-      await this.expectTextContentToBe(
-        `${skillStatusDropdownSelector} .mat-select-value-text`,
-        'All'
-      );
+      await this.expectTextContentToBe(skillStatusDropdownValueSelector, 'All');
     }
   }
 
