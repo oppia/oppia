@@ -31,7 +31,7 @@ import {
   QuestionReviewBackendDict,
   TranslationContributionBackendDict,
   TranslationReviewBackendDict,
-} from '../services/contribution-and-review-stats-backend-api.service';
+} from 'domain/contributor_dashboard/contributor-stats.model';
 import {UserService} from 'services/user.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {AppConstants} from 'app.constants';
