@@ -45,7 +45,10 @@ export class RuleTypeSelector implements OnInit {
     private replaceInputsWithEllipsesPipe: ReplaceInputsWithEllipsesPipe
   ) {}
 
-  selectedRule($event: Event): void {
+  // This is triggered by the mat-select's selectionChange event rather than
+  // by a click on a mat-option, since selecting an option via the keyboard
+  // (arrow keys/Enter) does not fire a click event.
+  selectedRule(): void {
     this.onSelectionChange.emit(this.localValue);
   }
 

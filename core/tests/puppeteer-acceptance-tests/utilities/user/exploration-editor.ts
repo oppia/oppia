@@ -248,7 +248,6 @@ const tagsField = '.e2e-test-chip-list-tags';
 const saveUploadedAudioButton = '.e2e-test-save-uploaded-audio-button';
 const feedBackButtonTab = '.e2e-test-feedback-tab';
 const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button';
-const stayInEditorButtonSelector = '.e2e-test-stay-in-editor-button';
 const goToFeedbackButtonSelector = '.e2e-test-go-to-feedback-button';
 const explorationSummaryTileTitleSelector = '.e2e-test-exp-summary-tile-title';
 const feedbackSubjectSelector = '.e2e-test-exploration-feedback-subject';
@@ -3018,20 +3017,6 @@ export class ExplorationEditor extends BaseUser {
     });
     await this.clickOnElementWithSelector(goToFeedbackButtonSelector);
     await this.page.waitForSelector(goToFeedbackButtonSelector, {
-      hidden: true,
-    });
-    await this.waitForNetworkIdle();
-  }
-
-  /**
-   * Function to dismiss the feedback prompt modal and stay in editor.
-   */
-  async dismissFeedbackPromptModal(): Promise<void> {
-    await this.page.waitForSelector(stayInEditorButtonSelector, {
-      visible: true,
-    });
-    await this.clickOnElementWithSelector(stayInEditorButtonSelector);
-    await this.page.waitForSelector(stayInEditorButtonSelector, {
       hidden: true,
     });
     await this.waitForNetworkIdle();
@@ -6967,6 +6952,9 @@ export class ExplorationEditor extends BaseUser {
       );
 
       try {
+        await this.page.waitForSelector(
+          `${destinationSelectorDropdown} option:checked`
+        );
         const selectedDestinationText = await this.page.$eval(
           `${destinationSelectorDropdown} option:checked`,
           option => option.textContent?.trim() || ''
@@ -8815,39 +8803,47 @@ export class ExplorationEditor extends BaseUser {
       throw new Error(`Card at index ${index} not found.`);
     }
 
-    await this.page.waitForFunction(
-      (
-        cardElement: Element,
-        ratingSelector: string,
-        feedbackSelector: string,
-        viewsSelector: string,
-        expectedRatingText: string,
-        expectedFeedbackText: string,
-        expectedViewsText: string
-      ) => {
-        const getStatisticText = (selector: string): string => {
-          return (
-            (
-              cardElement.querySelector(selector) as HTMLElement | null
-            )?.textContent?.trim() || ''
-          );
-        };
+    try {
+      await this.page.waitForFunction(
+        (
+          cardElement: Element,
+          ratingSelector: string,
+          feedbackSelector: string,
+          viewsSelector: string,
+          expectedRatingText: string,
+          expectedFeedbackText: string,
+          expectedViewsText: string
+        ) => {
+          const getStatisticText = (selector: string): string => {
+            return (
+              (
+                cardElement.querySelector(selector) as HTMLElement | null
+              )?.textContent?.trim() || ''
+            );
+          };
 
-        return (
-          getStatisticText(ratingSelector) === expectedRatingText &&
-          getStatisticText(feedbackSelector) === expectedFeedbackText &&
-          getStatisticText(viewsSelector) === expectedViewsText
-        );
-      },
-      {},
-      card,
-      explorationGridRatingSelector,
-      explorationGridFeedbackSelector,
-      explorationGridViewsSelector,
-      expectedRating,
-      expectedOpenFeedback,
-      expectedViews
-    );
+          return (
+            getStatisticText(ratingSelector) === expectedRatingText &&
+            getStatisticText(feedbackSelector) === expectedFeedbackText &&
+            getStatisticText(viewsSelector) === expectedViewsText
+          );
+        },
+        {},
+        card,
+        explorationGridRatingSelector,
+        explorationGridFeedbackSelector,
+        explorationGridViewsSelector,
+        expectedRating,
+        expectedOpenFeedback,
+        expectedViews
+      );
+    } catch (error) {
+      // On timeout, fall through so the checks below report the
+      // values that were actually found.
+      if (!(error instanceof puppeteer.errors.TimeoutError)) {
+        throw error;
+      }
+    }
 
     const cardDetails = await this.page.evaluate(
       (
@@ -8931,33 +8927,41 @@ export class ExplorationEditor extends BaseUser {
       throw new Error(`Row at index ${index} not found.`);
     }
 
-    await this.page.waitForFunction(
-      (
-        rowElement: Element,
-        expectedRatingText: string,
-        expectedOpenThreadsText: string,
-        expectedPlaysText: string
-      ) => {
-        const getCellText = (cellSelector: string): string => {
-          return (
-            (
-              rowElement.querySelector(cellSelector) as HTMLElement | null
-            )?.textContent?.trim() || ''
-          );
-        };
+    try {
+      await this.page.waitForFunction(
+        (
+          rowElement: Element,
+          expectedRatingText: string,
+          expectedOpenThreadsText: string,
+          expectedPlaysText: string
+        ) => {
+          const getCellText = (cellSelector: string): string => {
+            return (
+              (
+                rowElement.querySelector(cellSelector) as HTMLElement | null
+              )?.textContent?.trim() || ''
+            );
+          };
 
-        return (
-          getCellText('td:nth-child(2)') === expectedRatingText &&
-          getCellText('td:nth-child(3)') === expectedPlaysText &&
-          getCellText('td:nth-child(4)') === expectedOpenThreadsText
-        );
-      },
-      {},
-      row,
-      expectedRating,
-      expectedOpenThreads,
-      expectedPlays
-    );
+          return (
+            getCellText('td:nth-child(2)') === expectedRatingText &&
+            getCellText('td:nth-child(3)') === expectedPlaysText &&
+            getCellText('td:nth-child(4)') === expectedOpenThreadsText
+          );
+        },
+        {},
+        row,
+        expectedRating,
+        expectedOpenThreads,
+        expectedPlays
+      );
+    } catch (error) {
+      // On timeout, fall through so the checks below report the
+      // values that were actually found.
+      if (!(error instanceof puppeteer.errors.TimeoutError)) {
+        throw error;
+      }
+    }
 
     const rowDetails = await this.page.evaluate((rowElement: Element) => {
       const getCellText = (cellSelector: string): string => {

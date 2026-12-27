@@ -136,7 +136,6 @@
   position: absolute;
   -webkit-transition: 300ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
   -moz-transition: 300ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
-  -ms-transition: 300ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
   -o-transition: 300ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
   transition: 300ms cubic-bezier(0.250, 0.250, 0.750, 0.750) all;
 }
