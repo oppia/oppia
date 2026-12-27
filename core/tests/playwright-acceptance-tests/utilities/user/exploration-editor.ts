@@ -378,7 +378,9 @@ const shepherdTitleSelector = `${shepherdStepSelector} .shepherd-title`;
 const shepherdContentSelector = `${shepherdStepSelector} .shepherd-text`;
 const shepherdPrimaryButtonSelector = `${shepherdStepSelector} button.shepherd-button-primary`;
 const shepherdPreviousButtonSelector = `${shepherdStepSelector} button.shepherd-button-secondary`;
-const shepherdTargetSelector = '.shepherd-target:not(body)';
+// Shepherd adds the shepherd-target class to the element of the current step.
+const lastTranslationStepTargetSelector =
+  '#translationTabTutorialComplete.shepherd-target';
 
 export class ExplorationEditor extends BaseUser {
   private lostChangesDownload?: Download;
@@ -1448,13 +1450,12 @@ export class ExplorationEditor extends BaseUser {
    * tab and closes the help modal.
    */
   async expectHelpCenterButtonToWorkProperly(): Promise<void> {
-    const newTabPromise = this.page.context().waitForEvent('page');
-    await this.clickOnElementWithSelector(helpPageLinkSelector);
-    const newTab = await newTabPromise;
-    await newTab.waitForURL(url =>
-      url.href.startsWith(testConstants.URLs.UserDocumentation)
+    await this.clickLinkButtonToNewTab(
+      helpPageLinkSelector,
+      'Help center button',
+      testConstants.URLs.UserDocumentation,
+      'user documentation'
     );
-    await newTab.close();
     await this.expectElementToBeVisible(helpModalContainerSelector, false);
   }
 
@@ -1544,18 +1545,18 @@ export class ExplorationEditor extends BaseUser {
       currentTitle
     );
 
-    // Shepherd hides a step while the element it points to is outside the
-    // viewport. The last step of the translation tour doesn't scroll to its
-    // element, so on short screens the user has to scroll to see it.
-    await expect(async () => {
-      const step = this.page.locator(shepherdStepSelector);
-      if ((await step.getAttribute('data-popper-reference-hidden')) !== null) {
-        await this.page
-          .locator(shepherdTargetSelector)
-          .evaluate(element => element.scrollIntoView({block: 'center'}));
-      }
-      await expect(step).toBeVisible({timeout: 1000});
-    }).toPass({timeout: 30000});
+    // TODO(#28942): Remove this scroll once the last step of the translation
+    // tour scrolls to its element. Until then the step stays hidden on short
+    // screens, because its element is outside the viewport.
+    const lastTranslationStepTarget = this.page.locator(
+      lastTranslationStepTargetSelector
+    );
+    if ((await lastTranslationStepTarget.count()) > 0) {
+      await lastTranslationStepTarget.evaluate(element =>
+        element.scrollIntoView({block: 'center'})
+      );
+    }
+    await this.expectElementToBeVisible(shepherdStepSelector);
   }
 
   /**
