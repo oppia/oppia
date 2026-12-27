@@ -901,7 +901,7 @@ export class LoggedOutUser extends BaseUser {
    * Function to navigate to the next card in the preview tab.
    * @param {boolean} skipVerification - Whether to skip verification of the card content.
    */
-  async continueToNextCardAsLoggedOutUser(
+  async continueToNextCard(
     skipVerification: boolean = false
   ): Promise<void> {
     const explorationPlayerUtils = new ExplorationEditorUtils(this);

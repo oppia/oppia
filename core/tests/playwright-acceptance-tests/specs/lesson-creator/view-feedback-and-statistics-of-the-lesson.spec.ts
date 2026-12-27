@@ -114,10 +114,10 @@ test.describe('Lesson Creator', function () {
     await learner1.playLessonFromSearchResults(EXPLORATION_TITLE);
 
     await learner1.submitAnswer('3');
-    await learner1.continueToNextCardAsLoggedOutUser();
+    await learner1.continueToNextCard();
 
     await learner1.submitAnswer('110');
-    await learner1.continueToNextCardAsLoggedOutUser();
+    await learner1.continueToNextCard();
 
     await learner1.expectExplorationCompletionToastMessage(
       'Congratulations for completing this lesson!'

@@ -239,7 +239,7 @@ test.describe('Exploration Editor', function () {
     );
 
     await loggedOutUser.startVoiceover();
-    await loggedOutUser.continueToNextCardAsLoggedOutUser();
+    await loggedOutUser.continueToNextCard();
     await loggedOutUser.verifyVoiceoverIsPlaying(true);
 
     // Pausing the voiceover and restarting it to confirm that voiceover can
