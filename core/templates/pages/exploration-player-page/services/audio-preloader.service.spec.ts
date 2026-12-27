@@ -423,7 +423,7 @@ describe('Audio preloader service', () => {
     );
   });
 
-  it('should exclude active audio filename when restarting preloader', () => {
+  it('should exclude active audio filename when restarting preloader', fakeAsync(() => {
     const exploration = Exploration.createFromBackendDict(
       explorationDict,
       loggerService,
@@ -452,8 +452,12 @@ describe('Audio preloader service', () => {
     expect(
       audioPreloaderService.getFilenamesOfAudioCurrentlyDownloading()
     ).toEqual(['b.mp3']);
-    audioPreloaderService.cancelPreloading();
-  });
+    const req = httpTestingController.expectOne(
+      '/assetsdevhandler/exploration/1/assets/audio/b.mp3'
+    );
+    req.flush(new Blob());
+    flushMicrotasks();
+  }));
 
   it('should check whether an audio file is currently loading', () => {
     expect(audioPreloaderService.isLoadingAudioFile('test.mp3')).toBe(false);
