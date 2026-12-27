@@ -116,7 +116,7 @@ export class ListOfSetsOfTranslatableHtmlContentIdsEditorComponent {
     for (let i = 0; i < this.choices.length; i++) {
       selectedRankList.push(+this.choices[i].selectedRank);
     }
-    selectedRankList.sort();
+    selectedRankList.sort((a, b) => a - b);
 
     if (selectedRankList[0] !== 1) {
       this.errorMessage = 'Please assign some choice at position 1.';

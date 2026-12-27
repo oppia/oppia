@@ -444,6 +444,21 @@ describe('ListOfSetsOfTranslatableHtmlContentIdsEditorComponent', () => {
     }
   );
 
+  it('should accept valid contiguous ordering with 10 or more choices', () => {
+    spyOn(component.eventBusGroup, 'emit');
+    component.choices = Array.from({length: 10}, (_, index) => ({
+      id: `<p>choice${index + 1}</p>`,
+      selectedRank: String(index + 1),
+      val: `ca_choices_${index + 1}`,
+    }));
+
+    component.validateOrdering();
+
+    expect(component.errorMessage).toBe('');
+    expect(component.eventBusGroup.emit).toHaveBeenCalled();
+    expect(component.validOrdering).toBeTrue();
+  });
+
   it(
     'should return the choices to be displayed in the add ' + 'response editor',
     () => {
