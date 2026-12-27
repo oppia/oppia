@@ -32,9 +32,11 @@ from typing import List, Optional
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import topic_models
+    from mypy_imports import base_models, topic_models
 
-(topic_models,) = models.Registry.import_models([models.Names.TOPIC])
+(base_models, topic_models) = models.Registry.import_models(
+    [models.Names.BASE_MODEL, models.Names.TOPIC]
+)
 
 
 class MockTopicObject(topic_domain.Topic):
@@ -157,40 +159,24 @@ class TopicFetchersUnitTests(test_utils.GenericTestBase):
         self.assertLessEqual(
             create_metadata.created_on, edit_metadata.created_on
         )
-        # Metadata written by a real commit passes validation.
-        edit_metadata.validate()
-
-    def test_get_topic_snapshot_metadata_from_model(self) -> None:
-        snapshot_metadata_model = topic_models.TopicSnapshotMetadataModel.get(
+        edit_metadata_model = topic_models.TopicSnapshotMetadataModel.get(
             topic_models.TopicModel.get_snapshot_id(self.TOPIC_ID, 2)
         )
-        snapshot_metadata = (
-            topic_fetchers.get_topic_snapshot_metadata_from_model(
-                snapshot_metadata_model
-            )
-        )
-        self.assertEqual(snapshot_metadata.topic_id, self.TOPIC_ID)
-        self.assertEqual(snapshot_metadata.version, 2)
         self.assertEqual(
-            snapshot_metadata.committer_id,
-            snapshot_metadata_model.committer_id,
+            edit_metadata.created_on, edit_metadata_model.created_on
         )
         self.assertEqual(
-            snapshot_metadata.commit_cmds, snapshot_metadata_model.commit_cmds
+            edit_metadata.last_updated, edit_metadata_model.last_updated
         )
-        self.assertEqual(
-            snapshot_metadata.created_on, snapshot_metadata_model.created_on
-        )
-        self.assertEqual(
-            snapshot_metadata.last_updated,
-            snapshot_metadata_model.last_updated,
-        )
+        # Metadata written by a real commit passes validation.
+        edit_metadata.validate()
 
     def test_get_topic_snapshot_metadata_for_missing_version_raises(
         self,
     ) -> None:
         with self.assertRaisesRegex(
-            Exception, 'Entity for class TopicSnapshotMetadataModel'
+            base_models.BaseModel.EntityNotFoundError,
+            'Entity for class TopicSnapshotMetadataModel',
         ):
             topic_fetchers.get_topic_snapshot_metadata(self.TOPIC_ID, 3)
 

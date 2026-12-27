@@ -39,7 +39,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     translation_domain,
 )
 
-from typing import Any, Dict, Final, List, Literal, Optional, TypedDict
+from typing import Any, Dict, Final, List, Literal, Optional, Type, TypedDict
 
 CMD_CREATE_NEW = feconf.CMD_CREATE_NEW
 CMD_CHANGE_ROLE = feconf.CMD_CHANGE_ROLE
@@ -2885,6 +2885,26 @@ class TopicSnapshotMetadata:
             snapshot_metadata_dict['deleted'],
         )
 
+    def _get_change_class(
+        self, cmd: Optional[change_domain.AcceptableChangeDictTypes]
+    ) -> Type[change_domain.BaseChange]:
+        """Returns the change class that a commit command belongs to.
+
+        Edits to subtopic pages and study guides are saved together with the
+        topic, so their commands are part of the topic's commit too.
+
+        Args:
+            cmd: str|None. The name of the command.
+
+        Returns:
+            type(BaseChange). The class to validate the command with.
+        """
+        if cmd == subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY:
+            return subtopic_page_domain.SubtopicPageChange
+        if cmd == study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY:
+            return study_guide_domain.StudyGuideChange
+        return TopicChange
+
     def _validate_user_id_list(
         self, field_name: str, user_ids: List[str]
     ) -> None:
@@ -2973,7 +2993,7 @@ class TopicSnapshotMetadata:
                     % commit_cmd
                 )
             try:
-                TopicChange(commit_cmd)
+                self._get_change_class(commit_cmd.get('cmd'))(commit_cmd)
             except Exception as e:
                 raise utils.ValidationError(
                     'Commit command %s is not valid: %s' % (commit_cmd, e)

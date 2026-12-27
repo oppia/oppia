@@ -22,7 +22,12 @@ import datetime
 
 from core import android_validation_constants, feconf, utils
 from core.constants import constants
-from core.domain import topic_domain, user_services
+from core.domain import (
+    study_guide_domain,
+    subtopic_page_domain,
+    topic_domain,
+    user_services,
+)
 from core.tests import test_utils
 
 
@@ -2343,6 +2348,38 @@ class TopicSnapshotMetadataTests(test_utils.GenericTestBase):
         # publish_story requires a story_id.
         self.snapshot_metadata.commit_cmds = [
             {'cmd': topic_domain.CMD_PUBLISH_STORY}
+        ]
+        self._assert_validation_error(
+            self.snapshot_metadata, 'Commit command .* is not valid'
+        )
+
+    def test_subtopic_page_and_study_guide_commands_are_valid(self) -> None:
+        # Edits to subtopic pages and study guides are saved in the topic's
+        # commit too.
+        self.snapshot_metadata.commit_cmds = [
+            {
+                'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                'property_name': (
+                    subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
+                ),
+                'subtopic_id': 1,
+                'old_value': '',
+                'new_value': '',
+            },
+            {
+                'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                'property_name': (
+                    study_guide_domain.STUDY_GUIDE_PROPERTY_SECTIONS
+                ),
+                'subtopic_id': 1,
+                'old_value': [],
+                'new_value': [],
+            },
+        ]
+        self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_cmds = [
+            {'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY}
         ]
         self._assert_validation_error(
             self.snapshot_metadata, 'Commit command .* is not valid'
