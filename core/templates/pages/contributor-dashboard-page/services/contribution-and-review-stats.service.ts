@@ -20,7 +20,7 @@
 import {Injectable} from '@angular/core';
 import {AppConstants} from 'app.constants';
 import {ContributionAndReviewStatsBackendApiService} from './contribution-and-review-stats-backend-api.service';
-import {ContributorStatsSummaryBackendDict} from 'domain/contributor_dashboard/contributor-stats.model';  
+import {ContributorStatsSummaryBackendDict} from 'domain/contributor_dashboard/contributor-stats.model';
 
 @Injectable({
   providedIn: 'root',
