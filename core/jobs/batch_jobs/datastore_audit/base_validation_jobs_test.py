@@ -129,7 +129,7 @@ class MockChildValidationJob(base_validation_jobs.BaseValidationJob):
 
     def validate_mock_error(
         self, model: base_models.BaseModel
-    ) -> Iterator[base_validation_errors.BaseValidationError]:
+    ) -> Iterator[job_run_result.JobRunResult]:
         """Mock validation function."""
         if 'mock_error' in model.id:
             yield base_validation_errors.BaseValidationError(
