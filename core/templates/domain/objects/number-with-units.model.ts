@@ -21,7 +21,7 @@ import {Fraction} from 'domain/objects/fraction.model';
 import {ObjectsDomainConstants} from 'domain/objects/objects-domain.constants';
 import {Units} from 'domain/objects/units.model';
 import {Unit, NumberWithUnitsAnswer} from 'interactions/answer-defs';
-import {unit as mathjsUnit} from 'mathjs';
+import {getMathjs} from 'utility/mathjs-loader';
 
 type CurrencyUnitsKeys = (keyof typeof ObjectsDomainConstants.CURRENCY_UNITS)[];
 
@@ -136,11 +136,11 @@ export class NumberWithUnits {
     const updatedUnits = this.units.map(({unit, exponent}: Unit) => {
       const baseUnit = currencyUnits.includes(unit)
         ? ObjectsDomainConstants.UNIT_TO_NORMALIZED_UNIT_MAPPING[unit]
-        : mathjsUnit(unit).units[0].unit.name;
+        : getMathjs().unit(unit).units[0].unit.name;
 
       const unitPrefix = currencyUnits.includes(unit)
         ? ''
-        : mathjsUnit(unit).units[0].prefix.name;
+        : getMathjs().unit(unit).units[0].prefix.name;
 
       let normalizedUnit =
         (ObjectsDomainConstants.PREFIX_TO_NORMALIZED_PREFIX_MAPPING[

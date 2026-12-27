@@ -16,7 +16,7 @@
  * @fileoverview Model class for creating instances of Units domain objects.
  */
 
-import {createUnit, unit} from 'mathjs';
+import {getMathjs} from 'utility/mathjs-loader';
 import {ObjectsDomainConstants} from 'domain/objects/objects-domain.constants';
 import {Unit} from 'interactions/answer-defs';
 
@@ -171,6 +171,7 @@ export class Units {
   }
 
   static createCurrencyUnits(): void {
+    const {createUnit} = getMathjs();
     var keys = Object.keys(
       ObjectsDomainConstants.CURRENCY_UNITS
     ) as CurrencyUnitsKeys;
@@ -252,7 +253,7 @@ export class Units {
 
     var compatibleUnits = this.toMathjsCompatibleString(units);
     if (compatibleUnits !== '') {
-      unit(compatibleUnits);
+      getMathjs().unit(compatibleUnits);
     }
     return new Units(this.fromStringToList(units));
   }

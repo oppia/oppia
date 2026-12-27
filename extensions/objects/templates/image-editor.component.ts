@@ -76,8 +76,6 @@ interface GifFrameData {
 }
 import {WindowRef} from 'services/contextual/window-ref.service';
 
-const gifshot = require('gifshot');
-
 // We attach GifFrames to the window and use it in our codebase and the
 // default Window interface doesn't contain "GifFrames" property. Hence we want
 // to extend the Window definition here.
@@ -1268,6 +1266,8 @@ export class ImageEditorComponent implements OnInit, OnChanges {
             : dataURL;
           frames.push(updatedFrame);
         }
+        // The library is loaded here because only animated GIFs need it.
+        const {default: gifshot} = await import('gifshot');
         gifshot.createGIF(
           {
             gifWidth: width,

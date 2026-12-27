@@ -18,7 +18,7 @@
 
 import {Injectable} from '@angular/core';
 
-import {unit} from 'mathjs';
+import {getMathjs} from 'utility/mathjs-loader';
 
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {AppConstants} from 'app.constants';
@@ -99,6 +99,7 @@ export class NumberWithUnitsValidationService {
       var earlierInputString = earlierInput.toMathjsCompatibleString();
       var laterInputString = laterInput.toMathjsCompatibleString();
       try {
+        const {unit} = getMathjs();
         return unit(laterInputString).equals(unit(earlierInputString));
         // Unknown type is used because we don't know which type of error
         // is thrown.
