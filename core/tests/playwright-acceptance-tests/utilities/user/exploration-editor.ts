@@ -234,6 +234,7 @@ const openFeedbackCardSelector = '.total-open-feedback';
 const subscriberCountLabel = '.e2e-test-oppia-total-subscribers';
 const explorationSummaryTileTitleSelector = '.e2e-test-exp-summary-tile-title';
 const explorationDashboardCardSelector = '.e2e-test-exploration-dashboard-card';
+const publishedExplorationRatingSelector = '.e2e-test-exp-summary-tile-rating';
 const averageRatingsCardSelector = '.average-ratings';
 const usersCountInRatingSelector = '.e2e-test-oppia-total-users';
 
@@ -3084,6 +3085,17 @@ export class ExplorationEditor extends BaseUser {
         `Expected ${number} explorations, but found ${titlesOnPage.length} instead.`
       );
     }
+  }
+
+  /**
+   * Checks the number of published explorations on the creator dashboard. Only
+   * published explorations show a rating there.
+   * @param {number} number - The expected number of published explorations.
+   */
+  async expectNumberOfPublishedExplorationsToBe(number: number): Promise<void> {
+    await expect(
+      this.page.locator(publishedExplorationRatingSelector)
+    ).toHaveCount(number);
   }
 
   /**

@@ -67,6 +67,10 @@ const validityInfoTextSelector = '.guide-text';
 
 const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
 const collectionPlayerTitleSelector = '.oppia-collection-player-title-font';
+const desktopCollectionExplorationSelector =
+  'a:has(.e2e-test-collection-exploration)';
+const mobileCollectionExplorationSelector =
+  '.oppia-collection-node-small-screen';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
@@ -2225,6 +2229,25 @@ export class LoggedOutUser extends BaseUser {
       collectionTitle
     );
     showMessage(`Collection page shows "${collectionTitle}".`);
+  }
+
+  /**
+   * Checks that an exploration is shown on the collection page.
+   * @param {string} explorationTitle - The title of the exploration.
+   */
+  async expectExplorationToBePresentInCollection(
+    explorationTitle: string
+  ): Promise<void> {
+    // On mobile the title is only in the label of the exploration's link.
+    const exploration = this.isViewportAtMobileWidth()
+      ? this.page.locator(
+          `${mobileCollectionExplorationSelector}[aria-label$="${explorationTitle}"]`
+        )
+      : this.page
+          .locator(desktopCollectionExplorationSelector)
+          .filter({hasText: explorationTitle});
+    await expect(exploration).toBeVisible();
+    showMessage(`"${explorationTitle}" is shown on the collection page.`);
   }
 
   /**

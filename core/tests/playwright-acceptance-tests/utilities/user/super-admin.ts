@@ -45,15 +45,6 @@ const numDummyClassroomsToGenerateInput =
 const generateDummyMathClassroomsButton = '.load-dummy-math-classroom';
 const prodModeActivitiesTabSelector = 'oppia-admin-prod-mode-activities-tab';
 
-// Topics and Skills Dashboard.
-const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
-const dashboardTopicsTabSelector = 'a.e2e-test-topics-tab';
-const dashboardSkillsTabSelector = 'a.e2e-test-skills-tab';
-const desktopDashboardTopicNameSelector = 'a.e2e-test-topic-name';
-const mobileDashboardTopicNameSelector = 'div.e2e-test-mobile-topic-name a';
-const desktopDashboardSkillNameSelector = '.e2e-test-skill-description';
-const mobileDashboardSkillNameSelector = 'span.e2e-test-mobile-skill-name';
-
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
 // Skills and Topics.
@@ -467,42 +458,6 @@ export class SuperAdmin extends LoggedInUser {
     await this.expectActionStatusMessageToBe(
       'Dummy new classroom generated successfully.'
     );
-  }
-
-  /**
-   * Checks that a topic is listed in the Topics and Skills Dashboard.
-   * @param {string} topicName - The name of the topic.
-   */
-  async expectTopicInTopicsAndSkillsDashboard(
-    topicName: string
-  ): Promise<void> {
-    await this.goto(topicsAndSkillsDashboardUrl);
-    await this.clickOnElementWithSelector(dashboardTopicsTabSelector);
-    const topicNameSelector = this.isViewportAtMobileWidth()
-      ? mobileDashboardTopicNameSelector
-      : desktopDashboardTopicNameSelector;
-    await expect(
-      this.page.locator(topicNameSelector).filter({hasText: topicName}).first()
-    ).toBeVisible();
-    showMessage(`Topic "${topicName}" is in the Topics and Skills Dashboard.`);
-  }
-
-  /**
-   * Checks that a skill is listed in the Topics and Skills Dashboard.
-   * @param {string} skillName - The description of the skill.
-   */
-  async expectSkillInTopicsAndSkillsDashboard(
-    skillName: string
-  ): Promise<void> {
-    await this.goto(topicsAndSkillsDashboardUrl);
-    await this.clickOnElementWithSelector(dashboardSkillsTabSelector);
-    const skillNameSelector = this.isViewportAtMobileWidth()
-      ? mobileDashboardSkillNameSelector
-      : desktopDashboardSkillNameSelector;
-    await expect(
-      this.page.locator(skillNameSelector).filter({hasText: skillName}).first()
-    ).toBeVisible();
-    showMessage(`Skill "${skillName}" is in the Topics and Skills Dashboard.`);
   }
 
   /**

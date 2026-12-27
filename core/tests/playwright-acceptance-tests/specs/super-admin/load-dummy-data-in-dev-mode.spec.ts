@@ -22,6 +22,10 @@ import testConstants from '../../utilities/common/test-constants';
 import {SuperAdmin} from '../../utilities/user/super-admin';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
+import {
+  TopicManager,
+  TopicManagerFactory,
+} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
@@ -29,6 +33,7 @@ test.describe.configure({mode: 'serial'});
 
 test.describe('Super Admin', function () {
   let superAdmin: SuperAdmin & ExplorationEditor;
+  let topicManager: TopicManager;
   let loggedOutUser: LoggedOutUser;
 
   test.beforeAll(async function ({browser}) {
@@ -41,6 +46,9 @@ test.describe('Super Admin', function () {
       [ROLES.CURRICULUM_ADMIN],
       browser
     );
+    // The curriculum admin role gives the super admin access to the Topics and
+    // Skills Dashboard, so the topic manager utilities run on the same page.
+    topicManager = TopicManagerFactory(superAdmin.page);
     loggedOutUser = await UserFactory.createLoggedOutUser(browser);
   });
 
@@ -63,6 +71,9 @@ test.describe('Super Admin', function () {
     await loggedOutUser.expectCollectionTitleToBe(
       'Introduction to Collections in Oppia'
     );
+    await loggedOutUser.expectExplorationToBePresentInCollection(
+      'First Example Exploration in Collection'
+    );
 
     // Dummy explorations get a random category, which may not be shown in the
     // community library, so they are counted on the creator dashboard of the
@@ -70,12 +81,13 @@ test.describe('Super Admin', function () {
     await superAdmin.generateAndPublishDummyExplorations(2, 2);
     await superAdmin.navigateToCreatorDashboardPage();
     await superAdmin.expectNumberOfExplorationsToBe(2);
+    await superAdmin.expectNumberOfPublishedExplorationsToBe(2);
 
     await superAdmin.generateDummySkill();
-    await superAdmin.expectSkillInTopicsAndSkillsDashboard('Dummy Skill');
+    await topicManager.expectSkillInTopicsAndSkillsDashboard('Dummy Skill');
 
     await superAdmin.loadDummyNewStructuresData();
-    await superAdmin.expectTopicInTopicsAndSkillsDashboard('Dummy Topic 1');
+    await topicManager.expectTopicInTopicsAndSkillsDashboard('Dummy Topic 1');
 
     await superAdmin.generateDummyMathClassroom();
     await loggedOutUser.navigateToClassroomPage('math');
