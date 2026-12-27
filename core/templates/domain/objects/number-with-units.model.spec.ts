@@ -367,6 +367,18 @@ describe('NumberWithUnits', () => {
       }).toThrowError(
         'In "kg / m^(2)", "^" must be followed by a floating-point number'
       );
+      expect(() => {
+        NumberWithUnits.fromRawInputString('2,5 kg');
+      }).toThrowError(errors.INVALID_VALUE);
+      expect(() => {
+        NumberWithUnits.fromRawInputString('1.2.3 m');
+      }).toThrowError(errors.INVALID_VALUE);
+      expect(() => {
+        NumberWithUnits.fromRawInputString('1,2,3 m', ',');
+      }).toThrowError(errors.INVALID_VALUE);
+      expect(() => {
+        NumberWithUnits.fromRawInputString('2 5 kg');
+      }).toThrowError(errors.INVALID_VALUE);
     });
 
     it('should throw errors for duplicated units', () => {

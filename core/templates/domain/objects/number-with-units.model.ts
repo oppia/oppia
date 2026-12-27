@@ -284,6 +284,14 @@ export class NumberWithUnits {
         if (decimalSeparator !== '.') {
           value = value.replace(decimalSeparator, '.');
         }
+        // Reject malformed numbers (e.g. '2,5' in English or '1.2.3') that
+        // parseFloat would otherwise partially parse.
+        if (!/^[+-]?(\d+\.?\d*|\.\d+)$/.test(value)) {
+          throw new Error(
+            // eslint-disable-next-line max-len
+            ObjectsDomainConstants.NUMBER_WITH_UNITS_PARSING_ERROR_I18N_KEYS.INVALID_VALUE
+          );
+        }
         real = parseFloat(value);
       }
       if (units !== '') {
