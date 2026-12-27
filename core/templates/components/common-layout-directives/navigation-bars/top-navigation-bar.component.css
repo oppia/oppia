@@ -384,10 +384,13 @@
   top: 8px;
   width: 15px;
 }
+/* The start padding makes the button at least 24px wide, so it is easy to tap
+   next to the logo link. */
 .oppia-top-navigation-bar .oppia-navbar-menu {
-  margin-inline-start: 10px;
+  margin-inline-start: 5px;
   opacity: 0.9;
   outline-color: transparent;
+  padding-inline-start: 5px;
   padding-top: 20px;
 }
 .oppia-top-navigation-bar .oppia-navbar-profile {
