@@ -125,34 +125,72 @@ describe('NoninteractiveTabs', () => {
     ]);
   });
 
-  it('should make the selected tab content keyboard focusable', () => {
+  it('should allow selecting and reading each of the four hint panels', () => {
+    component.tabContentsWithValue = JSON.stringify([
+      {title: 'Hints', content: 'Introduction'},
+      {title: 'Hint 1', content: 'First hint'},
+      {title: 'Hint 2', content: 'Second hint'},
+      {title: 'Hint 3', content: 'Third hint'},
+    ]);
     fixture.detectChanges();
 
-    const tabs = fixture.debugElement.queryAll(By.css('button[role="tab"]'));
-    expect(tabs.length).toBe(2);
-    expect(tabs[0].nativeElement.getAttribute('aria-selected')).toBe('true');
+    const tabs = fixture.debugElement.queryAll(By.css('a[role="tab"]'));
+    expect(tabs.length).toBe(4);
 
-    let content = fixture.debugElement.query(
-      By.css('[role="tabpanel"] [tabindex="0"]')
-    );
-    expect(content.nativeElement.getAttribute('aria-label')).toBe(
-      'Hint introduction'
-    );
-    content.nativeElement.focus();
-    expect(document.activeElement).toBe(content.nativeElement);
+    ['Introduction', 'First hint', 'Second hint', 'Third hint'].forEach(
+      (hint, index) => {
+        tabs[index].nativeElement.click();
+        fixture.detectChanges();
 
-    tabs[1].nativeElement.click();
+        tabs.forEach((tab, tabIndex) => {
+          const selected = tabIndex === index;
+          expect(tab.nativeElement.getAttribute('aria-selected')).toBe(
+            String(selected)
+          );
+          expect(tab.nativeElement.tabIndex).toBe(selected ? 0 : -1);
+        });
+        const panels = fixture.debugElement.queryAll(
+          By.css('[role="tabpanel"] [tabindex="0"]')
+        );
+        expect(panels.length).toBe(1);
+        expect(
+          panels[0].query(By.css('oppia-rte-output-display')).properties
+            .rteString
+        ).toBe(hint);
+        panels[0].nativeElement.focus();
+        expect(document.activeElement).toBe(panels[0].nativeElement);
+      }
+    );
+  });
+
+  it('should select the next hint with the right arrow and Space', () => {
+    fixture.detectChanges();
+    const tabs = fixture.debugElement.queryAll(By.css('a[role="tab"]'));
+    tabs[0].nativeElement.focus();
+
+    const rightArrow = new KeyboardEvent('keydown', {
+      key: 'ArrowRight',
+      bubbles: true,
+      cancelable: true,
+    });
+    // ng-bootstrap 10 checks the legacy which property.
+    Object.defineProperty(rightArrow, 'which', {value: 39});
+    tabs[0].nativeElement.dispatchEvent(rightArrow);
     fixture.detectChanges();
 
+    expect(document.activeElement).toBe(tabs[1].nativeElement);
     expect(tabs[1].nativeElement.getAttribute('aria-selected')).toBe('true');
-    content = fixture.debugElement.query(
-      By.css('[role="tabpanel"] [tabindex="0"]')
-    );
-    expect(content.nativeElement.getAttribute('aria-label')).toBe('Hint 1');
-    expect(
-      content.query(By.css('oppia-rte-output-display')).properties.rteString
-    ).toBe('This is a first hint.');
-    content.nativeElement.focus();
-    expect(document.activeElement).toBe(content.nativeElement);
+
+    const space = new KeyboardEvent('keydown', {
+      key: ' ',
+      bubbles: true,
+      cancelable: true,
+    });
+    tabs[0].nativeElement.focus();
+    tabs[0].nativeElement.dispatchEvent(space);
+    fixture.detectChanges();
+
+    expect(space.defaultPrevented).toBeTrue();
+    expect(tabs[0].nativeElement.getAttribute('aria-selected')).toBe('true');
   });
 });
