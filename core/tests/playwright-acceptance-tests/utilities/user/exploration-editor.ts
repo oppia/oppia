@@ -16,14 +16,7 @@
  * @fileoverview Utility functions for the Exploration Editor page.
  */
 
-import {
-  Page,
-  ElementHandle,
-  Download,
-  Locator,
-  expect,
-  errors,
-} from '@playwright/test';
+import {Page, ElementHandle, Download, Locator, expect} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -254,7 +247,6 @@ const commonModalTitleSelector = '.e2e-test-modal-header';
 const saveRecommendationModalSelector = '.e2e-test-save-prompt-modal';
 const saveRecommendationModalSaveButtonSelector =
   'button.e2e-test-recommendation-prompt-save-button';
-const nextCardArrowButton = '.e2e-test-next-button';
 const removeInteractionButttonSelector = '.e2e-test-delete-interaction';
 const nodeWarningSignSelector = '.e2e-test-node-warning-sign';
 const creatorDashboardMenuLink = '.e2e-test-creator-dashboard-link';
@@ -268,7 +260,6 @@ const profileDropdown = '.e2e-test-profile-dropdown';
 const nextCardButtonSelector = '.e2e-test-next-card-button';
 const multipleChoiceOptionSelector = '.e2e-test-multiple-choice-option';
 const formErrorContainer = '.e2e-test-form-error-container';
-const nextCardButton = '.e2e-test-next-card-button';
 
 export enum INTERACTION_TYPES {
   ALGEBRAIC_EXPRESSION = 'Algebraic Expression Input',
@@ -2162,8 +2153,22 @@ export class ExplorationEditor extends BaseUser {
     await this.typeInInputField(stateContentInputField, `${content}`);
     await this.clickOnElementWithSelector(saveContentButton);
     await this.expectElementToBeVisible(stateContentInputField, false);
-    // TODO(#23019): Uncomment this line once the issue is resolved.
-    // await this.expectTextContentToContain(stateContentSelector, content);
+    if (content.includes('\n')) {
+      await this.expectElementToBeVisible(cardContentSelector);
+      await this.page.waitForFunction(
+        ({selector, value}: {selector: string; value: string}) => {
+          const el = document.querySelector(selector) as HTMLElement | null;
+          if (!el) {
+            return false;
+          }
+          const normalize = (s: string) => s.trim().replace(/\n+/g, '\n');
+          return normalize(el.innerText).includes(normalize(value));
+        },
+        {selector: cardContentSelector, value: content}
+      );
+    } else {
+      await this.expectTextContentToContain(cardContentSelector, content);
+    }
     showMessage('Card content is updated successfully.');
   }
 
@@ -3025,29 +3030,6 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Function to navigate to the next card in the preview tab.
-   * @param skipVerification - Whether to skip verification of the card content.
-   */
-  async continueToNextCard(skipVerification: boolean = false): Promise<void> {
-    try {
-      await this.page.waitForSelector(nextCardButton, {timeout: 7000});
-      await this.clickOnElementWithSelector(nextCardButton);
-    } catch (error) {
-      if (error instanceof errors.TimeoutError) {
-        await this.clickOnElementWithSelector(nextCardArrowButton);
-      } else {
-        throw error;
-      }
-    }
-    if (skipVerification) {
-      return;
-    }
-    await this.page.waitForSelector(previousCardButton, {
-      state: 'visible',
-    });
-  }
-
-  /**
    * Expects the "Customize Interaction" modal to have closed. Call this
    * after clicking "Save Interaction" to confirm the modal disappears.
    * Uses commonModalTitleSelector which is already defined in this file.
@@ -3257,56 +3239,32 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Function to customize the text input interaction.
-   * @param placeHolderText - The placeholder text for the text input.
-   * @param heightInRows - The height of the text input in rows.
-   * @param catchMisspellings - Whether to catch misspellings.+
+   * Customizes the text input interaction.
    */
   async customizeTextInputInteraction(
-    placeHolderText?: string,
+    placeholderText?: string,
     heightInRows?: string,
     catchMisspellings?: boolean
   ): Promise<void> {
-    await this.page.waitForSelector(customizeInteractionBodySelector);
-
-    await this.page.waitForSelector(
+    const inputs = this.page.locator(
       `${customizeInteractionBodySelector} input`
     );
-    const inputElements = await this.page.$$(
-      `${customizeInteractionBodySelector} input`
-    );
-
-    // Update placeholder text.
-    if (placeHolderText) {
-      await inputElements[0].click({clickCount: 3});
-      await inputElements[0].type(placeHolderText);
-      await this.expectElementValueToBe(inputElements[0], placeHolderText);
+    await inputs.first().waitFor({state: 'visible'});
+    if (placeholderText) {
+      await inputs.nth(0).fill(placeholderText);
     }
-
-    // Update height in rows.
     if (heightInRows) {
-      await inputElements[1].click();
-      await this.page.keyboard.press('Backspace');
-      await inputElements[1].type(heightInRows);
-
-      await this.expectElementValueToBe(inputElements[1], heightInRows);
+      await inputs.nth(1).fill(heightInRows);
     }
-
-    // Update catch misspellings.
-    if (catchMisspellings === true) {
-      await inputElements[2].click();
-
-      await this.page.waitForFunction(
-        (ele: Element) => (ele as HTMLInputElement).checked,
-        inputElements[2]
-      );
+    if (catchMisspellings !== undefined) {
+      if (catchMisspellings) {
+        await inputs.nth(2).check();
+      } else {
+        await inputs.nth(2).uncheck();
+      }
     }
-
-    // Save the interaction.
     await this.clickOnElementWithSelector(saveInteractionButton);
-    await this.page.waitForSelector(addInteractionModalSelector, {
-      state: 'hidden',
-    });
+    await this.expectElementToBeVisible(addInteractionModalSelector, false);
   }
 
   /**
@@ -3444,6 +3402,12 @@ export class ExplorationEditor extends BaseUser {
   async expectSaveDraftButtonToBeDisabled(
     disabled: boolean = true
   ): Promise<void> {
+    if (
+      this.isViewportAtMobileWidth() &&
+      !(await this.page.isVisible(mobileNavbarOptions))
+    ) {
+      await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+    }
     const saveChangesButtonSelector = this.isViewportAtMobileWidth()
       ? mobileSaveChangesButtonSelector
       : saveChangesButton;
@@ -3492,13 +3456,30 @@ export class ExplorationEditor extends BaseUser {
   async expectNodeWariningSignToBeVisible(
     visible: boolean = true
   ): Promise<void> {
-    // TODO(##23129): Remove this skip once the issue is fixed, and the nodes
-    // are added to mobile viewport.
     if (this.isViewportAtMobileWidth()) {
-      showMessage(
-        'Skipping node warning sign check on mobile viewport,' +
-          'as nodes are not visible on mobile viewport.'
+      const wasModalAlreadyOpen = Boolean(
+        await this.page.$(explorationStateGraphModalSelector)
       );
+      if (!wasModalAlreadyOpen) {
+        await this.openExplorationStateGraphInMobileView();
+      }
+      try {
+        await this.expectElementToBeVisible(
+          `${explorationStateGraphModalSelector} ${nodeWarningSignSelector}`,
+          visible
+        );
+      } finally {
+        if (!wasModalAlreadyOpen) {
+          const closeBtn = await this.page.$(closeModalButtonSelector);
+          if (closeBtn) {
+            await this.clickOnElementWithSelector(closeModalButtonSelector);
+          }
+          await this.expectElementToBeVisible(
+            explorationStateGraphModalSelector,
+            false
+          );
+        }
+      }
       return;
     }
 
@@ -3581,8 +3562,7 @@ export class ExplorationEditor extends BaseUser {
     await this.page.waitForSelector('.e2e-test-creator-dashboard-container', {
       state: 'visible',
     });
-
-    await this.isTextPresentOnPage('Creator Dashboard');
+    await this.expectPageURLToContain(creatorDashboardPage);
   }
 
   /**
@@ -4635,7 +4615,8 @@ export class ExplorationEditor extends BaseUser {
   async expectPreviewCardContentToBe(
     _cardName: string,
     expectedCardContent: string,
-    matchCase: boolean = true
+    matchCase: boolean = true,
+    exactMatch: boolean = false
   ): Promise<void> {
     await this.expectElementToBeVisible(stateConversationContent);
     await this.page.waitForFunction(
@@ -4643,22 +4624,30 @@ export class ExplorationEditor extends BaseUser {
         selector,
         value,
         matchCase,
+        exactMatch,
       }: {
         selector: string;
         value: string;
         matchCase: boolean;
+        exactMatch: boolean;
       }) => {
         const el = document.querySelector(selector) as HTMLElement | null;
         if (!el) {
           return false;
         }
         const normalize = (s: string) => s.trim().replace(/\n+/g, '\n');
-        return normalize(el.innerText).includes(normalize(value)) === matchCase;
+        const normalizedActual = normalize(el.innerText);
+        const normalizedExpected = normalize(value);
+        const matches = exactMatch
+          ? normalizedActual === normalizedExpected
+          : normalizedActual.includes(normalizedExpected);
+        return matches === matchCase;
       },
       {
         selector: stateConversationContent,
         value: expectedCardContent,
         matchCase,
+        exactMatch,
       }
     );
   }
@@ -4813,8 +4802,10 @@ export class ExplorationEditor extends BaseUser {
           currentOutcomeDestinationSelector,
           el => el.textContent?.trim() || ''
         );
-        expect(['(try again)', '']).toContain(currentDestination);
-        return;
+        if (currentDestination !== '') {
+          expect(currentDestination).toBe('(try again)');
+          return;
+        }
       }
 
       // Self-loop destinations sometimes render without current-outcome text.
@@ -4828,19 +4819,28 @@ export class ExplorationEditor extends BaseUser {
       try {
         const selectedDestinationText = await this.page.$eval(
           `${destinationCardSelector} option:checked`,
-          option => option.textContent?.trim() || ''
+          option =>
+            (option.textContent || '')
+              .replace(/[\uE000-\uF8FF]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
         );
         const currentCardName = await this.page.$eval(
           currentCardNameContainerSelector,
-          el => (el.textContent || '').replace(/[\uE000-\uF8FF]/g, '').trim()
+          el =>
+            (el.textContent || '')
+              .replace(/[\uE000-\uF8FF]/g, '')
+              .replace(/\s+/g, ' ')
+              .trim()
         );
 
         const normalizedDestination = selectedDestinationText.toLowerCase();
         const normalizedCurrentCardName = currentCardName.toLowerCase();
+        expect(normalizedDestination).not.toBe('');
         const isSelfLoopDestination =
           normalizedDestination === '(try again)' ||
-          normalizedDestination === '' ||
-          normalizedDestination.includes(normalizedCurrentCardName);
+          (normalizedCurrentCardName !== '' &&
+            normalizedDestination === normalizedCurrentCardName);
         expect(isSelfLoopDestination).toBe(true);
       } finally {
         const cancelDestinationButton = await this.page.$(

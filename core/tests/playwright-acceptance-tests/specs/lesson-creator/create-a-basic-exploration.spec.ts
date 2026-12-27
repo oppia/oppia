@@ -78,7 +78,9 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.navigateToPreviewTab();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.FIRST,
-      FIRST_CARD_QUESTION
+      FIRST_CARD_QUESTION,
+      true,
+      true
     );
 
     await explorationEditor.navigateToEditorTab();
@@ -120,7 +122,9 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.expectNextCardButtonTextToBe('Continue');
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.FIRST,
-      LONG_CONTENT
+      LONG_CONTENT,
+      true,
+      true
     );
 
     await explorationEditor.navigateToEditorTab();
@@ -142,11 +146,13 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.expectNextCardButtonToBeVisible();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.FIRST,
-      LONG_CONTENT
+      LONG_CONTENT,
+      true,
+      true
     );
 
     await explorationEditor.expectNextCardButtonTextToBe('Continue');
-    await explorationEditor.continueToNextCard(true);
+    await explorationEditor.continueToNextCardAsExplorationEditor(true);
 
     await explorationEditor.navigateToEditorTab();
     await explorationEditor.navigateToCard(CARD_NAMES.SECOND);
@@ -161,7 +167,9 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.restartPreview();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.FIRST,
-      LONG_CONTENT
+      LONG_CONTENT,
+      true,
+      true
     );
 
     await explorationEditor.navigateToEditorTab();
@@ -208,7 +216,9 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.navigateToPreviewTab();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.SECOND,
-      'Which of these texts is bold?'
+      'Which of these texts is bold?',
+      true,
+      true
     );
     await explorationEditor.expectPreviewMultipleChoiceOptionsToEqual([
       'Italic text',
@@ -220,7 +230,7 @@ test.describe('Lesson Creator', function () {
 
     await explorationEditor.selectMultipleChoiceOption('Bold text');
     await explorationEditor.expectResponseFeedbackToBe('Correct!');
-    await explorationEditor.continueToNextCard();
+    await explorationEditor.continueToNextCardAsExplorationEditor();
 
     await explorationEditor.navigateToEditorTab();
     await explorationEditor.navigateToCard(CARD_NAMES.THIRD);
@@ -275,7 +285,9 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.navigateToPreviewTab();
     await explorationEditor.expectPreviewCardContentToBe(
       CARD_NAMES.THIRD,
-      'Explain why "Bold text" is the correct option.'
+      'Explain why "Bold text" is the correct option.',
+      true,
+      true
     );
     await explorationEditor.expectElementPlaceholderToBe(
       'textarea.e2e-test-description-box',
@@ -309,7 +321,7 @@ test.describe('Lesson Creator', function () {
 
     await explorationEditor.submitTextInputAnswer('Bold text');
     await explorationEditor.expectResponseFeedbackToBe('Correct!');
-    await explorationEditor.continueToNextCard();
+    await explorationEditor.continueToNextCardAsExplorationEditor();
 
     await explorationEditor.navigateToEditorTab();
     await explorationEditor.navigateToCard(CARD_NAMES.FOURTH);
