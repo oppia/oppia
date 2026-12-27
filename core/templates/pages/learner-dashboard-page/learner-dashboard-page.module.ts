@@ -27,9 +27,6 @@ import {ClassroomButtonComponent} from './classroom-button/classroom-button.comp
 import {ContentToggleButtonComponent} from './content-toggle-button/content-toggle-button.component';
 import {GoalListComponent} from './goal-list/goal-list.component';
 import {SkillCardModule} from './skill-card/skill-card.module';
-import {LearnerStorySummaryTileComponent} from 'components/summary-tile/learner-story-summary-tile.component';
-import {LearnerTopicGoalsSummaryTileComponent} from 'components/summary-tile/learner-topic-goals-summary-tile.component';
-import {OldProgressTabComponent} from './old-progress-tab.component';
 import {GoalsTabComponent} from './goals-tab.component';
 import {ProgressTabComponent} from './progress-tab.component';
 import {LearnerTopicSummaryTileComponent} from 'components/summary-tile/learner-topic-summary-tile.component';
@@ -40,7 +37,6 @@ import {LearnerDashboardPageRootComponent} from './learner-dashboard-page-root.c
 import {RemoveActivityModalComponent} from 'pages/learner-dashboard-page/modal-templates/remove-activity-modal.component';
 import {DeclineInvitationModalComponent} from './modal-templates/decline-invitaiton-modal.component';
 import {ViewLearnerGroupInvitationModalComponent} from './modal-templates/view-learner-group-invitation-modal.component';
-import {LearnerDashboardSuggestionModalComponent} from './suggestion-modal/learner-dashboard-suggestion-modal.component';
 import {ViewLearnerGroupDetailsModalComponent} from './modal-templates/view-learner-group-details-modal.component';
 import {toastrConfig} from 'pages/oppia-root/app.module';
 import {ToastrModule} from 'ngx-toastr';
@@ -90,40 +86,12 @@ import {AddAFollowUpNoteModalComponent} from './add-a-follow-up-note-modal/add-a
     GoalListComponent,
     LearnerDashboardPageComponent,
     LearnerDashboardPageRootComponent,
-    LearnerStorySummaryTileComponent,
-    LearnerTopicGoalsSummaryTileComponent,
-    OldProgressTabComponent,
     GoalsTabComponent,
     HomeTabComponent,
     LearnerGroupsTabComponent,
     LearnerTopicSummaryTileComponent,
     ProgressTabComponent,
     RemoveActivityModalComponent,
-    LearnerDashboardSuggestionModalComponent,
-    DeclineInvitationModalComponent,
-    ViewLearnerGroupInvitationModalComponent,
-    ViewLearnerGroupDetailsModalComponent,
-    MyCertificatesTabComponent,
-    MySuggestionsTabComponent,
-    AddAFollowUpNoteModalComponent,
-  ],
-  entryComponents: [
-    AddGoalsModalComponent,
-    CardDisplayComponent,
-    ClassroomButtonComponent,
-    ContentToggleButtonComponent,
-    GoalListComponent,
-    LearnerDashboardPageComponent,
-    LearnerStorySummaryTileComponent,
-    LearnerTopicGoalsSummaryTileComponent,
-    OldProgressTabComponent,
-    GoalsTabComponent,
-    HomeTabComponent,
-    LearnerGroupsTabComponent,
-    LearnerTopicSummaryTileComponent,
-    ProgressTabComponent,
-    RemoveActivityModalComponent,
-    LearnerDashboardSuggestionModalComponent,
     DeclineInvitationModalComponent,
     ViewLearnerGroupInvitationModalComponent,
     ViewLearnerGroupDetailsModalComponent,

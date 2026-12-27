@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import pathlib
 import tempfile
@@ -103,6 +104,15 @@ NEW_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
         'description': 'questions',
         'rights_message': 'submit question suggestions',
     },
+    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION: {
+        'task': 'submit',
+        'category': 'translations',
+        'to_submit': 'translation suggestions',
+        'description_template': '%s language translations',
+        'rights_message_template': (
+            'submit translation suggestions in the %s language'
+        ),
+    },
 }
 
 REMOVED_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
@@ -125,6 +135,15 @@ REMOVED_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
         'category': 'question',
         'role_description': 'question submitter role',
         'rights_message': 'submit question suggestions',
+    },
+    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION: {
+        'category': 'translation',
+        'role_description_template': (
+            'translation submitter role in the %s language'
+        ),
+        'rights_message_template': (
+            'submit translation suggestions in the %s language'
+        ),
     },
 }
 
@@ -503,6 +522,9 @@ SENDER_VALIDATORS: Dict[str, Union[bool, Callable[[str], bool]]] = {
     feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_CHAPTERS: (
         lambda x: x == feconf.SYSTEM_COMMITTER_ID
     ),
+    feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED: (
+        lambda x: x == feconf.SYSTEM_COMMITTER_ID
+    ),
     feconf.EMAIL_INTENT_ADDRESS_CONTRIBUTOR_DASHBOARD_SUGGESTIONS: (
         lambda x: x == feconf.SYSTEM_COMMITTER_ID
     ),
@@ -812,9 +834,6 @@ def send_post_signup_email(
 ) -> None:
     """Sends a post-signup email to the given user.
 
-    Raises an exception if emails are not allowed to be sent to users (i.e.
-    SERVER_CAN_SEND_EMAILS platform parameter is False).
-
     Args:
         user_id: str. User ID of the user that signed up.
         test_for_duplicate_email: bool. For testing duplicate emails.
@@ -907,9 +926,7 @@ def get_moderator_unpublish_exploration_email() -> str:
         be sent.
     """
 
-    try:
-        require_moderator_email_prereqs_are_satisfied()
-    except utils.ValidationError:
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         return ''
 
     unpublish_exp_email_html_body = platform_parameter_services.get_platform_parameter_value(
@@ -918,25 +935,6 @@ def get_moderator_unpublish_exploration_email() -> str:
     # Ruling out the possibility of Any for mypy type checking.
     assert isinstance(unpublish_exp_email_html_body, str)
     return unpublish_exp_email_html_body
-
-
-def require_moderator_email_prereqs_are_satisfied() -> None:
-    """Raises an exception if, for any reason, moderator emails cannot be sent.
-
-    Raises:
-        ValidationError. The SERVER_CAN_SEND_EMAILS platform parameter is False.
-    """
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        raise utils.ValidationError(
-            'For moderator emails to be sent, please ensure that '
-            'SERVER_CAN_SEND_EMAILS is set to True.'
-        )
 
 
 def send_moderator_action_email(
@@ -949,9 +947,6 @@ def send_moderator_action_email(
     """Sends a email immediately following a moderator action (unpublish,
     delete) to the given user.
 
-    Raises an exception if emails are not allowed to be sent to users (i.e.
-    SERVER_CAN_SEND_EMAILS platform parameter is False).
-
     Args:
         sender_id: str. User ID of the sender.
         recipient_id: str. User ID of the recipient.
@@ -961,7 +956,6 @@ def send_moderator_action_email(
         email_body: str. The email content/message.
     """
 
-    require_moderator_email_prereqs_are_satisfied()
     email_config = feconf.VALID_MODERATOR_ACTIONS[intent]
 
     recipient_username = user_services.get_username(recipient_id)
@@ -1036,6 +1030,10 @@ def send_role_notification_email(
             EDITOR_ROLE_EMAIL_HTML_ROLES).
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     # Editor role email body and email subject templates.
     email_subject_template = '%s - invitation to collaborate'
 
@@ -1057,20 +1055,7 @@ def send_role_notification_email(
         '<br>%s'
     )
 
-    # Return from here if sending email is turned off.
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
-
     # Return from here is sending editor role email is disabled.
-    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
-        logging.error('This app cannot send editor role emails to users.')
-        return
 
     recipient_username = user_services.get_username(recipient_id)
     inviter_username = user_services.get_username(inviter_id)
@@ -1131,6 +1116,10 @@ def send_emails_to_subscribers(
             has published.
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     creator_name = user_services.get_username(creator_id)
     email_subject = '%s has published a new exploration!' % creator_name
     email_body_template = (
@@ -1145,19 +1134,6 @@ def send_emails_to_subscribers(
         '- The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
-
-    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
-        logging.error('This app cannot send subscription emails to users.')
-        return
 
     recipient_list = subscription_services.get_all_subscribers_of_creator(
         creator_id
@@ -1505,14 +1481,6 @@ def send_feedback_submission_email(
         feedback: Union[LessonFeedback, PlatformFeedback]. The submitted lesson feedback or platform feedback for
             which the notification should be sent.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send feedback message emails to users.')
@@ -1606,14 +1574,6 @@ def send_feedback_status_change_email(
         feedback: LessonFeedback. The lesson feedback whose status was changed.
         author_id: str. The ID of the user who submitted the feedback.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send feedback message emails to users.')
@@ -1659,14 +1619,6 @@ def send_feedback_reply_email(
         author_id: str. The ID of the user who submitted the feedback.
     """
     assert feedback.lesson_metadata is not None
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send feedback message emails to users.')
@@ -1717,6 +1669,10 @@ def send_feedback_message_email(
                 }
             }
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     email_subject_template = (
         'You\'ve received %s new message%s on your explorations'
     )
@@ -1735,19 +1691,6 @@ def send_feedback_message_email(
         'The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
-
-    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
-        logging.error('This app cannot send feedback message emails to users.')
-        return
 
     if not feedback_messages:
         return
@@ -1856,6 +1799,10 @@ def send_suggestion_email(
         recipient_list: list(str). The user IDs of the email recipients.
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     email_subject = 'New suggestion for "%s"' % exploration_title
 
     email_body_template = (
@@ -1870,19 +1817,6 @@ def send_suggestion_email(
         '- The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
-
-    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
-        logging.error('This app cannot send feedback message emails to users.')
-        return
 
     author_username = user_services.get_username(author_id)
     can_users_receive_email = can_users_receive_thread_email(
@@ -1939,6 +1873,10 @@ def send_instant_feedback_message_email(
         thread_title: str. The title of the feedback thread.
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     email_body_template = (
         'Hi %s,<br><br>'
         'New update to thread "%s" on '
@@ -1950,19 +1888,6 @@ def send_instant_feedback_message_email(
         'The Oppia team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
-
-    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
-        logging.error('This app cannot send feedback message emails to users.')
-        return
 
     sender_username = user_services.get_username(sender_id)
     recipient_username = user_services.get_username(recipient_id)
@@ -2009,6 +1934,10 @@ def send_flag_exploration_email(
         reporter_id: str. The user ID of the reporter.
         report_text: str. The message entered by the reporter.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     email_subject = 'Exploration flagged by user: "%s"' % exploration_title
 
     email_body_template = (
@@ -2023,15 +1952,6 @@ def send_flag_exploration_email(
         '- The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     reporter_username = user_services.get_username(reporter_id)
 
@@ -2077,6 +1997,10 @@ def send_mail_to_onboard_new_reviewers(
         category: str. The category that the user is being offered to review.
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     email_subject = 'Invitation to review suggestions'
 
     email_body_template = (
@@ -2098,15 +2022,6 @@ def send_mail_to_onboard_new_reviewers(
         '- The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     recipient_username = user_services.get_username(recipient_id)
     can_user_receive_email = user_services.get_email_preferences(
@@ -2150,6 +2065,10 @@ def send_mail_to_notify_users_to_review(
         category: str. The category of the suggestions to review.
     """
 
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+
     email_subject = 'Notification to review suggestions'
 
     email_body_template = (
@@ -2164,15 +2083,6 @@ def send_mail_to_notify_users_to_review(
         '- The Oppia Team<br>'
         '<br>%s'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     recipient_username = user_services.get_username(recipient_id)
     can_user_receive_email = user_services.get_email_preferences(
@@ -2228,7 +2138,9 @@ def _create_html_for_reviewable_suggestion_email_info(
     )
     # Calculate how long the suggestion has been waiting for review.
     suggestion_review_wait_time = utils.get_current_utc_datetime() - (
-        reviewable_suggestion_email_info.submission_datetime
+        utils.normalize_datetime_to_utc(
+            reviewable_suggestion_email_info.submission_datetime
+        )
     )
     # Get a string composed of the largest time unit that has a
     # value, followed by that time unit. For example, if the
@@ -2297,12 +2209,8 @@ def send_mail_to_notify_admins_suggestions_waiting_long(
             content and review submission date. The objects are sorted in
             descending order based on review wait time.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send emails to users.')
         return
 
@@ -2461,12 +2369,8 @@ def send_reviewer_notifications(
         reviewer_ids_by_language: dict. A dictionary that organizes reviewer
             IDs by language code.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send emails to users.')
         return
 
@@ -2560,12 +2464,8 @@ def send_mail_to_notify_admins_that_reviewers_are_needed(
             would be a set of language codes that translations are offered in
             that need more reviewers.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send emails to users.')
         return
 
@@ -2759,6 +2659,10 @@ def send_mail_to_notify_contributor_dashboard_reviewers(
             suggestions we're notifying reviewers about and will be used to
             compose the email body for each reviewer.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     email_subject = CONTRIBUTOR_DASHBOARD_REVIEWER_NOTIFICATION_EMAIL_DATA[
         'email_subject'
     ]
@@ -2767,15 +2671,6 @@ def send_mail_to_notify_contributor_dashboard_reviewers(
             'email_body_template'
         ]
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     if not platform_parameter_services.get_platform_parameter_value(
         platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED.value
@@ -2878,12 +2773,8 @@ def send_mail_to_notify_contributor_ranking_achievement(
             ContributorMilestoneEmailInfo. An object with contributor ranking
             email information.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send emails to users.')
         return
 
@@ -2959,12 +2850,8 @@ def send_reminder_mail_to_notify_curriculum_admins(
             of stories having behind-schedule or upcoming chapters to be
             notified.
     """
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
         logging.error('This app cannot send emails to users.')
         return
     if len(curriculum_admin_ids) == 0:
@@ -3065,6 +2952,81 @@ def send_reminder_mail_to_notify_curriculum_admins(
             )
 
 
+def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+    curriculum_admin_ids: List[str],
+    story_id: str,
+    story_title: str,
+    topic_name: str,
+    unpublisher_username: str,
+) -> None:
+    """Sends an email to curriculum admins to tell them that a story was
+    temporarily unpublished and should be republished within 24 hours.
+
+    Args:
+        curriculum_admin_ids: list(str). The user ids of the admins to notify.
+        story_id: str. The id of the story.
+        story_title: str. The title of the story.
+        topic_name: str. The name of the topic the story belongs to.
+        unpublisher_username: str. The username of the user who unpublished
+            the story.
+    """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+    if len(curriculum_admin_ids) == 0:
+        logging.error('There were no curriculum admins to notify.')
+        return
+
+    oppia_site_url = platform_parameter_services.get_platform_parameter_value(
+        platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
+    )
+    assert isinstance(oppia_site_url, str)
+    story_link = '%s%s/%s' % (
+        oppia_site_url,
+        str(feconf.STORY_EDITOR_URL_PREFIX),
+        story_id,
+    )
+
+    email_subject = 'Story temporarily unpublished: %s' % story_title
+    email_body = (
+        'Dear Curriculum Admin, <br><br>'
+        'The story <a href="%s">%s</a> in the topic %s was temporarily '
+        'unpublished by %s. Please make sure it is republished within '
+        '24 hours.<br><br>'
+        'Regards,<br> Oppia Foundation'
+    ) % (
+        story_link,
+        html.escape(story_title),
+        html.escape(topic_name),
+        unpublisher_username,
+    )
+
+    noreply_email_address = (
+        platform_parameter_services.get_platform_parameter_value(
+            platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
+        )
+    )
+    assert isinstance(noreply_email_address, str)
+    system_email_name = (
+        platform_parameter_services.get_platform_parameter_value(
+            platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME.value
+        )
+    )
+    assert isinstance(system_email_name, str)
+
+    for curriculum_admin_id in curriculum_admin_ids:
+        _send_email(
+            curriculum_admin_id,
+            feconf.SYSTEM_COMMITTER_ID,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
+            email_subject,
+            email_body,
+            noreply_email_address,
+            sender_name=system_email_name,
+        )
+
+
 def send_account_deleted_email(user_id: str, user_email: str) -> None:
     """Sends an email to user whose account was deleted.
 
@@ -3072,6 +3034,10 @@ def send_account_deleted_email(user_id: str, user_email: str) -> None:
         user_id: str. The id of the user whose account got deleted.
         user_email: str. The email of the user whose account got deleted.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     email_subject = 'Account deleted'
 
     email_body_template = (
@@ -3079,15 +3045,6 @@ def send_account_deleted_email(user_id: str, user_email: str) -> None:
         'Your account was successfully deleted.<br><br>'
         '- The Oppia Team'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     email_body = email_body_template % user_email
     noreply_email_address = (
@@ -3143,6 +3100,10 @@ def send_email_to_new_cd_user(
         Exception. The language_code cannot be None if the
             category is 'translation'.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     if category not in NEW_CD_USER_EMAIL_DATA:
         raise Exception('Invalid category: %s' % category)
 
@@ -3154,6 +3115,7 @@ def send_email_to_new_cd_user(
 
     if category in [
         constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
     ]:
         if language_code is None:
             raise Exception(
@@ -3172,15 +3134,6 @@ def send_email_to_new_cd_user(
     else:
         category_description = category_data['description']
         rights_message = category_data['rights_message']
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     email_body = ''
     email_body_template = '%s %s %s %s'
@@ -3208,7 +3161,10 @@ def send_email_to_new_cd_user(
             to_review,
         )
 
-    elif category in [constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION]:
+    elif category in [
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
         email_body_template = (
             'Hi %s,<br><br>'
             'This is to let you know that the Oppia team has added you as a '
@@ -3266,20 +3222,32 @@ def send_email_to_removed_cd_user(
         Exception. The language_code cannot be None if the review category is
             'translation'.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     if category not in REMOVED_CD_USER_EMAIL_DATA:
         raise Exception('Invalid category: %s' % category)
 
     category_data = REMOVED_CD_USER_EMAIL_DATA[category]
-    if category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION:
-        email_subject = 'You have been unassigned as a %s submitter' % (
-            category_data['category']
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
+        email_subject = (
+            'You have been unassigned as a %s submitter'
+            % (category_data['category'])
         )
     else:
-        email_subject = 'You have been unassigned as a %s reviewer' % (
-            category_data['category']
+        email_subject = (
+            'You have been unassigned as a %s reviewer'
+            % (category_data['category'])
         )
 
-    if category == constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION:
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
         if language_code is None:
             raise Exception(
                 'The language_code cannot be None if the review category is'
@@ -3298,25 +3266,28 @@ def send_email_to_removed_cd_user(
         role_description = category_data['role_description']
         rights_message = category_data['rights_message']
 
-    email_body_template = (
-        'Hi %s,<br><br>'
-        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+    remaining_permissions_message = (
         'any more, but you can still contribute %ss through the '
         '<a href="https://www.oppia.org/contributor-dashboard">'
         'Contributor Dashboard</a>.<br><br>'
+    ) % category_data['category']
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
+        remaining_permissions_message = (
+            'any more. Any permissions you have for other languages or roles '
+            'are unchanged.<br><br>'
+        )
+
+    email_body_template = (
+        'Hi %s,<br><br>'
+        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+        '%s'
         'Thanks, and happy contributing!<br><br>'
         'Best wishes,<br>'
         'The Oppia Community'
     )
-
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
-    )
-    if not server_can_send_emails:
-        logging.error('This app cannot send emails to users.')
-        return
 
     recipient_username = user_services.get_username(user_id)
     can_user_receive_email = user_services.get_email_preferences(
@@ -3329,7 +3300,7 @@ def send_email_to_removed_cd_user(
             recipient_username,
             role_description,
             rights_message,
-            category_data['category'],
+            remaining_permissions_message,
         )
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(
@@ -3368,6 +3339,10 @@ def send_not_mergeable_change_list_to_admin_for_review(
         change_list_dict: dict. Dict of the changes made by the
             user on the frontend, which are not mergeable.
     """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
     email_subject = 'Some changes were rejected due to a conflict'
     email_body_template = (
         'Hi Admin,<br><br>'
@@ -3380,19 +3355,13 @@ def send_not_mergeable_change_list_to_admin_for_review(
         'Thanks!'
     )
 
-    server_can_send_emails = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-        )
+    email_body = email_body_template % (
+        exp_id,
+        change_list_dict,
+        frontend_version,
+        backend_version,
     )
-    if server_can_send_emails:
-        email_body = email_body_template % (
-            exp_id,
-            change_list_dict,
-            frontend_version,
-            backend_version,
-        )
-        send_mail_to_admin(email_subject, email_body)
+    send_mail_to_admin(email_subject, email_body)
 
 
 def verify_mailchimp_secret(secret: str) -> bool:

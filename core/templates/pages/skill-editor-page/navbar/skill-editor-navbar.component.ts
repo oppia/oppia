@@ -26,7 +26,7 @@ import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
 import {UrlService} from 'services/contextual/url.service';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {AlertsService} from 'services/alerts.service';
-import {Skill} from 'domain/skill/skill.model.ts';
+import {Skill} from 'domain/skill/skill.model';
 import {SkillUpdateService} from 'domain/skill/skill-update.service';
 import {ConfirmQuestionExitModalComponent} from 'components/question-directives/modal-templates/confirm-question-exit-modal.component';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
@@ -130,7 +130,9 @@ export class SkillEditorNavabarComponent implements OnInit {
   getWarningsCount(): number {
     return this.skillEditorStateService.getSkillValidationIssues().length;
   }
-
+  getAllSkillWarnings(): string {
+    return this.skillEditorStateService.getSkillValidationIssues().join('\n');
+  }
   isSkillSaveable(): boolean {
     return this.getChangeListCount() > 0 && this.getWarningsCount() === 0;
   }

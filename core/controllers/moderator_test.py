@@ -23,7 +23,6 @@ from typing import Final
 
 
 class FeaturedActivitiesHandlerTests(test_utils.GenericTestBase):
-
     EXP_ID_1: Final = 'exp_id_1'
     EXP_ID_2: Final = 'exp_id_2'
     EXP_ID_3: Final = 'exp_id_3'
@@ -455,7 +454,6 @@ class EmailDraftHandlerTests(test_utils.GenericTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.UNPUBLISH_EXPLORATION_EMAIL_HTML_BODY,  # pylint: disable=line-too-long
                 'I\'m writing to inform you that '

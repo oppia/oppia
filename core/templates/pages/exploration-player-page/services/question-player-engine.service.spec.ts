@@ -596,10 +596,7 @@ describe('Question player engine service', () => {
 
   it('should init question player', fakeAsync(() => {
     spyOn(questionBackendApiService, 'fetchQuestionsAsync').and.returnValue(
-      Promise.resolve([singleQuestionBackendDict])
-    );
-    spyOn(Question, 'createFromBackendDict').and.returnValue(
-      singleQuestionObject
+      Promise.resolve([singleQuestionObject])
     );
     spyOn(questionPlayerEngineService.onTotalQuestionsReceived, 'emit');
 
@@ -837,18 +834,6 @@ describe('Question player engine service', () => {
         expect(submitAnswerSuccessCb).not.toHaveBeenCalled();
       }
     );
-
-    it('should initialize pretest services', () => {
-      spyOn(questionPlayerEngineService, 'init');
-      let pretestQuestionObjects: Question[] = [];
-      let callback = () => {};
-
-      questionPlayerEngineService.initializePretestServices(
-        pretestQuestionObjects,
-        callback
-      );
-      expect(questionPlayerEngineService.init).toHaveBeenCalled();
-    });
 
     it(
       'should show warning message if the feedback ' + 'content is empty',

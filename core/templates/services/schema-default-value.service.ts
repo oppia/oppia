@@ -35,6 +35,9 @@ export interface UnicodeSchema {
   // 'ui_config' is optional because it may not be present in the schema.
   ui_config?: {
     languageDirection?: string;
+    // 'rows' is used by the schema-based-unicode-editor to set the height of
+    // the rendered text area.
+    rows?: number;
   };
 }
 
@@ -59,6 +62,10 @@ interface FloatSchema {
 export interface ListSchema {
   type: 'list';
   items: Schema | Schema[] | string;
+  // 'ui_config' is optional because it may not be present in the schema.
+  ui_config?: {
+    add_element_text?: string;
+  };
 }
 
 export interface DictSchema {

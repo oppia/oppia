@@ -39,6 +39,7 @@ import {QuestionPlayerEngineService} from '../../services/question-player-engine
 import {StatsReportingService} from '../../services/stats-reporting.service';
 import {UrlService} from 'services/contextual/url.service';
 import {UserService} from 'services/user.service';
+import {LessonExitService} from '../header-components/lesson-exit.service';
 import {LocalStorageService} from 'services/local-storage.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import INTERACTION_SPECS from 'interactions/interaction_specs.json';
@@ -61,6 +62,7 @@ import {DiagnosticTestTopicTrackerModel} from 'pages/diagnostic-test-player-page
 import {ExplorationEngineService} from 'pages/exploration-player-page/services/exploration-engine.service';
 import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-menu.service';
 import {PreventPageUnloadEventService} from 'services/prevent-page-unload-event.service';
+import {CollectionSummary} from 'domain/collection/collection-summary.model';
 
 @Component({
   selector: 'oppia-new-conversation-skin',
@@ -81,13 +83,21 @@ export class NewConversationSkinComponent {
 
   _editorPreviewMode!: boolean;
 
+  get isInPreviewMode(): boolean {
+    return this._editorPreviewMode;
+  }
+
+  get openInNewWindow(): boolean {
+    return this.isIframed;
+  }
+
   isLoggedIn!: boolean;
   voiceoversAreLoaded: boolean = false;
   explorationId!: string;
   isIframed!: boolean;
   OPPIA_AVATAR_IMAGE_URL!: string;
   correctnessFooterIsShown: boolean = true;
-  collectionSummary: string | null = null;
+  collectionSummary: CollectionSummary | null = null;
   pidInUrl!: string | null;
   submitButtonIsDisabled = true;
   isLearnerReallyStuck: boolean = false;
@@ -125,6 +135,7 @@ export class NewConversationSkinComponent {
     private urlInterpolationService: UrlInterpolationService,
     private urlService: UrlService,
     private userService: UserService,
+    private lessonExitService: LessonExitService,
     private currentEngineService: CurrentEngineService,
     private diagnosticTestPlayerEngineService: DiagnosticTestPlayerEngineService,
     private windowDimensionsService: WindowDimensionsService,
@@ -320,12 +331,35 @@ export class NewConversationSkinComponent {
 
       let pid =
         this.localStorageService.getUniqueProgressIdOfLoggedOutLearner();
+      let progressIsSynced = true;
+
       if (pid && this.isLoggedIn && this.explorationId) {
-        await this.editableExplorationBackendApiService.changeLoggedOutProgressToLoggedInProgressAsync(
-          this.explorationId,
-          pid
+        try {
+          await this.editableExplorationBackendApiService.changeLoggedOutProgressToLoggedInProgressAsync(
+            this.explorationId,
+            pid
+          );
+          this.localStorageService.removeUniqueProgressIdOfLoggedOutLearner();
+        } catch (e) {
+          // Keep the id in local storage so the next load can retry, and keep
+          // going so that a failed sync never leaves the learner on a blank
+          // loading screen.
+          progressIsSynced = false;
+        }
+      }
+
+      if (this.isLoggedIn) {
+        const exitIntent = this.lessonExitService.consumeSignInIntent(
+          this.explorationId
         );
-        this.localStorageService.removeUniqueProgressIdOfLoggedOutLearner();
+        if (exitIntent && progressIsSynced) {
+          this.preventPageUnloadEventService.removeListener();
+          this.windowRef.nativeWindow.location.href = exitIntent.destinationUrl;
+          return;
+        }
+      } else {
+        // The learner came back without signing in, so the intent is void.
+        this.lessonExitService.clearSignInIntent();
       }
 
       this.cardAnimationService.adjustPageHeightOnresize();
@@ -350,7 +384,11 @@ export class NewConversationSkinComponent {
         this.collectionPlayerBackendApiService
           .fetchCollectionSummariesAsync(collectionId)
           .then(response => {
-            this.collectionSummary = response.summaries[0];
+            if (response.summaries && response.summaries.length > 0) {
+              this.collectionSummary = CollectionSummary.createFromBackendDict(
+                response.summaries[0]
+              );
+            }
           })
           .catch(() => {
             this.alertsService.addWarning(

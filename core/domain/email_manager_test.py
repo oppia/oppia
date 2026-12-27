@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import datetime
 import logging
+import pathlib
 import types
 from unittest import mock
 
@@ -31,9 +32,6 @@ from core.domain import (
     general_feedback_domain,
     html_cleaner,
     platform_parameter_domain,
-)
-from core.domain import platform_parameter_list as param_list
-from core.domain import (
     platform_parameter_registry,
     question_domain,
     rights_domain,
@@ -46,6 +44,7 @@ from core.domain import (
     translation_domain,
     user_services,
 )
+from core.domain import platform_parameter_list as param_list
 from core.platform import models
 from core.tests import test_utils
 
@@ -85,7 +84,6 @@ class EmailToAdminTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
@@ -118,7 +116,6 @@ class DummyMailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
@@ -252,7 +249,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -281,7 +277,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
         ]
     )
@@ -309,23 +304,7 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
             messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
             self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_role_notification_email(
-            self.editor_id,
-            self.new_user_id,
-            rights_domain.ROLE_OWNER,
-            self.exploration.id,
-            self.exploration.title,
-        )
-        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_that_email_not_sent_if_can_send_transactional_emails_is_false(
         self,
     ) -> None:
@@ -342,7 +321,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -392,7 +370,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -467,7 +444,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -538,7 +514,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -609,7 +584,6 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
@@ -627,6 +601,17 @@ class ExplorationMembershipEmailTests(test_utils.EmailTestBase):
                     self.exploration.id,
                     self.exploration.title,
                 )
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_role_notification_email(
+                'dummy', 'dummy', 'dummy', 'dummy', 'dummy'
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
 class SignupEmailTests(test_utils.EmailTestBase):
@@ -779,7 +764,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
         ]
     )
@@ -811,7 +795,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (
@@ -865,7 +848,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (
@@ -945,7 +927,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (
@@ -1001,7 +982,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Email Sender'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
@@ -1091,7 +1071,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Email Sender'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
@@ -1150,7 +1129,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Email Sender'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
@@ -1208,7 +1186,6 @@ class SignupEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Email Sender'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
@@ -1370,7 +1347,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1445,7 +1421,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1519,7 +1494,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1595,7 +1569,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1671,7 +1644,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1747,7 +1719,6 @@ class DuplicateEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, NEW_FOOTER),
             (
@@ -1939,52 +1910,21 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         # so that the email body is recognized as a string.
         return cast(str, mock_send_email.call_args[0][4])
 
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                False,
-            ),
-        ]
-    )
-    def test_submission_email_not_sent_when_server_cannot_send_emails(
-        self,
-    ) -> None:
-        feedback = self._get_lesson_feedback()
-        mock_send_email = mock.Mock()
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.swap(
-                email_manager,
-                '_send_email',
-                mock_send_email,
-            ), self.log_new_error_ctx:
-                email_manager.send_feedback_submission_email(feedback)
-
-        mock_send_email.assert_not_called()
-        messages = self._get_all_sent_email_messages()
-        self.assertEqual(len(messages), 0)
-        self.assertEqual(self.log_new_error_counter.times_called, 1)
-        self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            ),
-        ]
-    )
+    @test_utils.set_platform_parameters([])
     def test_submission_email_not_sent_when_transactional_emails_are_disabled(
         self,
     ) -> None:
         feedback = self._get_lesson_feedback()
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_not_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_not_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_submission_email(feedback)
 
         mock_send_email.assert_not_called()
@@ -2000,10 +1940,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             (
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
-            ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
             ),
         ]
     )
@@ -2031,8 +1967,11 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         )
 
         with (
-            topic_ids_swap
-        ), classroom_swap, send_email_swap, self.can_send_feedback_email_ctx:
+            topic_ids_swap,
+            classroom_swap,
+            send_email_swap,
+            self.can_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_submission_email(feedback)
 
         mock_get_topic_ids.assert_called_once_with('exp_id')
@@ -2059,10 +1998,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             (
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
-            ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
             ),
         ]
     )
@@ -2114,10 +2049,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
             ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            ),
         ]
     )
     def test_sends_technical_external_platform_feedback_email(self) -> None:
@@ -2126,11 +2057,14 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         )
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_submission_email(feedback)
 
         email_body = self._assert_feedback_email_is_sent(
@@ -2158,10 +2092,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
             ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            ),
         ]
     )
     def test_sends_technical_internal_platform_feedback_email(self) -> None:
@@ -2172,11 +2102,14 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         )
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_submission_email(feedback)
 
         email_body = self._assert_feedback_email_is_sent(
@@ -2197,25 +2130,21 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             email_body,
         )
 
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            )
-        ]
-    )
+    @test_utils.set_platform_parameters([])
     def test_submission_email_with_invalid_dashboard_raises_error(
         self,
     ) -> None:
         feedback = self._get_platform_feedback('invalid-dashboard')
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_send_feedback_email_ctx,
+        ):
             with self.assertRaisesRegex(
                 utils.InvalidInputException,
                 'Invalid destination dashboard: invalid-dashboard',
@@ -2226,56 +2155,21 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
         messages = self._get_all_sent_email_messages()
         self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                False,
-            ),
-        ]
-    )
-    def test_status_change_email_not_sent_when_server_cannot_send_emails(
-        self,
-    ) -> None:
-        feedback = self._get_lesson_feedback()
-        mock_send_email = mock.Mock()
-
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.swap(
-                email_manager,
-                '_send_email',
-                mock_send_email,
-            ), self.log_new_error_ctx:
-                email_manager.send_feedback_status_change_email(
-                    feedback,
-                    self.user.user_id,
-                )
-
-        mock_send_email.assert_not_called()
-        messages = self._get_all_sent_email_messages()
-        self.assertEqual(len(messages), 0)
-        self.assertEqual(self.log_new_error_counter.times_called, 1)
-        self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            ),
-        ]
-    )
+    @test_utils.set_platform_parameters([])
     def test_status_change_email_not_sent_when_transactional_emails_are_disabled(
         self,
     ) -> None:
         feedback = self._get_lesson_feedback()
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_not_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_not_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_status_change_email(
                 feedback,
                 self.user.user_id,
@@ -2294,10 +2188,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             (
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
-            ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
             ),
         ]
     )
@@ -2335,56 +2225,21 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             email_body,
         )
 
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                False,
-            ),
-        ]
-    )
-    def test_reply_email_not_sent_when_server_cannot_send_emails(
-        self,
-    ) -> None:
-        feedback = self._get_lesson_feedback()
-        mock_send_email = mock.Mock()
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.swap(
-                email_manager,
-                '_send_email',
-                mock_send_email,
-            ), self.log_new_error_ctx:
-                email_manager.send_feedback_reply_email(
-                    feedback,
-                    'Thanks for the suggestion.',
-                    self.user.user_id,
-                )
-
-        mock_send_email.assert_not_called()
-        messages = self._get_all_sent_email_messages()
-        self.assertEqual(len(messages), 0)
-        self.assertEqual(self.log_new_error_counter.times_called, 1)
-        self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
-        [
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
-            ),
-        ]
-    )
+    @test_utils.set_platform_parameters([])
     def test_reply_email_not_sent_when_transactional_emails_are_disabled(
         self,
     ) -> None:
         feedback = self._get_lesson_feedback()
         mock_send_email = mock.Mock()
 
-        with self.swap(
-            email_manager,
-            '_send_email',
-            mock_send_email,
-        ), self.can_not_send_feedback_email_ctx:
+        with (
+            self.swap(
+                email_manager,
+                '_send_email',
+                mock_send_email,
+            ),
+            self.can_not_send_feedback_email_ctx,
+        ):
             email_manager.send_feedback_reply_email(
                 feedback,
                 'Thanks for the suggestion.',
@@ -2404,10 +2259,6 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             (
                 param_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
-            ),
-            (
-                param_list.ParamName.SERVER_CAN_SEND_EMAILS,
-                True,
             ),
         ]
     )
@@ -2444,9 +2295,30 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
             email_body,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_feedback_submission_email(mock.Mock())
+            email_manager.send_feedback_status_change_email(
+                mock.Mock(), 'dummy'
+            )
+            email_manager.send_feedback_reply_email(
+                mock.Mock(), 'dummy', 'dummy'
+            )
+        self.assertEqual(
+            logs,
+            [
+                'This app cannot send feedback message emails to users.',
+                'This app cannot send feedback message emails to users.',
+                'This app cannot send feedback message emails to users.',
+            ],
+        )
+
 
 class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
-
     def setUp(self) -> None:
         super().setUp()
 
@@ -2468,27 +2340,7 @@ class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
             feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False
         )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        feedback_messages: Dict[str, email_manager.FeedbackMessagesDict] = {
-            self.exploration.id: {
-                'title': self.exploration.title,
-                'messages': ['Message 1.1', 'Message 1.2', 'Message 1.3'],
-            }
-        }
-        email_manager.send_feedback_message_email(
-            self.editor_id, feedback_messages
-        )
-
-        # Check that email is not sent.
-        messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_email_not_sent_if_can_send_transactional_emails_is_false(
         self,
     ) -> None:
@@ -2507,9 +2359,7 @@ class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
         messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
         self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_that_email_not_sent_if_feedback_messages_are_empty(self) -> None:
         feedback_messages: Dict[str, email_manager.FeedbackMessagesDict] = {}
         with self.can_send_feedback_email_ctx:
@@ -2523,7 +2373,6 @@ class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -2617,6 +2466,17 @@ class FeedbackMessageBatchEmailTests(test_utils.EmailTestBase):
                 sent_email_model.subject, self.expected_email_subject
             )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_feedback_message_email(
+                'dummy', {'dummy': mock.Mock()}
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class SuggestionEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
@@ -2639,24 +2499,7 @@ class SuggestionEmailTests(test_utils.EmailTestBase):
             feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False
         )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_can_send_emails_is_false(self) -> None:
-        email_manager.send_suggestion_email(
-            self.exploration.title,
-            self.exploration.id,
-            self.new_user_id,
-            self.recipient_list,
-        )
-
-        # Check that email is not sent.
-        messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_email_not_sent_if_can_send_transactional_emails_is_false(
         self,
     ) -> None:
@@ -2674,7 +2517,6 @@ class SuggestionEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -2751,6 +2593,17 @@ class SuggestionEmailTests(test_utils.EmailTestBase):
                 feconf.EMAIL_INTENT_SUGGESTION_NOTIFICATION,
             )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_suggestion_email(
+                'dummy', 'dummy', 'dummy', [mock.Mock()]
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class SubscriptionEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
@@ -2777,21 +2630,6 @@ class SubscriptionEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
-            (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
-        ]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_emails_to_subscribers(
-            self.editor_id, self.exploration.id, self.exploration.title
-        )
-
-        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
         ]
     )
@@ -2808,7 +2646,6 @@ class SubscriptionEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -2881,6 +2718,15 @@ class SubscriptionEmailTests(test_utils.EmailTestBase):
                 feconf.EMAIL_INTENT_SUBSCRIPTION_NOTIFICATION,
             )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_emails_to_subscribers('dummy', 'dummy', 'dummy')
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
     def setUp(self) -> None:
@@ -2903,27 +2749,7 @@ class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
             feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False
         )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_instant_feedback_message_email(
-            self.new_user_id,
-            self.editor_id,
-            'editor message',
-            'New Oppia message in "a subject"',
-            self.exploration.title,
-            self.exploration.id,
-            'a subject',
-        )
-
-        # Make sure correct email is sent.
-        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_email_not_sent_if_can_send_transactional_emails_is_false(
         self,
     ) -> None:
@@ -2944,7 +2770,6 @@ class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3022,6 +2847,17 @@ class FeedbackMessageInstantEmailTests(test_utils.EmailTestBase):
                 feconf.EMAIL_INTENT_FEEDBACK_MESSAGE_NOTIFICATION,
             )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_instant_feedback_message_email(
+                'dummy', 'dummy', 'dummy', 'dummy', 'dummy', 'dummy', 'dummy'
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class FlagExplorationEmailTest(test_utils.EmailTestBase):
     """Test that emails are sent to moderators when explorations are flagged."""
@@ -3053,23 +2889,7 @@ class FlagExplorationEmailTest(test_utils.EmailTestBase):
         self.report_text = 'AD'
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_flag_exploration_email(
-            self.exploration.title,
-            self.exploration.id,
-            self.new_user_id,
-            self.report_text,
-        )
-
-        # Make sure correct email is sent.
-        messages = self._get_sent_email_messages(self.MODERATOR_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3164,7 +2984,6 @@ class FlagExplorationEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 param_list.ParamName.EMAIL_FOOTER,
                 'You can change your email preferences via the '
@@ -3209,6 +3028,17 @@ class FlagExplorationEmailTest(test_utils.EmailTestBase):
             'LINK_TO_PREFERENCES_PAGE',
             messages[0].html,
         )
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_flag_exploration_email(
+                'dummy', 'dummy', 'dummy', 'dummy'
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
 class RenderedEmailFooterTest(test_utils.GenericTestBase):
@@ -3255,20 +3085,7 @@ class OnboardingReviewerInstantEmailTests(test_utils.EmailTestBase):
         )
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_mail_to_onboard_new_reviewers(
-            self.reviewer_id, 'Algebra'
-        )
-
-        # Make sure correct email is sent.
-        messages = self._get_sent_email_messages(self.REVIEWER_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3326,6 +3143,15 @@ class OnboardingReviewerInstantEmailTests(test_utils.EmailTestBase):
             sent_email_model.intent, feconf.EMAIL_INTENT_ONBOARD_CD_USER
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_onboard_new_reviewers('dummy', 'dummy')
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
     """Test that correct email is sent while notifying reviewers."""
@@ -3347,19 +3173,7 @@ class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
         )
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_mail_to_notify_users_to_review(
-            self.reviewer_id, 'Algebra'
-        )
-
-        messages = self._get_sent_email_messages(self.REVIEWER_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3410,6 +3224,15 @@ class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
             feconf.EMAIL_INTENT_REVIEW_CREATOR_DASHBOARD_SUGGESTIONS,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_users_to_review('dummy', 'dummy')
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
     """Test that correct email is sent when notifying contributor
@@ -3432,25 +3255,7 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
         )
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        contributor_ranking_email_info = (
-            suggestion_registry.ContributorMilestoneEmailInfo(
-                self.user_id, 'question', 'edit', None, 'Initial Contributor'
-            )
-        )
-        email_manager.send_mail_to_notify_contributor_ranking_achievement(
-            contributor_ranking_email_info
-        )
-
-        messages = self._get_sent_email_messages(self.USER_EMAIL)
-
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
@@ -3483,7 +3288,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3549,7 +3353,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3615,7 +3418,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3681,7 +3483,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3741,7 +3542,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3801,7 +3601,6 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -3859,6 +3658,17 @@ class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
             feconf.EMAIL_INTENT_NOTIFY_CONTRIBUTOR_DASHBOARD_ACHIEVEMENTS,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_contributor_ranking_achievement(
+                mock.Mock()
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
     """Tests the send_mail_to_notify_contributor_dashboard_reviewers method,
@@ -3869,7 +3679,7 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2020, 6, 15, 5
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'
@@ -4064,24 +3874,7 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
         )
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.log_new_error_ctx:
-                email_manager.send_mail_to_notify_contributor_dashboard_reviewers(  # pylint: disable=line-too-long
-                    [self.reviewer_1_id],
-                    [[self.reviewable_suggestion_email_info]],
-                )
-
-            messages = self._get_all_sent_email_messages()
-            self.assertEqual(len(messages), 0)
-            self.assertEqual(self.log_new_error_counter.times_called, 1)
-            self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4110,7 +3903,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4144,7 +3936,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4169,7 +3960,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4202,7 +3992,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4284,7 +4073,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4366,7 +4154,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4448,7 +4235,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4530,7 +4316,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4612,7 +4397,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4694,7 +4478,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4776,7 +4559,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -4872,7 +4654,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5030,7 +4811,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5115,7 +4895,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5199,7 +4978,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5285,7 +5063,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5371,7 +5148,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5457,7 +5233,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5543,7 +5318,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5629,7 +5403,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5727,7 +5500,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -5889,7 +5661,6 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6047,6 +5818,17 @@ class NotifyContributionDashboardReviewersEmailTests(test_utils.EmailTestBase):
             self.REVIEWER_2_EMAIL,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_contributor_dashboard_reviewers(
+                [mock.Mock()], [mock.Mock()]
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
     test_utils.EmailTestBase
@@ -6061,7 +5843,7 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2020, 6, 15, 5
+        2020, 6, 15, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'
@@ -6250,33 +6032,7 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
         )
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.log_new_error_ctx:
-                with self.swap(
-                    suggestion_models,
-                    'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-                    0,
-                ):
-                    (
-                        email_manager.send_mail_to_notify_admins_suggestions_waiting_long(
-                            [self.admin_1_id],
-                            [],
-                            [],
-                            [self.reviewable_suggestion_email_info],
-                        )
-                    )
-
-            messages = self._get_all_sent_email_messages()
-            self.assertEqual(len(messages), 0)
-            self.assertEqual(self.log_new_error_counter.times_called, 1)
-            self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 param_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_SUGGESTIONS_NEEDING_REVIEW,
                 False,
@@ -6314,7 +6070,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 param_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_SUGGESTIONS_NEEDING_REVIEW,
                 True,
@@ -6355,7 +6110,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 param_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_SUGGESTIONS_NEEDING_REVIEW,
                 True,
@@ -6383,7 +6137,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6417,7 +6170,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6517,7 +6269,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6630,7 +6381,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6731,7 +6481,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6847,7 +6596,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -6978,8 +6726,8 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
         # method by assuming that 'sent_email_models' is an instance of list.
         # So, to avoid error we used assertion here.
         assert isinstance(sent_email_models, list)
-        email_sort_fn: Callable[[email_models.SentEmailModel], str] = (
-            lambda m: (m.html_body if isinstance(m.html_body, str) else '')
+        email_sort_fn: Callable[[email_models.SentEmailModel], str] = lambda m: (
+            m.html_body if isinstance(m.html_body, str) else ''
         )
         sent_email_models.sort(key=email_sort_fn)
         sent_email_model = sent_email_models[0]
@@ -7005,7 +6753,6 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7141,6 +6888,20 @@ class NotifyAdminsSuggestionsWaitingTooLongForReviewEmailTests(
             self.CURRICULUM_ADMIN_2_EMAIL,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_admins_suggestions_waiting_long(
+                [mock.Mock()],
+                [mock.Mock()],
+                [mock.Mock()],
+                [mock.Mock()],
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
     """Tests the send_mail_to_notify_contributor_dashboard_reviewers method,
@@ -7150,12 +6911,8 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
     target_id: str = 'exp1'
     skill_id: str = 'skill_123456'
-    timezone = datetime.timezone.utc
     mocked_review_submission_datetime: datetime.datetime = datetime.datetime(
-        2023, 10, 23, 5, tzinfo=timezone
-    )
-    mocked_review_submission_datetime = (
-        mocked_review_submission_datetime.replace(tzinfo=None)
+        2023, 10, 23, 5, tzinfo=datetime.timezone.utc
     )
     AUTHOR_USERNAME: Final = 'author'
     AUTHOR_EMAIL: Final = 'author@example.com'
@@ -7200,10 +6957,12 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
         self.save_new_valid_exploration(self.target_id, self.author_id)
         self.save_new_skill(self.skill_id, self.author_id)
-        translation_suggestion = self._create_translation_suggestion_in_lang_with_html_and_datetime(  # pylint: disable=line-too-long
-            'en',
-            '<p>What is the meaning of life?</p>',
-            self.mocked_review_submission_datetime,
+        translation_suggestion = (
+            self._create_translation_suggestion_in_lang_with_html_and_datetime(  # pylint: disable=line-too-long
+                'en',
+                '<p>What is the meaning of life?</p>',
+                self.mocked_review_submission_datetime,
+            )
         )
         self.reviewable_suggestion_email_info = suggestion_services.create_reviewable_suggestion_email_info_from_suggestion(
             translation_suggestion
@@ -7298,32 +7057,7 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
         return translation_suggestion
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.log_new_error_ctx:
-                reviewer_ids_by_language: DefaultDict[str, List[str]] = (
-                    DefaultDict(list)
-                )
-                suggestions_by_language: DefaultDict[
-                    str, List[suggestion_registry.ReviewableSuggestionEmailInfo]
-                ] = DefaultDict(list)
-                reviewer_ids_by_language['en'] = []
-                suggestions_by_language['en'] = []
-
-                email_manager.send_reviewer_notifications(
-                    reviewer_ids_by_language, suggestions_by_language
-                )
-
-            messages = self._get_all_sent_email_messages()
-            self.assertEqual(len(messages), 0)
-            self.assertEqual(self.log_new_error_counter.times_called, 1)
-            self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7361,7 +7095,6 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7441,6 +7174,15 @@ class NotifyReviewersNewSuggestionsTests(test_utils.EmailTestBase):
                 % (DEV_OPPIA_SITE_URL, feconf.CONTRIBUTOR_DASHBOARD_URL)
             ),
         )
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_reviewer_notifications(mock.Mock(), mock.Mock())
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
 class NotifyAdminsContributorDashboardReviewersNeededTests(
@@ -7593,26 +7335,7 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
         }
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        with self.capture_logging(min_level=logging.ERROR) as logs:
-            with self.log_new_error_ctx:
-                email_manager.send_mail_to_notify_admins_that_reviewers_are_needed(  # pylint: disable=line-too-long
-                    [self.admin_1_id],
-                    [],
-                    [],
-                    self.suggestion_types_needing_reviewers,
-                )
-
-            messages = self._get_all_sent_email_messages()
-            self.assertEqual(len(messages), 0)
-            self.assertEqual(self.log_new_error_counter.times_called, 1)
-            self.assertEqual(logs[0], 'This app cannot send emails to users.')
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7645,7 +7368,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7668,7 +7390,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7697,7 +7418,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7733,7 +7453,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7801,7 +7520,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7902,7 +7620,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -7969,7 +7686,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -8068,7 +7784,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -8141,7 +7856,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -8251,7 +7965,6 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -8365,8 +8078,8 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
         # So, to avoid error we used assertion here.
         assert isinstance(sent_email_models, list)
         self.assertEqual(len(sent_email_models), 2)
-        email_sort_fn: Callable[[email_models.SentEmailModel], str] = (
-            lambda m: (m.html_body if isinstance(m.html_body, str) else '')
+        email_sort_fn: Callable[[email_models.SentEmailModel], str] = lambda m: (
+            m.html_body if isinstance(m.html_body, str) else ''
         )
         sent_email_models.sort(key=email_sort_fn)
         sent_email_model = sent_email_models[1]
@@ -8398,6 +8111,20 @@ class NotifyAdminsContributorDashboardReviewersNeededTests(
             self.CURRICULUM_ADMIN_2_EMAIL,
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_admins_that_reviewers_are_needed(
+                [mock.Mock()],
+                [mock.Mock()],
+                [mock.Mock()],
+                {'dummy': mock.Mock()},
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
     """Unit test related to account deletion application emails."""
@@ -8411,19 +8138,7 @@ class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
         self.applicant_id = self.get_user_id_from_email(self.APPLICANT_EMAIL)
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_account_deleted_email(
-            self.applicant_id, self.APPLICANT_EMAIL
-        )
-
-        messages = self._get_sent_email_messages(self.APPLICANT_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
@@ -8457,7 +8172,6 @@ class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -8497,9 +8211,17 @@ class AccountDeletionEmailUnitTest(test_utils.EmailTestBase):
             sent_email_model.intent, feconf.EMAIL_INTENT_ACCOUNT_DELETED
         )
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_account_deleted_email('dummy', 'dummy')
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class EmailPreferencesTests(test_utils.EmailTestBase):
-
     def test_can_users_receive_thread_email(self) -> None:
         gae_ids = ('someUser1', 'someUser2')
         exp_id = 'someExploration'
@@ -8655,17 +8377,8 @@ class ModeratorActionEmailsTests(test_utils.EmailTestBase):
         self.signup(self.RECIPIENT_EMAIL, self.RECIPIENT_USERNAME)
         self.recipient_id = self.get_user_id_from_email(self.RECIPIENT_EMAIL)
 
-    def test_exception_raised_if_server_can_send_emails_is_false(self) -> None:
-        with self.assertRaisesRegex(
-            Exception,
-            'For moderator emails to be sent, please ensure that '
-            'SERVER_CAN_SEND_EMAILS is set to True.',
-        ):
-            email_manager.require_moderator_email_prereqs_are_satisfied()
-
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (
@@ -8688,18 +8401,7 @@ class ModeratorActionEmailsTests(test_utils.EmailTestBase):
         self.assertEqual(d_text, expected_draft_text_body)
 
     @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_blank_draft_received_exploration_unpublish_exception_raised(
-        self,
-    ) -> None:
-        expected_draft_text_body = ''
-        d_text = email_manager.get_moderator_unpublish_exploration_email()
-        self.assertEqual(d_text, expected_draft_text_body)
-
-    @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -8719,6 +8421,18 @@ class ModeratorActionEmailsTests(test_utils.EmailTestBase):
         )
         messages = self._get_sent_email_messages(self.RECIPIENT_EMAIL)
         self.assertEqual(len(messages), 1)
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            res_get_moderator_unpublish_exploration_email = (
+                email_manager.get_moderator_unpublish_exploration_email()
+            )
+            self.assertEqual(res_get_moderator_unpublish_exploration_email, '')
+        self.assertEqual(logs, [])
 
 
 class CDUserEmailTest(test_utils.EmailTestBase):
@@ -8768,26 +8482,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE,
         )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_assign_translation_reviewer_email_for_can_send_emails_is_false(
-        self,
-    ) -> None:
-        email_manager.send_email_to_new_cd_user(
-            self.translation_reviewer_id,
-            constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
-            language_code='hi',
-        )
-
-        messages = self._get_sent_email_messages(
-            self.TRANSLATION_REVIEWER_EMAIL
-        )
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_without_language_code_email_not_sent_to_new_translation_reviewer(
         self,
     ) -> None:
@@ -8799,9 +8494,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
             )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_without_language_code_email_not_sent_to_removed_translation_reviewer(  # pylint: disable=line-too-long
         self,
     ) -> None:
@@ -8827,6 +8520,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             [
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
                 constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+                constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
             ],
         )
@@ -8848,7 +8542,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -8909,7 +8602,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -8967,7 +8659,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -9023,21 +8714,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             sent_email_model.intent, feconf.EMAIL_INTENT_ONBOARD_CD_USER
         )
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_is_not_sent_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_email_to_removed_cd_user(
-            self.translation_reviewer_id,
-            constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
-            language_code='hi',
-        )
-
-        messages = self._get_sent_email_messages(
-            self.TRANSLATION_REVIEWER_EMAIL
-        )
-        self.assertEqual(len(messages), 0)
-
     def test_remove_translation_reviewer_email_for_invalid_category(
         self,
     ) -> None:
@@ -9052,6 +8728,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             [
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
                 constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+                constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
             ],
         )
@@ -9071,7 +8748,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -9088,9 +8764,8 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             'The Oppia team has removed you from the translation reviewer role '
             'in the हिन्दी (hindi) language. You won\'t be able to review '
             'translation suggestions made by contributors in the हिन्दी (hindi)'
-            ' language any more, but you can still contribute translations '
-            'through the <a href="https://www.oppia.org/contributor-dashboard">'
-            'Contributor Dashboard</a>.<br><br>'
+            ' language any more. Any permissions you have for other languages '
+            'or roles are unchanged.<br><br>'
             'Thanks, and happy contributing!<br><br>'
             'Best wishes,<br>'
             'The Oppia Community'
@@ -9131,7 +8806,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -9188,7 +8862,6 @@ class CDUserEmailTest(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
@@ -9243,13 +8916,71 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             sent_email_model.intent, feconf.EMAIL_INTENT_REMOVE_CD_USER
         )
 
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+        ]
+    )
+    def test_removed_translation_submitter_email_with_remaining_rights(
+        self,
+    ) -> None:
+        expected_email_html_body = (
+            'Hi translator,<br><br>'
+            'The Oppia team has removed you from the translation submitter '
+            'role in the हिन्दी (hindi) language. You won\'t be able to submit '
+            'translation suggestions in the हिन्दी (hindi) language any more. '
+            'Any permissions you have for other languages or roles are '
+            'unchanged.<br><br>'
+            'Thanks, and happy contributing!<br><br>'
+            'Best wishes,<br>'
+            'The Oppia Community'
+        )
+        for has_remaining_rights in [False, True]:
+            with self.subTest(has_remaining_rights=has_remaining_rights):
+                if has_remaining_rights:
+                    user_services.allow_user_to_submit_translation_in_language(
+                        self.translation_reviewer_id, 'es'
+                    )
+                email_manager.send_email_to_removed_cd_user(
+                    self.translation_reviewer_id,
+                    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+                    language_code='hi',
+                )
+                messages = self._get_sent_email_messages(
+                    self.TRANSLATION_REVIEWER_EMAIL
+                )
+                self.assertEqual(messages[-1].html, expected_email_html_body)
+                self.assertEqual(
+                    messages[-1].subject,
+                    'You have been unassigned as a translation submitter',
+                )
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_email_to_new_cd_user(
+                'dummy', 'dummy', mock.Mock()
+            )
+            email_manager.send_email_to_removed_cd_user(
+                'dummy', 'dummy', mock.Mock()
+            )
+        self.assertEqual(
+            logs,
+            [
+                'This app cannot send emails to users.',
+                'This app cannot send emails to users.',
+            ],
+        )
+
 
 class NotMergeableChangesEmailUnitTest(test_utils.EmailTestBase):
     """Unit test related to not mergeable change list emails sent to admin."""
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
@@ -9287,6 +9018,17 @@ class NotMergeableChangesEmailUnitTest(test_utils.EmailTestBase):
             'Thanks!',
             messages[0].html,
         )
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_not_mergeable_change_list_to_admin_for_review(
+                'dummy', 1, 1, [mock.Mock()]
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 
 class MailchimpSecretTest(test_utils.GenericTestBase):
@@ -9349,22 +9091,7 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
         )
         self.log_new_error_counter = test_utils.CallCounter(logging.error)
 
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, False)]
-    )
-    def test_email_not_sent_if_server_can_send_emails_is_false(self) -> None:
-        email_manager.send_reminder_mail_to_notify_curriculum_admins(
-            [self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_2_EMAIL], []
-        )
-
-        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_1_EMAIL)
-        self.assertEqual(len(messages), 0)
-        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_2_EMAIL)
-        self.assertEqual(len(messages), 0)
-
-    @test_utils.set_platform_parameters(
-        [(param_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
+    @test_utils.set_platform_parameters([])
     def test_email_not_sent_if_no_admins_to_notify(self) -> None:
         with self.capture_logging(min_level=logging.ERROR) as logs:
             email_manager.send_reminder_mail_to_notify_curriculum_admins([], [])
@@ -9377,7 +9104,6 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
             (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
             (
@@ -9399,7 +9125,6 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
@@ -9458,7 +9183,6 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
@@ -9523,13 +9247,138 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
         )
         self.assertEqual(sent_email_model.html_body, expected_email_html_body)
 
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_reminder_mail_to_notify_curriculum_admins(
+                [mock.Mock()], [mock.Mock()]
+            )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
+
+class TemporarilyUnpublishedStoryMailTests(test_utils.EmailTestBase):
+    CURRICULUM_ADMIN_1_USERNAME: Final = 'user1'
+    CURRICULUM_ADMIN_1_EMAIL: Final = 'user1@community.org'
+    CURRICULUM_ADMIN_2_USERNAME: Final = 'user2'
+    CURRICULUM_ADMIN_2_EMAIL: Final = 'user2@community.org'
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(
+            self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
+        )
+        self.admin_1_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_1_EMAIL
+        )
+        self.signup(
+            self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
+        )
+        self.admin_2_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_2_EMAIL
+        )
+
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
+            (param_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
+            (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
+            (param_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+            (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@example.com'),
+            (
+                param_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS,
+                DEV_OPPIA_SITE_URL,
+            ),
+        ]
+    )
+    def test_email_sent_to_all_admins(self) -> None:
+        expected_email_html_body = (
+            'Dear Curriculum Admin, <br><br>'
+            'The story <a href="%s%s/story_1">Story</a> in the topic Topic '
+            'was temporarily unpublished by editor. Please make sure it is '
+            'republished within 24 hours.<br><br>'
+            'Regards,<br> Oppia Foundation'
+        ) % (DEV_OPPIA_SITE_URL, feconf.STORY_EDITOR_URL_PREFIX)
+
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id, self.admin_2_id],
+            'story_1',
+            'Story',
+            'Topic',
+            'editor',
+        )
+
+        for email in [
+            self.CURRICULUM_ADMIN_1_EMAIL,
+            self.CURRICULUM_ADMIN_2_EMAIL,
+        ]:
+            messages = self._get_sent_email_messages(email)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].html, expected_email_html_body)
+
+        all_models: Sequence[email_models.SentEmailModel] = (
+            email_models.SentEmailModel.get_all().fetch()
+        )
+        self.assertEqual(len(all_models), 2)
+        sent_email_model = all_models[0]
+        self.assertEqual(
+            sent_email_model.subject, 'Story temporarily unpublished: Story'
+        )
+        self.assertEqual(sent_email_model.sender_id, feconf.SYSTEM_COMMITTER_ID)
+        self.assertEqual(
+            sent_email_model.intent,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
+        )
+
+    def test_email_escapes_story_title_and_topic_name_in_body(self) -> None:
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id],
+            'story_1',
+            'Add & Subtract',
+            'Math & Logic',
+            'editor',
+        )
+
+        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_1_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertIn(
+            'Add &amp; Subtract</a> in the topic Math &amp; Logic',
+            messages[0].html,
+        )
+        self.assertEqual(
+            messages[0].subject, 'Story temporarily unpublished: Add & Subtract'
+        )
+
+    def test_email_not_sent_if_no_admins_to_notify(self) -> None:
+        with self.capture_logging(min_level=logging.ERROR) as logs:
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
+        self.assertEqual(logs, ['There were no curriculum admins to notify.'])
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [self.admin_1_id], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
 
 class VoiceoverRegenerationNotificationEmailUnitTests(test_utils.EmailTestBase):
     """Tests for the voiceover regeneration notification emails."""
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'dummy@system.com'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
@@ -9611,7 +9460,6 @@ class VoiceoverRegenerationNotificationEmailUnitTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'dummy@system.com'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
@@ -9689,7 +9537,6 @@ class VoiceoverRegenerationNotificationEmailUnitTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (param_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'dummy@system.com'),
             (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@system.com'),
             (param_list.ParamName.EMAIL_SENDER_NAME, 'Name'),
@@ -9919,3 +9766,126 @@ class EmailRetryQueueTests(test_utils.EmailTestBase):
 
         models_after = len(email_models.SentEmailModel.query().fetch())
         self.assertEqual(models_before, models_after)
+
+
+class EmailManagerCoverageTests(test_utils.EmailTestBase):
+    """Tests to cover specific branches in email_manager.py."""
+
+    def test_coverage_branches(self) -> None:
+        mock_prefs = mock.Mock()
+        mock_prefs.can_receive_subscription_email = False
+        mock_prefs.can_receive_email_updates = False
+        mock_prefs.can_receive_feedback_message_email = False
+
+        mock_settings = mock.Mock()
+        mock_settings.username = 'dummy_username'
+
+        with (
+            self.swap(
+                user_services,
+                'get_users_email_preferences',
+                lambda user_ids, **kwargs: [mock_prefs] * len(user_ids),
+            ),
+            self.swap(
+                user_services,
+                'get_email_preferences',
+                lambda *args, **kwargs: mock_prefs,
+            ),
+            self.swap(
+                user_services,
+                'get_users_settings',
+                lambda user_ids, **kwargs: [mock_settings] * len(user_ids),
+            ),
+            self.swap(
+                subscription_services,
+                'get_all_subscribers_of_creator',
+                lambda *args, **kwargs: ['subscriber_1'],
+            ),
+            self.swap(
+                user_services,
+                'get_usernames',
+                lambda *args, **kwargs: ['subscriber_username'],
+            ),
+        ):
+            email_manager.send_emails_to_subscribers(
+                'creator_id', 'exp_id', 'exp_title'
+            )
+            email_manager.send_suggestion_email(
+                'dummy_type', 'category', 'exp_id', ['target_node_id']
+            )
+            email_manager.send_instant_feedback_message_email(
+                'recipient_id',
+                'sender_id',
+                'message',
+                'subject',
+                'title',
+                'exp_id',
+                'thread_title',
+            )
+            email_manager.send_mail_to_onboard_new_reviewers(
+                'recipient_id', 'category'
+            )
+            email_manager.send_mail_to_notify_users_to_review(
+                'recipient_id', 'category'
+            )
+            email_manager.send_email_to_new_cd_user(
+                'recipient_id',
+                constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
+                None,
+            )
+            email_manager.send_email_to_removed_cd_user(
+                'recipient_id',
+                constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
+                None,
+            )
+
+        with (
+            self.swap(
+                topic_services,
+                'get_topic_ids_for_exploration_id',
+                lambda x: ['dummy'],
+            ),
+            self.swap(
+                classroom_config_services,
+                'get_classroom_by_topic_id',
+                lambda x: None,
+            ),
+        ):
+            getattr(email_manager, '_get_classroom_feedback_recipient_email')(
+                'exp_id'
+            )
+
+        dummy_data = {
+            'task': 'dummy',
+            'category': 'dummy',
+            'description': 'dummy',
+            'rights_message': 'dummy',
+            'description_template': 'dummy',
+            'rights_message_template': 'dummy',
+            'to_review': 'dummy',
+        }
+        email_manager.NEW_CD_USER_EMAIL_DATA['DUMMY'] = dummy_data
+        try:
+            with (
+                self.swap(
+                    user_services,
+                    'get_email_preferences',
+                    lambda *args, **kwargs: mock_prefs,
+                ),
+                self.swap(
+                    user_services,
+                    'get_username',
+                    lambda *args, **kwargs: 'dummy',
+                ),
+            ):
+                email_manager.send_email_to_new_cd_user(
+                    'recipient_id', 'DUMMY', None
+                )
+        finally:
+            del email_manager.NEW_CD_USER_EMAIL_DATA['DUMMY']
+        mock_path_instance = mock.Mock()
+        mock_path_instance.exists.return_value = False
+        with self.swap(pathlib, 'Path', lambda path: mock_path_instance):
+            email_manager._delete_voiceover_error_attachments(  # pylint: disable=protected-access
+                [{'filename': 'dummy', 'path': 'dummy'}]
+            )

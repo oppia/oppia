@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for settingsTab.
  */
 
-// @ts-nocheck
-
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -73,7 +71,13 @@ import {
   VersionHistoryService,
 } from '../services/version-history.service';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
+import {
+  ExplorationPropertyService,
+  ExplorationPropertyValues,
+} from '../services/exploration-property.service';
+import {ParamSpec} from 'domain/exploration/param-spec.model';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
+import {ExplorationParamSpecsService} from '../services/exploration-param-specs.service';
 import {VersionHistoryBackendApiService} from '../services/version-history-backend-api.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Interaction} from 'domain/exploration/interaction.model';
@@ -634,16 +638,17 @@ describe('Settings Tab Component', () => {
       editableExplorationBackendApiService,
       'deleteExplorationAsync'
     ).and.returnValue(Promise.resolve());
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: {
-        reload: () => {},
-      },
-    } as Window);
+    const mockWindow: {location: Location | string} = {
+      location: {reload: () => {}} as Location,
+    };
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(
+      mockWindow as Window
+    );
 
     component.deleteExploration();
     tick();
 
-    expect(windowRef.nativeWindow.location).toBe('/creator-dashboard');
+    expect(mockWindow.location).toBe('/creator-dashboard');
   }));
 
   it('should not delete exploration when dismissing delete exploration modal', fakeAsync(() => {
@@ -655,15 +660,16 @@ describe('Settings Tab Component', () => {
       }
     );
     spyOn(alertsService, 'clearWarnings');
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: '',
-    } as unknown as Window);
+    const mockWindow: {location: Location | string} = {location: ''};
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(
+      mockWindow as Window
+    );
 
     component.deleteExploration();
     tick();
 
     expect(alertsService.clearWarnings).toHaveBeenCalled();
-    expect(windowRef.nativeWindow.location).toBe('');
+    expect(mockWindow.location).toBe('');
   }));
 
   it('should open a modal when removeRole is called', fakeAsync(() => {
@@ -1241,6 +1247,37 @@ describe('Settings Tab Component', () => {
     );
   });
 
+  it('should disable save button and show error message on username blur when exploration title is empty', () => {
+    component.openEditRolesForm();
+    component.newMemberUsername = 'validUser';
+    component.newMemberRole = {name: 'Manager', value: 'owner'};
+    component.rolesSaveButtonEnabled = true;
+    explorationTitleService.init('');
+
+    component.onRolesFormUsernameBlur();
+
+    expect(component.rolesSaveButtonEnabled).toBe(false);
+    expect(component.errorMessage).toBe(
+      'Please provide a title before inviting.'
+    );
+  });
+
+  it('should enable save button on username blur when valid title and username are present', () => {
+    component.openEditRolesForm();
+    component.newMemberUsername = 'validUser';
+    component.newMemberRole = {name: 'Manager', value: 'owner'};
+    component.rolesSaveButtonEnabled = false;
+    explorationTitleService.init('Valid Exploration Title');
+    spyOn(explorationRightsService, 'checkUserAlreadyHasRoles').and.returnValue(
+      false
+    );
+
+    component.onRolesFormUsernameBlur();
+
+    expect(component.rolesSaveButtonEnabled).toBe(true);
+    expect(component.errorMessage).toBe('');
+  });
+
   it('should disable save button when adding same role to existing users.', () => {
     component.openEditRolesForm();
     component.rolesSaveButtonEnabled = true;
@@ -1491,4 +1528,101 @@ describe('Settings Tab Component', () => {
       component.onClickExploreVersionHistoryButton();
     }
   );
+
+  it('should get and set the category displayed value', () => {
+    explorationCategoryService.displayed = 'Algebra';
+    expect(component.categoryDisplayed).toBe('Algebra');
+
+    // The service property is typed as a union that can hold non-string
+    // values before initialization, so the accessor falls back to ''.
+    explorationCategoryService.displayed = 5;
+    expect(component.categoryDisplayed).toBe('');
+
+    component.categoryDisplayed = 'Geometry';
+    expect<ExplorationPropertyValues>(
+      explorationCategoryService.displayed
+    ).toBe('Geometry');
+  });
+
+  it('should get and set the language code displayed value', () => {
+    explorationLanguageCodeService.displayed = 'en';
+    expect(component.languageCodeDisplayed).toBe('en');
+
+    explorationLanguageCodeService.displayed = null;
+    expect(component.languageCodeDisplayed).toBe('');
+
+    component.languageCodeDisplayed = 'hi';
+    expect<ExplorationPropertyValues>(
+      explorationLanguageCodeService.displayed
+    ).toBe('hi');
+  });
+
+  it('should get and set the init state name displayed value', () => {
+    explorationInitStateNameService.displayed = 'Introduction';
+    expect(component.initStateNameDisplayed).toBe('Introduction');
+
+    explorationInitStateNameService.displayed = 3;
+    expect(component.initStateNameDisplayed).toBe('');
+
+    component.initStateNameDisplayed = 'Second state';
+    expect<ExplorationPropertyValues>(
+      explorationInitStateNameService.displayed
+    ).toBe('Second state');
+  });
+
+  it('should get the exploration title and objective', () => {
+    explorationTitleService.displayed = 'My exploration';
+    explorationObjectiveService.displayed = 'Learn to add';
+    expect(component.explorationTitle).toBe('My exploration');
+    expect(component.explorationObjective).toBe('Learn to add');
+  });
+
+  it('should delegate metadata reads to the language code service', () => {
+    spyOn(
+      explorationLanguageCodeService,
+      'getSupportedContentLanguages'
+    ).and.returnValue([{code: 'en', description: 'English'}]);
+    spyOn(
+      explorationLanguageCodeService,
+      'getCurrentLanguageDescription'
+    ).and.returnValue('English');
+
+    expect(component.getSupportedContentLanguages()).toEqual([
+      {code: 'en', description: 'English'},
+    ]);
+    expect(component.getCurrentLanguageDescription()).toBe('English');
+  });
+
+  it('should expose the notification preference service values', () => {
+    spyOn(
+      userEmailPreferencesService,
+      'areFeedbackNotificationsMuted'
+    ).and.returnValue(true);
+    spyOn(
+      userEmailPreferencesService,
+      'areSuggestionNotificationsMuted'
+    ).and.returnValue(true);
+
+    expect(component.areFeedbackNotificationsMuted()).toBe(true);
+    expect(component.areSuggestionNotificationsMuted()).toBe(true);
+  });
+
+  it('should expose whether param specs are saved', () => {
+    const explorationParamSpecsService = TestBed.inject(
+      ExplorationParamSpecsService
+    );
+    const paramSpec = ParamSpec.createDefault();
+    explorationParamSpecsService.savedMemento = new ParamSpecs({
+      randomProp: paramSpec,
+    });
+    expect(component.hasSavedParamSpecs()).toBe(true);
+    expect(component.hasParamDict()).toBe(true);
+    expect(component.getParamDict()).toEqual({randomProp: paramSpec});
+
+    const propertyService: ExplorationPropertyService =
+      explorationParamSpecsService;
+    propertyService.savedMemento = null;
+    expect(component.hasSavedParamSpecs()).toBe(false);
+    expect(component.hasParamDict()).toBe(false);
+  });
 });

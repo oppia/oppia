@@ -304,8 +304,10 @@ class PreferencesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             self.user_id
         )
 
-        creators_subscribed_to = subscription_services.get_all_creators_subscribed_to(  # pylint: disable=line-too-long
-            self.user_id
+        creators_subscribed_to = (
+            subscription_services.get_all_creators_subscribed_to(  # pylint: disable=line-too-long
+                self.user_id
+            )
         )
         creators_settings = user_services.get_users_settings(
             creators_subscribed_to, strict=True
@@ -577,14 +579,8 @@ class SignupHandler(
         """Handles GET requests."""
         assert self.user_id is not None
         user_settings = user_services.get_user_settings(self.user_id)
-        server_can_send_emails = (
-            platform_parameter_services.get_platform_parameter_value(
-                platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-            )
-        )
         self.render_json(
             {
-                'server_can_send_emails': server_can_send_emails,
                 'has_agreed_to_latest_terms': bool(
                     user_settings.last_agreed_to_terms
                     and user_settings.last_agreed_to_terms
@@ -659,12 +655,7 @@ class SignupHandler(
 
         # Note that an email is only sent when the user registers for the first
         # time.
-        server_can_send_emails = (
-            platform_parameter_services.get_platform_parameter_value(
-                platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-            )
-        )
-        if server_can_send_emails and not has_ever_registered:
+        if not has_ever_registered:
             email_manager.send_post_signup_email(self.user_id)
 
         user_settings = user_services.get_user_settings(self.user_id)
@@ -954,6 +945,7 @@ class UrlHandler(
 
     @acl_decorators.open_access
     def get(self) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         if self.user_id:
             self.render_json({'login_url': None})

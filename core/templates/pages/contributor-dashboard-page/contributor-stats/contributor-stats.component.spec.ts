@@ -41,6 +41,7 @@ import {CertificateDownloadModalComponent} from '../modal-templates/certificate-
 describe('Contributor stats component', () => {
   let fetchAllContributionAndReviewStatsAsync: jasmine.Spy;
   const userContributionRights = {
+    can_submit_translation_for_language_codes: [],
     can_review_translation_for_language_codes: ['en', 'pt', 'hi'],
     can_review_voiceover_for_language_codes: ['en', 'pt', 'hi'],
     can_review_questions: true,
@@ -235,6 +236,26 @@ describe('Contributor stats component', () => {
         ' contributors',
       fakeAsync(() => {
         component.openCertificateDownloadModal('add_question', '');
+        tick();
+        expect(modalService.open).toHaveBeenCalled();
+      })
+    );
+
+    it(
+      'should open the combined certificate modal from the translation ' +
+        'review card',
+      fakeAsync(() => {
+        component.openCertificateDownloadModal('translate_content', 'es');
+        tick();
+        expect(modalService.open).toHaveBeenCalled();
+      })
+    );
+
+    it(
+      'should open the combined certificate modal from the question ' +
+        'review card',
+      fakeAsync(() => {
+        component.openCertificateDownloadModal('add_question', null);
         tick();
         expect(modalService.open).toHaveBeenCalled();
       })

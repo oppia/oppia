@@ -64,7 +64,6 @@ PADDING: Final = 1
 
 
 class HelperFunctionTests(test_utils.GenericTestBase):
-
     def test_load_template(self) -> None:
         oppia_root_path = os.path.join(
             'core', 'templates', 'pages', 'oppia-root'
@@ -72,9 +71,7 @@ class HelperFunctionTests(test_utils.GenericTestBase):
         with self.swap(feconf, 'FRONTEND_TEMPLATES_DIR', oppia_root_path):
             self.assertIn(
                 '"Loading | Oppia"',
-                base.load_template(
-                    'oppia-root.mainpage.html', template_is_aot_compiled=False
-                ),
+                base.load_template('oppia-root.mainpage.html'),
             )
 
 
@@ -98,7 +95,6 @@ class UniqueTemplateNamesTests(test_utils.GenericTestBase):
 
 
 class BaseHandlerTests(test_utils.GenericTestBase):
-
     TEST_LEARNER_EMAIL: Final = 'test.learner@example.com'
     TEST_LEARNER_USERNAME: Final = 'testlearneruser'
     TEST_CREATOR_EMAIL: Final = 'test.creator@example.com'
@@ -303,18 +299,22 @@ class BaseHandlerTests(test_utils.GenericTestBase):
             'must-revalidate, no-cache, no-store',
         )
 
-    def test_root_redirect_rules_for_deleted_user_prod_mode(self) -> None:
+    def test_redirect_rules_for_deleted_user_prod_mode(self) -> None:
         with self.swap(constants, 'DEV_MODE', False):
             self.login(self.DELETED_USER_EMAIL)
-            response = self.get_html_response('/', expected_status_int=302)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=302
+            )
             self.assertIn(
                 'pending-account-deletion', response.headers['location']
             )
 
-    def test_root_redirect_rules_for_deleted_user_dev_mode(self) -> None:
+    def test_redirect_rules_for_deleted_user_dev_mode(self) -> None:
         with self.swap(constants, 'DEV_MODE', True):
             self.login(self.DELETED_USER_EMAIL)
-            response = self.get_html_response('/', expected_status_int=302)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=302
+            )
             self.assertIn(
                 'pending-account-deletion', response.headers['location']
             )
@@ -404,7 +404,9 @@ class BaseHandlerTests(test_utils.GenericTestBase):
             auth_domain.UserDisabledError,
         )
         with get_auth_claims_from_request_swap:
-            response = self.get_html_response('/', expected_status_int=302)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=302
+            )
             self.assertIn(
                 'pending-account-deletion', response.headers['location']
             )
@@ -553,12 +555,15 @@ class BaseHandlerTests(test_utils.GenericTestBase):
                 )
             )
 
-            response = self.get_html_response('/', expected_status_int=302)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=302
+            )
 
         self.assertEqual(call_counter.times_called, 1)
         self.assertEqual(
             response.location,
-            'http://localhost/login?return_url=http%3A%2F%2Flocalhost%2F',
+            'http://localhost/login?return_url='
+            'http%3A%2F%2Flocalhost%2Fcommunity-library',
         )
 
     def test_unauthorized_user_exception_raised_when_session_is_invalid(
@@ -581,13 +586,16 @@ class BaseHandlerTests(test_utils.GenericTestBase):
                 )
             )
 
-            response = self.get_html_response('/', expected_status_int=302)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=302
+            )
 
         self.assert_matches_regexps(logs, ['User session is invalid!'])
         self.assertEqual(call_counter.times_called, 1)
         self.assertEqual(
             response.location,
-            'http://localhost/login?return_url=http%3A%2F%2Flocalhost%2F',
+            'http://localhost/login?return_url='
+            'http%3A%2F%2Flocalhost%2Fcommunity-library',
         )
 
     def test_signup_attempt_on_wrong_page_fails(self) -> None:
@@ -611,7 +619,9 @@ class BaseHandlerTests(test_utils.GenericTestBase):
                     ),
                 )
             )
-            response = self.get_html_response('/', expected_status_int=200)
+            response = self.get_html_response(
+                '/community-library', expected_status_int=200
+            )
             self.assertIn(
                 b'<oppia-root></oppia-root>',
                 response.body,
@@ -621,7 +631,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
             logs,
             [
                 'Cannot find user auth_id with email %s on '
-                'page http://localhost/' % self.NEW_USER_EMAIL
+                'page http://localhost/community-library' % self.NEW_USER_EMAIL
             ],
         )
         self.assertEqual(call_counter.times_called, 1)
@@ -639,7 +649,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
                 self.capture_logging(min_level=logging.ERROR)
             )
             with swap_auth_claim:
-                self.get_html_response('/')
+                self.get_html_response('/community-library')
 
         self.assert_matches_regexps(
             logs, ['No email address was found for the user.']
@@ -677,7 +687,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
                 )
             )
             self.get_custom_response(
-                '/',
+                '/community-library',
                 expected_content_type='text/plain',
                 params=None,
                 expected_status_int=500,
@@ -687,18 +697,12 @@ class BaseHandlerTests(test_utils.GenericTestBase):
 
 
 class MissingHandlerArgsTests(test_utils.GenericTestBase):
-
     class MissingArgsHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Mock handler for testing."""
 
         URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             """Handles POST requests."""
             self.render_json({})
 
@@ -881,7 +885,6 @@ class MaintenanceModeTests(test_utils.GenericTestBase):
 
 
 class CsrfTokenManagerTests(test_utils.GenericTestBase):
-
     def test_create_and_validate_token(self) -> None:
         uid = 'user_id'
 
@@ -934,21 +937,15 @@ class CsrfTokenManagerTests(test_utils.GenericTestBase):
 
 
 class EscapingTests(test_utils.GenericTestBase):
-
     class FakePage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Fake page for testing autoescaping."""
 
         URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
         HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             """Handles POST requests."""
-            self.render_json({'big_value': u'\n<script>马={{'})
+            self.render_json({'big_value': '\n<script>马={{'})
 
     def setUp(self) -> None:
         super(EscapingTests, self).setUp()
@@ -976,7 +973,6 @@ class EscapingTests(test_utils.GenericTestBase):
 
 
 class RenderDownloadableTests(test_utils.GenericTestBase):
-
     class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Mock handler that subclasses BaseHandler and serves a response
         that is of a 'downloadable' type.
@@ -1215,9 +1211,7 @@ class I18nDictsTests(test_utils.GenericTestBase):
                         html_key_list = self._extract_keys_from_html_file(
                             os.path.join(root, filename)
                         )
-                        if not set(html_key_list) <= set(
-                            en_key_list
-                        ):  # pylint: disable=unneeded-not
+                        if not set(html_key_list) <= set(en_key_list):  # pylint: disable=unneeded-not
                             self.log_line(
                                 'ERROR: Undefined keys in %s:'
                                 % os.path.join(root, filename)
@@ -1280,7 +1274,6 @@ class I18nDictsTests(test_utils.GenericTestBase):
 
 
 class GetHandlerTypeIfExceptionRaisedTests(test_utils.GenericTestBase):
-
     class FakeHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """A fake handler class."""
 
@@ -1332,25 +1325,25 @@ class CheckAllHandlersHaveDecoratorTests(test_utils.GenericTestBase):
             if handler.__name__ in self.UNDECORATED_HANDLERS:
                 continue
 
-            if handler.get != base.BaseHandler.get:
+            if hasattr(handler, 'get'):
                 handler_is_decorated = hasattr(handler.get, '__wrapped__')
                 handlers_checked.append(
                     (handler.__name__, 'GET', handler_is_decorated)
                 )
 
-            if handler.post != base.BaseHandler.post:
+            if hasattr(handler, 'post'):
                 handler_is_decorated = hasattr(handler.post, '__wrapped__')
                 handlers_checked.append(
                     (handler.__name__, 'POST', handler_is_decorated)
                 )
 
-            if handler.put != base.BaseHandler.put:
+            if hasattr(handler, 'put'):
                 handler_is_decorated = hasattr(handler.put, '__wrapped__')
                 handlers_checked.append(
                     (handler.__name__, 'PUT', handler_is_decorated)
                 )
 
-            if handler.delete != base.BaseHandler.delete:
+            if hasattr(handler, 'delete'):
                 handler_is_decorated = hasattr(handler.delete, '__wrapped__')
                 handlers_checked.append(
                     (handler.__name__, 'DELETE', handler_is_decorated)
@@ -1409,7 +1402,6 @@ class GetItemsEscapedCharactersTests(test_utils.GenericTestBase):
 
 
 class ControllerClassNameTests(test_utils.GenericTestBase):
-
     def test_controller_class_names(self) -> None:
         """This function checks that all controller class names end with
         either 'Handler', 'Page' or 'FileDownloader'.
@@ -1503,7 +1495,6 @@ class MockHandlerForTestingPageIframingNormalizedRequestDict(TypedDict):
 
 
 class IframeRestrictionTests(test_utils.GenericTestBase):
-
     class MockHandlerForTestingPageIframing(
         base.BaseHandler[
             Dict[str, str],
@@ -1581,7 +1572,6 @@ class IframeRestrictionTests(test_utils.GenericTestBase):
 
 
 class SignUpTests(test_utils.GenericTestBase):
-
     def test_error_is_raised_on_opening_new_tab_during_signup(self) -> None:
         """Test that error is raised if user opens a new tab
         during signup.
@@ -1655,7 +1645,6 @@ class SignUpTests(test_utils.GenericTestBase):
 
 
 class CsrfTokenHandlerTests(test_utils.GenericTestBase):
-
     def test_valid_token_is_returned(self) -> None:
         """Test that a valid CSRF token is returned by
         the handler.
@@ -1677,9 +1666,7 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
     handler_class_names_with_no_schema: Final = (
         handler_schema_constants.HANDLER_CLASS_NAMES_WITH_NO_SCHEMA
     )
-    wiki_page_link: Final = (
-        'https://github.com/oppia/oppia/wiki/Writing-schema-for-handler-args'
-    )
+    wiki_page_link: Final = 'https://github.com/oppia/oppia/wiki/Schemas#validating-controller-arguments'
 
     def _get_list_of_routes_which_need_schemas(
         self,
@@ -1809,13 +1796,13 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
                 continue
 
             handler_request_methods = []
-            if handler.get != base.BaseHandler.get:
+            if hasattr(handler, 'get'):
                 handler_request_methods.append('GET')
-            if handler.put != base.BaseHandler.put:
+            if hasattr(handler, 'put'):
                 handler_request_methods.append('PUT')
-            if handler.post != base.BaseHandler.post:
+            if hasattr(handler, 'post'):
                 handler_request_methods.append('POST')
-            if handler.delete != base.BaseHandler.delete:
+            if hasattr(handler, 'delete'):
                 handler_request_methods.append('DELETE')
             methods_defined_in_schema = handler.HANDLER_ARGS_SCHEMAS.keys()
 
@@ -1915,9 +1902,7 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
         """
 
         list_of_handlers_to_be_removed = []
-        handler_names_which_require_schemas = (
-            handler_schema_constants.HANDLER_CLASS_NAMES_WHICH_STILL_NEED_SCHEMAS
-        )
+        handler_names_which_require_schemas = handler_schema_constants.HANDLER_CLASS_NAMES_WHICH_STILL_NEED_SCHEMAS
         list_of_routes_which_need_schemas = (
             self._get_list_of_routes_which_need_schemas()
         )
@@ -2180,12 +2165,7 @@ class SchemaValidationRequestArgsTests(test_utils.GenericTestBase):
             }
         }
 
-        # Here we use MyPy ignore because the signature of 'put' method does
-        # not match with the signature of super class's (BaseHandler) 'put'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def put(self) -> None:  # type: ignore[override]
+        def put(self) -> None:
             assert self.normalized_payload is not None
             exploration_id = self.normalized_payload['exploration_id']
             if exploration_id != 'random_exp_id':
@@ -2308,12 +2288,7 @@ class HandlerClassWithSchemaInStillNeedsSchemaListRaiseErrorTest(
             'POST': {'arg_a': {'schema': {'type': 'basestring'}}}
         }
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             self.render_json({})
 
     def setUp(self) -> None:
@@ -2394,6 +2369,7 @@ class RequestMethodNotInHandlerClassDoNotRaiseMissingSchemaErrorTest(
         URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
         HANDLER_ARGS_SCHEMAS: Dict[str, str] = {}
         GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+        REQUIRE_PAYLOAD_CSRF_CHECK = False
 
     def setUp(self) -> None:
         super(
@@ -2410,6 +2386,75 @@ class RequestMethodNotInHandlerClassDoNotRaiseMissingSchemaErrorTest(
     def test_get_request_do_not_raise_notimplemented_error(self) -> None:
         with self.swap(self, 'testapp', self.testapp):
             self.get_json('/mock', expected_status_int=404)
+
+    def test_post_request_on_handler_without_post_returns_404(self) -> None:
+        with self.swap(self, 'testapp', self.testapp):
+            self.post_json(
+                '/mock',
+                {},
+                expected_status_int=404,
+            )
+
+
+class UnsupportedGetOnHtmlHandlerTests(test_utils.GenericTestBase):
+    """Tests that a GET on an HTML handler without get renders the 404 page."""
+
+    class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
+        """Mock HTML handler that only supports POST."""
+
+        REQUIRE_PAYLOAD_CSRF_CHECK = False
+        GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_HTML
+        URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
+
+        def post(self) -> None:
+            """Handles POST requests."""
+            self.render_json({})
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.testapp = webtest.TestApp(
+            webapp2.WSGIApplication(
+                [webapp2.Route('/mock', self.MockHandler, name='MockHandler')],
+                debug=feconf.DEBUG,
+            )
+        )
+
+    def test_get_on_html_handler_without_get_returns_404_page(self) -> None:
+        with self.swap(self, 'testapp', self.testapp):
+            response = self.testapp.get('/mock', expect_errors=True)
+            self.assertEqual(response.status_int, 404)
+            self.assertTrue(len(response.body) > 0)
+
+
+class HeadRequestWithoutGetTests(test_utils.GenericTestBase):
+    """Tests HEAD requests on a handler that does not support GET."""
+
+    class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
+        """Mock handler that only supports POST."""
+
+        REQUIRE_PAYLOAD_CSRF_CHECK = False
+        GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+        URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
+
+        def post(self) -> None:
+            """Handles POST requests."""
+            self.render_json({})
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.testapp = webtest.TestApp(
+            webapp2.WSGIApplication(
+                [webapp2.Route('/mock', self.MockHandler, name='MockHandler')],
+                debug=feconf.DEBUG,
+            )
+        )
+
+    def test_head_request_without_get_returns_405_with_allow(self) -> None:
+        with self.swap(self, 'testapp', self.testapp):
+            response = self.testapp.head('/mock', status=405)
+            self.assertEqual(response.headers['Allow'], 'POST')
 
 
 class MockHandlerNormalizedRequestDict(TypedDict):
@@ -2438,12 +2483,7 @@ class HandlerClassWithBothRequestAndPayloadTest(test_utils.GenericTestBase):
             }
         }
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             """Handles POST requests. This request method contains both type
             of args, i.e., request args as well as payload args.
             """
@@ -2546,12 +2586,7 @@ class ImageUploadHandlerTest(test_utils.GenericTestBase):
             }
         }
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self, entity_type: str, entity_id: str) -> None:  # type: ignore[override]
+        def post(self, entity_type: str, entity_id: str) -> None:
             """Saves an image uploaded by a content creator."""
             assert self.normalized_payload is not None
             assert self.normalized_request is not None
@@ -2668,12 +2703,7 @@ class RaiseErrorOnGetTest(test_utils.GenericTestBase):
             'POST': {'mock_int': {'schema': {'type': 'int'}}}
         }
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             self.payload.get('mock_int')
             return self.render_json({})
 
@@ -2682,12 +2712,7 @@ class RaiseErrorOnGetTest(test_utils.GenericTestBase):
     ):
         """Mock handler without schema."""
 
-        # Here we use MyPy ignore because the signature of 'post' method does
-        # not match with the signature of super class's (BaseHandler) 'post'
-        # method, and this happens because all handler methods in the main
-        # codebase have decorators which modify the function signature
-        # accordingly, but these methods in base_test.py do not.
-        def post(self) -> None:  # type: ignore[override]
+        def post(self) -> None:
             self.payload.get('mock_int')
             return self.render_json({})
 

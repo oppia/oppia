@@ -29,40 +29,6 @@ from scripts import common
 import yaml
 from typing import List, Optional, Sequence
 
-# Contains the name of all files that are not strictly typed.
-# This list must be kept up-to-date; the changes (only remove) should be done
-# manually.
-# Please keep the list in alphabetical order.
-# NOTE TO DEVELOPERS: do not add any new files to this list.
-# pylint: disable=line-too-long, single-line-pragma
-TS_STRICT_EXCLUDE_PATHS = [
-    'core/templates/components/ck-editor-helpers/ck-editor-4-widgets.initializer.ts',
-    'core/tests/build_sources/extensions/plugin.ts',
-    'core/templates/components/forms/custom-forms-directives/apply-validation.directive.ts',
-    'core/templates/domain/question/question-update.service.ts',
-    'core/templates/domain/statistics/learner-answer-info.model.ts',
-    'core/templates/domain/topic/topic-update.service.ts',
-    'core/templates/filters/truncate-input-based-on-interaction-answer-type.pipe.ts',
-    'core/templates/pages/classroom-page/classroom-page.module.ts',
-    'core/templates/pages/collection-editor-page/editor-tab/collection-node-creator.component.ts',
-    'core/templates/pages/collection-player-page/collection-player-page.component.ts',
-    'core/templates/pages/contributor-dashboard-admin-page/contributor-dashboard-admin-page.component.ts',
-    'core/templates/pages/contributor-dashboard-page/contributions-and-review/contributions-and-review.component.ts',
-    'core/templates/pages/contributor-dashboard-page/services/translate-text.service.ts',
-    'core/templates/pages/topic-editor-page/topic-editor-page.component.ts',
-    'core/templates/services/rte-helper-modal.component.ts',
-    'extensions/interactions/MultipleChoiceInput/directives/oppia-interactive-multiple-choice-input.component.ts',
-    'extensions/interactions/MultipleChoiceInput/multiple-choice-input-interactions.module.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-interactive-music-notes-input.component.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-response-music-notes-input.component.ts',
-    'extensions/interactions/MusicNotesInput/directives/oppia-short-response-music-notes-input.component.ts',
-    'extensions/objects/object-components.module.ts',
-    'extensions/objects/templates/image-editor.component.ts',
-    'extensions/objects/templates/svg-editor.component.ts',
-    'extensions/visualizations/oppia-visualization-click-hexbins.directive.ts',
-]
-# pylint: enable=line-too-long, single-line-pragma
-
 _PARSER = argparse.ArgumentParser(
     description="""
 Run the script from the oppia root folder:
@@ -83,31 +49,11 @@ STRICT_TSCONFIG_FILEPATH = 'tsconfig-strict.json'
 TEMP_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-strict.json'
 TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'tsconfig-template-strict.json'
 TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-template-strict.json'
-TEMPLATE_STRICT_EXCLUDE_PATHS_FILEPATH = os.path.join(
-    'scripts', 'template_strict_exclude_paths.txt'
-)
 TYPE_TESTS_TSCONFIG_FILEPATH = os.path.join('typings', 'tests', 'tsconfig.json')
 PREFIXES = ('core', 'extensions', 'typings')
 TEMPLATE_ERROR_FILEPATH_REGEX = re.compile(
     r'((?:core/templates|extensions)/[^\n:]+\.ts)'
 )
-
-
-def load_exclude_paths(filepath: str) -> List[str]:
-    """Loads a newline-delimited strict-check allowlist from a file.
-
-    Args:
-        filepath: str. The path of the allowlist file.
-
-    Returns:
-        List[str]. The allowlisted file paths.
-    """
-    with open(filepath, 'r', encoding='utf-8') as f:
-        return [
-            line.strip()
-            for line in f.readlines()
-            if line.strip() and not line.startswith('#')
-        ]
 
 
 def validate_compiled_js_dir() -> None:
@@ -122,12 +68,13 @@ def validate_compiled_js_dir() -> None:
         )
 
 
+# TODO(#28561): Remove this temp strict-tsconfig recompile once a full strict
+# compile passes. It is still needed because tsconfig-strict.json has no
+# "types" field, so @types/jest clashes with @types/jasmine in a full compile.
 def compile_temp_strict_tsconfig(
     config_path: str, error_messages: List[str]
 ) -> None:
-    """Compiles temporary strict TS config with files those are neither
-    strictly typed nor present in TS_STRICT_EXCLUDE_PATHS. If there are any
-    errors, we restores the original config.
+    """Compiles temporary strict TS config with files that have errors.
 
     Args:
         config_path: str. The config that should be used to run the typescript
@@ -144,30 +91,20 @@ def compile_temp_strict_tsconfig(
     # Remove the duplicate occurrences of the file names.
     files_with_errors = sorted(set(errors))
 
-    # List of missing files that are neither strictly typed nor present in
-    # TS_STRICT_EXCLUDE_PATHS.
-    files_not_type_strict = []
-    for filename in files_with_errors:
-        if filename not in TS_STRICT_EXCLUDE_PATHS:
-            files_not_type_strict.append(filename)
-
     # Add "typings" folder to get global imports while compiling.
-    files_not_type_strict.append('typings')
+    files_with_errors.append('typings')
 
-    # Update "include" field of temp-tsconfig-strict.json with files those
-    # are neither strict typed nor present in TS_STRICT_EXCLUDE_PATHS.
-    # Example: List "files_not_type_strict".
+    # Update "include" field of temp-tsconfig-strict.json with files that
+    # have errors.
     with open(STRICT_TSCONFIG_FILEPATH, 'r', encoding='utf-8') as f:
         strict_ts_config = yaml.safe_load(f)
-        strict_ts_config['include'] = files_not_type_strict
+        strict_ts_config['include'] = files_with_errors
 
     with open(TEMP_STRICT_TSCONFIG_FILEPATH, 'w', encoding='utf-8') as f:
         json.dump(strict_ts_config, f, indent=2, sort_keys=True)
         f.write('\n')
 
-    # Compile temp-tsconfig-strict.json with files those are neither strictly
-    # typed nor present in TS_STRICT_EXCLUDE_PATHS. All those files
-    # present inside include property.
+    # Compile temp-tsconfig-strict.json with files that have errors.
     os.environ['PATH'] = '%s/bin:' % common.NODE_PATH + os.environ['PATH']
     validate_compiled_js_dir()
 
@@ -227,7 +164,8 @@ def run_ngcc() -> None:
 def compile_temp_strict_template_tsconfig(
     config_path: str, error_messages: List[str]
 ) -> None:
-    """Compiles a strict Angular-template config for non-allowlisted files.
+    """Compiles a strict Angular-template config for files with template
+    errors.
 
     Args:
         config_path: str. The config that should be used to run the template
@@ -236,18 +174,9 @@ def compile_temp_strict_template_tsconfig(
             compiling the full strict template config.
     """
     errors = [x.strip() for x in error_messages]
-    files_with_errors = sorted(
+    files_not_template_strict = sorted(
         set(TEMPLATE_ERROR_FILEPATH_REGEX.findall('\n'.join(errors)))
     )
-
-    template_strict_exclude_paths = load_exclude_paths(
-        TEMPLATE_STRICT_EXCLUDE_PATHS_FILEPATH
-    )
-    files_not_template_strict = [
-        filename
-        for filename in files_with_errors
-        if filename not in template_strict_exclude_paths
-    ]
     files_not_template_strict.append('typings')
 
     with open(TEMPLATE_STRICT_TSCONFIG_FILEPATH, 'r', encoding='utf-8') as f:

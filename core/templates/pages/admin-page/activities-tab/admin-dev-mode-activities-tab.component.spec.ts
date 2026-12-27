@@ -17,7 +17,13 @@
  */
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  TestBed,
+  fakeAsync,
+  tick,
+  waitForAsync,
+} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {By} from '@angular/platform-browser';
@@ -358,6 +364,100 @@ describe('Admin dev mode activities tab', () => {
   });
 
   describe('.generateDummyExploration', () => {
+    it('should not generate dummy exploration if generate count is less than or equal to zero', () => {
+      let adminBackendSpy = spyOn(
+        adminBackendApiService,
+        'generateDummyExplorationsAsync'
+      );
+
+      component.numDummyExpsToGenerate = 0;
+      component.numDummyExpsToPublish = 0;
+
+      spyOn(component.setStatusMessage, 'emit');
+
+      component.generateDummyExplorations();
+
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Generate count must be greater than 0.'
+      );
+      expect(adminBackendSpy).not.toHaveBeenCalled();
+
+      component.numDummyExpsToGenerate = -5;
+      component.generateDummyExplorations();
+
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Generate count must be greater than 0.'
+      );
+      expect(adminBackendSpy).not.toHaveBeenCalled();
+    });
+
+    it('should not generate dummy exploration if more than 500 explorations are requested', () => {
+      let adminBackendSpy = spyOn(
+        adminBackendApiService,
+        'generateDummyExplorationsAsync'
+      );
+
+      component.numDummyExpsToGenerate = 501;
+      component.numDummyExpsToPublish = 500;
+
+      spyOn(component.setStatusMessage, 'emit');
+
+      component.generateDummyExplorations();
+
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Cannot generate more than 500 dummy explorations at once. ' +
+          'Requested: 501. ' +
+          'Please try generating explorations in smaller batches.'
+      );
+      expect(adminBackendSpy).not.toHaveBeenCalled();
+    });
+
+    it('should generate dummy explorations across multiple batches', fakeAsync(() => {
+      component.numDummyExpsToPublish = 30;
+      component.numDummyExpsToGenerate = 50;
+
+      let adminBackendSpy = spyOn(
+        adminBackendApiService,
+        'generateDummyExplorationsAsync'
+      ).and.returnValue(Promise.resolve());
+      spyOn(component.setStatusMessage, 'emit');
+
+      component.generateDummyExplorations();
+      tick();
+
+      expect(adminBackendSpy).toHaveBeenCalledTimes(2);
+      expect(adminBackendSpy.calls.argsFor(0)).toEqual([25, 25]);
+      expect(adminBackendSpy.calls.argsFor(1)).toEqual([25, 5]);
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Dummy explorations generated successfully.'
+      );
+    }));
+
+    it('should stop and finish task if a batch fails', fakeAsync(() => {
+      component.numDummyExpsToPublish = 30;
+      component.numDummyExpsToGenerate = 75;
+
+      let adminBackendSpy = spyOn(
+        adminBackendApiService,
+        'generateDummyExplorationsAsync'
+      ).and.returnValues(
+        Promise.resolve(),
+        Promise.reject('Internal Server Error')
+      );
+      spyOn(component.setStatusMessage, 'emit');
+      let finishTaskSpy = spyOn(adminTaskManagerService, 'finishTask');
+
+      component.generateDummyExplorations();
+      tick();
+
+      expect(adminBackendSpy).toHaveBeenCalledTimes(2);
+      expect(adminDataService.getDataAsync).toHaveBeenCalled();
+      expect(finishTaskSpy).toHaveBeenCalled();
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        'Server error: Internal Server Error'
+      );
+    }));
+
     it(
       'should not generate dummy exploration if publish count is greater' +
         'than generate count',
@@ -997,6 +1097,70 @@ describe('Admin dev mode activities tab', () => {
         });
       }
     );
+  });
+
+  describe('.onSkillSelectionChange', () => {
+    it('should set the selected option to the select value', () => {
+      const selectElement = document.createElement('select');
+      const optionElement = document.createElement('option');
+      optionElement.value = '2';
+      selectElement.appendChild(optionElement);
+      selectElement.value = '2';
+      const event = new Event('change');
+      Object.defineProperty(event, 'target', {value: selectElement});
+
+      component.onSkillSelectionChange(event);
+
+      expect(component.selectedOption).toBe('2');
+    });
+  });
+
+  describe('.onTopicSelectionChange', () => {
+    it('should set the selected topic to the select value', () => {
+      const selectElement = document.createElement('select');
+      const optionElement = document.createElement('option');
+      optionElement.value = '3';
+      selectElement.appendChild(optionElement);
+      selectElement.value = '3';
+      const event = new Event('change');
+      Object.defineProperty(event, 'target', {value: selectElement});
+
+      component.onTopicSelectionChange(event);
+
+      expect(component.selectedTopicForStory).toBe('3');
+    });
+  });
+
+  describe('.onStorySelectionChange', () => {
+    it('should set the selected story to the select value', () => {
+      const selectElement = document.createElement('select');
+      const optionElement = document.createElement('option');
+      optionElement.value = '4';
+      selectElement.appendChild(optionElement);
+      selectElement.value = '4';
+      const event = new Event('change');
+      Object.defineProperty(event, 'target', {value: selectElement});
+
+      component.onStorySelectionChange(event);
+
+      expect(component.selectedStoryForChapter).toBe('4');
+    });
+  });
+
+  describe('.onClassroomSelectionChange', () => {
+    it('should set the selected classroom to the select value', () => {
+      const selectElement = document.createElement('select');
+      const optionElement = document.createElement('option');
+      optionElement.value = '4';
+      selectElement.appendChild(optionElement);
+      selectElement.value = '4';
+      const event = new Event('change');
+      Object.defineProperty(event, 'target', {value: selectElement});
+
+      component.onClassroomSelectionChange(event);
+
+      expect(component.selectedClassroomId).toBe('4');
+    });
   });
 
   describe('.reloadCollection', () => {

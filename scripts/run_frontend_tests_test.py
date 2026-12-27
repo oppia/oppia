@@ -23,7 +23,7 @@ import sys
 
 from core.tests import test_utils
 
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from . import (
     build,
@@ -41,7 +41,10 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.print_arr: list[str] = []
+        # Here we use type Any because the print mock can receive either strings
+        # or bytes (such as when decoding subprocess output), which causes mypy
+        # to flag 'isinstance(msg, bytes)' as unreachable if typed as strictly str.
+        self.print_arr: list[Any] = []
 
         def mock_print(  # pylint: disable=unused-argument
             msg: str, end: str = '\n'
@@ -442,7 +445,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -471,7 +474,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -507,7 +510,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -684,26 +687,29 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         def mock_get_file_spec(_file_path: str) -> None:
             return None
 
-        with self.swap(
-            git_changes_utils,
-            'get_local_git_repository_remote_name',
-            mock_get_remote_name,
-        ), self.swap(git_changes_utils, 'get_refs', mock_get_refs), self.swap(
-            git_changes_utils, 'get_changed_files', mock_get_changed_files
-        ), self.swap(
-            git_changes_utils,
-            'get_staged_acmrt_files',
-            mock_get_staged_acmrt_files,
-        ), self.swap(
-            run_frontend_tests, 'get_file_spec', mock_get_file_spec
-        ), self.swap_success_Popen, self.print_swap, self.swap(
-            build, 'main', lambda args: None
-        ), self.swap(
-            install_third_party_libs, 'main', lambda: None
-        ), self.swap_check_frontend_coverage, self.assertRaisesRegex(
-            SystemExit, '0'
+        with (
+            self.swap(
+                git_changes_utils,
+                'get_local_git_repository_remote_name',
+                mock_get_remote_name,
+            ),
+            self.swap(git_changes_utils, 'get_refs', mock_get_refs),
+            self.swap(
+                git_changes_utils, 'get_changed_files', mock_get_changed_files
+            ),
+            self.swap(
+                git_changes_utils,
+                'get_staged_acmrt_files',
+                mock_get_staged_acmrt_files,
+            ),
+            self.swap(run_frontend_tests, 'get_file_spec', mock_get_file_spec),
+            self.swap_success_Popen,
+            self.print_swap,
+            self.swap(build, 'main', lambda args: None),
+            self.swap(install_third_party_libs, 'main', lambda: None),
+            self.swap_check_frontend_coverage,
+            self.assertRaisesRegex(SystemExit, '0'),
         ):
-
             run_frontend_tests.main(
                 args=['--run_on_changed_files_in_branch', '--allow_no_spec']
             )
@@ -745,8 +751,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             def wait(self) -> None:  # pylint: disable=missing-docstring
                 return None
 
-        def mock_popen(
-            cmd: list[str], stdout: int  # pylint: disable=unused-argument
+        def mock_popen(  # pylint: disable=unused-argument
+            cmd: list[str],
+            stdout: int,
         ) -> MockTask:
             return MockTask()
 
@@ -791,8 +798,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             def wait(self) -> None:  # pylint: disable=missing-docstring
                 return None
 
-        def mock_popen(
-            cmd: list[str], stdout: int  # pylint: disable=unused-argument
+        def mock_popen(  # pylint: disable=unused-argument
+            cmd: list[str],
+            stdout: int,
         ) -> MockTask:
             return MockTask()
 
@@ -802,7 +810,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         angular_msg = (
             'If you run into the error "Trying to get the Angular '
             'injector", please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.'
         )
         self.assertNotIn(angular_msg, self.print_arr)

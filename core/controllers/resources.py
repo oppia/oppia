@@ -27,9 +27,10 @@ from core.domain import (
     fs_services,
     platform_parameter_domain,
     platform_parameter_list,
+    platform_parameter_services,
+    value_generators_domain,
 )
 from core.domain import platform_parameter_registry as registry
-from core.domain import platform_parameter_services, value_generators_domain
 
 from typing import Dict, TypedDict
 
@@ -239,8 +240,7 @@ class PromoBarHandler(
         registry.Registry.update_platform_parameter(
             'promo_bar_enabled',
             self.user_id,
-            'Update promo_bar_enabled property from release '
-            'coordinator page.',
+            'Update promo_bar_enabled property from release coordinator page.',
             rules_for_promo_bar_enabled_value,
             promo_bar_enabled_parameter.default_value,
         )
@@ -248,8 +248,7 @@ class PromoBarHandler(
         registry.Registry.update_platform_parameter(
             'promo_bar_message',
             self.user_id,
-            'Update promo_bar_message property from release '
-            'coordinator page.',
+            'Update promo_bar_message property from release coordinator page.',
             rules_for_promo_bar_message_value,
             promo_bar_message_parameter.default_value,
         )

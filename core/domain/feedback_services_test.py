@@ -24,7 +24,6 @@ from core.domain import (
     feedback_domain,
     feedback_services,
     platform_parameter_list,
-    subscription_services,
     suggestion_services,
     taskqueue_services,
     user_services,
@@ -383,7 +382,6 @@ class ReferenceDict(TypedDict):
 
 
 class FeedbackThreadUnitTests(test_utils.GenericTestBase):
-
     EXP_ID_1: Final = 'eid1'
     EXP_ID_2: Final = 'eid2'
     EXP_ID_3: Final = 'eid3'
@@ -681,145 +679,6 @@ class FeedbackThreadUnitTests(test_utils.GenericTestBase):
                 )
             ),
             1,
-        )
-
-    def test_get_thread_summaries(self) -> None:
-        feedback_services.create_thread(
-            'exploration',
-            self.EXP_ID_1,
-            self.user_id,
-            self.EXPECTED_THREAD_DICT['subject'],
-            'not used here',
-        )
-        feedback_services.create_thread(
-            'exploration',
-            self.EXP_ID_2,
-            self.user_id,
-            self.EXPECTED_THREAD_DICT['subject'],
-            'not used here',
-        )
-
-        # The message count parameter is missing for this thread. The thread
-        # summaries function should account for this and function
-        # flawlessly.
-        thread_3 = feedback_models.GeneralFeedbackThreadModel(
-            id='exploration.%s.%s' % (self.EXP_ID_3, self.THREAD_ID),
-            entity_type='exploration',
-            entity_id=self.EXP_ID_3,
-            original_author_id=self.user_id,
-            subject='Feedback',
-            status=feedback_models.STATUS_CHOICES_OPEN,
-            message_count=0,
-            has_suggestion=False,
-        )
-        thread_3.update_timestamps()
-        thread_3.put()
-        feedback_services.create_message(
-            'exploration.%s.%s' % (self.EXP_ID_3, self.THREAD_ID),
-            self.user_id,
-            None,
-            None,
-            'not used here',
-        )
-
-        thread_ids = subscription_services.get_all_threads_subscribed_to(
-            self.user_id
-        )
-        thread_ids.append('exploration.%s.%s' % (self.EXP_ID_3, self.THREAD_ID))
-        thread_summaries, number_of_unread_threads = (
-            feedback_services.get_exp_thread_summaries(self.user_id, thread_ids)
-        )
-        exploration_titles = [
-            'Bridges in England',
-            'Sillat Suomi',
-            'Leaning tower of Pisa',
-        ]
-
-        # Fetch the threads.
-        threads = []
-        threads.append(feedback_services.get_thread(thread_ids[0]))
-        threads.append(feedback_services.get_thread(thread_ids[1]))
-        threads.append(
-            feedback_services.get_thread(
-                'exploration.%s.%s' % (self.EXP_ID_3, self.THREAD_ID)
-            )
-        )
-        # Check if the number of unread messages match.
-        self.assertEqual(number_of_unread_threads, 0)
-        for summary, thread, exploration_title in zip(
-            thread_summaries, threads, exploration_titles
-        ):
-            self.assertEqual(summary.status, thread.status)
-            self.assertEqual(
-                summary.original_author_id, thread.original_author_id
-            )
-            self.assertEqual(summary.last_updated, thread.last_updated)
-            self.assertEqual(summary.last_message_text, 'not used here')
-            self.assertEqual(summary.total_message_count, 1)
-            self.assertTrue(summary.last_message_is_read)
-            self.assertFalse(summary.second_last_message_is_read)
-            self.assertEqual(
-                summary.author_last_message,
-                user_services.get_username(self.user_id),
-            )
-            self.assertIsNone(summary.author_second_last_message)
-            self.assertEqual(summary.exploration_title, exploration_title)
-
-        feedback_services.create_message(
-            threads[0].id, self.owner_id, None, None, 'editor message'
-        )
-        _, number_of_unread_threads = (
-            feedback_services.get_exp_thread_summaries(self.user_id, thread_ids)
-        )
-
-        # Check if the number of unread messages is equal to 1.
-        self.assertEqual(number_of_unread_threads, 1)
-
-    def test_get_thread_summaries_returns_correct_message_count(self) -> None:
-        thread_id_1 = feedback_services.create_thread(
-            'exploration',
-            self.EXP_ID_1,
-            None,
-            self.EXPECTED_THREAD_DICT['subject'],
-            'not used here',
-        )
-        thread_id_2 = feedback_services.create_thread(
-            'exploration',
-            self.EXP_ID_2,
-            None,
-            self.EXPECTED_THREAD_DICT['subject'],
-            'not used here',
-        )
-
-        thread_summaries, _ = feedback_services.get_exp_thread_summaries(
-            self.owner_id, [thread_id_1, thread_id_2]
-        )
-
-        self.assertEqual(len(thread_summaries), 2)
-        self.assertEqual(thread_summaries[0].total_message_count, 1)
-        self.assertEqual(thread_summaries[1].total_message_count, 1)
-
-    def test_get_thread_summaries_only_returns_threads_for_explorations(
-        self,
-    ) -> None:
-        exp_thread_id = feedback_services.create_thread(
-            'exploration',
-            self.EXP_ID_1,
-            self.user_id,
-            'unused subject',
-            'unused text',
-        )
-        skill_thread_id = feedback_services.create_thread(
-            'skill', 'skillid1', self.user_id, 'unused subject', 'unused text'
-        )
-
-        thread_summaries, _ = feedback_services.get_exp_thread_summaries(
-            self.owner_id, [exp_thread_id, skill_thread_id]
-        )
-
-        self.assertEqual(len(thread_summaries), 1)
-        self.assertEqual(
-            thread_summaries[0].exploration_title, 'Bridges in England'
         )
 
     def test_update_messages_read_by_the_user(self) -> None:
@@ -1172,9 +1031,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', True
         )
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_pop_feedback_message_references(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1213,9 +1069,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             )
             self.assertIsNone(model)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_update_feedback_message_references(self) -> None:
         with self.can_send_feedback_email_ctx:
             # There are no feedback message references to remove.
@@ -1255,9 +1108,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
                 model.feedback_message_references[0]['thread_id'], thread_id
             )
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_update_feedback_email_retries(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1281,9 +1131,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             model = feedback_models.UnsentFeedbackEmailModel.get(self.editor_id)
             self.assertEqual(model.retries, 1)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_send_feedback_message_email(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1325,9 +1172,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             )
             self.assertEqual(model.retries, 0)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_add_new_feedback_message(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1386,7 +1230,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
@@ -1397,12 +1240,7 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
         self,
     ) -> None:
         user_services.update_email_preferences(
-            self.editor_id,
-            True,
-            False,
-            False,
-            False,
-            can_receive_contributor_dashboard_email=feconf.DEFAULT_CONTRIBUTOR_DASHBOARD_EMAIL_PREFERENCE,
+            self.editor_id, True, False, False, False, False
         )
 
         with self.can_send_feedback_email_ctx:
@@ -1417,9 +1255,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
             self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_email_is_not_sent_recipient_has_muted_this_exploration(
         self,
     ) -> None:
@@ -1441,9 +1276,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
             self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_that_emails_are_not_sent_for_anonymous_user(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1459,7 +1291,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1523,9 +1354,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
             self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_that_emails_are_not_sent_for_thread_status_changes(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1539,9 +1367,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
             messages = self._get_sent_email_messages(self.EDITOR_EMAIL)
             self.assertEqual(len(messages), 0)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_that_email_are_not_sent_to_author_himself(self) -> None:
         with self.can_send_feedback_email_ctx:
             feedback_services.create_thread(
@@ -1557,7 +1382,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1612,7 +1436,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1674,7 +1497,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1739,7 +1561,6 @@ class FeedbackMessageEmailTests(test_utils.EmailTestBase):
 
 
 class FeedbackMessageBatchEmailHandlerTests(test_utils.EmailTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
@@ -1757,7 +1578,6 @@ class FeedbackMessageBatchEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1838,7 +1658,6 @@ class FeedbackMessageBatchEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -1929,7 +1748,6 @@ class FeedbackMessageBatchEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',
@@ -1965,7 +1783,6 @@ class FeedbackMessageBatchEmailHandlerTests(test_utils.EmailTestBase):
 
 
 class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
@@ -1983,7 +1800,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -2056,7 +1872,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -2132,7 +1947,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -2238,9 +2052,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
             self.assertEqual(messages[1].html, expected_email_html_body_message)
             self.assertEqual(messages[1].body, expected_email_text_body_message)
 
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
     def test_that_emails_are_not_sent_to_anonymous_user(self) -> None:
         with self.can_send_feedback_email_ctx:
             # Create thread as anonoymous user.
@@ -2272,7 +2083,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, FOOTER),
             (
@@ -2315,7 +2125,6 @@ class FeedbackMessageInstantEmailHandlerTests(test_utils.EmailTestBase):
                 can_receive_feedback_email=False,
                 can_receive_subscription_email=user_pref.can_receive_subscription_email,
                 can_receive_contributor_dashboard_email=user_pref.can_receive_contributor_dashboard_email,
-                bulk_email_db_already_updated=False,
             )
 
             user_services.set_email_preferences_for_exploration(

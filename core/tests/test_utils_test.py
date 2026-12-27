@@ -29,8 +29,6 @@ from core.domain import (
     auth_domain,
     feature_flag_services,
     param_domain,
-    platform_parameter_list,
-    platform_parameter_services,
     user_services,
 )
 from core.platform import models
@@ -74,47 +72,6 @@ class EnableFeatureFlagTests(test_utils.GenericTestBase):
         )
 
 
-class SetPlatformParametersTests(test_utils.GenericTestBase):
-    """Tests for testing test_utils.set_platform_parameters."""
-
-    @test_utils.set_platform_parameters(
-        [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
-            (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'admin'),
-        ]
-    )
-    def test_set_platform_parameters_decorator(self) -> None:
-        """Tests if platform parameters are set."""
-        self.assertEqual(
-            platform_parameter_services.get_platform_parameter_value(
-                platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS.value
-            ),
-            True,
-        )
-        self.assertEqual(
-            platform_parameter_services.get_platform_parameter_value(
-                platform_parameter_list.ParamName.EMAIL_SENDER_NAME.value
-            ),
-            'admin',
-        )
-
-    @test_utils.set_platform_parameters(
-        [(platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True)]
-    )
-    def test_set_platform_parameters_decorator_with_invalid_param(self) -> None:
-        """Tests if invalid platform parameter raises an error."""
-        with self.assertRaisesRegex(
-            Exception,
-            'The value for the platform parameter dummy_parameter was '
-            'needed in this test, but not specified in the '
-            'set_platform_parameters decorator. Please use this information in '
-            'the decorator.',
-        ):
-            platform_parameter_services.get_platform_parameter_value(
-                'dummy_parameter'
-            )
-
-
 class FunctionWrapperTests(test_utils.GenericTestBase):
     """Test for testing test_utils.FunctionWrapper."""
 
@@ -128,7 +85,6 @@ class FunctionWrapperTests(test_utils.GenericTestBase):
         testcase = self
 
         class MockWrapper(test_utils.FunctionWrapper):
-
             def pre_call_hook(self, args: OrderedDict[str, str]) -> None:
                 """Mock pre call hook.
 
@@ -446,7 +402,6 @@ class CallCounterTests(test_utils.GenericTestBase):
 
 
 class FailingFunctionTests(test_utils.GenericTestBase):
-
     def test_failing_function_never_succeeds_when_n_is_infinity(self) -> None:
         class MockError(Exception):
             pass
@@ -499,7 +454,6 @@ class FailingFunctionTests(test_utils.GenericTestBase):
 
 
 class TestUtilsTests(test_utils.GenericTestBase):
-
     def test_get_static_asset_url(self) -> None:
         asset_url = self.get_static_asset_url('/images/subjects/Lightbulb.svg')
         self.assertEqual(asset_url, '/assets/images/subjects/Lightbulb.svg')
@@ -542,17 +496,6 @@ class TestUtilsTests(test_utils.GenericTestBase):
                 'exp_id', 'owner_id', ['state_name'], []
             )
 
-    def test_raises_error_with_aot_compiled_true(self) -> None:
-        """Test that mock_load_template uses the src folder when
-        template_is_aot_compiled is True.
-        """
-        with self.assertRaisesRegex(
-            Exception, 'No file exists for the given file name'
-        ):
-            test_utils.mock_load_template(
-                'invalid_path', template_is_aot_compiled=True
-            )
-
     def test_add_explorations_to_story_with_empty_list_does_nothing(
         self,
     ) -> None:
@@ -588,7 +531,9 @@ class TestUtilsTests(test_utils.GenericTestBase):
     def test_cannot_get_response_with_non_dict_params(self) -> None:
         with self.assertRaisesRegex(Exception, 'Expected params to be a dict'):
             self.get_response_without_checking_for_errors(
-                'random_url', [200], params='invalid_params'  # type: ignore[arg-type]
+                'random_url',
+                [200],
+                params='invalid_params',  # type: ignore[arg-type]
             )
 
     def test_capture_logging(self) -> None:
@@ -766,8 +711,9 @@ class TestUtilsTests(test_utils.GenericTestBase):
                 SwapWithCheckTestClass.functions_with_args()
 
     def test_swap_with_check_on_expected_kwargs(self) -> None:
-        def mock_getenv(
-            key: str, default: str  # pylint: disable=unused-argument
+        def mock_getenv(  # pylint: disable=unused-argument
+            key: str,
+            default: str,
         ) -> None:
             return
 
@@ -785,8 +731,9 @@ class TestUtilsTests(test_utils.GenericTestBase):
     def test_swap_with_check_on_expected_kwargs_failed_on_wrong_numbers(
         self,
     ) -> None:
-        def mock_getenv(
-            key: str, default: str  # pylint: disable=unused-argument
+        def mock_getenv(  # pylint: disable=unused-argument
+            key: str,
+            default: str,
         ) -> None:
             return
 
@@ -964,7 +911,6 @@ class TestUtilsTests(test_utils.GenericTestBase):
 
 
 class CheckImagePngOrWebpTests(test_utils.GenericTestBase):
-
     def test_png_image_yields_true(self) -> None:
         self.assertTrue(test_utils.check_image_png_or_webp('data:image/png'))
 

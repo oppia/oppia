@@ -25,6 +25,8 @@ from core.domain import (
     suggestion_registry,
     suggestion_services,
     topic_fetchers,
+    translation_domain,
+    translation_services,
     user_domain,
     user_services,
 )
@@ -147,6 +149,22 @@ class ContributionRightsHandler(
             user_services.allow_user_to_review_translation_in_language(
                 user_id, language_code
             )
+        elif category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION:
+            if language_code is None:
+                raise Exception(
+                    'The language_code cannot be None if the submit category is'
+                    ' \'translation\''
+                )
+            if user_services.can_submit_translation_suggestions(
+                user_id, language_code=language_code
+            ):
+                raise self.InvalidInputException(
+                    'User %s already has rights to submit translation in '
+                    'language code %s' % (username, language_code)
+                )
+            user_services.allow_user_to_submit_translation_in_language(
+                user_id, language_code
+            )
         elif category == constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION:
             if user_services.can_review_question_suggestions(user_id):
                 raise self.InvalidInputException(
@@ -154,6 +172,9 @@ class ContributionRightsHandler(
                     % (username)
                 )
             user_services.allow_user_to_review_question(user_id)
+            contribution_stats_services.create_question_reviewer_total_stats_if_absent(  # pylint: disable=line-too-long
+                user_id
+            )
         else:
             # The handler schema defines the possible values of 'category'.
             # If 'category' has a value other than those defined in the schema,
@@ -172,6 +193,7 @@ class ContributionRightsHandler(
 
         assert category in (
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
             constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
         )
@@ -222,12 +244,31 @@ class ContributionRightsHandler(
             user_services.remove_translation_review_rights_in_language(
                 user_id, language_code
             )
+        elif category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION:
+            if language_code is None:
+                raise Exception(
+                    'The language_code cannot be None if the submit category is'
+                    ' \'translation\''
+                )
+            if not user_services.can_submit_translation_suggestions(
+                user_id, language_code=language_code
+            ):
+                raise self.InvalidInputException(
+                    '%s does not have rights to submit translation in '
+                    'language %s.' % (username, language_code)
+                )
+            user_services.remove_translation_submit_rights_in_language(
+                user_id, language_code
+            )
         elif category == (constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION):
             if not user_services.can_review_question_suggestions(user_id):
                 raise self.InvalidInputException(
                     '%s does not have rights to review question.' % (username)
                 )
             user_services.remove_question_review_rights(user_id)
+            contribution_stats_services.delete_question_reviewer_total_stats_if_empty(  # pylint: disable=line-too-long
+                user_id
+            )
         else:
             # The handler schema defines the possible values of 'category'.
             # If 'category' has a value other than those defined in the schema,
@@ -245,6 +286,7 @@ class ContributionRightsHandler(
 
         assert category in (
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
             constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
             constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
         )
@@ -347,7 +389,10 @@ class ContributionRightsDataHandler(
             response = {
                 'can_review_translation_for_language_codes': (
                     user_rights.can_review_translation_for_language_codes
-                )
+                ),
+                'can_submit_translation_for_language_codes': (
+                    user_rights.can_submit_translation_for_language_codes
+                ),
             }
         if (
             feconf.ROLE_ID_QUESTION_ADMIN in self.roles
@@ -765,7 +810,7 @@ def get_translation_coordinator_frontend_dict(
         coordinator_activity_list = []
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['translators_count'] = (  # type: ignore[typeddict-item]
+        stats_dict['translators_count'] = (  # type: ignore[typeddict-unknown-key]
             contribution_stats_services.get_translator_counts(
                 stats_dict['language_id']
             )
@@ -775,7 +820,7 @@ def get_translation_coordinator_frontend_dict(
 
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['reviewers_count'] = (  # type: ignore[typeddict-item]
+        stats_dict['reviewers_count'] = (  # type: ignore[typeddict-unknown-key]
             community_stats.translation_reviewer_counts_by_lang_code.get(
                 stats_dict['language_id'], 0
             )
@@ -786,7 +831,7 @@ def get_translation_coordinator_frontend_dict(
             assert user_setting.last_logged_in is not None
             last_activity = user_setting.last_logged_in
             last_activity_days = int(
-                (utils.get_current_local_datetime() - last_activity).days
+                (utils.get_current_utc_datetime() - last_activity).days
             )
 
             coordinator_activity_list.append(
@@ -798,7 +843,7 @@ def get_translation_coordinator_frontend_dict(
 
         # Here we use MyPy ignore because MyPy doesn't allow key addition
         # to TypedDict.
-        stats_dict['coordinator_activity_list'] = coordinator_activity_list  # type: ignore[typeddict-item]
+        stats_dict['coordinator_activity_list'] = coordinator_activity_list  # type: ignore[typeddict-unknown-key]
 
         # Here we use MyPy ignore because MyPy doesn't allow key deletion
         # from TypedDict.
@@ -830,7 +875,7 @@ def get_question_coordinator_frontend_dict(
 
         last_activity = user_setting.last_logged_in
         last_activity_days = int(
-            (utils.get_current_local_datetime() - last_activity).days
+            (utils.get_current_utc_datetime() - last_activity).days
         )
 
         stats.append(
@@ -841,3 +886,91 @@ def get_question_coordinator_frontend_dict(
         )
 
     return stats
+
+
+class FeaturedTranslationLanguagesAdminHandlerNormalizedPayloadDict(TypedDict):
+    """Dict representation of FeaturedTranslationLanguagesAdminHandler's
+    normalized_payload dictionary.
+    """
+
+    featured_translation_languages: List[
+        translation_domain.FeaturedTranslationLanguageDict
+    ]
+
+
+class FeaturedTranslationLanguagesAdminHandler(
+    base.BaseHandler[
+        FeaturedTranslationLanguagesAdminHandlerNormalizedPayloadDict,
+        Dict[str, str],
+    ]
+):
+    """Handler to get and update the featured ('Most needed') translation
+    languages shown on the Contributor Dashboard.
+    """
+
+    GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
+    URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+    HANDLER_ARGS_SCHEMAS = {
+        'GET': {},
+        'PUT': {
+            'featured_translation_languages': {
+                'schema': {
+                    'type': 'list',
+                    'items': {
+                        'type': 'dict',
+                        'properties': [
+                            {
+                                'name': 'language_code',
+                                'schema': {
+                                    'type': 'basestring',
+                                    'validators': [
+                                        {
+                                            'id': (
+                                                'is_supported_audio_language_code'
+                                            )
+                                        }
+                                    ],
+                                },
+                            },
+                            {
+                                'name': 'explanation',
+                                'schema': {'type': 'basestring'},
+                            },
+                        ],
+                        'required': ['language_code', 'explanation'],
+                    },
+                }
+            },
+        },
+    }
+
+    @acl_decorators.can_manage_featured_translation_languages
+    def get(self) -> None:
+        """Retrieves the featured translation languages configuration."""
+        self.render_json(
+            {
+                'featured_translation_languages': (
+                    translation_services.get_featured_translation_languages()
+                )
+            }
+        )
+
+    @acl_decorators.can_manage_featured_translation_languages
+    def put(self) -> None:
+        """Updates the featured translation languages configuration.
+
+        Raises:
+            InvalidInputException. The submitted configuration is invalid
+                (e.g. duplicate language, empty explanation).
+        """
+        assert self.normalized_payload is not None
+        featured_translation_languages = self.normalized_payload[
+            'featured_translation_languages'
+        ]
+        try:
+            translation_services.save_featured_translation_languages(
+                featured_translation_languages
+            )
+        except utils.ValidationError as e:
+            raise self.InvalidInputException(e) from e
+        self.render_json({})

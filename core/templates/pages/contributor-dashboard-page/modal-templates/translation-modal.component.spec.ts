@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for TranslationModalComponent.
  */
 
-// @ts-nocheck
-
 import {
   HttpClientTestingModule,
   HttpTestingController,
@@ -32,7 +30,11 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {NgbModal, NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
+import {
+  NgbModal,
+  NgbActiveModal,
+  NgbModalRef,
+} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
 import {CkEditorCopyContentService} from 'components/ck-editor-helpers/ck-editor-copy-content.service';
 import {
@@ -40,27 +42,37 @@ import {
   TranslationOpportunity,
 } from 'pages/contributor-dashboard-page/modal-templates/translation-modal.component';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
+import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {
   ImageLocalStorageService,
   ImagesData,
 } from 'services/image-local-storage.service';
+import {CustomizationArgsForRteType} from 'services/rte-helper-modal.component';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {UserService} from 'services/user.service';
 import {TranslateTextService} from '../services/translate-text.service';
 import {WrapTextWithEllipsisPipe} from 'filters/string-utility-filters/wrap-text-with-ellipsis.pipe';
+import {TranslateTextBackendApiService} from 'pages/contributor-dashboard-page/services/translate-text-backend-api.service';
 // This throws "TS2307". We need to
 // suppress this error because rte-text-components are not strictly typed yet.
-// @ts-ignore
+// @ts-ignore This throws "Type null is not assignable to type". We need to suppress this error because we are testing the null case.
 import {RteOutputDisplayComponent} from 'rich_text_components/rte-output-display.component';
 import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {ConfirmTranslationExitModalComponent} from 'components/translation-suggestion-page/confirm-translation-exit-modal/confirm-translation-exit-modal.component';
 import {ConfirmFormulaAsTextModalComponent} from 'pages/contributor-dashboard-page/modal-templates/confirm-formula-as-text-modal.component';
+import {TranslationModalUneditedConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/translation-modal-unedited-confirmation-modal.component';
+import {AutoTranslationConfirmationModalComponent} from 'pages/contributor-dashboard-page/modal-templates/auto-translation-confirmation-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {UnicodeSchema} from 'services/schema-default-value.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {
+  FetchExplorationBackendResponse,
+  ReadOnlyExplorationBackendApiService,
+} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {ComputeGraphService} from 'services/compute-graph.service';
 
 enum ExpansionTabType {
   CONTENT,
@@ -79,6 +91,13 @@ class MockConfirmTranslationExitModal {
 }
 
 class MockConfirmFormulaAsTextModal {
+  componentInstance = {};
+  result = Promise.resolve();
+  close(): void {}
+  dismiss(): void {}
+}
+
+class MockTranslationModalUneditedConfirmationModal {
   componentInstance = {};
   result = Promise.resolve();
   close(): void {}
@@ -112,6 +131,9 @@ class MockPlatformFeatureService {
       EnableTranslationOppsWithNewOppModels: {
         isEnabled: false,
       },
+      EnableAutomaticTranslationSuggestions: {
+        isEnabled: true,
+      },
     };
   }
 }
@@ -119,13 +141,17 @@ class MockPlatformFeatureService {
 describe('Translation Modal Component', () => {
   let pageContextService: PageContextService;
   let mockPlatformFeatureService: MockPlatformFeatureService;
+  let readOnlyExplorationBackendApiService: jasmine.SpyObj<ReadOnlyExplorationBackendApiService>;
+  let computeGraphService: jasmine.SpyObj<ComputeGraphService>;
   let translateTextService: TranslateTextService;
+  let translateTextBackendApiService: TranslateTextBackendApiService;
   let translationLanguageService: TranslationLanguageService;
   let ckEditorCopyContentService: CkEditorCopyContentService;
   let siteAnalyticsService: SiteAnalyticsService;
   let imageLocalStorageService: ImageLocalStorageService;
   let getUserContributionRightsDataAsyncSpy: jasmine.Spy;
   let userService: UserService;
+  let alertsService: AlertsService;
   let activeModal: NgbActiveModal;
   let httpTestingController: HttpTestingController;
   let fixture: ComponentFixture<TranslationModalComponent>;
@@ -133,7 +159,7 @@ describe('Translation Modal Component', () => {
   let changeDetectorRef: MockChangeDetectorRef = new MockChangeDetectorRef();
   let wds: WindowDimensionsService;
   let ngbModal: NgbModal;
-  let mockModalRef: MockConfirmTranslationExitModal;
+  let mockModalRef: NgbModalRef;
   let mockWindow: {
     addEventListener: jasmine.Spy;
     removeEventListener: jasmine.Spy;
@@ -142,6 +168,8 @@ describe('Translation Modal Component', () => {
       pathname: string;
       href: string;
     };
+    getSelection?: jasmine.Spy;
+    document?: {querySelector: () => HTMLElement | null};
   };
 
   const opportunity: TranslationOpportunity = {
@@ -165,10 +193,110 @@ describe('Translation Modal Component', () => {
       rule_type: null,
     };
   };
+  const createSampleReadOnlyExplorationBackendResponse = (
+    initStateName: string = 'stateName1'
+  ): FetchExplorationBackendResponse => {
+    return {
+      exploration_id: '0',
+      is_logged_in: true,
+      session_id: 'KERH',
+      draft_change_list_id: 0,
+      displayable_language_codes: [],
+      exploration: {
+        init_state_name: initStateName,
+        param_changes: [],
+        param_specs: {},
+        states: {},
+        title: 'Exploration',
+        language_code: 'en',
+        next_content_id_index: 5,
+        objective: 'To learn',
+      },
+      exploration_metadata: {
+        title: 'Exploration',
+        category: 'Algebra',
+        objective: 'To learn',
+        language_code: 'en',
+        tags: [],
+        blurb: '',
+        author_notes: '',
+        states_schema_version: 50,
+        init_state_name: initStateName,
+        param_specs: {},
+        param_changes: [],
+        auto_tts_enabled: false,
+        edits_allowed: true,
+      },
+      version: 1,
+      can_edit: true,
+      preferred_audio_language_code: 'en',
+      preferred_language_codes: [],
+      auto_tts_enabled: true,
+      record_playthrough_probability: 1,
+      has_viewed_lesson_info_modal_once: false,
+      furthest_reached_checkpoint_exp_version: 1,
+      furthest_reached_checkpoint_state_name: 'State B',
+      most_recently_reached_checkpoint_state_name: 'State A',
+      most_recently_reached_checkpoint_exp_version: 1,
+    };
+  };
+  const sampleCustomizationArgs: CustomizationArgsForRteType = {
+    heading: 'Sample Header',
+    content: 'You have opened the collapsible block.',
+    filepath: '',
+    caption: '',
+    alt: '',
+    url: '',
+    text: 'concept card',
+    math_content: {
+      raw_latex: '',
+      svg_filename: '',
+    },
+    skill_id: '',
+    tab_contents: [
+      {
+        title: 'Hint introduction',
+        content:
+          'This set of tabs shows some hints. Click on the other tabs to' +
+          ' display the relevant hints.',
+      },
+      {
+        title: 'Hint 1',
+        content: 'This is a first hint.',
+      },
+    ],
+    video_id: '',
+    start: 0,
+    end: 0,
+    autoplay: false,
+    question: 'Sample Question',
+    answer: '',
+  };
 
   beforeEach(waitForAsync(() => {
     mockPlatformFeatureService = new MockPlatformFeatureService();
-    mockModalRef = new MockConfirmTranslationExitModal();
+    readOnlyExplorationBackendApiService = jasmine.createSpyObj(
+      'ReadOnlyExplorationBackendApiService',
+      ['fetchExplorationAsync']
+    );
+    readOnlyExplorationBackendApiService.fetchExplorationAsync.and.returnValue(
+      Promise.resolve(
+        createSampleReadOnlyExplorationBackendResponse('stateName1')
+      )
+    );
+    computeGraphService = jasmine.createSpyObj('ComputeGraphService', [
+      'computeBfsTraversalOfStates',
+    ]);
+    computeGraphService.computeBfsTraversalOfStates.and.returnValue([
+      'stateName1',
+      'stateName2',
+    ]);
+    mockModalRef = {
+      componentInstance: {},
+      result: Promise.resolve(),
+      close: () => {},
+      dismiss: () => {},
+    } as NgbModalRef;
     mockWindow = {
       addEventListener: jasmine.createSpy('addEventListener'),
       removeEventListener: jasmine.createSpy('removeEventListener'),
@@ -186,6 +314,7 @@ describe('Translation Modal Component', () => {
         WrapTextWithEllipsisPipe,
         ConfirmTranslationExitModalComponent,
         ConfirmFormulaAsTextModalComponent,
+        TranslationModalUneditedConfirmationModalComponent,
         MockTranslatePipe,
       ],
       providers: [
@@ -209,6 +338,10 @@ describe('Translation Modal Component', () => {
           useClass: MockConfirmFormulaAsTextModal,
         },
         {
+          provide: TranslationModalUneditedConfirmationModalComponent,
+          useClass: MockTranslationModalUneditedConfirmationModal,
+        },
+        {
           provide: WindowRef,
           useValue: {nativeWindow: mockWindow},
         },
@@ -219,6 +352,14 @@ describe('Translation Modal Component', () => {
         {
           provide: PlatformFeatureService,
           useValue: mockPlatformFeatureService,
+        },
+        {
+          provide: ReadOnlyExplorationBackendApiService,
+          useValue: readOnlyExplorationBackendApiService,
+        },
+        {
+          provide: ComputeGraphService,
+          useValue: computeGraphService,
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
@@ -234,25 +375,36 @@ describe('Translation Modal Component', () => {
     ckEditorCopyContentService = TestBed.inject(CkEditorCopyContentService);
     activeModal = TestBed.inject(NgbActiveModal);
     translateTextService = TestBed.inject(TranslateTextService);
+    translateTextBackendApiService = TestBed.inject(
+      TranslateTextBackendApiService
+    );
+    spyOn(
+      translateTextBackendApiService,
+      'getAutomaticTranslationLanguagesAsync'
+    ).and.returnValue(Promise.resolve(['es']));
     siteAnalyticsService = TestBed.inject(SiteAnalyticsService);
     imageLocalStorageService = TestBed.inject(ImageLocalStorageService);
     translationLanguageService = TestBed.inject(TranslationLanguageService);
     translationLanguageService.setActiveLanguageCode('es');
     userService = TestBed.inject(UserService);
+    alertsService = TestBed.inject(AlertsService);
     wds = TestBed.inject(WindowDimensionsService);
     ngbModal = TestBed.inject(NgbModal);
     component.contentContainer = new ElementRef({offsetHeight: 150});
     component.translationContainer = new ElementRef({offsetHeight: 150});
     component.contentPanel = new RteOutputDisplayComponent(
-      // This throws "Argument of type 'null' is not assignable to parameter of
-      // type 'ViewContainerRef'." We need to suppress this error because of
-      // the need to test validations. This is because the component is not
-      // strictly typed yet.
-      // @ts-ignore
-      null,
-      null,
+      null as never,
+      null as never,
       new ElementRef({offsetHeight: 200}),
-      null
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never,
+      null as never
     );
     getUserContributionRightsDataAsyncSpy = spyOn(
       userService,
@@ -261,11 +413,187 @@ describe('Translation Modal Component', () => {
     getUserContributionRightsDataAsyncSpy.and.returnValue(
       Promise.resolve({
         can_suggest_questions: false,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: ['ar'],
         can_review_voiceover_for_language_codes: [],
         can_review_questions: false,
       })
     );
+  });
+
+  it('should confirm each RTE component separately when its modal is saved', fakeAsync(() => {
+    let capturedSubmit: ((arg: unknown) => void) | undefined;
+    // The spy is set up before ngOnInit, which wraps it.
+    // eslint-disable-next-line dot-notation
+    spyOn(component['rteHelperService'], 'openCustomizationModal').and.callFake(
+      (
+        _new: boolean,
+        _id: string,
+        _specs: unknown,
+        _attrs: unknown,
+        onSubmit?: (arg: unknown) => void
+      ) => {
+        capturedSubmit = onSubmit;
+      }
+    );
+    component.ngOnInit();
+    const req = httpTestingController.expectOne(
+      '/gettranslatabletexthandler?exp_id=1&language_code=es'
+    );
+    req.flush({
+      state_names_to_content_id_mapping: {
+        stateName1: {
+          contentId1: {content_value: 'text1', data_format: 'html'},
+        },
+      },
+      version: 1,
+    });
+    tick();
+
+    const firstImageKey = component.getRteComponentKey('image', {
+      alt: 'Imagen 1',
+      caption: '',
+    });
+    const secondImageKey = component.getRteComponentKey('image', {
+      alt: 'Imagen 2',
+      caption: '',
+    });
+    const workedExampleKey = component.getRteComponentKey('workedexample', {
+      question: '<p>Pregunta</p>',
+      answer: '<p>Respuesta</p>',
+    });
+    component.rteComponentsNeedingConfirmation = [
+      {componentId: 'image', key: firstImageKey},
+      {componentId: 'image', key: secondImageKey},
+      {componentId: 'workedexample', key: workedExampleKey},
+    ];
+
+    // Saving the second image, with an edited alt text, only confirms it.
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      false,
+      'image',
+      [],
+      {...sampleCustomizationArgs, alt: 'Imagen 2', caption: ''},
+      () => {}
+    );
+    capturedSubmit?.({alt: 'Imagen dos', caption: ''});
+    expect(component.rteComponentsNeedingConfirmation).toEqual([
+      {componentId: 'image', key: firstImageKey},
+      {componentId: 'workedexample', key: workedExampleKey},
+    ]);
+
+    // Saving the second image again does not confirm the first one.
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      false,
+      'image',
+      [],
+      {...sampleCustomizationArgs, alt: 'Imagen dos', caption: ''},
+      () => {}
+    );
+    capturedSubmit?.({alt: 'Imagen dos', caption: ''});
+    expect(component.rteComponentsNeedingConfirmation.length).toBe(2);
+
+    // Components that the submitter adds themselves are not tracked.
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      true,
+      'image',
+      [],
+      {...sampleCustomizationArgs, alt: '', caption: ''},
+      () => {}
+    );
+    capturedSubmit?.({alt: 'Nueva', caption: ''});
+    expect(component.rteComponentsNeedingConfirmation.length).toBe(2);
+
+    // An image whose text no longer matches confirms the remaining image.
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      false,
+      'image',
+      [],
+      {...sampleCustomizationArgs, alt: 'Imagen 1 ', caption: 'Otra'},
+      () => {}
+    );
+    capturedSubmit?.({alt: 'Imagen 1', caption: 'Otra'});
+    expect(component.rteComponentsNeedingConfirmation).toEqual([
+      {componentId: 'workedexample', key: workedExampleKey},
+    ]);
+
+    // A component type with nothing left to confirm changes nothing.
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      false,
+      'link',
+      [],
+      {...sampleCustomizationArgs, text: 'Enlace'},
+      () => {}
+    );
+    capturedSubmit?.({text: 'Enlace'});
+    expect(component.rteComponentsNeedingConfirmation.length).toBe(1);
+
+    // eslint-disable-next-line dot-notation
+    component['rteHelperService'].openCustomizationModal(
+      false,
+      'workedexample',
+      [],
+      {
+        ...sampleCustomizationArgs,
+        question: '<p>Pregunta</p>',
+        answer: '<p>Respuesta</p>',
+      },
+      () => {}
+    );
+    capturedSubmit?.({question: '<p>Pregunta</p>', answer: '<p>Respuesta</p>'});
+    expect(component.rteComponentsNeedingConfirmation).toEqual([]);
+  }));
+
+  it('should build RTE component keys from the translatable args only', () => {
+    expect(
+      component.getRteComponentKey('image', {
+        alt: ' Imagen ',
+        caption: 'Foto',
+        filepath: 'img.svg',
+      })
+    ).toBe('image:["Imagen","Foto"]');
+    expect(component.getRteComponentKey('image', {})).toBe('image:["",""]');
+    expect(component.getRteComponentKey('video', {})).toBe('video:[]');
+  });
+
+  describe('translation editor selection', () => {
+    it('should save the current editor range before opening a popup', () => {
+      const clonedRange = document.createRange();
+      const range = {
+        cloneRange: jasmine
+          .createSpy('cloneRange')
+          .and.returnValue(clonedRange),
+      };
+      const selection = {
+        rangeCount: 1,
+        getRangeAt: jasmine.createSpy('getRangeAt').and.returnValue(range),
+      };
+      mockWindow.getSelection = jasmine
+        .createSpy('getSelection')
+        .and.returnValue(selection);
+
+      component.saveTranslationEditorSelection();
+
+      expect(selection.getRangeAt).toHaveBeenCalledWith(0);
+      // eslint-disable-next-line dot-notation
+      expect(component['translationEditorSelection']).toBe(clonedRange);
+    });
+
+    it('should clear the saved range when there is no current selection', () => {
+      mockWindow.getSelection = jasmine
+        .createSpy('getSelection')
+        .and.returnValue({rangeCount: 0});
+
+      component.saveTranslationEditorSelection();
+
+      // eslint-disable-next-line dot-notation
+      expect(component['translationEditorSelection']).toBeNull();
+    });
   });
 
   it('should wrap text with ellipsis when text is too long', () => {
@@ -321,6 +649,7 @@ describe('Translation Modal Component', () => {
   it('should set validation errors and disable save when translation has missing custom tags', () => {
     spyOn(component, 'ngOnInit').and.stub();
     spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+    spyOn(component, 'computePanelOverflowState').and.stub();
     component.activeDataFormat = 'html';
     component.loadingData = false;
     component.textToTranslate =
@@ -349,6 +678,7 @@ describe('Translation Modal Component', () => {
   it('should clear validation errors and enable save after translated custom tags are added', () => {
     spyOn(component, 'ngOnInit').and.stub();
     spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+    spyOn(component, 'computePanelOverflowState').and.stub();
     component.activeDataFormat = 'html';
     component.loadingData = false;
     component.textToTranslate =
@@ -913,7 +1243,11 @@ describe('Translation Modal Component', () => {
       flushMicrotasks();
     }));
 
-    it('should correctly submit a translation suggestion', fakeAsync(() => {
+    it('should correctly submit a translation suggestion and continue when more are available', fakeAsync(() => {
+      spyOn(component.activeModal, 'close');
+      spyOn(component, 'resetEditor');
+      component.moreAvailable = true;
+
       component.suggestTranslatedText();
       tick();
 
@@ -924,6 +1258,9 @@ describe('Translation Modal Component', () => {
       );
       req.flush({});
       flushMicrotasks();
+
+      expect(component.resetEditor).toHaveBeenCalled();
+      expect(component.activeModal.close).not.toHaveBeenCalled();
     }));
 
     describe('when already uploading a translation', () => {
@@ -1157,7 +1494,7 @@ describe('Translation Modal Component', () => {
           '<oppia-noninteractive-' +
           'image alt-with-value="&amp;quot;Image description&amp;quot;' +
           '" caption-with-value="&amp;quot;New caption&amp;quot;"' +
-          ' filepath-with-value="&amp;quot;img_20210129_210552_zbv0mdty9' +
+          ' filepath-with-value="&amp;quot;img_20210129_210552_zbv0mdty' +
           '4_height_54_width_490.png&amp;quot;"></oppia-noninteractive-image>';
         spyOn(translateTextService, 'suggestTranslatedText').and.callThrough();
 
@@ -1181,7 +1518,7 @@ describe('Translation Modal Component', () => {
           '<oppia-noninteractive' +
           '-image alt-with-value="&amp;quot;New description&amp;quot;"' +
           ' caption-with-value="&amp;quot;Image caption&amp;quot;"' +
-          ' filepath-with-value="&amp;quot:img_20210129_210552_zbv0mdty9' +
+          ' filepath-with-value="&amp;quot:img_20210129_210552_zbv0mdty' +
           '4_height_54_width_490.png&amp;quot;"></oppia-noninteractive-image>';
         spyOn(translateTextService, 'suggestTranslatedText').and.callThrough();
 
@@ -1248,7 +1585,7 @@ describe('Translation Modal Component', () => {
         spyOn(translateTextService, 'getTextToTranslate').and.returnValue({
           text: 'next text',
           more: true,
-          status: 'active',
+          status: 'pending',
           translation: '',
           dataFormat: 'html',
           contentType: 'content',
@@ -1367,6 +1704,7 @@ describe('Translation Modal Component', () => {
             WrapTextWithEllipsisPipe,
             ConfirmTranslationExitModalComponent,
             ConfirmFormulaAsTextModalComponent,
+            TranslationModalUneditedConfirmationModalComponent,
             MockTranslatePipe,
           ],
           providers: [
@@ -1423,6 +1761,7 @@ describe('Translation Modal Component', () => {
               useValue: {
                 getUserContributionRightsDataAsync: () =>
                   Promise.resolve({
+                    can_submit_translation_for_language_codes: [],
                     can_review_translation_for_language_codes: ['ar'],
                   }),
                 getUserInfoAsync: () =>
@@ -1526,7 +1865,7 @@ describe('Translation Modal Component', () => {
         spyOn(translateTextService, 'getTextToTranslate').and.returnValue({
           text: 'next text',
           more: true,
-          status: 'active',
+          status: 'pending',
           translation: '',
           dataFormat: 'html',
           contentType: 'content',
@@ -1558,7 +1897,7 @@ describe('Translation Modal Component', () => {
           'getActiveLanguageDirection'
         ).and.returnValue('rtl');
         // MathFormulaDetectionService will be called here. We just need to mock it if we injected it, but it's easier to just check the result since we didn't mock it.
-        expect(component.isFormulaAsText('3 + 6 = 9')).toBeTrue();
+        expect(component.isFormulaAsText('3 + 6 = 9')).toBe(true);
       });
 
       it('should return false when language direction is not rtl, even if formula exists', () => {
@@ -1566,7 +1905,7 @@ describe('Translation Modal Component', () => {
           translationLanguageService,
           'getActiveLanguageDirection'
         ).and.returnValue('ltr');
-        expect(component.isFormulaAsText('3 + 6 = 9')).toBeFalse();
+        expect(component.isFormulaAsText('3 + 6 = 9')).toBe(false);
       });
     });
 
@@ -1650,11 +1989,11 @@ describe('Translation Modal Component', () => {
 
     describe('toggleMathWarning', () => {
       it('should toggle mathWarningIsMinimized', () => {
-        expect(component.mathWarningIsMinimized).toBeFalse();
+        expect(component.mathWarningIsMinimized).toBe(false);
         component.toggleMathWarning();
-        expect(component.mathWarningIsMinimized).toBeTrue();
+        expect(component.mathWarningIsMinimized).toBe(true);
         component.toggleMathWarning();
-        expect(component.mathWarningIsMinimized).toBeFalse();
+        expect(component.mathWarningIsMinimized).toBe(false);
       });
     });
   });
@@ -1685,6 +2024,105 @@ describe('Translation Modal Component', () => {
     });
   });
 
+  describe('when validating topic metadata length', () => {
+    it('should reject a topic name over the allowed length', () => {
+      translateTextService.activeContentId = 'topic_name';
+      component.textToTranslate = 'Original topic name';
+
+      component.updateHtml(
+        'A'.repeat(AppConstants.MAX_CHARS_IN_TOPIC_NAME + 1)
+      );
+
+      expect(component.hasLengthValidationError).toBe(true);
+      expect(component.hasSubmitValidationErrors()).toBe(true);
+    });
+
+    it('should reject a topic description over the allowed length', () => {
+      translateTextService.activeContentId = 'topic_description';
+      component.textToTranslate = 'Original topic description';
+
+      component.updateHtml(
+        'A'.repeat(AppConstants.MAX_CHARS_IN_TOPIC_DESCRIPTION + 1)
+      );
+
+      expect(component.hasLengthValidationError).toBe(true);
+      expect(component.hasSubmitValidationErrors()).toBe(true);
+    });
+
+    it('should accept a topic description within the allowed length', () => {
+      translateTextService.activeContentId = 'topic_description';
+      component.textToTranslate = 'Original topic description';
+
+      component.updateHtml('Translated description');
+
+      expect(component.hasLengthValidationError).toBe(false);
+    });
+  });
+
+  describe('when checking for validation errors with auto-translated RTE components', () => {
+    it('should return true if rteComponentsNeedingConfirmation is non-empty', () => {
+      component.rteComponentsNeedingConfirmation = [
+        {componentId: 'image', key: 'image:["Imagen",""]'},
+      ];
+      expect(component.hasSubmitValidationErrors()).toBe(true);
+    });
+
+    it('should return false once rteComponentsNeedingConfirmation is cleared', () => {
+      component.rteComponentsNeedingConfirmation = [];
+      component.hasImgTextError = false;
+      component.hasIncompleteTranslationError = false;
+      component.hasLengthValidationError = false;
+      expect(component.hasSubmitValidationErrors()).toBe(false);
+    });
+  });
+
+  describe('getRteComponentConfigId', () => {
+    it('should allow worked examples when translating a skill', () => {
+      component.opportunity = {
+        ...opportunity,
+        entityType: AppConstants.ENTITY_TYPE.SKILL,
+      };
+
+      expect(component.getRteComponentConfigId()).toBe(
+        'SKILL_AND_STUDY_GUIDE_EDITOR_COMPONENTS'
+      );
+    });
+
+    it('should use the lesson components for other entities', () => {
+      component.opportunity = {
+        ...opportunity,
+        entityType: AppConstants.ENTITY_TYPE.EXPLORATION,
+      };
+
+      expect(component.getRteComponentConfigId()).toBe(
+        'CURATED_LESSON_COMPONENTS'
+      );
+    });
+
+    it('should use the lesson components when modifying a translation', () => {
+      component.opportunity = {
+        ...opportunity,
+        entityType: AppConstants.ENTITY_TYPE.SKILL,
+      };
+      component.modifyTranslationOpportunity = {
+        id: 'skillId',
+        contentId: 'content_0',
+        heading: 'Update Translation',
+        subheading: 'Explanation',
+        textToTranslate: 'Current content in English.',
+        currentContentTranslation: TranslatedContent.createFromBackendDict({
+          content_value: 'Current translated content.',
+          content_format: 'html',
+          needs_update: false,
+        }),
+      };
+
+      expect(component.getRteComponentConfigId()).toBe(
+        'CURATED_LESSON_COMPONENTS'
+      );
+    });
+  });
+
   describe('when getting formatted content type', () => {
     it('should correctly format content type and content ID', () => {
       expect(component.getFormattedContentType()).toBe('');
@@ -1701,6 +2139,12 @@ describe('Translation Modal Component', () => {
       expect(
         component.getFormattedContentType('metadata', null, 'exploration_tag_0')
       ).toBe('tag');
+      expect(
+        component.getFormattedContentType('metadata', null, 'topic_name')
+      ).toBe('topic name');
+      expect(
+        component.getFormattedContentType('metadata', null, 'topic_description')
+      ).toBe('topic description');
       expect(component.getFormattedContentType('metadata', null, 'other')).toBe(
         'metadata'
       );
@@ -1721,6 +2165,855 @@ describe('Translation Modal Component', () => {
       expect(component.getFormattedContentType('misconception_feedback')).toBe(
         'misconception feedback'
       );
+    });
+  });
+
+  describe('Auto-translate button permissions', () => {
+    beforeEach(() => {
+      spyOn(translateTextService, 'init').and.stub();
+      spyOn(component, 'computeTranslationEditorOverflowState').and.stub();
+      spyOn(component, 'computePanelOverflowState').and.stub();
+      component.activeDataFormat = 'html';
+      component.textToTranslate = '<p>Hello</p>';
+      component.loadingData = false;
+    });
+
+    const expectAutoTranslateToBeHidden = (
+      submittableLanguageCodes: string[],
+      reviewableLanguageCodes: string[]
+    ): void => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: submittableLanguageCodes,
+          can_review_translation_for_language_codes: reviewableLanguageCodes,
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
+
+      fixture.detectChanges();
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    };
+
+    it('should hide Auto-translate without translation rights', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], []);
+    }));
+
+    it('should hide Auto-translate with rights in another language', fakeAsync(() => {
+      expectAutoTranslateToBeHidden(['hi'], []);
+    }));
+
+    it('should hide Auto-translate with reviewer rights only', fakeAsync(() => {
+      expectAutoTranslateToBeHidden([], ['es']);
+    }));
+
+    it('should hide Auto-translate when loading available languages fails', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.reject(new Error('Failed to load languages.')));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
+    it('should hide Auto-translate when the active language is unavailable', fakeAsync(() => {
+      (
+        translateTextBackendApiService.getAutomaticTranslationLanguagesAsync as jasmine.Spy
+      ).and.returnValue(Promise.resolve(['hi']));
+
+      expectAutoTranslateToBeHidden(['es'], []);
+    }));
+
+    it('should show Auto-translate only after active-language rights load', fakeAsync(() => {
+      getUserContributionRightsDataAsyncSpy.and.returnValue(
+        Promise.resolve({
+          can_suggest_questions: false,
+          can_submit_translation_for_language_codes: ['es'],
+          can_review_translation_for_language_codes: [],
+          can_review_voiceover_for_language_codes: [],
+          can_review_questions: false,
+        })
+      );
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).not.toBeNull();
+
+      component.activeLanguageCode = 'hi';
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+
+      component.activeLanguageCode = 'es';
+      spyOnProperty(mockPlatformFeatureService, 'status').and.returnValue({
+        EnableTranslationOppsWithNewOppModels: {isEnabled: false},
+        EnableAutomaticTranslationSuggestions: {isEnabled: false},
+      });
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('.e2e-test-auto-translate-button')
+      ).toBeNull();
+    }));
+  });
+
+  describe('generateTranslation', () => {
+    it('should generate translation successfully', fakeAsync(() => {
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.resolve({
+          translated_text: '<p>hola</p>',
+          translation_provider: 'Google',
+        })
+      );
+
+      component.generateTranslation();
+
+      expect(component.isGeneratingTranslation).toBeTrue();
+      // Flush the main translation call and the subsequent
+      // translateRteComponentFields call (no RTE elements, so it returns
+      // immediately without extra API calls).
+      flushMicrotasks();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledWith('hello', 'en', 'es');
+      expect(component.isGeneratingTranslation).toBe(false);
+      expect(component.activeWrittenTranslation).toBe('<p>hola</p>');
+      expect(component.autoGenerationProvider).toBe('Google');
+    }));
+  });
+
+  describe('when replacing a translation that was already typed', () => {
+    beforeEach(() => {
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      component.activeWrittenTranslation = '<p>My translation</p>';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.resolve({
+          translated_text: '<p>Generated translation</p>',
+          translation_provider: 'Google',
+        })
+      );
+    });
+
+    it('should replace the text when the contributor agrees', fakeAsync(() => {
+      const openModalSpy = spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve('replace'),
+      } as NgbModalRef);
+
+      component.generateTranslation();
+      flushMicrotasks();
+
+      expect(openModalSpy).toHaveBeenCalledWith(
+        AutoTranslationConfirmationModalComponent,
+        {size: 'xl', centered: true}
+      );
+      expect(component.activeWrittenTranslation).toBe(
+        '<p>Generated translation</p>'
+      );
+      expect(component.isTranslationAutoGenerated).toBeTrue();
+      expect(component.autoGenerationProvider).toBe('Google');
+    }));
+
+    it('should keep the text and its confirmations when the contributor keeps it', fakeAsync(() => {
+      const pendingComponents = [
+        {componentId: 'image', key: 'image:["Imagen",""]'},
+      ];
+      component.rteComponentsNeedingConfirmation = pendingComponents;
+      const editor = document.createElement('div');
+      const editorText = document.createTextNode('My translation');
+      editor.appendChild(editorText);
+      const editorRange = document.createRange();
+      editorRange.setStart(editorText, 3);
+      const editorSelection = {
+        removeAllRanges: jasmine.createSpy('removeAllRanges'),
+        addRange: jasmine.createSpy('addRange'),
+      };
+      mockWindow.document = {querySelector: () => editor};
+      mockWindow.getSelection = jasmine
+        .createSpy('getSelection')
+        .and.returnValue(editorSelection);
+      spyOn(editor, 'focus');
+      // eslint-disable-next-line dot-notation
+      component['translationEditorSelection'] = editorRange;
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve('keep'),
+      } as NgbModalRef);
+
+      component.generateTranslation();
+      flushMicrotasks();
+
+      expect(component.activeWrittenTranslation).toBe('<p>My translation</p>');
+      expect(component.isTranslationAutoGenerated).toBeFalse();
+      expect(component.rteComponentsNeedingConfirmation).toBe(
+        pendingComponents
+      );
+      expect(editor.focus).toHaveBeenCalled();
+      expect(editorSelection.removeAllRanges).toHaveBeenCalled();
+      expect(editorSelection.addRange).toHaveBeenCalledWith(editorRange);
+    }));
+
+    it('should keep the text when the modal is dismissed', fakeAsync(() => {
+      mockWindow.document = {querySelector: () => null};
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.reject(),
+      } as NgbModalRef);
+
+      component.generateTranslation();
+      flushMicrotasks();
+
+      expect(component.activeWrittenTranslation).toBe('<p>My translation</p>');
+      // eslint-disable-next-line dot-notation
+      expect(component['translationEditorSelection']).toBeNull();
+    }));
+  });
+
+  describe('translateRteComponentFields', () => {
+    it('should skip an RTE field whose value is not valid JSON', fakeAsync(() => {
+      const html =
+        '<oppia-noninteractive-image alt-with-value="not valid json"' +
+        ' caption-with-value="&amp;quot;Cat photo&amp;quot;"' +
+        ' filepath-with-value="&amp;quot;img.svg&amp;quot;">' +
+        '</oppia-noninteractive-image>';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.resolve({
+          translated_text: 'Foto de gato',
+          translation_provider: 'Google',
+        })
+      );
+
+      let result: string = '';
+      // eslint-disable-next-line dot-notation
+      component['translateRteComponentFields'](html, 'en', 'es').then(r => {
+        result = r;
+      });
+      flushMicrotasks();
+
+      // Only the caption is sent for translation, since the alt text could
+      // not be decoded.
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledOnceWith('Cat photo', 'en', 'es');
+      expect(result).toContain('Foto de gato');
+      expect(result).toContain('alt-with-value="not valid json"');
+    }));
+
+    it(
+      'should translate alt and caption of an image RTE component and add ' +
+        'image to rteComponentsNeedingConfirmation',
+      fakeAsync(() => {
+        const encodedAlt = '&amp;quot;A cat on a mat&amp;quot;';
+        const encodedCaption = '&amp;quot;Cat photo&amp;quot;';
+        const html =
+          '<p>Text</p>' +
+          `<oppia-noninteractive-image alt-with-value="${encodedAlt}"` +
+          ` caption-with-value="${encodedCaption}"` +
+          ' filepath-with-value="&amp;quot;img.svg&amp;quot;">' +
+          '</oppia-noninteractive-image>';
+
+        spyOn(
+          translateTextBackendApiService,
+          'getMachineTranslationAsync'
+        ).and.returnValues(
+          Promise.resolve({
+            translated_text: 'Un gato sobre una esterilla',
+            translation_provider: 'Google',
+          }),
+          Promise.resolve({
+            translated_text: 'Foto de gato',
+            translation_provider: 'Google',
+          })
+        );
+
+        let result: string = '';
+        // eslint-disable-next-line dot-notation
+        component['translateRteComponentFields'](html, 'en', 'es').then(r => {
+          result = r;
+        });
+        flushMicrotasks();
+
+        expect(
+          translateTextBackendApiService.getMachineTranslationAsync
+        ).toHaveBeenCalledWith('A cat on a mat', 'en', 'es');
+        expect(
+          translateTextBackendApiService.getMachineTranslationAsync
+        ).toHaveBeenCalledWith('Cat photo', 'en', 'es');
+        expect(result).toContain('Un gato sobre una esterilla');
+        expect(result).toContain('Foto de gato');
+        expect(component.rteComponentsNeedingConfirmation).toEqual([
+          {
+            componentId: 'image',
+            key: 'image:["Un gato sobre una esterilla","Foto de gato"]',
+          },
+        ]);
+      })
+    );
+
+    it(
+      'should translate text-with-value for link and skillreview components ' +
+        'and update rteComponentsNeedingConfirmation',
+      fakeAsync(() => {
+        const encodedLinkText = '&amp;quot;Click here&amp;quot;';
+        const encodedSkillText = '&amp;quot;Learn more&amp;quot;';
+        const html =
+          `<oppia-noninteractive-link text-with-value="${encodedLinkText}"` +
+          ' url-with-value="&amp;quot;https://example.com&amp;quot;">' +
+          '</oppia-noninteractive-link>' +
+          `<oppia-noninteractive-skillreview text-with-value="${encodedSkillText}"` +
+          ' skill_id-with-value="&amp;quot;skill1&amp;quot;">' +
+          '</oppia-noninteractive-skillreview>';
+
+        spyOn(
+          translateTextBackendApiService,
+          'getMachineTranslationAsync'
+        ).and.returnValues(
+          Promise.resolve({
+            translated_text: 'Haz clic aquí',
+            translation_provider: 'Google',
+          }),
+          Promise.resolve({
+            translated_text: 'Aprende más',
+            translation_provider: 'Google',
+          })
+        );
+
+        let result: string = '';
+        // eslint-disable-next-line dot-notation
+        component['translateRteComponentFields'](html, 'en', 'es').then(r => {
+          result = r;
+        });
+        flushMicrotasks();
+
+        expect(result).toContain('Haz clic aquí');
+        expect(result).toContain('Aprende más');
+        expect(
+          component.rteComponentsNeedingConfirmation.map(c => c.componentId)
+        ).toEqual(['link', 'skillreview']);
+      })
+    );
+
+    it(
+      'should return HTML unchanged and clear rteComponentsNeedingConfirmation ' +
+        'when there are no translatable RTE fields',
+      fakeAsync(() => {
+        const html = '<p>Simple paragraph with no RTE components.</p>';
+        component.rteComponentsNeedingConfirmation = [
+          {componentId: 'image', key: 'image:["Imagen",""]'},
+        ];
+
+        spyOn(translateTextBackendApiService, 'getMachineTranslationAsync');
+
+        let result: string = '';
+        // eslint-disable-next-line dot-notation
+        component['translateRteComponentFields'](html, 'en', 'es').then(r => {
+          result = r;
+        });
+        flushMicrotasks();
+
+        expect(result).toBe(html);
+        expect(
+          translateTextBackendApiService.getMachineTranslationAsync
+        ).not.toHaveBeenCalled();
+        // Components that were waiting for confirmation are cleared.
+        expect(component.rteComponentsNeedingConfirmation).toEqual([]);
+      })
+    );
+
+    it('should fall back to original text when translation API call fails for a field', fakeAsync(() => {
+      const encodedAlt = '&amp;quot;A cat&amp;quot;';
+      const html =
+        `<oppia-noninteractive-image alt-with-value="${encodedAlt}"` +
+        ' filepath-with-value="&amp;quot;img.svg&amp;quot;">' +
+        '</oppia-noninteractive-image>';
+
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(Promise.reject('network error'));
+
+      let result: string = '';
+      // eslint-disable-next-line dot-notation
+      component['translateRteComponentFields'](html, 'en', 'es').then(r => {
+        result = r;
+      });
+      flushMicrotasks();
+
+      expect(result).toContain('A cat');
+      // The original text is kept, so the image does not need to be
+      // confirmed.
+      expect(component.rteComponentsNeedingConfirmation).toEqual([]);
+    }));
+
+    it('should track two images and a worked example separately', fakeAsync(() => {
+      const html =
+        '<oppia-noninteractive-image alt-with-value="&amp;quot;Cat&amp;quot;"' +
+        ' filepath-with-value="&amp;quot;cat.svg&amp;quot;">' +
+        '</oppia-noninteractive-image>' +
+        '<oppia-noninteractive-image alt-with-value="&amp;quot;Dog&amp;quot;"' +
+        ' filepath-with-value="&amp;quot;dog.svg&amp;quot;">' +
+        '</oppia-noninteractive-image>' +
+        '<oppia-noninteractive-workedexample' +
+        ' question-with-value="&amp;quot;Question&amp;quot;"' +
+        ' answer-with-value="&amp;quot;&amp;quot;">' +
+        '</oppia-noninteractive-workedexample>';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.callFake((text: string) =>
+        Promise.resolve({
+          translated_text: 'es: ' + text,
+          translation_provider: 'Google',
+        })
+      );
+
+      // eslint-disable-next-line dot-notation
+      component['translateRteComponentFields'](html, 'en', 'es');
+      flushMicrotasks();
+
+      expect(component.rteComponentsNeedingConfirmation).toEqual([
+        {componentId: 'image', key: 'image:["es: Cat",""]'},
+        {componentId: 'image', key: 'image:["es: Dog",""]'},
+        {
+          componentId: 'workedexample',
+          key: 'workedexample:["es: Question",""]',
+        },
+      ]);
+      expect(component.getUnconfirmedRteComponentLabels()).toEqual([
+        'image (2)',
+        'worked example',
+      ]);
+    }));
+  });
+
+  describe('getUnconfirmedRteComponentLabels', () => {
+    it('should return human-readable labels for component IDs in the set', () => {
+      component.rteComponentsNeedingConfirmation = [
+        'image',
+        'link',
+        'skillreview',
+        'workedexample',
+        'collapsible',
+      ].map(componentId => ({componentId, key: componentId + ':[]'}));
+      const labels = component.getUnconfirmedRteComponentLabels();
+      expect(labels).toContain('image');
+      expect(labels).toContain('link');
+      expect(labels).toContain('concept card');
+      expect(labels).toContain('worked example');
+      expect(labels).toContain('collapsible block');
+    });
+
+    it('should return empty array when no components need confirmation', () => {
+      component.rteComponentsNeedingConfirmation = [];
+      expect(component.getUnconfirmedRteComponentLabels()).toEqual([]);
+    });
+
+    it('should fall back to the raw ID for unknown component types', () => {
+      component.rteComponentsNeedingConfirmation = [
+        {componentId: 'video', key: 'video:[]'},
+      ];
+      expect(component.getUnconfirmedRteComponentLabels()).toEqual(['video']);
+    });
+  });
+
+  describe('generateTranslation', () => {
+    it('should handle error when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(Promise.reject('error'));
+
+      component.generateTranslation();
+
+      expect(component.isGeneratingTranslation).toBe(true);
+      flushMicrotasks();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledWith('hello', 'en', 'es');
+      expect(component.isGeneratingTranslation).toBe(false);
+      expect(alertsSpy).toHaveBeenCalledWith('Failed to generate translation.');
+    }));
+
+    it('should handle specific error message from backend when generating translation', fakeAsync(() => {
+      const alertsSpy = spyOn(alertsService, 'addWarning');
+      component.activeDataFormat = 'html';
+      component.textToTranslate = 'hello';
+      component.activeLanguageCode = 'es';
+      spyOn(
+        translateTextBackendApiService,
+        'getMachineTranslationAsync'
+      ).and.returnValue(
+        Promise.reject({
+          error: {
+            error:
+              'You do not have permission to submit translations for this language.',
+          },
+        })
+      );
+
+      component.generateTranslation();
+
+      expect(component.isGeneratingTranslation).toBe(true);
+      flushMicrotasks();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).toHaveBeenCalledWith('hello', 'en', 'es');
+      expect(component.isGeneratingTranslation).toBe(false);
+      expect(alertsSpy).toHaveBeenCalledWith(
+        'You do not have permission to submit translations for this language.'
+      );
+    }));
+
+    it('should not generate translation if already generating', () => {
+      component.isGeneratingTranslation = true;
+      spyOn(translateTextBackendApiService, 'getMachineTranslationAsync');
+
+      component.generateTranslation();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should not generate translation if data format is not html', () => {
+      component.activeDataFormat = 'unicode';
+      spyOn(translateTextBackendApiService, 'getMachineTranslationAsync');
+
+      component.generateTranslation();
+
+      expect(
+        translateTextBackendApiService.getMachineTranslationAsync
+      ).not.toHaveBeenCalled();
+      expect(component.isGeneratingTranslation).toBe(false);
+      expect(component.hasIncompleteTranslationError).toBe(false);
+    });
+  });
+
+  describe('when sending auto-generation metadata', () => {
+    beforeEach(() => {
+      component.loadingData = false;
+      component.uploadingTranslation = false;
+    });
+
+    it('should send that an edited auto-translation was auto-generated', fakeAsync(() => {
+      const suggestSpy = spyOn(
+        translateTextService,
+        'suggestTranslatedText'
+      ).and.stub();
+      component.isTranslationAutoGenerated = true;
+      component.autoGenerationProvider = 'gcp';
+      component.autoGeneratedTranslation = '<p>Automatic</p>';
+      component.activeWrittenTranslation = '<p>Automatic, edited</p>';
+
+      component.suggestTranslatedText();
+      tick();
+
+      expect(suggestSpy.calls.mostRecent().args[6]).toEqual({
+        wasAutoGenerated: true,
+        provider: 'gcp',
+        wasEdited: true,
+      });
+    }));
+
+    it('should send that a typed translation was not auto-generated', fakeAsync(() => {
+      const suggestSpy = spyOn(
+        translateTextService,
+        'suggestTranslatedText'
+      ).and.stub();
+      component.isTranslationAutoGenerated = false;
+      component.activeWrittenTranslation = '<p>Typed by hand</p>';
+
+      component.suggestTranslatedText();
+      tick();
+
+      expect(suggestSpy.calls.mostRecent().args[6]).toEqual({
+        wasAutoGenerated: false,
+        provider: '',
+        wasEdited: false,
+      });
+    }));
+
+    it('should clear the auto-translation state when moving to other content', () => {
+      component.isTranslationAutoGenerated = true;
+      component.autoGeneratedTranslation = '<p>Automatic</p>';
+      component.autoGenerationProvider = 'gcp';
+      component.rteComponentsNeedingConfirmation = [
+        {componentId: 'image', key: 'image:["Imagen",""]'},
+      ];
+      component.confirmedRteComponentKeys = new Set(['image:["Imagen",""]']);
+
+      component.updateActiveState({
+        translation: '',
+        status: 'pending',
+        text: '<p>Next content</p>',
+        more: false,
+        dataFormat: 'html',
+        contentType: 'content',
+      });
+
+      expect(component.isTranslationAutoGenerated).toBeFalse();
+      expect(component.autoGeneratedTranslation).toBe('');
+      expect(component.autoGenerationProvider).toBe('');
+      expect(component.rteComponentsNeedingConfirmation).toEqual([]);
+      expect(component.confirmedRteComponentKeys.size).toBe(0);
+    });
+  });
+
+  describe('when suggesting translated text with unedited auto-translation', () => {
+    it('should open unedited confirmation modal if translation is auto-generated and unedited', fakeAsync(() => {
+      spyOn(translateTextService, 'suggestTranslatedText').and.callFake(
+        (
+          _translationHtml: string | string[],
+          _languageCode: string,
+          _imagesData: ImagesData[],
+          _dataFormat: string,
+          successCallback: () => void,
+          _errorCallback: (reason: string) => void
+        ) => {
+          successCallback();
+        }
+      );
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+
+      component.isTranslationAutoGenerated = true;
+      component.activeWrittenTranslation = 'unchanged translation';
+      component.autoGeneratedTranslation = 'unchanged translation';
+      component.loadingData = false;
+      component.uploadingTranslation = false;
+
+      component.suggestTranslatedText();
+      tick();
+
+      expect(ngbModal.open).toHaveBeenCalledWith(
+        TranslationModalUneditedConfirmationModalComponent,
+        {
+          backdrop: 'static',
+        }
+      );
+      expect(translateTextService.suggestTranslatedText).toHaveBeenCalled();
+    }));
+
+    it('should not suggest translated text if unedited confirmation modal is cancelled', fakeAsync(() => {
+      spyOn(translateTextService, 'suggestTranslatedText');
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.reject(),
+      } as NgbModalRef);
+
+      component.isTranslationAutoGenerated = true;
+      component.activeWrittenTranslation = 'unchanged translation';
+      component.autoGeneratedTranslation = 'unchanged translation';
+      component.loadingData = false;
+      component.uploadingTranslation = false;
+
+      component.suggestTranslatedText();
+      tick();
+
+      expect(ngbModal.open).toHaveBeenCalledWith(
+        TranslationModalUneditedConfirmationModalComponent,
+        {
+          backdrop: 'static',
+        }
+      );
+      expect(translateTextService.suggestTranslatedText).not.toHaveBeenCalled();
+    }));
+
+    it('should update translated text and open unedited confirmation modal if modifyTranslationOpportunity is present', fakeAsync(() => {
+      component.modifyTranslationOpportunity = {
+        id: '1',
+        contentId: 'content_0',
+        heading: 'Heading',
+        subheading: 'subheading',
+        textToTranslate: 'Text',
+        currentContentTranslation: TranslatedContent.createFromBackendDict({
+          content_value: 'Current translated content.',
+          content_format: 'html',
+          needs_update: false,
+        }),
+      };
+      // This throws "Type 'null' is not assignable to type
+      // 'ExplorationOpportunitySummary'". We need to suppress this error
+      // because we are testing the case where opportunity is null.
+      // @ts-ignore
+      component.opportunity = null;
+
+      spyOn(activeModal, 'close');
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+
+      component.isTranslationAutoGenerated = true;
+      component.activeWrittenTranslation = 'unchanged translation';
+      component.autoGeneratedTranslation = 'unchanged translation';
+      component.loadingData = false;
+      component.uploadingTranslation = false;
+
+      component.updateTranslatedText();
+      tick();
+
+      expect(ngbModal.open).toHaveBeenCalledWith(
+        TranslationModalUneditedConfirmationModalComponent,
+        {
+          backdrop: 'static',
+        }
+      );
+      expect(activeModal.close).toHaveBeenCalledWith('unchanged translation');
+    }));
+
+    it(
+      'should proceed directly with submission when translation is' +
+        ' auto-generated but the user has edited it',
+      fakeAsync(() => {
+        spyOn(translateTextService, 'suggestTranslatedText').and.callFake(
+          (
+            _translationHtml: string | string[],
+            _languageCode: string,
+            _imagesData: ImagesData[],
+            _dataFormat: string,
+            successCallback: () => void,
+            _errorCallback: (reason: string) => void
+          ) => {
+            successCallback();
+          }
+        );
+        // The modal should not open when the translation was edited.
+        spyOn(ngbModal, 'open');
+
+        component.isTranslationAutoGenerated = true;
+        // Differ from autoGeneratedTranslation so isTranslationEdited()
+        // returns true, hitting the else branch at line 802.
+        component.activeWrittenTranslation = '<p>edited translation</p>';
+        component.autoGeneratedTranslation = '<p>original auto translation</p>';
+        component.loadingData = false;
+        component.uploadingTranslation = false;
+
+        component.suggestTranslatedText();
+        tick();
+
+        expect(ngbModal.open).not.toHaveBeenCalledWith(
+          TranslationModalUneditedConfirmationModalComponent,
+          jasmine.any(Object)
+        );
+        expect(translateTextService.suggestTranslatedText).toHaveBeenCalled();
+      })
+    );
+
+    it(
+      'should close modal directly when updateTranslatedText is called' +
+        ' with auto-generated translation that was edited',
+      fakeAsync(() => {
+        component.modifyTranslationOpportunity = {
+          id: '1',
+          contentId: 'content_0',
+          heading: 'Heading',
+          subheading: 'subheading',
+          textToTranslate: 'Text',
+          currentContentTranslation: TranslatedContent.createFromBackendDict({
+            content_value: 'Current translated content.',
+            content_format: 'html',
+            needs_update: false,
+          }),
+        };
+        // This throws "Type 'null' is not assignable to type
+        // 'ExplorationOpportunitySummary'". We need to suppress this error
+        // because we are testing the case where opportunity is null.
+        // @ts-ignore
+        component.opportunity = null;
+
+        spyOn(activeModal, 'close');
+        spyOn(ngbModal, 'open');
+
+        component.isTranslationAutoGenerated = true;
+        // Differ from autoGeneratedTranslation to hit the else branch at
+        // line 890.
+        component.activeWrittenTranslation = 'edited translation';
+        component.autoGeneratedTranslation = 'original auto translation';
+        component.loadingData = false;
+        component.uploadingTranslation = false;
+
+        component.updateTranslatedText();
+        tick();
+
+        expect(ngbModal.open).not.toHaveBeenCalledWith(
+          TranslationModalUneditedConfirmationModalComponent,
+          jasmine.any(Object)
+        );
+        expect(activeModal.close).toHaveBeenCalledWith('edited translation');
+      })
+    );
+  });
+
+  describe('isTranslationEdited', () => {
+    it('should return false when translation was not auto-generated', () => {
+      component.isTranslationAutoGenerated = false;
+      expect(component.isTranslationEdited()).toBe(false);
+    });
+
+    it('should return true when translation format is not string (e.g. array)', () => {
+      component.isTranslationAutoGenerated = true;
+      component.activeWrittenTranslation = [
+        'item1',
+        'item2',
+      ] as unknown as string;
+      expect(component.isTranslationEdited()).toBe(true);
+    });
+
+    it(
+      'should return false when translations differ only by CKEditor p-tag' +
+        ' wrapping after normalization',
+      () => {
+        component.isTranslationAutoGenerated = true;
+        // CKEditor wraps raw text in <p> tags — normalization should strip
+        // them so the comparison treats both as equal, covering the
+        // normalize() helper and the return false at line 631-632.
+        component.activeWrittenTranslation = '<p>hello world</p>';
+        component.autoGeneratedTranslation = 'hello world';
+        expect(component.isTranslationEdited()).toBe(false);
+      }
+    );
+
+    it('should return true when translation is genuinely different', () => {
+      component.isTranslationAutoGenerated = true;
+      component.activeWrittenTranslation = '<p>completely different</p>';
+      component.autoGeneratedTranslation = '<p>original auto text</p>';
+      // Covers the return true at line 635.
+      expect(component.isTranslationEdited()).toBe(true);
     });
   });
 });

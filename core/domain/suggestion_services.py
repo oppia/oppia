@@ -18,6 +18,7 @@ suggestions.
 
 from __future__ import annotations
 
+import collections
 import datetime
 import heapq
 import logging
@@ -42,6 +43,7 @@ from core.domain import (
     state_domain,
     suggestion_registry,
     taskqueue_services,
+    topic_fetchers,
     translation_domain,
     translation_fetchers,
     user_domain,
@@ -315,9 +317,7 @@ def create_suggestion(
         elif target_type == feconf.ENTITY_TYPE_SKILL:
             skill = skill_fetchers.get_skill_by_id(target_id, strict=False)
             if skill is not None:
-                translatable_contents = (
-                    skill.get_translatable_contents_collection().content_id_to_translatable_content
-                )
+                translatable_contents = skill.get_translatable_contents_collection().content_id_to_translatable_content
                 if content_id in translatable_contents:
                     content_value = translatable_contents[
                         content_id
@@ -327,6 +327,37 @@ def create_suggestion(
                             'The Skill content has changed since this translation '
                             'was submitted.'
                         )
+        elif target_type == feconf.ENTITY_TYPE_TOPIC:
+            if not feature_flag_services.is_feature_flag_enabled(
+                feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value,
+                author_id,
+            ):
+                raise Exception(
+                    'Topic translation suggestions are currently disabled.'
+                )
+            topic = topic_fetchers.get_topic_by_id(target_id, strict=False)
+            if topic is None:
+                raise utils.InvalidInputException(
+                    'No topic with the given id exists: %s' % target_id
+                )
+            topic_rights = topic_fetchers.get_topic_rights(
+                target_id, strict=False
+            )
+            if topic_rights is None or not topic_rights.topic_is_published:
+                raise Exception(
+                    'Cannot create translation suggestion for an unpublished '
+                    'topic.'
+                )
+            contents = topic.get_translatable_contents_collection().content_id_to_translatable_content
+            if (
+                content_id not in contents
+                or contents[content_id].content_value
+                != change_cmd['content_html']
+            ):
+                raise Exception(
+                    'The Topic content has changed since this translation '
+                    'was submitted.'
+                )
         # Do not allow creating a suggestion if there is already a suggestion
         # in review for the same content_id and language_code.
         existing_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_in_review_with_exp_id(
@@ -1553,9 +1584,9 @@ def get_reviewable_question_suggestions_by_offset(
     return question_suggestions, next_offset
 
 
-def get_question_suggestions_waiting_longest_for_review() -> (
-    List[suggestion_registry.SuggestionAddQuestion]
-):
+def get_question_suggestions_waiting_longest_for_review() -> List[
+    suggestion_registry.SuggestionAddQuestion
+]:
     """Returns MAX_QUESTION_SUGGESTIONS_TO_FETCH_FOR_REVIEWER_EMAILS number
     of question suggestions, sorted in descending order by review wait time.
 
@@ -1563,9 +1594,7 @@ def get_question_suggestions_waiting_longest_for_review() -> (
         list(Suggestion). A list of question suggestions, sorted in descending
         order based on how long the suggestions have been waiting for review.
     """
-    question_suggestion_models = (
-        suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
-    )
+    question_suggestion_models = suggestion_models.GeneralSuggestionModel.get_question_suggestions_waiting_longest_for_review()
 
     question_suggestion = []
     for suggestion_model in question_suggestion_models:
@@ -1677,6 +1706,29 @@ def get_translation_suggestions_in_review_by_entity_ids(
         get_suggestion_from_model(model) if model else None
         for model in suggestion_models_in_review
     ]
+
+
+def get_question_suggestions_in_review_count_by_skill_ids(
+    skill_ids: List[str],
+) -> Dict[str, int]:
+    """Returns the count of in-review question suggestions mapped by skill ID.
+
+    Args:
+        skill_ids: list(str). Skill IDs matching the target ID of the
+            question suggestions.
+
+    Returns:
+        dict(str, int). A dictionary mapping each skill ID to the count of its
+        in-review question suggestions.
+    """
+    if not skill_ids:
+        return {}
+    counts: Dict[str, int] = collections.defaultdict(int)
+    for model in suggestion_models.GeneralSuggestionModel.get_in_review_question_suggestions_by_skill_ids(
+        skill_ids
+    ):
+        counts[model.target_id] += 1
+    return counts
 
 
 def get_suggestions_with_editable_explorations(
@@ -1895,11 +1947,7 @@ def get_suggestions_waiting_for_review_info_to_notify_reviewers(
                     )
 
         if user_contribution_rights.can_review_translation_for_language_codes:
-            for (
-                language_code
-            ) in (
-                user_contribution_rights.can_review_translation_for_language_codes
-            ):
+            for language_code in user_contribution_rights.can_review_translation_for_language_codes:
                 # Get a list of the translation suggestions in the language code
                 # from the datastore if we haven't already gotten them.
                 if language_code not in (
@@ -2062,9 +2110,9 @@ def get_submitted_suggestions_by_offset(
     return suggestions, next_offset
 
 
-def get_info_about_suggestions_waiting_too_long_for_review() -> (
-    List[suggestion_registry.ReviewableSuggestionEmailInfo]
-):
+def get_info_about_suggestions_waiting_too_long_for_review() -> List[
+    suggestion_registry.ReviewableSuggestionEmailInfo
+]:
     """Gets the information about the suggestions that have been waiting longer
     than suggestion_models.SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS days
     for a review on the Contributor Dashboard. There can be information about at
@@ -2093,9 +2141,9 @@ def get_info_about_suggestions_waiting_too_long_for_review() -> (
     ]
 
 
-def get_new_suggestions_for_reviewer_notifications() -> (
-    List[suggestion_registry.ReviewableSuggestionEmailInfo]
-):
+def get_new_suggestions_for_reviewer_notifications() -> List[
+    suggestion_registry.ReviewableSuggestionEmailInfo
+]:
     """Retrieves and organizes new suggestions for reviewer email notifications.
 
     Returns:
@@ -2642,11 +2690,11 @@ def update_translation_suggestion(
             f'{count} {name}' for name, _, count in discrepancy_components
         ]
 
-        original_summary_text = (
-            f'Components in original text: {', '.join(original_summary)}.'
+        original_summary_text = 'Components in original text: %s.' % ', '.join(
+            original_summary
         )
-        updated_summary_text = (
-            f'Components in translated text: {', '.join(updated_summary)}.'
+        updated_summary_text = 'Components in translated text: %s.' % ', '.join(
+            updated_summary
         )
 
         # Get truncated versions of both original and translated
@@ -3108,9 +3156,9 @@ def _update_question_review_stats_models(
     stats_ids = stats_dict.keys()
 
     stats_models = get_question_review_stats_models(list(stats_ids))
-    stats_models_to_update: List[suggestion_models.QuestionReviewStatsModel] = (
-        []
-    )
+    stats_models_to_update: List[
+        suggestion_models.QuestionReviewStatsModel
+    ] = []
     for stats_model in stats_models:
         stat = stats_dict[stats_model.id]
         stats_model.reviewed_questions_count = stat.reviewed_questions_count
@@ -3144,9 +3192,11 @@ def _update_translation_submitter_total_stats_model(
         Exception. Contributor user ID is None.
     """
 
-    stats_model = suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(  # pylint: disable=line-too-long
-        translation_submitter_total_stats.language_code,
-        translation_submitter_total_stats.contributor_id,
+    stats_model = (
+        suggestion_models.TranslationSubmitterTotalContributionStatsModel.get(  # pylint: disable=line-too-long
+            translation_submitter_total_stats.language_code,
+            translation_submitter_total_stats.contributor_id,
+        )
     )
 
     # We assert here because we are calling this method only when the model
@@ -3175,9 +3225,7 @@ def _update_translation_submitter_total_stats_model(
     stats_model.accepted_translations_count = (
         translation_submitter_total_stats.accepted_translations_count
     )
-    stats_model.accepted_translations_without_reviewer_edits_count = (
-        translation_submitter_total_stats.accepted_translations_without_reviewer_edits_count
-    )
+    stats_model.accepted_translations_without_reviewer_edits_count = translation_submitter_total_stats.accepted_translations_without_reviewer_edits_count
     stats_model.accepted_translation_word_count = (
         translation_submitter_total_stats.accepted_translation_word_count
     )
@@ -3214,9 +3262,11 @@ def _update_translation_reviewer_total_stats_models(
             TranslationReviewerTotalContributionStats domain object.
     """
 
-    stats_model = suggestion_models.TranslationReviewerTotalContributionStatsModel.get(  # pylint: disable=line-too-long
-        translation_reviewer_total_stat.language_code,
-        translation_reviewer_total_stat.contributor_id,
+    stats_model = (
+        suggestion_models.TranslationReviewerTotalContributionStatsModel.get(  # pylint: disable=line-too-long
+            translation_reviewer_total_stat.language_code,
+            translation_reviewer_total_stat.contributor_id,
+        )
     )
 
     # We assert here because we are calling this method only when the model
@@ -3232,9 +3282,7 @@ def _update_translation_reviewer_total_stats_models(
     stats_model.accepted_translations_count = (
         translation_reviewer_total_stat.accepted_translations_count
     )
-    stats_model.accepted_translations_with_reviewer_edits_count = (
-        translation_reviewer_total_stat.accepted_translations_with_reviewer_edits_count
-    )
+    stats_model.accepted_translations_with_reviewer_edits_count = translation_reviewer_total_stat.accepted_translations_with_reviewer_edits_count
     stats_model.accepted_translation_word_count = (
         translation_reviewer_total_stat.accepted_translation_word_count
     )
@@ -3266,8 +3314,10 @@ def _update_question_submitter_total_stats_models(
         question_submitter_total_stats: QuestionSubmitterTotalContributionStats.
             A QuestionSubmitterTotalContributionStats domain object.
     """
-    stats_model = suggestion_models.QuestionSubmitterTotalContributionStatsModel.get(  # pylint: disable=line-too-long
-        question_submitter_total_stats.contributor_id
+    stats_model = (
+        suggestion_models.QuestionSubmitterTotalContributionStatsModel.get(  # pylint: disable=line-too-long
+            question_submitter_total_stats.contributor_id
+        )
     )
     stats_model.topic_ids_with_question_submissions = (
         question_submitter_total_stats.topic_ids_with_question_submissions
@@ -3287,9 +3337,7 @@ def _update_question_submitter_total_stats_models(
     stats_model.accepted_questions_count = (
         question_submitter_total_stats.accepted_questions_count
     )
-    stats_model.accepted_questions_without_reviewer_edits_count = (
-        question_submitter_total_stats.accepted_questions_without_reviewer_edits_count
-    )
+    stats_model.accepted_questions_without_reviewer_edits_count = question_submitter_total_stats.accepted_questions_without_reviewer_edits_count
     stats_model.rejected_questions_count = (
         question_submitter_total_stats.rejected_questions_count
     )
@@ -3318,8 +3366,10 @@ def _update_question_reviewer_total_stats_models(
         question_reviewer_total_stats: QuestionReviewerTotalContributionStats.
             A QuestionreviewerTotalContributionStats domain object.
     """
-    stats_model = suggestion_models.QuestionReviewerTotalContributionStatsModel.get(  # pylint: disable=line-too-long
-        question_reviewer_total_stats.contributor_id
+    stats_model = (
+        suggestion_models.QuestionReviewerTotalContributionStatsModel.get(  # pylint: disable=line-too-long
+            question_reviewer_total_stats.contributor_id
+        )
     )
     stats_model.topic_ids_with_question_reviews = (
         question_reviewer_total_stats.topic_ids_with_question_reviews
@@ -3330,9 +3380,7 @@ def _update_question_reviewer_total_stats_models(
     stats_model.accepted_questions_count = (
         question_reviewer_total_stats.accepted_questions_count
     )
-    stats_model.accepted_questions_with_reviewer_edits_count = (
-        question_reviewer_total_stats.accepted_questions_with_reviewer_edits_count
-    )
+    stats_model.accepted_questions_with_reviewer_edits_count = question_reviewer_total_stats.accepted_questions_with_reviewer_edits_count
     stats_model.rejected_questions_count = (
         question_reviewer_total_stats.rejected_questions_count
     )
@@ -3413,14 +3461,19 @@ def update_translation_contribution_stats_at_submission(
     content_word_count = 0
     topic_id = _get_topic_id_of_translation_target(suggestion)
 
-    if isinstance(suggestion.change_cmd.translation_html, list):
-        for content in suggestion.change_cmd.translation_html:
+    # Here we use cast because translation_html can be either a string or a
+    # list of strings at runtime, although its command type declares str.
+    translation_html = cast(
+        Union[str, List[str]],
+        suggestion.change_cmd.translation_html,
+    )
+
+    if isinstance(translation_html, list):
+        for content in translation_html:
             content_plain_text = html_cleaner.strip_html_tags(content)
             content_word_count += len(content_plain_text.split())
     else:
-        content_plain_text = html_cleaner.strip_html_tags(
-            suggestion.change_cmd.translation_html
-        )
+        content_plain_text = html_cleaner.strip_html_tags(translation_html)
         content_word_count = len(content_plain_text.split())
 
     translation_contribution_stat_model = (
@@ -3580,16 +3633,20 @@ def update_translation_contribution_stats_at_review(
     content_word_count = 0
     topic_id = _get_topic_id_of_translation_target(suggestion)
 
-    if isinstance(suggestion.change_cmd.translation_html, list):
-        for content in suggestion.change_cmd.translation_html:
+    # Here we use cast because translation_html can be either a string or a
+    # list of strings at runtime, although its command type declares str.
+    translation_html = cast(
+        Union[str, List[str]],
+        suggestion.change_cmd.translation_html,
+    )
+
+    if isinstance(translation_html, list):
+        for content in translation_html:
             content_plain_text = html_cleaner.strip_html_tags(content)
             content_word_count += len(content_plain_text.split())
     else:
-        content_plain_text = html_cleaner.strip_html_tags(
-            suggestion.change_cmd.translation_html
-        )
+        content_plain_text = html_cleaner.strip_html_tags(translation_html)
         content_word_count = len(content_plain_text.split())
-
     suggestion_is_accepted = (
         suggestion.status == suggestion_models.STATUS_ACCEPTED
     )
@@ -3734,14 +3791,19 @@ def update_translation_review_stats(
         suggestion.status == suggestion_models.STATUS_ACCEPTED
     )
 
-    if isinstance(suggestion.change_cmd.translation_html, list):
-        for content in suggestion.change_cmd.translation_html:
+    # Here we use cast because translation_html can be either a string or a
+    # list of strings at runtime, although its command type declares str.
+    translation_html = cast(
+        Union[str, List[str]],
+        suggestion.change_cmd.translation_html,
+    )
+
+    if isinstance(translation_html, list):
+        for content in translation_html:
             content_plain_text = html_cleaner.strip_html_tags(content)
             content_word_count += len(content_plain_text.split())
     else:
-        content_plain_text = html_cleaner.strip_html_tags(
-            suggestion.change_cmd.translation_html
-        )
+        content_plain_text = html_cleaner.strip_html_tags(translation_html)
         content_word_count = len(content_plain_text.split())
 
     translation_review_stat_model = (
@@ -3903,7 +3965,9 @@ def update_question_contribution_stats_at_submission(
     for topic in skill_services.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
-        question_submitter_total_stat_model = suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
+        question_submitter_total_stat_model: Optional[
+            suggestion_models.QuestionSubmitterTotalContributionStatsModel
+        ] = suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
             suggestion.author_id
         )
 
@@ -4017,10 +4081,11 @@ def update_question_contribution_stats_at_review(
     for topic in skill_services.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
-        question_submitter_total_stat_model = suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
+        question_submitter_total_stat_model: Optional[
+            suggestion_models.QuestionSubmitterTotalContributionStatsModel
+        ] = suggestion_models.QuestionSubmitterTotalContributionStatsModel.get_by_id(
             suggestion.author_id
         )
-
         if question_submitter_total_stat_model is None:
             suggestion_models.QuestionSubmitterTotalContributionStatsModel.create(  # pylint: disable=line-too-long
                 contributor_id=suggestion.author_id,
@@ -4126,10 +4191,11 @@ def update_question_review_stats(
     for topic in skill_services.get_all_topic_assignments_for_skill(
         suggestion.target_id
     ):
-        question_reviewer_total_stat_model = suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
+        question_reviewer_total_stat_model: Optional[
+            suggestion_models.QuestionReviewerTotalContributionStatsModel
+        ] = suggestion_models.QuestionReviewerTotalContributionStatsModel.get_by_id(
             suggestion.final_reviewer_id
         )
-
         if question_reviewer_total_stat_model is None:
             accepted_questions_count = 0
             accepted_questions_with_reviewer_edits_count = 0
@@ -4208,9 +4274,7 @@ def increment_translation_contribution_stats_at_review(
             content_word_count
         )
     if suggestion_is_accepted and not edited_by_reviewer:
-        translation_contribution_stat.accepted_translations_without_reviewer_edits_count += (
-            1  # pylint: disable=line-too-long
-        )
+        translation_contribution_stat.accepted_translations_without_reviewer_edits_count += 1  # pylint: disable=line-too-long
 
 
 def increment_translation_review_stats(
@@ -4352,9 +4416,7 @@ def increment_translation_submitter_total_stats_at_review(
         )
 
     if suggestion_is_accepted and not edited_by_reviewer:
-        translation_submitter_total_stat.accepted_translations_without_reviewer_edits_count += (
-            1  # pylint: disable=line-too-long
-        )
+        translation_submitter_total_stat.accepted_translations_without_reviewer_edits_count += 1  # pylint: disable=line-too-long
         (translation_submitter_total_stat.recent_review_outcomes).pop()
         translation_submitter_total_stat.recent_review_outcomes.append(
             suggestion_models.REVIEW_OUTCOME_ACCEPTED
@@ -4468,9 +4530,7 @@ def increment_question_submitter_total_stats_at_review(
         )
 
     if suggestion_is_accepted and not edited_by_reviewer:
-        question_submitter_total_stat.accepted_questions_without_reviewer_edits_count += (
-            1  # pylint: disable=line-too-long
-        )
+        question_submitter_total_stat.accepted_questions_without_reviewer_edits_count += 1  # pylint: disable=line-too-long
         (question_submitter_total_stat.recent_review_outcomes).pop()
         (question_submitter_total_stat.recent_review_outcomes).append(
             suggestion_models.REVIEW_OUTCOME_ACCEPTED
@@ -4494,6 +4554,12 @@ def increment_question_reviewer_total_stats(
         edited_by_reviewer: bool. A flag that indicates whether the suggestion
             is edited by the reviewer.
     """
+    if question_reviewer_total_stat.reviewed_questions_count == 0:
+        # The stats row may have been created with zero counts when review
+        # rights were granted, so the first review sets the real first date.
+        question_reviewer_total_stat.first_contribution_date = (
+            last_contribution_date.date()
+        )
     question_reviewer_total_stat.reviewed_questions_count += 1
     if suggestion_is_accepted:
         question_reviewer_total_stat.accepted_questions_count += 1
@@ -4623,6 +4689,54 @@ def generate_contributor_certificate_data(
     return data.to_dict() if data is not None else None
 
 
+def _count_words_in_translation_suggestions(
+    suggestion_source_models: Sequence[
+        suggestion_models.GeneralSuggestionModel
+    ],
+) -> int:
+    """Counts the total number of translated words across the given
+    translation suggestion models.
+
+    Args:
+        suggestion_source_models: list(GeneralSuggestionModel). Translation
+            suggestion models to count words for.
+
+    Returns:
+        int. The total number of words across the given suggestions.
+    """
+    words_count = 0
+    for model in suggestion_source_models:
+        suggestion = get_suggestion_from_model(model)
+        suggestion_change = suggestion.change_cmd
+        data_is_list = (
+            translation_domain.TranslatableContentFormat.is_data_format_list(
+                suggestion_change.data_format
+            )
+        )
+        if suggestion_change.cmd == 'add_written_translation' and data_is_list:
+            words_count += sum(
+                len(item.split()) for item in suggestion_change.translation_html
+            )
+        else:
+            # Retrieve the html content that is emphasized on the
+            # Contributor Dashboard pages. This content is what stands
+            # out for each suggestion when a user views a list of
+            # suggestions.
+            get_html_representing_suggestion = (
+                SUGGESTION_EMPHASIZED_TEXT_GETTER_FUNCTIONS[
+                    suggestion.suggestion_type
+                ]
+            )
+            plain_text = _get_plain_text_from_html_content_string(
+                get_html_representing_suggestion(suggestion)
+            )
+
+            words = plain_text.split(' ')
+            words_without_empty_strings = [word for word in words if word != '']
+            words_count += len(words_without_empty_strings)
+    return words_count
+
+
 def _generate_translation_contributor_certificate_data(
     language_code: str,
     from_date: datetime.datetime,
@@ -4670,40 +4784,23 @@ def _generate_translation_contributor_certificate_data(
             language_description.find('(') + 1 : language_description.find(')')
         ]
 
-    suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_submitted_within_given_dates(
+    submitted_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_submitted_within_given_dates(
+        from_date, to_date_to_fetch_contributions, user_id, language_code
+    )
+    # Translations the user reviewed (accepted or rejected) in the same
+    # language and date range are combined into the same certificate so that a
+    # user who both translates and reviews receives one combined certificate.
+    reviewed_suggestions = suggestion_models.GeneralSuggestionModel.get_translation_suggestions_reviewed_within_given_dates(
         from_date, to_date_to_fetch_contributions, user_id, language_code
     )
 
-    words_count = 0
-    for model in suggestions:
-        suggestion = get_suggestion_from_model(model)
-        suggestion_change = suggestion.change_cmd
-        data_is_list = (
-            translation_domain.TranslatableContentFormat.is_data_format_list(
-                suggestion_change.data_format
-            )
-        )
-        if suggestion_change.cmd == 'add_written_translation' and data_is_list:
-            words_count += sum(
-                len(item.split()) for item in suggestion_change.translation_html
-            )
-        else:
-            # Retrieve the html content that is emphasized on the
-            # Contributor Dashboard pages. This content is what stands
-            # out for each suggestion when a user views a list of
-            # suggestions.
-            get_html_representing_suggestion = (
-                SUGGESTION_EMPHASIZED_TEXT_GETTER_FUNCTIONS[
-                    suggestion.suggestion_type
-                ]
-            )
-            plain_text = _get_plain_text_from_html_content_string(
-                get_html_representing_suggestion(suggestion)
-            )
-
-            words = plain_text.split(' ')
-            words_without_empty_strings = [word for word in words if word != '']
-            words_count += len(words_without_empty_strings)
+    translated_word_count = _count_words_in_translation_suggestions(
+        submitted_suggestions
+    )
+    reviewed_word_count = _count_words_in_translation_suggestions(
+        reviewed_suggestions
+    )
+    words_count = translated_word_count + reviewed_word_count
     # Go to the below link for more information about how we count hours
     # contributed.# Goto the below link for more information.
     # https://docs.google.com/spreadsheets/d/1ykSNwPLZ5qTCkuO21VLdtm_2SjJ5QJ0z0PlVjjSB4ZQ/edit?usp=sharing
@@ -4716,10 +4813,12 @@ def _generate_translation_contributor_certificate_data(
         from_date.strftime('%d %b %Y'),
         to_date.strftime('%d %b %Y'),
         signature,
-        str(hours_contributed),
+        hours_contributed,
         words_count,
         language_description,
         certificate_profile_name,
+        translated_word_count=translated_word_count,
+        reviewed_word_count=reviewed_word_count,
     )
 
 
@@ -4753,9 +4852,15 @@ def _generate_question_contributor_certificate_data(
     # the to_date are also counted for the certificate.
     to_date_to_fetch_contributions = to_date + datetime.timedelta(days=1)
 
-    suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_submitted_within_given_dates(
+    submitted_suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_submitted_within_given_dates(
         from_date, to_date_to_fetch_contributions, user_id
     )
+    # Questions the user reviewed (accepted or rejected) in the date range are
+    # combined into the same certificate.
+    reviewed_suggestions = suggestion_models.GeneralSuggestionModel.get_question_suggestions_reviewed_within_given_dates(
+        from_date, to_date_to_fetch_contributions, user_id
+    )
+    suggestions = list(submitted_suggestions) + list(reviewed_suggestions)
 
     minutes_contributed = 0
     for model in suggestions:
@@ -4787,8 +4892,12 @@ def _generate_question_contributor_certificate_data(
         from_date.strftime('%d %b %Y'),
         to_date.strftime('%d %b %Y'),
         signature,
-        str(hours_contributed),
+        hours_contributed,
         0,
         None,
         certificate_profile_name,
+        # Word-count breakdown is translation-specific; question certificates
+        # measure effort in minutes, so these are not applicable here.
+        translated_word_count=0,
+        reviewed_word_count=0,
     )

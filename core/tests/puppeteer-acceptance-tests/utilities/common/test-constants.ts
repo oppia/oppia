@@ -39,8 +39,6 @@ export default {
     ClassroomAdmin: 'http://localhost:8181/classroom-admin',
     ClassroomsPage: 'http://localhost:8181/learn',
     CommunityLibrary: 'http://localhost:8181/community-library',
-    recentlyPublishedExplorations:
-      'http://localhost:8181/community-library/recently-published',
     Contact: 'http://localhost:8181/contact',
     ContributorDashboard: 'http://localhost:8181/contributor-dashboard',
     ContributorDashboardAdmin:
@@ -52,6 +50,8 @@ export default {
     CreatorGuidelines: 'http://localhost:8181/creator-guidelines',
     Donate: 'http://localhost:8181/donate',
     DonatePageThanksModalURL: 'http://localhost:8181/donate?thanks=',
+    DonatePageThanksModalWatchAVideoUrl:
+      'https://www.facebook.com/oppiaorg/videos/189487953721583/',
     AboutPageThanksModalURL: 'http://localhost:8181/about?thanks=',
     EmbeddingAnExploration: 'https://oppia.github.io/#/EmbeddingAnExploration',
     ExplorationDesignTips: 'http://oppia.github.io/#/DesignTips',
@@ -64,7 +64,6 @@ export default {
     ExternalLinkSourceUnesco:
       'https://uis.unesco.org/en/news/new-report-how-measure-equity-education',
     Electromagnetism: 'https://www.oppia.org/collection/wqCTKpKA0LBe',
-    FeedbackUpdates: 'http://localhost:8181/feedback-updates',
     GetStarted: 'http://localhost:8181/get-started',
     Home: 'http://localhost:8181/',
     ImpactReport2022Url:
@@ -73,6 +72,8 @@ export default {
       'https://drive.google.com/file/d/1lPu2g3HXpMDrKJu-Nssh67ynxpWxxfw9/view',
     ImpactReport2024Url:
       'https://drive.google.com/file/d/1NMc0VYDCRwNuteYQovTZ38pxgxBqYOHR/view?usp=drive_link',
+    ImpactReport2025Url:
+      'https://drive.google.com/file/d/1ivdiZmr6RyL4ecNwwcwxUTsgIt8uR-Wk/view',
     LearnerDashboard: 'http://localhost:8181/learner-dashboard',
     Login: 'http://localhost:8181/login',
     Logout: 'http://localhost:8181/logout',
@@ -106,7 +107,7 @@ export default {
       'https://www.idealist.org/en/nonprofit/e436a3f9282f42439350aa6f0c335072-oppia-foundation-inc-sacramento',
     WelcomeToOppia: 'https://www.oppia.org/explore/0',
     WikiPrivilegesToFirebaseAccount:
-      'https://github.com/oppia/oppia/wiki/#2-add-custom-claims-to-a-firebase-account',
+      'https://github.com/oppia/oppia/wiki/How-to-access-Oppia-webpages#method-b--grant-super-admin-via-firebase-emulator-explicit',
     Preferences: 'http://localhost:8181/preferences',
     ProfilePagePrefix: 'http://localhost:8181/profile',
     OppiaAnnounceGoogleGroup: 'https://groups.google.com/g/oppia-announce',
@@ -141,7 +142,6 @@ export default {
   },
   Dashboard: {
     MainDashboard: '.e2e-test-splash-page',
-    LearnerDashboard: '.oppia-learner-dashboard-main-content',
   },
 
   SignInDetails: {
@@ -162,6 +162,7 @@ export default {
     RELEASE_COORDINATOR: 'release coordinator',
     COLLECTION_EDITOR: 'collection editor',
     TRANSLATION_REVIEWER: 'translation reviewer',
+    TRANSLATION_SUBMITTER: 'translation submitter',
     VOICEOVER_SUBMITTER: 'voiceover submitter',
     TECH_TEAM_LEAD: 'tech team lead',
   } as const,

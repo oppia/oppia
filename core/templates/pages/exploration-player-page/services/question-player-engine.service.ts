@@ -17,8 +17,7 @@
  *
  * This service is responsible for initializing, managing, and tracking the
  * lifecycle of questions presented to the learner in a question-based
- * interaction environment. It supports both practice question sessions and
- * pretest mode.
+ * interaction environment. It supports practice question sessions.
  */
 
 import {EventEmitter, Injectable} from '@angular/core';
@@ -38,7 +37,7 @@ import {PageContextService} from 'services/page-context.service';
 import {ExplorationHtmlFormatterService} from 'services/exploration-html-formatter.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import cloneDeep from 'lodash/cloneDeep';
-import {Question, QuestionBackendDict} from 'domain/question/question.model';
+import {Question} from 'domain/question/question.model';
 import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {PlayerTranscriptService} from './player-transcript.service';
 
@@ -127,20 +126,7 @@ export class QuestionPlayerEngineService {
   }
 
   /**
-   * Initializes the question player in pretest mode using a predefined list of question objects.
-   *
-   * @param {Question[]} pretestQuestionObjects - An array of pretest questions.
-   * @param {(initialCard: StateCard, nextFocusLabel: string) => void} callback - Called after the first question is loaded.
-   */
-  initializePretestServices(
-    pretestQuestionObjects: Question[],
-    callback: (initialCard: StateCard, nextFocusLabel: string) => void
-  ): void {
-    this.init(pretestQuestionObjects, callback, () => {});
-  }
-
-  /**
-   * Core initialization logic shared between normal and pretest modes.
+   * Core initialization logic for presenting questions to the learner.
    *
    * - Marks question player as open.
    * - Shuffles question order randomly.
@@ -719,18 +705,15 @@ export class QuestionPlayerEngineService {
   /**
    * Initializes the question player with a set of questions.
    *
-   * @param {QuestionBackendDict[]} questionDicts - An array of question backend dicts to initialize with.
+   * @param {Question[]} questionObjects - An array of question domain objects to initialize with.
    * @param {(initialCard: StateCard, nextFocusLabel: string) => void} successCallback - Called when initialization succeeds.
    * @param {() => void} errorCallback - Called when initialization fails.
    */
   private initializeQuestionPlayerServices(
-    questionDicts: QuestionBackendDict[],
+    questionObjects: Question[],
     successCallback: (initialCard: StateCard, nextFocusLabel: string) => void,
     errorCallback: () => void
   ): void {
-    let questionObjects = questionDicts.map(questionDict => {
-      return Question.createFromBackendDict(questionDict);
-    });
     this.init(questionObjects, successCallback, errorCallback);
   }
 

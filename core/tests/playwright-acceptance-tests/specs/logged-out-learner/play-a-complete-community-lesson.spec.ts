@@ -53,8 +53,12 @@ test.describe('Logged-Out Learner', function () {
       [ROLES.CURRICULUM_ADMIN]
     );
 
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
-    await curriculumAdmin.createTopic('Introduction to Oppia', 'intro-oppia');
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
+    await curriculumAdmin.createTopic(
+      'Introduction to Oppia',
+      'intro-oppia',
+      true
+    );
     await curriculumAdmin.createSkillForTopic(
       'Math',
       'Introduction to Oppia',

@@ -65,9 +65,10 @@ test.describe('Logged-Out Learner', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Fractions',
       'Algebra',
-      'fractions'
+      'fractions',
+      true
     );
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
 
     await curriculumAdmin.openSkillEditor('fractions');
     await curriculumAdmin.navigateToSkillQuestionEditorTab();

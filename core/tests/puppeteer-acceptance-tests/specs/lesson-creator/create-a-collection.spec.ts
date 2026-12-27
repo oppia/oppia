@@ -50,13 +50,13 @@ describe('LC.12 Visit Creator Dashboard', function () {
     );
 
     positiveNumbersExplorationId =
-      await lessonCreator.createAndPublishAMinimalExplorationWithTitle(
+      await lessonCreator.createAndPublishExplorationWithCards(
         'Positive Numbers',
         'Math'
       );
 
     negativeNumbersExplorationId =
-      await lessonCreator.createAndPublishAMinimalExplorationWithTitle(
+      await lessonCreator.createAndPublishExplorationWithCards(
         'Negative Numbers',
         'Math'
       );
@@ -82,6 +82,8 @@ describe('LC.12 Visit Creator Dashboard', function () {
 
     await learner.waitForPageToFullyLoad();
 
+    await learner.continueToNextCard();
+
     await learner.rateExploration(5, 'Great Lesson', false);
 
     await learner.returnToLibraryFromExplorationCompletion();
@@ -89,6 +91,8 @@ describe('LC.12 Visit Creator Dashboard', function () {
     await learner.playExploration(positiveNumbersExplorationId);
 
     await learner.waitForPageToFullyLoad();
+
+    await learner.continueToNextCard();
 
     await learner.rateExploration(3, '', false);
 

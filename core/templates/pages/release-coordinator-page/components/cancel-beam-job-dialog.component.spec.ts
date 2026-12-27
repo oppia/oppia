@@ -69,12 +69,6 @@ describe('Cancel beam job dialog', () => {
         {provide: MatDialogRef, useValue: mockDialogRef},
       ],
     });
-    // NOTE: This allows tests to compile the DOM of each dialog component.
-    TestBed.overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [CancelBeamJobDialogComponent],
-      },
-    });
     await TestBed.compileComponents();
 
     backendApiService = TestBed.inject(ReleaseCoordinatorBackendApiService);

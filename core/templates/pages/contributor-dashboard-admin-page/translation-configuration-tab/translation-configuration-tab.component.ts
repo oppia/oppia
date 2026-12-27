@@ -18,11 +18,13 @@
  * translation providers and toggle the master automatic translation flag.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, Input, OnInit} from '@angular/core';
 import {ContributorDashboardAdminBackendApiService} from '../services/contributor-dashboard-admin-backend-api.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {TranslationProviderOption} from 'domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
 import {AlertsService} from 'services/alerts.service';
+import {AppConstants} from 'app.constants';
+import AUTO_TRANSLATION_PROVIDER_MAPPING from 'assets/auto_translation_provider_mapping.json';
 
 import './translation-configuration-tab.component.css';
 
@@ -37,14 +39,25 @@ interface LanguageOption {
   styleUrls: ['./translation-configuration-tab.component.css'],
 })
 export class TranslationConfigurationTabComponent implements OnInit {
+  @Input() useLegacyAdminSpacing: boolean = false;
+
   providerMapping: Record<string, string> = {};
   isAutomaticTranslationEnabled: boolean = false;
 
   // All providers available in the static whitelist JSON.
   allAvailableProviders: TranslationProviderOption[] = [];
 
+  languageProviderWhitelist: Record<string, string[]> =
+    AUTO_TRANSLATION_PROVIDER_MAPPING;
+
   // Subset of allAvailableProviders relevant for the currently selected language.
   availableProvidersForLanguage: TranslationProviderOption[] = [];
+
+  // Cached list of languages not yet mapped to a provider, used in the
+  // template via property binding (not a method call) to prevent Angular from
+  // replacing all <option> elements on every change-detection cycle, which
+  // would cause the browser to reset the displayed selection to the first item.
+  unmappedLanguageOptions: LanguageOption[] = [];
 
   selectedLanguage: string = '';
   selectedProvider: string = '';
@@ -64,6 +77,7 @@ export class TranslationConfigurationTabComponent implements OnInit {
     this.providerMapping = config.providerMapping;
     this.isAutomaticTranslationEnabled = config.automaticTranslationIsEnabled;
     this.allAvailableProviders = config.availableProviders;
+    this.refreshUnmappedLanguageOptions();
   }
 
   getLanguageName(code: string): string {
@@ -75,14 +89,21 @@ export class TranslationConfigurationTabComponent implements OnInit {
     return match ? match.displayName : providerId;
   }
 
-  // Returns available languages that are not yet mapped to a provider.
-  // Derived from all providers' supported language codes.
-  getUnmappedLanguageOptions(): LanguageOption[] {
+  // Recomputes and caches the list of languages not yet mapped to a provider.
+  // Must be called whenever providerMapping changes so the template property
+  // stays in sync without relying on a method call in the template.
+  private refreshUnmappedLanguageOptions(): void {
     const allOppiaLanguages =
       this.languageUtilService.getAllVoiceoverLanguageCodes();
 
-    return allOppiaLanguages
-      .filter(code => !(code in this.providerMapping))
+    // Lessons are written in English, so English is never a target language
+    // for automatic translation.
+    this.unmappedLanguageOptions = allOppiaLanguages
+      .filter(
+        code =>
+          code !== AppConstants.DEFAULT_LANGUAGE_CODE &&
+          !(code in this.providerMapping)
+      )
       .map(code => ({
         code,
         name: this.getLanguageName(code),
@@ -92,12 +113,19 @@ export class TranslationConfigurationTabComponent implements OnInit {
 
   onLanguageChange(): void {
     this.selectedProvider = '';
-    // For now show all providers; in future can filter per language whitelist.
-    this.availableProvidersForLanguage = this.allAvailableProviders;
+    const supportedProviderIds =
+      this.languageProviderWhitelist[this.selectedLanguage] || [];
+    this.availableProvidersForLanguage = this.allAvailableProviders.filter(
+      provider => supportedProviderIds.includes(provider.id)
+    );
   }
 
   async addMapping(): Promise<void> {
-    if (!this.selectedLanguage || !this.selectedProvider) {
+    if (
+      !this.isAutomaticTranslationEnabled ||
+      !this.selectedLanguage ||
+      !this.selectedProvider
+    ) {
       return;
     }
     this.providerMapping = {
@@ -107,13 +135,19 @@ export class TranslationConfigurationTabComponent implements OnInit {
     this.selectedLanguage = '';
     this.selectedProvider = '';
     this.availableProvidersForLanguage = [];
+    this.refreshUnmappedLanguageOptions();
     await this.saveConfiguration();
   }
 
   async removeMapping(languageCode: string): Promise<void> {
+    if (!this.isAutomaticTranslationEnabled) {
+      return;
+    }
+
     const updated = {...this.providerMapping};
     delete updated[languageCode];
     this.providerMapping = updated;
+    this.refreshUnmappedLanguageOptions();
     await this.saveConfiguration();
   }
 

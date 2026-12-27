@@ -21,7 +21,7 @@ from __future__ import annotations
 import copy
 import datetime
 
-from core import feconf, utils
+from core import android_validation_constants, feconf, utils
 from core.constants import constants
 from core.domain import (
     change_domain,
@@ -340,8 +340,7 @@ class BaseSuggestion:
         before accepting the suggestion.
         """
         raise NotImplementedError(
-            'Subclasses of BaseSuggestion should implement '
-            'pre_accept_validate.'
+            'Subclasses of BaseSuggestion should implement pre_accept_validate.'
         )
 
     def populate_old_value_of_change(self) -> None:
@@ -362,8 +361,7 @@ class BaseSuggestion:
         before updating the suggestion.
         """
         raise NotImplementedError(
-            'Subclasses of BaseSuggestion should implement '
-            'pre_update_validate.'
+            'Subclasses of BaseSuggestion should implement pre_update_validate.'
         )
 
     def get_all_html_content_strings(self) -> List[str]:
@@ -792,6 +790,27 @@ class SuggestionTranslateContent(BaseSuggestion):
                 % feconf.EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT
             )
 
+        topic_metadata_limits = {
+            feconf.TOPIC_NAME_CONTENT_ID: (
+                android_validation_constants.MAX_CHARS_IN_TOPIC_NAME
+            ),
+            feconf.TOPIC_DESCRIPTION_CONTENT_ID: (
+                android_validation_constants.MAX_CHARS_IN_TOPIC_DESCRIPTION
+            ),
+        }
+        limit = topic_metadata_limits.get(self.change_cmd.content_id)
+        if (
+            self.target_type == feconf.ENTITY_TYPE_TOPIC
+            and limit is not None
+            and isinstance(self.change_cmd.translation_html, str)
+            and len(self.change_cmd.translation_html) > limit
+        ):
+            raise utils.ValidationError(
+                'Translation exceeds the allowed character limit. The '
+                'translation for the above content must be %s characters '
+                'or fewer.' % limit
+            )
+
     def pre_update_validate(
         self, change_cmd: exp_domain.ExplorationChange
     ) -> None:
@@ -920,14 +939,26 @@ class SuggestionTranslateContent(BaseSuggestion):
             list(str). The list of html content strings.
         """
         content_strings = []
-        if isinstance(self.change_cmd.translation_html, list):
-            content_strings.extend(self.change_cmd.translation_html)
+        # Here we use cast because translation_html can be a string or a list of
+        # strings at runtime, although AddWrittenTranslationCmd declares it as str.
+        translation_html = cast(
+            Union[str, List[str]],
+            self.change_cmd.translation_html,
+        )
+        if isinstance(translation_html, list):
+            content_strings.extend(translation_html)
         else:
-            content_strings.append(self.change_cmd.translation_html)
-        if isinstance(self.change_cmd.content_html, list):
-            content_strings.extend(self.change_cmd.content_html)
+            content_strings.append(translation_html)
+        # Here we use cast because content_html can be a string or a list of
+        # strings at runtime, although AddWrittenTranslationCmd declares it as str.
+        content_html = cast(
+            Union[str, List[str]],
+            self.change_cmd.content_html,
+        )
+        if isinstance(content_html, list):
+            content_strings.extend(content_html)
         else:
-            content_strings.append(self.change_cmd.content_html)
+            content_strings.append(content_html)
         return content_strings
 
     def get_target_entity_html_strings(self) -> List[str]:
@@ -1009,9 +1040,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         self.target_id = target_id
         self.target_version_at_submission = target_version_at_submission
         self.author_id = author_id
-        self.change_cmd: (
-            question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd
-        ) = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
+        self.change_cmd: question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd = question_domain.CreateNewFullySpecifiedQuestionSuggestionCmd(  # pylint: disable=line-too-long
             change_cmd
         )
         self.score_category = score_category
@@ -2036,10 +2065,12 @@ class ContributorCertificateInfoDict(TypedDict):
     from_date: str
     to_date: str
     team_lead: str
-    contribution_hours: str
+    contribution_hours: float
     contribution_word_count: int
     language: Optional[str]
     certificate_profile_name: str
+    translated_word_count: int
+    reviewed_word_count: int
 
 
 class ContributorCertificateInfo:
@@ -2052,10 +2083,12 @@ class ContributorCertificateInfo:
         from_date: str,
         to_date: str,
         team_lead: str,
-        contribution_hours: str,
+        contribution_hours: float,
         contribution_word_count: int,
         language: Optional[str],
         certificate_profile_name: str,
+        translated_word_count: int = 0,
+        reviewed_word_count: int = 0,
     ) -> None:
         self.from_date = from_date
         self.to_date = to_date
@@ -2064,6 +2097,8 @@ class ContributorCertificateInfo:
         self.contribution_word_count = contribution_word_count
         self.language = language
         self.certificate_profile_name = certificate_profile_name
+        self.translated_word_count = translated_word_count
+        self.reviewed_word_count = reviewed_word_count
 
     def to_dict(self) -> ContributorCertificateInfoDict:
         """Returns a dict representation of a ContributorCertificateInfo
@@ -2081,6 +2116,8 @@ class ContributorCertificateInfo:
             'contribution_word_count': self.contribution_word_count,
             'language': self.language,
             'certificate_profile_name': self.certificate_profile_name,
+            'translated_word_count': self.translated_word_count,
+            'reviewed_word_count': self.reviewed_word_count,
         }
 
 

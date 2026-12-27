@@ -27,6 +27,8 @@ from core.domain import (
     email_manager,
     exp_domain,
     exp_services,
+    job_domain,
+    job_services,
     platform_parameter_domain,
     platform_parameter_list,
     platform_parameter_registry,
@@ -64,22 +66,21 @@ if MYPY:  # pragma: no cover
 (
     app_feedback_report_models,
     exp_models,
-    suggestion_models,
     job_models,
+    suggestion_models,
     user_models,
 ) = models.Registry.import_models(
     [
         models.Names.APP_FEEDBACK_REPORT,
         models.Names.EXPLORATION,
-        models.Names.SUGGESTION,
         models.Names.JOB,
+        models.Names.SUGGESTION,
         models.Names.USER,
     ]
 )
 
 
 class CronJobTests(test_utils.GenericTestBase):
-
     NINE_WEEKS: Final = datetime.timedelta(weeks=9)
     FOURTEEN_WEEKS: Final = datetime.timedelta(weeks=14)
 
@@ -170,18 +171,40 @@ class CronJobTests(test_utils.GenericTestBase):
 
     def test_run_cron_to_mark_old_models_as_deleted(self) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-        job_model = job_models.JobModel(
-            id='job_id',
-            last_updated=utils.get_current_utc_datetime()
-            - datetime.timedelta(days=181),
+        current_time = utils.get_current_utc_datetime()
+        job = job_domain.Job(
+            job_id='job_id',
+            job_type='job_type',
+            time_queued_msec=1.0,
+            time_started_msec=None,
+            time_finished_msec=None,
+            status_code='queued',
+            metadata=None,
+            output=None,
+            error=None,
+            has_been_cleaned_up=False,
+            additional_job_params=None,
         )
-        job_model.update_timestamps(update_last_updated_time=False)
-        job_model.put()
+        outdated_time = current_time - datetime.timedelta(days=181)
+        with self.swap(
+            utils, 'get_current_utc_datetime', lambda: outdated_time
+        ):
+            job_services.save_job(job)
 
         with self.testapp_swap:
             self.get_json('/cron/models/cleanup')
+            job_model = job_models.JobModel.get_by_id('job_id')
+            self.assertIsNotNone(job_model)
+            assert job_model is not None
+            self.assertTrue(job_model.deleted)
 
-        self.assertTrue(job_model.get_by_id('job_id').deleted)
+            future_time = current_time + datetime.timedelta(days=181)
+            with self.swap(
+                utils, 'get_current_utc_datetime', lambda: future_time
+            ):
+                self.get_json('/cron/models/cleanup')
+
+        self.assertIsNone(job_models.JobModel.get_by_id('job_id'))
 
     def test_run_cron_to_scrub_app_feedback_reports_scrubs_reports(
         self,
@@ -285,7 +308,6 @@ class CronJobTests(test_utils.GenericTestBase):
 class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
     test_utils.GenericTestBase
 ):
-
     target_id = 'exp1'
     language_code = 'en'
     default_translation_html = '<p>Sample translation</p>'
@@ -401,7 +423,6 @@ class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 False,
@@ -434,7 +455,6 @@ class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
             (
                 platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
                 False,
@@ -469,7 +489,6 @@ class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 True,
@@ -516,7 +535,6 @@ class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 True,
@@ -551,7 +569,6 @@ class CronMailReviewersContributorDashboardSuggestionsHandlerTests(
 
 
 class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
-
     target_id = 'exp1'
     language_code = 'en'
     default_translation_html = '<p>Sample translation</p>'
@@ -610,7 +627,6 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 False,
@@ -634,8 +650,7 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
             with self.testapp_swap:
                 self.get_json(
-                    '/cron/mail/reviewers/new_cont'
-                    'ributor_dashboard_suggestions'
+                    '/cron/mail/reviewers/new_contributor_dashboard_suggestions'
                 )
 
             mock_send.assert_not_called()
@@ -680,7 +695,6 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
             (
                 platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
                 False,
@@ -706,8 +720,7 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
             with self.testapp_swap:
                 self.get_json(
-                    '/cron/mail/reviewers/new_contr'
-                    'ibutor_dashboard_suggestions'
+                    '/cron/mail/reviewers/new_contributor_dashboard_suggestions'
                 )
 
             mock_send.assert_not_called()
@@ -715,7 +728,6 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 True,
@@ -739,8 +751,7 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
             with self.testapp_swap:
                 self.get_json(
-                    '/cron/mail/reviewers/new_cont'
-                    'ributor_dashboard_suggestions'
+                    '/cron/mail/reviewers/new_contributor_dashboard_suggestions'
                 )
             mock_send.assert_called_once_with(
                 {'en': [self.reviewer_id]}, {'en': [mock.ANY]}
@@ -750,7 +761,6 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 True,
@@ -778,15 +788,13 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
             )
             with self.testapp_swap:
                 self.get_json(
-                    '/cron/mail/reviewers/new_contr'
-                    'ibutor_dashboard_suggestions'
+                    '/cron/mail/reviewers/new_contributor_dashboard_suggestions'
                 )
             mock_send.assert_called_once_with({'en': []}, mock.ANY)
             self.logout()
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
                 True,
@@ -808,8 +816,7 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 
             with self.testapp_swap:
                 self.get_json(
-                    '/cron/mail/reviewers/new_contr'
-                    'ibutor_dashboard_suggestions'
+                    '/cron/mail/reviewers/new_contributor_dashboard_suggestions'
                 )
 
             mock_send.assert_called_once_with(
@@ -821,7 +828,6 @@ class CronMailReviewerNewSuggestionsHandlerTests(test_utils.GenericTestBase):
 class CronMailAdminContributorDashboardBottlenecksHandlerTests(
     test_utils.GenericTestBase
 ):
-
     target_id = 'exp1'
     skill_id = 'skill_123456'
     language_code = 'en'
@@ -1000,52 +1006,6 @@ class CronMailAdminContributorDashboardBottlenecksHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, False),
-            (
-                platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
-                True,
-            ),  # pylint: disable=line-too-long
-            (
-                platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_SUGGESTIONS_NEEDING_REVIEW,
-                True,
-            ),  # pylint: disable=line-too-long
-            (
-                platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
-                'system@example.com',
-            ),  # pylint: disable=line-too-long
-        ]
-    )
-    def test_email_not_sent_if_sending_emails_is_disabled(self) -> None:
-        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-
-        with self.testapp_swap:
-            with self.swap(
-                email_manager,
-                'send_mail_to_notify_admins_that_reviewers_are_needed',
-                self.mock_send_mail_to_notify_admins_that_reviewers_are_needed,
-            ):
-                with self.swap(
-                    email_manager,
-                    'send_mail_to_notify_admins_suggestions_waiting_long',
-                    self._mock_send_mail_to_notify_admins_suggestions_waiting,
-                ):
-                    with self.swap(
-                        suggestion_models,
-                        'SUGGESTION_REVIEW_WAIT_TIME_THRESHOLD_IN_DAYS',
-                        0,
-                    ):
-                        self.get_json(
-                            '/cron/mail/admins/contributor_dashboard'
-                            '_bottlenecks'
-                        )
-
-        self.assertEqual(len(self.admin_ids), 0)
-        self.assertEqual(len(self.reviewable_suggestion_email_infos), 0)
-        self.assertDictEqual(self.suggestion_types_needing_reviewers, {})
-
-    @test_utils.set_platform_parameters(
-        [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
                 False,
@@ -1082,7 +1042,6 @@ class CronMailAdminContributorDashboardBottlenecksHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
                 False,
@@ -1119,7 +1078,6 @@ class CronMailAdminContributorDashboardBottlenecksHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
                 True,
@@ -1158,7 +1116,6 @@ class CronMailAdminContributorDashboardBottlenecksHandlerTests(
 
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (platform_parameter_list.ParamName.EMAIL_SENDER_NAME, 'admin'),
             (platform_parameter_list.ParamName.EMAIL_FOOTER, 'dummy_footer'),
             (
@@ -1282,7 +1239,6 @@ class CronMailAdminContributorDashboardBottlenecksHandlerTests(
 class CronMailChapterPublicationsNotificationsHandlerTests(
     test_utils.GenericTestBase
 ):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
@@ -1339,28 +1295,8 @@ class CronMailChapterPublicationsNotificationsHandlerTests(
         ]
         return chapter_notifications_stories_list
 
-    def test_email_not_sent_if_sending_emails_is_not_enabled(self) -> None:
-        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
-
-        with self.testapp_swap:
-            with self.swap(
-                email_manager,
-                'send_reminder_mail_to_notify_curriculum_admins',
-                self._mock_send_reminder_mail_to_notify_curriculum_admins,
-            ):
-                self.get_json(
-                    '/cron/mail/curriculum_admins/'
-                    'chapter_publication_notfications'
-                )
-
-        self.assertEqual(len(self.curriculum_admin_ids), 0)
-        self.assertEqual(len(self.chapter_notifications_list), 0)
-
-        self.logout()
-
     @test_utils.set_platform_parameters(
         [
-            (platform_parameter_list.ParamName.SERVER_CAN_SEND_EMAILS, True),
             (
                 platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS,
                 'system@example.com',

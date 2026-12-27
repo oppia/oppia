@@ -51,11 +51,8 @@ import {TranslateService} from '@ngx-translate/core';
 
 import {AlertsService} from 'services/alerts.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
-import {FocusManagerService} from 'services/stateful/focus-manager.service';
-import {DateTimeFormatService} from 'services/date-time-format.service';
 import {LearnerDashboardBackendApiService} from 'domain/learner_dashboard/learner-dashboard-backend-api.service';
 import {LearnerDashboardActivityBackendApiService} from 'domain/learner_dashboard/learner-dashboard-activity-backend-api.service';
-import {SuggestionModalForLearnerDashboardService} from './suggestion-modal/suggestion-modal-for-learner-dashboard.service';
 import {SortByPipe} from 'filters/string-utility-filters/sort-by.pipe';
 import {UserService} from 'services/user.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -69,7 +66,6 @@ import {NonExistentExplorations} from 'domain/learner_dashboard/non-existent-exp
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {PageTitleService} from 'services/page-title.service';
-import {LearnerGroupBackendApiService} from 'domain/learner_group/learner-group-backend-api.service';
 import {UrlService} from 'services/contextual/url.service';
 import {UserInfo} from 'domain/user/user-info.model';
 import {FeedbackBackendApiService} from 'domain/feedback/feedback-backend-api.service';
@@ -110,21 +106,18 @@ class MockTranslateService {
 class MockPlatformFeatureService {
   get status(): object {
     return {
-      ShowRedesignedLearnerDashboard: {
-        isEnabled: false,
-      },
       EnableCertificateAssessment: {
         isEnabled: false,
       },
       ExplorationEditorNewCreatorFeedbackTab: {
         isEnabled: false,
       },
+      LearnerGroupsAreEnabled: {
+        isEnabled: true,
+      },
     };
   }
 }
-
-@Component({selector: 'background-banner', template: ''})
-class BackgroundBannerComponentStub {}
 
 @Component({selector: 'exploration-summary-tile', template: ''})
 class ExplorationSummaryTileComponentStub {}
@@ -140,16 +133,12 @@ describe('Learner dashboard page', () => {
   let fixture: ComponentFixture<LearnerDashboardPageComponent>;
   let alertsService: AlertsService;
   let csrfTokenService: CsrfTokenService;
-  let dateTimeFormatService: DateTimeFormatService;
-  let focusManagerService: FocusManagerService;
   let learnerDashboardBackendApiService: LearnerDashboardBackendApiService;
-  let suggestionModalForLearnerDashboardService: SuggestionModalForLearnerDashboardService;
   let windowDimensionsService: WindowDimensionsService;
   let mockResizeEmitter: EventEmitter<void>;
   let userService: UserService;
   let translateService: TranslateService;
   let pageTitleService: PageTitleService;
-  let learnerGroupBackendApiService: LearnerGroupBackendApiService;
   let urlService: UrlService;
   let platformFeatureService: PlatformFeatureService;
   let learnerDashboardBackendApiServiceSpy: jasmine.Spy;
@@ -281,15 +270,12 @@ describe('Learner dashboard page', () => {
           SortByPipe,
           MockSlicePipe,
           MockTruncatePipe,
-          BackgroundBannerComponentStub,
           ExplorationSummaryTileComponentStub,
           CollectionSummaryTileComponentStub,
           LoadingDotsComponentStub,
         ],
         providers: [
           AlertsService,
-          DateTimeFormatService,
-          FocusManagerService,
           LearnerDashboardBackendApiService,
           {
             provide: LearnerDashboardActivityBackendApiService,
@@ -310,7 +296,6 @@ describe('Learner dashboard page', () => {
             provide: PlatformFeatureService,
             useClass: MockPlatformFeatureService,
           },
-          SuggestionModalForLearnerDashboardService,
           UrlInterpolationService,
           UserService,
           PageTitleService,
@@ -329,22 +314,14 @@ describe('Learner dashboard page', () => {
 
       alertsService = TestBed.inject(AlertsService);
       csrfTokenService = TestBed.inject(CsrfTokenService);
-      dateTimeFormatService = TestBed.inject(DateTimeFormatService);
-      focusManagerService = TestBed.inject(FocusManagerService);
       windowDimensionsService = TestBed.inject(WindowDimensionsService);
       learnerDashboardBackendApiService = TestBed.inject(
         LearnerDashboardBackendApiService
-      );
-      suggestionModalForLearnerDashboardService = TestBed.inject(
-        SuggestionModalForLearnerDashboardService
       );
       userService = TestBed.inject(UserService);
       translateService = TestBed.inject(TranslateService);
       pageTitleService = TestBed.inject(PageTitleService);
       urlService = TestBed.inject(UrlService);
-      learnerGroupBackendApiService = TestBed.inject(
-        LearnerGroupBackendApiService
-      );
       feedbackBackendApiService = TestBed.inject(FeedbackBackendApiService);
       platformFeatureService = TestBed.inject(PlatformFeatureService);
 
@@ -489,11 +466,6 @@ describe('Learner dashboard page', () => {
       )
         .withArgs([])
         .and.returnValue(Promise.resolve({}));
-
-      spyOn(
-        learnerGroupBackendApiService,
-        'isLearnerGroupFeatureEnabledAsync'
-      ).and.returnValue(Promise.resolve(true));
 
       spyOn(
         feedbackBackendApiService,
@@ -747,18 +719,6 @@ describe('Learner dashboard page', () => {
       expect(component.windowIsNarrow).toBe(false);
     });
 
-    it('should set focus without scroll on browse lesson btn', fakeAsync(() => {
-      const focusSpy = spyOn(focusManagerService, 'setFocusWithoutScroll');
-      spyOn(userService, 'getUserInfoAsync').and.callFake(async () => {
-        return Promise.resolve(userInfo);
-      });
-
-      component.ngOnInit();
-      flush();
-
-      expect(focusSpy).toHaveBeenCalledWith('ourLessonsBtn');
-    }));
-
     it(
       'should subscribe to onLangChange upon initialisation and set page ' +
         'title whenever language changes',
@@ -793,105 +753,6 @@ describe('Learner dashboard page', () => {
       );
     });
 
-    it('should get static image url', () => {
-      let imagePath = '/path/to/image.png';
-
-      expect(component.getStaticImageUrl(imagePath)).toBe(
-        '/assets/images/path/to/image.png'
-      );
-    });
-
-    it('should get user profile image png data url correctly', () => {
-      expect(component.getauthorPicturePngDataUrl('username')).toBe(
-        'profile-image-url-png'
-      );
-    });
-
-    it('should get user profile image webp data url correctly', () => {
-      expect(component.getauthorPictureWebpDataUrl('username')).toBe(
-        'profile-image-url-webp'
-      );
-    });
-
-    it('should toggle active subsection type when changing subsection type', () => {
-      // Active subsection is set as I18N_DASHBOARD_SKILL_PROFICIENCY when
-      // component is initialized.
-      expect(component.activeSubsection).toBe(
-        'I18N_DASHBOARD_SKILL_PROFICIENCY'
-      );
-
-      let newActiveSubsection2 = 'I18N_DASHBOARD_SKILL_PROFICIENCY';
-      component.setActiveSubsection(newActiveSubsection2);
-
-      expect(component.activeSubsection).toBe(newActiveSubsection2);
-    });
-
-    it('should show username popover based on its length', () => {
-      expect(component.showUsernamePopover('abcdefghijk')).toBe('mouseenter');
-      expect(component.showUsernamePopover('abc')).toBe('none');
-    });
-
-    it('should show new and old content when opening suggestion modal', () => {
-      spyOn(
-        suggestionModalForLearnerDashboardService,
-        'showSuggestionModal'
-      ).and.returnValue(null);
-
-      let newContent = 'New content';
-      let oldContent = 'Old content';
-      let description = 'Description';
-      component.showSuggestionModal(newContent, oldContent, description);
-
-      expect(
-        suggestionModalForLearnerDashboardService.showSuggestionModal
-      ).toHaveBeenCalledWith('edit_exploration_state_content', {
-        newContent: newContent,
-        oldContent: oldContent,
-        description: description,
-      });
-    });
-
-    it('should get css classes based on status', () => {
-      expect(component.getLabelClass('open')).toBe('badge bg-info');
-      expect(component.getLabelClass('compliment')).toBe('badge bg-success');
-      expect(component.getLabelClass('another')).toBe('badge bg-secondary');
-    });
-
-    it('should get human readable status from provided status', () => {
-      expect(component.getHumanReadableStatus('open')).toBe('Open');
-      expect(component.getHumanReadableStatus('compliment')).toBe('Compliment');
-      expect(component.getHumanReadableStatus('not_actionable')).toBe(
-        'Not Actionable'
-      );
-    });
-
-    it('should get formatted date string from the timestamp in milliseconds', () => {
-      // This corresponds to Fri, 2 Apr 2021 09:45:00 GMT.
-      let NOW_MILLIS = 1617393321345;
-      spyOn(dateTimeFormatService, 'getLocaleAbbreviatedDatetimeString')
-        .withArgs(NOW_MILLIS)
-        .and.returnValue('4/2/2021');
-
-      expect(component.getLocaleAbbreviatedDatetimeString(NOW_MILLIS)).toBe(
-        '4/2/2021'
-      );
-    });
-
-    it('should sanitize given png base64 data and generate url', () => {
-      let result = component.decodePngURIData('%D1%88%D0%B5%D0%BB%D0%BB%D1%8B');
-
-      fixture.detectChanges();
-
-      expect(result).toBe('шеллы');
-    });
-
-    it('should get show_redesigned_learner_dashboard flag', () => {
-      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        ShowRedesignedLearnerDashboard: {
-          isEnabled: false,
-        },
-      });
-    });
     it('should correctly get subtopic masteries', fakeAsync(() => {
       let subtopic = {
         skill_ids: ['skill_id_2'],
@@ -1106,13 +967,13 @@ describe('Learner dashboard page', () => {
 
     it('should set active section to my suggestions when my suggestions tab is active', fakeAsync(() => {
       spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        ShowRedesignedLearnerDashboard: {
-          isEnabled: true,
-        },
         EnableCertificateAssessment: {
           isEnabled: false,
         },
         ExplorationEditorNewCreatorFeedbackTab: {
+          isEnabled: true,
+        },
+        LearnerGroupsAreEnabled: {
           isEnabled: true,
         },
       });
@@ -1164,7 +1025,6 @@ describe('Learner dashboard page', () => {
           SortByPipe,
           MockSlicePipe,
           MockTruncatePipe,
-          BackgroundBannerComponentStub,
           ExplorationSummaryTileComponentStub,
           CollectionSummaryTileComponentStub,
           LoadingDotsComponentStub,
@@ -1269,236 +1129,23 @@ describe('Learner dashboard page', () => {
       );
     }));
 
-    it(
-      'should show an alert warning when fails to get collections data' +
-        'in mobile view',
-      fakeAsync(() => {
-        const fetchDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardCollectionsDataAsync'
-        ).and.rejectWith(404);
-        const alertsSpy = spyOn(alertsService, 'addWarning').and.callThrough();
+    it('should show an alert warning when fails to get collections data', fakeAsync(() => {
+      const fetchDataSpy = spyOn(
+        learnerDashboardBackendApiService,
+        'fetchLearnerDashboardCollectionsDataAsync'
+      ).and.rejectWith(404);
+      const alertsSpy = spyOn(alertsService, 'addWarning').and.callThrough();
 
-        let newActiveSectionName = 'I18N_DASHBOARD_LESSONS';
-        component.setActiveSubsection(newActiveSectionName);
+      component.ngOnInit();
 
-        tick();
-        fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
 
-        expect(alertsSpy).toHaveBeenCalledWith(
-          'Failed to get learner dashboard collections data'
-        );
-        expect(fetchDataSpy).toHaveBeenCalled();
-      })
-    );
-
-    it(
-      'should show an alert warning when fails to get explorations data in' +
-        'mobile view',
-      fakeAsync(() => {
-        const fetchDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardExplorationsDataAsync'
-        ).and.rejectWith(404);
-        const alertsSpy = spyOn(alertsService, 'addWarning').and.callThrough();
-
-        let newActiveSectionName = 'I18N_DASHBOARD_LESSONS';
-        component.setActiveSubsection(newActiveSectionName);
-
-        tick();
-        fixture.detectChanges();
-
-        expect(alertsSpy).toHaveBeenCalledWith(
-          'Failed to get learner dashboard explorations data'
-        );
-        expect(fetchDataSpy).toHaveBeenCalled();
-      })
-    );
-
-    it(
-      'should get explorations and collections data when user clicks ' +
-        'communtiy lessons tab in mobile view',
-      fakeAsync(() => {
-        const fetchCollectionsDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardCollectionsDataAsync'
-        ).and.returnValue(
-          Promise.resolve({
-            completedCollectionsList:
-              learnerDashboardCollectionsData.completed_collections_list.map(
-                collectionSummary =>
-                  CollectionSummary.createFromBackendDict(collectionSummary)
-              ),
-            incompleteCollectionsList:
-              learnerDashboardCollectionsData.incomplete_collections_list.map(
-                collectionSummary =>
-                  CollectionSummary.createFromBackendDict(collectionSummary)
-              ),
-            completedToIncompleteCollections:
-              learnerDashboardCollectionsData.completed_to_incomplete_collections,
-            numberOfNonexistentCollections:
-              NonExistentCollections.createFromBackendDict(
-                learnerDashboardCollectionsData.number_of_nonexistent_collections
-              ),
-          })
-        );
-
-        const fetchExplorationsDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardExplorationsDataAsync'
-        ).and.returnValue(
-          Promise.resolve({
-            completedExplorationsList:
-              learnerDashboardExplorationsData.completed_explorations_list.map(
-                expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-              ),
-            incompleteExplorationsList:
-              learnerDashboardExplorationsData.incomplete_explorations_list.map(
-                expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-              ),
-            numberOfNonexistentExplorations:
-              NonExistentExplorations.createFromBackendDict(
-                learnerDashboardExplorationsData.number_of_nonexistent_explorations
-              ),
-            subscriptionList:
-              learnerDashboardExplorationsData.subscription_list.map(
-                profileSummary =>
-                  ProfileSummary.createFromCreatorBackendDict(profileSummary)
-              ),
-          })
-        );
-
-        let newActiveSectionName = 'I18N_DASHBOARD_LESSONS';
-        component.setActiveSubsection(newActiveSectionName);
-
-        tick();
-        fixture.detectChanges();
-
-        expect(fetchCollectionsDataSpy).toHaveBeenCalled();
-        flush();
-        expect(fetchExplorationsDataSpy).toHaveBeenCalled();
-        expect(component.communityLessonsDataLoaded).toEqual(true);
-      })
-    );
-
-    it(
-      'should show an alert warning when fails to get collections data ' +
-        'in web view',
-      fakeAsync(() => {
-        const fetchDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardCollectionsDataAsync'
-        ).and.rejectWith(404);
-        const alertsSpy = spyOn(alertsService, 'addWarning').and.callThrough();
-
-        let newActiveSectionName =
-          'I18N_LEARNER_DASHBOARD_COMMUNITY_LESSONS_SECTION';
-        component.setActiveSection(newActiveSectionName);
-
-        tick();
-        fixture.detectChanges();
-
-        expect(alertsSpy).toHaveBeenCalledWith(
-          'Failed to get learner dashboard collections data'
-        );
-        expect(fetchDataSpy).toHaveBeenCalled();
-      })
-    );
-
-    it(
-      'should show an alert warning when fails to get explorations data in ' +
-        'web view',
-      fakeAsync(() => {
-        const fetchDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardExplorationsDataAsync'
-        ).and.rejectWith(404);
-        const alertsSpy = spyOn(alertsService, 'addWarning').and.callThrough();
-
-        let newActiveSectionName =
-          'I18N_LEARNER_DASHBOARD_COMMUNITY_LESSONS_SECTION';
-        component.setActiveSection(newActiveSectionName);
-
-        tick();
-        fixture.detectChanges();
-
-        expect(alertsSpy).toHaveBeenCalledWith(
-          'Failed to get learner dashboard explorations data'
-        );
-        expect(fetchDataSpy).toHaveBeenCalled();
-      })
-    );
-
-    it(
-      'should get explorations and collections data when user clicks ' +
-        'communtiy lessons tab in web view',
-      fakeAsync(() => {
-        const fetchCollectionsDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardCollectionsDataAsync'
-        ).and.returnValue(
-          Promise.resolve({
-            completedCollectionsList:
-              learnerDashboardCollectionsData.completed_collections_list.map(
-                collectionSummary =>
-                  CollectionSummary.createFromBackendDict(collectionSummary)
-              ),
-            incompleteCollectionsList:
-              learnerDashboardCollectionsData.incomplete_collections_list.map(
-                collectionSummary =>
-                  CollectionSummary.createFromBackendDict(collectionSummary)
-              ),
-            completedToIncompleteCollections:
-              learnerDashboardCollectionsData.completed_to_incomplete_collections,
-            numberOfNonexistentCollections:
-              NonExistentCollections.createFromBackendDict(
-                learnerDashboardCollectionsData.number_of_nonexistent_collections
-              ),
-          })
-        );
-
-        const fetchExplorationsDataSpy = spyOn(
-          learnerDashboardBackendApiService,
-          'fetchLearnerDashboardExplorationsDataAsync'
-        ).and.returnValue(
-          Promise.resolve({
-            completedExplorationsList:
-              learnerDashboardExplorationsData.completed_explorations_list.map(
-                expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-              ),
-            incompleteExplorationsList:
-              learnerDashboardExplorationsData.incomplete_explorations_list.map(
-                expSummary =>
-                  LearnerExplorationSummary.createFromBackendDict(expSummary)
-              ),
-            numberOfNonexistentExplorations:
-              NonExistentExplorations.createFromBackendDict(
-                learnerDashboardExplorationsData.number_of_nonexistent_explorations
-              ),
-            subscriptionList:
-              learnerDashboardExplorationsData.subscription_list.map(
-                profileSummary =>
-                  ProfileSummary.createFromCreatorBackendDict(profileSummary)
-              ),
-          })
-        );
-
-        let newActiveSectionName =
-          'I18N_LEARNER_DASHBOARD_COMMUNITY_LESSONS_SECTION';
-        component.setActiveSection(newActiveSectionName);
-
-        tick();
-        fixture.detectChanges();
-
-        expect(fetchCollectionsDataSpy).toHaveBeenCalled();
-        flush();
-        expect(fetchExplorationsDataSpy).toHaveBeenCalled();
-        expect(component.communityLessonsDataLoaded).toEqual(true);
-      })
-    );
+      expect(alertsSpy).toHaveBeenCalledWith(
+        'Failed to get learner dashboard collections data'
+      );
+      expect(fetchDataSpy).toHaveBeenCalled();
+    }));
 
     it('should return home greeting when current tab is set to home', () => {
       component.activeSection = 'I18N_LEARNER_DASHBOARD_HOME_SECTION';
@@ -1532,11 +1179,11 @@ describe('Learner dashboard page', () => {
         EnableCertificateAssessment: {
           isEnabled: true,
         },
-        ShowRedesignedLearnerDashboard: {
-          isEnabled: true,
-        },
         ExplorationEditorNewCreatorFeedbackTab: {
           isEnabled: false,
+        },
+        LearnerGroupsAreEnabled: {
+          isEnabled: true,
         },
       });
 
@@ -1555,10 +1202,10 @@ describe('Learner dashboard page', () => {
         EnableCertificateAssessment: {
           isEnabled: false,
         },
-        ShowRedesignedLearnerDashboard: {
+        ExplorationEditorNewCreatorFeedbackTab: {
           isEnabled: true,
         },
-        ExplorationEditorNewCreatorFeedbackTab: {
+        LearnerGroupsAreEnabled: {
           isEnabled: true,
         },
       });
@@ -1575,14 +1222,14 @@ describe('Learner dashboard page', () => {
 
     it('should keep the current tab when my certificates is disabled', () => {
       spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        ShowRedesignedLearnerDashboard: {
-          isEnabled: true,
-        },
         EnableCertificateAssessment: {
           isEnabled: false,
         },
         ExplorationEditorNewCreatorFeedbackTab: {
           isEnabled: false,
+        },
+        LearnerGroupsAreEnabled: {
+          isEnabled: true,
         },
       });
 
@@ -1600,14 +1247,14 @@ describe('Learner dashboard page', () => {
 
     it('should keep the current tab when my suggestions is disabled', () => {
       spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
-        ShowRedesignedLearnerDashboard: {
-          isEnabled: true,
-        },
         EnableCertificateAssessment: {
           isEnabled: false,
         },
         ExplorationEditorNewCreatorFeedbackTab: {
           isEnabled: false,
+        },
+        LearnerGroupsAreEnabled: {
+          isEnabled: true,
         },
       });
 

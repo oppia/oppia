@@ -72,6 +72,7 @@ from extensions import domain
 
 import deepdiff
 from typing import (
+    Any,
     Dict,
     Final,
     List,
@@ -135,10 +136,13 @@ class UserExplorationDataDict(TypedDict):
     show_state_editor_tutorial_on_load: bool
     show_state_translation_tutorial_on_load: bool
     is_version_of_draft_valid: Optional[bool]
-    draft_changes: Dict[str, str]
+    draft_changes: Optional[List[Dict[str, Optional[str]]]]
     email_preferences: user_domain.UserExplorationPrefsDict
     next_content_id_index: int
     exploration_metadata: exp_domain.ExplorationMetadataDict
+    exploration_is_linked_to_story: bool
+    displayable_language_codes: List[str]
+    preferred_language_codes: List[str]
 
 
 class SnapshotsMetadataDict(TypedDict):
@@ -401,7 +405,10 @@ def get_content_updates_from_cmd_edit_state_property_change(
     if change.cmd != exp_domain.CMD_EDIT_STATE_PROPERTY:
         return content_id_to_content_value
 
-    if change.new_value is None:
+    # Here we use type Any because BaseChange dynamically assigns values
+    # at runtime that can differ from the statically declared subtype.
+    new_value: Any = change.new_value
+    if new_value is None:
         return content_id_to_content_value
 
     def add_subtitled_html_from_dict(
@@ -791,10 +798,13 @@ def apply_change_list(
                     change.property_name
                     == exp_domain.STATE_PROPERTY_SOLICIT_ANSWER_DETAILS
                 ):
-                    if not isinstance(change.new_value, bool):
+                    # Here we use type Any because BaseChange dynamically
+                    # assigns values that require runtime validation here.
+                    solicit_answer_details_value: Any = change.new_value
+                    if not isinstance(solicit_answer_details_value, bool):
                         raise Exception(
                             'Expected solicit_answer_details to be a '
-                            + 'bool, received %s' % change.new_value
+                            + 'bool, received %s' % solicit_answer_details_value
                         )
                     # Here we use cast because this 'elif'
                     # condition forces change to have type
@@ -810,10 +820,13 @@ def apply_change_list(
                     change.property_name
                     == exp_domain.STATE_PROPERTY_CARD_IS_CHECKPOINT
                 ):
-                    if not isinstance(change.new_value, bool):
+                    # Here we use type Any because BaseChange dynamically
+                    # assigns values that require runtime validation here.
+                    card_is_checkpoint_value: Any = change.new_value
+                    if not isinstance(card_is_checkpoint_value, bool):
                         raise Exception(
                             'Expected card_is_checkpoint to be a '
-                            + 'bool, received %s' % change.new_value
+                            + 'bool, received %s' % card_is_checkpoint_value
                         )
                     # Here we use cast because this 'elif'
                     # condition forces change to have type
@@ -2081,6 +2094,47 @@ def validate_exploration_for_story(
     return validation_error_messages
 
 
+def _update_exp_summary_model_last_updated(
+    models_to_put: Sequence[base_models.BaseModel],
+    committer_id: str,
+) -> None:
+    """Updates the summary with the latest human exploration-edit timestamp.
+
+    The exploration model's timestamp must already have been assigned before
+    this function is called.
+
+    Args:
+        models_to_put: Sequence[base_models.BaseModel]. Sequence of models to
+            be saved for the exploration.
+        committer_id: str. ID of the user who made the exploration update.
+
+    Raises:
+        AssertionError. A human update's models do not include an exploration
+            model and a summary model, or the exploration model has no
+            last_updated timestamp.
+    """
+
+    if committer_id == feconf.MIGRATION_BOT_USER_ID:
+        return
+
+    exploration_model = None
+    exp_summary_model = None
+
+    for model in models_to_put:
+        if isinstance(model, exp_models.ExplorationModel):
+            exploration_model = model
+        elif isinstance(model, exp_models.ExpSummaryModel):
+            exp_summary_model = model
+
+    assert exploration_model is not None
+    assert exp_summary_model is not None
+    assert exploration_model.last_updated is not None
+
+    exp_summary_model.exploration_model_last_updated = (
+        exploration_model.last_updated
+    )
+
+
 def update_exploration(
     committer_id: str,
     exploration_id: str,
@@ -2122,6 +2176,7 @@ def update_exploration(
     )
 
     datastore_services.update_timestamps_multi(models_to_put)
+    _update_exp_summary_model_last_updated(models_to_put, committer_id)
     datastore_services.put_multi(models_to_put)
     # Explicitly clear the cache for explorations after putting the new
     # version.
@@ -2421,8 +2476,10 @@ def update_exploration_summary(
         # TODO(#15895): Revisit this after we have validations for the model to
         # see whether exploration_model_last_updated and
         # ExplorationModel.last_updated are in sync or not.
-        exploration_model_last_updated = datetime.datetime.fromtimestamp(
-            get_last_updated_by_human_ms(exploration.id) / 1000.0
+        exploration_model_last_updated = (
+            utils.convert_millisecs_time_to_datetime_object(
+                get_last_updated_by_human_ms(exploration.id)
+            )
         )
 
     contributor_ids = list(exp_summary.contributors_summary.keys())
@@ -2477,8 +2534,10 @@ def generate_new_exploration_summary(
     """
     ratings = feconf.get_empty_ratings()
     scaled_average_rating = get_scaled_average_rating(ratings)
-    exploration_model_last_updated = datetime.datetime.fromtimestamp(
-        get_last_updated_by_human_ms(exploration.id) / 1000.0
+    exploration_model_last_updated = (
+        utils.convert_millisecs_time_to_datetime_object(
+            get_last_updated_by_human_ms(exploration.id)
+        )
     )
 
     if exploration.created_on is None:
@@ -3297,6 +3356,9 @@ def get_user_exploration_data(
         'next_content_id_index': exploration.next_content_id_index,
         'edits_allowed': exploration.edits_allowed,
         'exploration_metadata': exploration.get_metadata().to_dict(),
+        'exploration_is_linked_to_story': False,
+        'displayable_language_codes': [],
+        'preferred_language_codes': [],
     }
 
     return editor_dict
@@ -3332,7 +3394,7 @@ def create_or_update_draft(
             'Voice artist does not have permission to make some '
             'changes in the change list.'
         )
-
+    current_datetime = utils.normalize_datetime_to_utc(current_datetime)
     exp_user_data = user_models.ExplorationUserDataModel.get(user_id, exp_id)
     if (
         exp_user_data
@@ -4351,9 +4413,9 @@ def to_exploration_dict_for_android(
             state_domain.StateDictForAndroid, state.to_dict()
         )
 
-        voiceovers_mapping: Dict[str, Dict[str, state_domain.VoiceoverDict]] = (
-            {}
-        )
+        voiceovers_mapping: Dict[
+            str, Dict[str, state_domain.VoiceoverDict]
+        ] = {}
 
         for content_id in content_ids:
             if content_id not in voiceovers_mapping:
@@ -4363,13 +4425,12 @@ def to_exploration_dict_for_android(
                 language_code,
                 content_id_to_voiceover,
             ) in language_code_to_content_voiceover_mapping.items():
-
                 voiceover_dict = content_id_to_voiceover.get(content_id)
 
                 if voiceover_dict is not None:
-                    voiceovers_mapping[content_id][
-                        language_code
-                    ] = voiceover_dict
+                    voiceovers_mapping[content_id][language_code] = (
+                        voiceover_dict
+                    )
         state_name_to_state_dict[state_name]['recorded_voiceovers'] = {
             'voiceovers_mapping': voiceovers_mapping
         }

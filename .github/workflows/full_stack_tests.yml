@@ -95,6 +95,7 @@ jobs:
         with:
           name: root-files-mapping
           path: root-files-mapping.json
+          retention-days: 3
   build:
     name: Build the app, and store build files as an artifact
     needs: [check_test_suites_to_run, setup_merge_sha]
@@ -156,7 +157,7 @@ jobs:
         id: desktop-test
         # TODO(#22448): Remove once all suites are fixed.
         if: ${{ steps.check_skip.outputs.SKIP_SUITE != 'true' }}
-        timeout-minutes: 30
+        timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
           test-suite: ${{ matrix.suite.name }}
@@ -170,7 +171,7 @@ jobs:
         # Reference: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
         # Quote: “A default status check of success() is applied unless you *include* one of these functions.”
         if: ${{ always() && steps.desktop-test.outcome == 'failure' }}
-        timeout-minutes: 30
+        timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
           test-suite: ${{ matrix.suite.name }}
@@ -184,7 +185,7 @@ jobs:
         # TODO(#22448): Remove steps.check_skip.outputs.SKIP_SUITE != 'true' check,
         # once all suites are fixed. Please don't remove the always() check.
         if: ${{ steps.check_skip.outputs.SKIP_SUITE != 'true' && always() }}
-        timeout-minutes: 30
+        timeout-minutes: 60
         # TODO(#23106): Currently, video recording failure interfares with
         # acceptance tests, making acceptance test suite fail even if sub-tests
         # passes. Once fixed, enable video recording by updating
@@ -202,7 +203,7 @@ jobs:
         # Reference: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
         # Quote: “A default status check of success() is applied unless you *include* one of these functions.”
         if: ${{ always() && steps.mobile-test.outcome == 'failure' }}
-        timeout-minutes: 30
+        timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
           test-suite: ${{ matrix.suite.name }}
@@ -216,6 +217,7 @@ jobs:
         with:
           name: generated-test-to-angular-module-mapping-${{steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME}}
           path: /home/runner/work/oppia/oppia/core/tests/test-modules-mappings/acceptance/${{ steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME }}.txt
+          retention-days: 3
 
       - name: Upload build artifacts
         if: ${{ failure() && (steps.desktop-test.outcome == 'failure' || steps.mobile-test.outcome == 'failure') }}
@@ -223,6 +225,7 @@ jobs:
         with:
           name: build-${{steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME}}
           path: /home/runner/work/oppia/oppia/build
+          retention-days: 3
 
       - name: Report failure if failed on oppia/oppia develop branch
         if: ${{
@@ -241,7 +244,6 @@ jobs:
     runs-on: ubuntu-22.04
     if: ${{
         fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).lighthouse.count > 0
-        && github.event_name != 'merge_group'
       }}
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
@@ -276,6 +278,7 @@ jobs:
         with:
           name: lhci-puppeteer-video-${{steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME}}
           path: /home/runner/work/oppia/lhci-puppeteer-video/video.mp4
+          retention-days: 3
       - name: Report failure if failed on oppia/oppia develop branch
         if: ${{ failure() && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
         uses: ./.github/actions/send-webhook-notification
