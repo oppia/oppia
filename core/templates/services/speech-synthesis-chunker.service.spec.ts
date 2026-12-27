@@ -58,7 +58,7 @@ describe('Speech Synthesis Chunker Service', () => {
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex3);
       var speakableLatex4 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex4);
-      expect(speakableLatex1).toEqual('2/3');
+      expect(speakableLatex1).toEqual('2 over 3');
       expect(speakableLatex2).toEqual('a b c over x y z');
       expect(speakableLatex3).toEqual('3n over 5');
       expect(speakableLatex4).toEqual('i j k over 5x y');
@@ -88,7 +88,16 @@ describe('Speech Synthesis Chunker Service', () => {
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex3);
       var speakableLatex4 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex4);
-      expect(speakableLatex1).toEqual('x^2');
+      expect(speakableLatex1).toEqual('x squared');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x^{2}')
+      ).toEqual('x squared');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x^{3}')
+      ).toEqual('x cubed');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x = 11')
+      ).toEqual('x equals 11');
       expect(speakableLatex2).toEqual('42 to the power of 4');
       expect(speakableLatex3).toEqual('x to the power of 62');
       expect(speakableLatex4).toEqual('3n to the power of 4x');

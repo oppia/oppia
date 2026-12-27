@@ -140,12 +140,14 @@ describe('NoninteractiveMath', () => {
       explorationPlayerImageUrl
     );
 
-    component.ngOnInit();
+    fixture.detectChanges();
 
     expect(component.imageContainerStyle.height).toBe('3.205ex');
     expect(component.imageContainerStyle.width).toBe('1.784ex');
     expect(component.imageContainerStyle['vertical-align']).toBe('-1.306ex');
     expect(component.imageUrl).toBe(explorationPlayerImageUrl);
+    const image = fixture.nativeElement.querySelector('.e2e-test-math-svg');
+    expect(image.getAttribute('alt')).toBe('x over y');
   });
 
   it('should retrieve image from local storage if present', () => {
@@ -323,6 +325,7 @@ describe('NoninteractiveMath', () => {
 
     component.ngOnChanges(changes);
 
+    expect(component.altText).toBe('a over b');
     expect(component.imageContainerStyle.height).toBe('3.205ex');
     expect(component.imageContainerStyle.width).toBe('1.784ex');
     expect(component.imageContainerStyle['vertical-align']).toBe('-1.306ex');

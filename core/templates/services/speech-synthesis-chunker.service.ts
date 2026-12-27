@@ -155,18 +155,17 @@ export class SpeechSynthesisChunkerService {
         .replace(/\s*(\d+)\s*/g, '$1')
         // Replace dashes with 'minus'.
         .replace(/-/g, ' minus ')
-        // Ensure that 'x^2' is pronounced 'x squared' rather than
-        // 'x caret 2'.
+        .replace(/=/g, ' equals ')
         .replace(/\s*\^\s*/g, '^')
-        // Speak 'x^y' as 'x to the power of y' unless the exponent is two or
-        // three, in which case Web Speech will read 'squared' and 'cubed'
-        // respectively.
+        .replace(/\^(?:\{\s*2\s*\}|2(?!\d))/g, ' squared ')
+        .replace(/\^(?:\{\s*3\s*\}|3(?!\d))/g, ' cubed ')
         .replace(/(.*)\^(\{*[0-9].+|[0-14-9]\}*)/g, '$1 to the power of $2')
         // Handle simple fractions.
         .replace(/f\sr\sa\sc\s\{\s*(.+)\s*\}\s\{\s*(.+)\s*\}/g, '$1/$2')
         // If a fraction contains a variable, then say (numerator) 'over'
         // (denominator).
         .replace(/(\d*\D+)\/(\d*\D*)|(\d*\D*)\/(\d*\D+)/g, '$1 over $2')
+        .replace(/(\d+)\/(\d+)/g, '$1 over $2')
         // Handle basic trigonometric functions.
         .replace(/t\sa\sn/g, 'the tangent of')
         .replace(/s\si\sn/g, 'the sine of')
