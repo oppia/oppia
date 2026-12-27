@@ -22,7 +22,13 @@
         and the current translations or voiceovers no longer match.
       </p>
     </li>
-    <li>
+    <li *ngIf="translationsAreAlreadyStale">
+      <p>
+        <strong>Keep them as stale:</strong>
+        Keep the existing translations and voiceovers, still marked as needing an update.
+      </p>
+    </li>
+    <li *ngIf="!translationsAreAlreadyStale">
       <p *ngIf="modifyTranslationsFeatureFlagIsEnabled">
         <strong>Modify existing translations:</strong>
         Select this if your changes mean that existing translations will need to be modified slightly.
@@ -47,7 +53,8 @@
 
 <div class="modal-footer">
   <button class="btn btn-secondary" (click)="removeTranslations()">Remove Existing Translations/Voiceovers</button>
-  <button *ngIf="!modifyTranslationsFeatureFlagIsEnabled"class="btn btn-secondary" (click)="markNeedsUpdate()">Mark as stale</button>
-  <button *ngIf="modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary e2e-test-modify-translations-button" (click)="openModifyTranslationsModal()">Modify existing translations</button>
+  <button *ngIf="translationsAreAlreadyStale" class="btn btn-secondary e2e-test-keep-translations-as-stale" (click)="markNeedsUpdate()">Keep them as stale</button>
+  <button *ngIf="!translationsAreAlreadyStale && !modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary" (click)="markNeedsUpdate()">Mark as stale</button>
+  <button *ngIf="!translationsAreAlreadyStale && modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary e2e-test-modify-translations-button" (click)="openModifyTranslationsModal()">Modify existing translations</button>
   <button *ngIf="!translationsAreAlreadyStale" class="btn btn-secondary e2e-test-leave-translations-as-is" (click)="cancel()">Leave as is</button>
 </div>

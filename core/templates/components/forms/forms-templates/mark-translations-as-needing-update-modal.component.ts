@@ -35,8 +35,9 @@ export class MarkTranslationsAsNeedingUpdateModalComponent extends ConfirmOrCanc
   @Input() markNeedsUpdateHandler!: (contentId: string) => void;
   @Input() removeHandler!: (contentId: string) => void;
   // True if every translation and manual voiceover of this content is already
-  // marked as needing an update. "Leave as is" is then not offered, since it
-  // would do the same as "Mark as stale" (#18494).
+  // marked as needing an update. The modal then offers "Keep them as stale"
+  // in place of "Mark as stale" or "Modify existing translations", and no
+  // "Leave as is", since those would all keep the translations stale (#18494).
   @Input() translationsAreAlreadyStale: boolean = false;
 
   modifyTranslationsFeatureFlagIsEnabled: boolean = false;

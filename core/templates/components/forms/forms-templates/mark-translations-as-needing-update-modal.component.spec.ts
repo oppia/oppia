@@ -130,6 +130,31 @@ describe('Mark Translations As Needing Update Modal Component', () => {
     expect(alreadyStaleMessage()).not.toBeNull();
   });
 
+  it('should offer "Keep them as stale" in place of "Modify existing translations" when the translations are already stale', () => {
+    const keepAsStaleButton = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-keep-translations-as-stale'
+      );
+    const modifyButton = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-modify-translations-button'
+      );
+    component.modifyTranslationsFeatureFlagIsEnabled = true;
+    fixture.detectChanges();
+    expect(keepAsStaleButton()).toBeNull();
+    expect(modifyButton()).not.toBeNull();
+
+    component.translationsAreAlreadyStale = true;
+    fixture.detectChanges();
+
+    expect(modifyButton()).toBeNull();
+    expect(keepAsStaleButton()).not.toBeNull();
+
+    spyOn(component, 'markNeedsUpdate');
+    keepAsStaleButton().click();
+    expect(component.markNeedsUpdate).toHaveBeenCalled();
+  });
+
   it('should check feature flag when initialized', () => {
     mockPlatformFeatureService.status.ExplorationEditorCanModifyTranslations.isEnabled =
       true;
