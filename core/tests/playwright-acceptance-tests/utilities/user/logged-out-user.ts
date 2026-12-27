@@ -627,10 +627,6 @@ export class LoggedOutUser extends BaseUser {
     if (!languageDropdownElement) {
       throw new Error('Language dropdown element not found');
     }
-    const initialLanguage = await this.page.$eval(
-      languageDropdown,
-      el => el.textContent
-    );
     const rtlLanguageCodes = ['ar', 'azb', 'fa', 'he', 'ur'];
     const targetDirection = rtlLanguageCodes.includes(langCode) ? 'rtl' : 'ltr';
     const initialDirection = await this.page.evaluate(
@@ -650,20 +646,16 @@ export class LoggedOutUser extends BaseUser {
           response.url().includes('/save_site_language') &&
           response.request().method() === 'PUT',
         {timeout: 10000}
-      )
-      .then(() => true)
-      .catch(() => false);
+      );
     const languageAppliedPromise = this.page
       .waitForFunction(
         (code: string) => document.documentElement.lang === code,
         langCode,
         {timeout: 10000}
-      )
-      .then(() => true)
-      .catch(() => false);
+      );
 
     await this.clickOnElementWithSelector(languageOption);
-    await Promise.race([savePromise, languageAppliedPromise]);
+    await Promise.any([savePromise, languageAppliedPromise]);
 
     if (directionWillChange) {
       // The app reloads itself when the direction changes.
@@ -675,11 +667,10 @@ export class LoggedOutUser extends BaseUser {
     }
 
     await this.page.waitForFunction(
-      ({selector, textContent}: {selector: string; textContent: string}) => {
-        const element = document.querySelector(selector);
-        return element && element.textContent !== textContent;
-      },
-      {selector: languageOption, textContent: initialLanguage}
+      ({code, direction}: {code: string; direction: string}) =>
+        document.documentElement.lang === code &&
+        (document.documentElement.dir || 'ltr') === direction,
+      {code: langCode, direction: targetDirection}
     );
   }
 
