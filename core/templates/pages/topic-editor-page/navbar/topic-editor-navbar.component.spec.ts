@@ -1233,4 +1233,137 @@ describe('Topic Editor Navbar', () => {
       'Topic url fragment is not valid.',
     ]);
   });
+
+  describe('mobile publish and unpublish buttons', () => {
+    beforeEach(() => {
+      spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+      spyOn(topicEditorStateService, 'getTopic').and.returnValue(topic);
+      spyOn(topicEditorStateService, 'hasLoadedTopic').and.returnValue(false);
+      spyOn(windowRef.nativeWindow, 'addEventListener');
+      fixture.detectChanges();
+      componentInstance.topic = topic;
+      componentInstance.showTopicEditOptions = true;
+      componentInstance.validationIssues = [];
+      componentInstance.prepublishValidationIssues = [];
+    });
+
+    it('should disable mobile Publish Topic button when validation warnings exist and block clicks', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: false,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      componentInstance.validationIssues = ['Topic url fragment is not valid.'];
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const publishSpy = spyOn(componentInstance, 'publishTopic');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-publish-topic-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Publish Topic button when prepublish validation issues exist and block clicks', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: false,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      componentInstance.prepublishValidationIssues = [
+        'Topic should have meta tag content.',
+      ];
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const publishSpy = spyOn(componentInstance, 'publishTopic');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-publish-topic-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Publish Topic button when unsaved changes exist and block clicks', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: false,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      const publishSpy = spyOn(componentInstance, 'publishTopic');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-publish-topic-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Unpublish Topic button when unsaved changes exist and block clicks', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: true,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      const unpublishSpy = spyOn(componentInstance, 'unpublishTopic');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-unpublish-topic-button'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(true);
+
+      unpublishButton.click();
+      expect(unpublishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should enable mobile Publish Topic button and allow publishing when valid and saved', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: false,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const publishSpy = spyOn(componentInstance, 'publishTopic');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-publish-topic-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(false);
+
+      publishButton.click();
+      expect(publishSpy).toHaveBeenCalled();
+    });
+  });
 });

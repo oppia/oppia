@@ -1062,4 +1062,133 @@ describe('Story editor navbar component', () => {
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(10);
     expect(component.getChangeListLength()).toEqual(10);
   });
+
+  describe('mobile publish and unpublish buttons', () => {
+    beforeEach(() => {
+      mockPlatformFeatureService.status.SerialChapterLaunchCurriculumAdminView.isEnabled =
+        false;
+      story = Story.createFromBackendDict(storyBackendDict);
+      spyOn(storyEditorStateService, 'getStory').and.returnValue(story);
+      fixture.detectChanges();
+      component.showStoryEditOptions = true;
+      component.validationIssues = [];
+      component.explorationValidationIssues = [];
+      component.prepublishValidationIssues = [];
+    });
+
+    it('should disable mobile Publish Story button when validationIssues exist and block clicks', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      component.validationIssues = ['Story title should not be empty'];
+      const publishSpy = spyOn(component, 'publishStory');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Publish Story button when explorationValidationIssues exist and block clicks', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      component.explorationValidationIssues = [
+        "Some chapters don't have exploration IDs provided.",
+      ];
+      const publishSpy = spyOn(component, 'publishStory');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Publish Story button when prepublishValidationIssues exist and block clicks', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      component.prepublishValidationIssues = [
+        'Story should have meta tag content.',
+      ];
+      const publishSpy = spyOn(component, 'publishStory');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Publish Story button when unsaved changes exist and block clicks', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      const publishSpy = spyOn(component, 'publishStory');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(true);
+
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should disable mobile Unpublish Story button when unsaved changes exist and block clicks', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(true);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      const unpublishSpy = spyOn(component, 'unpublishStory');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(true);
+
+      unpublishButton.click();
+      expect(unpublishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should enable mobile Publish Story button and allow publishing when valid and saved', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const publishSpy = spyOn(component, 'publishStory');
+
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.tagName).toBe('BUTTON');
+      expect(publishButton.type).toBe('button');
+      expect(publishButton.disabled).toBe(false);
+
+      publishButton.click();
+      expect(publishSpy).toHaveBeenCalled();
+    });
+  });
 });

@@ -130,6 +130,18 @@
   .story-nav-dropdown-option {
     padding: 5px 0;
   }
+  button.story-nav-dropdown-option {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    text-align: left;
+    width: 100%;
+  }
+  button.story-nav-dropdown-option:disabled {
+    background-color: #cecece;
+    color: #595959;
+    cursor: not-allowed;
+  }
   .story-nav-dropdown-icon {
     align-items: center;
     background-color: #e6e6e6;
