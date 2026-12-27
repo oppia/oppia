@@ -2272,4 +2272,25 @@ describe('Conversation flow service', () => {
     expect(focusManagerService.setFocusIfOnDesktop).toHaveBeenCalled();
     expect(cardAnimationService.scrollToBottom).toHaveBeenCalled();
   }));
+
+  it('should shift focus to new card content when showing pending card', () => {
+    const nextCard = createCard('NextState');
+    conversationFlowService.setNextStateCard(nextCard);
+    spyOn(currentEngineService, 'getCurrentEngineService').and.returnValue(
+      explorationEngineService
+    );
+    spyOn(explorationEngineService, 'recordNewCardAdded');
+    spyOn(playerTranscriptService, 'getNumCards').and.returnValue(1);
+    spyOn(cardAnimationService, 'scheduleNextCardTransition');
+    spyOn(playerPositionService.onNewCardOpened, 'emit');
+
+    conversationFlowService.showPendingCard();
+
+    expect(
+      cardAnimationService.scheduleNextCardTransition
+    ).toHaveBeenCalledWith(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 1,
+      jasmine.any(Function)
+    );
+  });
 });

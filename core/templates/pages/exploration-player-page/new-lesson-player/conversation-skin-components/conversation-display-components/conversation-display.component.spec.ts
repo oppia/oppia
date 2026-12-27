@@ -937,6 +937,11 @@ describe('Conversation display component', () => {
     );
   });
 
+  it('should get displayed card index', () => {
+    spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(2);
+    expect(componentInstance.getDisplayedCardIndex()).toEqual(2);
+  });
+
   it('should toggle show previous responses', () => {
     componentInstance.arePreviousResponsesShown = false;
     componentInstance.toggleShowPreviousResponses();

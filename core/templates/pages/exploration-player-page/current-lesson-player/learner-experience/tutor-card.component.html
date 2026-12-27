@@ -18,7 +18,10 @@
            *ngIf="avatarImageIsShown">
       <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
            [ngClass]="getContentAudioHighlightClass()">
-        <div tabindex="0">
+        <div tabindex="0"
+             role="region"
+             [attr.aria-label]="'I18N_PLAYER_CARD_NUMBER' | translate:{cardNumber: getDisplayedCardIndex() + 1}"
+             [oppiaFocusOn]="getContentFocusLabel(getDisplayedCardIndex())">
           <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()"
                                     [rteStringContext]="'content'"
                                     class="e2e-test-conversation-content">

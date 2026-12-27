@@ -666,6 +666,9 @@ export class ConversationFlowService {
    */
   showPendingCard(): void {
     this._recordNewCardAdded();
+    this._nextFocusLabel = this._getContentFocusLabel(
+      this.playerTranscriptService.getNumCards()
+    );
     this.cardAnimationService.scheduleNextCardTransition(
       this._nextFocusLabel,
       () => {
@@ -1023,7 +1026,10 @@ export class ConversationFlowService {
       }
       this.playerPositionService.onNewCardAvailable.emit();
       this._nextFocusLabel =
-        ExplorationPlayerConstants.CONTINUE_BUTTON_FOCUS_LABEL;
+        this.displayedCard.isInteractionInline() &&
+        !this.pageContextService.isInDiagnosticTestPlayerPage()
+          ? ExplorationPlayerConstants.FEEDBACK_FOCUS_LABEL
+          : ExplorationPlayerConstants.CONTINUE_BUTTON_FOCUS_LABEL;
       this.focusManagerService.setFocusIfOnDesktop(this._nextFocusLabel);
       this.cardAnimationService.scrollToBottom();
     } else {
