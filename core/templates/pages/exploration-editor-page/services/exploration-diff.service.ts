@@ -28,14 +28,14 @@ import {
 
 import {
   ExplorationChangeAddState,
-  ExplorationChange,
+  ExplorationHistoryChange,
   ExplorationChangeRenameState,
   ExplorationChangeEditStateProperty,
 } from 'domain/exploration/exploration-draft.model';
 import {StateObjectsDict} from 'domain/exploration/states.model';
 
 export interface ExplorationGraphChangeList {
-  changeList: ExplorationChange[];
+  changeList: ExplorationHistoryChange[];
   directionForwards: boolean;
 }
 
@@ -312,6 +312,7 @@ export class ExplorationDiffService {
           change.cmd !== 'migrate_states_schema_to_latest_version' &&
           change.cmd !== 'AUTO_revert_version_number' &&
           change.cmd !== 'edit_exploration_property' &&
+          change.cmd !== 'add_translation' &&
           change.cmd !== 'add_written_translation' &&
           change.cmd !== 'mark_translations_needs_update' &&
           change.cmd !== 'mark_translation_needs_update_for_language' &&

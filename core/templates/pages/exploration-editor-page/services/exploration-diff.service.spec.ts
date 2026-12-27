@@ -31,6 +31,41 @@ describe('Exploration Diff Service', () => {
     explorationDiffService = new ExplorationDiffService();
   });
 
+  for (const direction of ['forwards', 'backwards']) {
+    it('should ignore a legacy translation when comparing ' + direction, () => {
+      const states = {
+        Introduction: State.createDefaultState(
+          'Introduction',
+          'content_0',
+          'default_outcome_1'
+        ),
+      };
+      const unchangedGraph = explorationDiffService.getDiffGraphData(
+        states,
+        states,
+        []
+      );
+
+      expect(
+        explorationDiffService.getDiffGraphData(states, states, [
+          {
+            changeList: [
+              {
+                cmd: 'add_translation',
+                state_name: 'Introduction',
+                content_id: 'content_0',
+                language_code: 'es',
+                content_html: '<p>Welcome</p>',
+                translation_html: '<p>Bienvenido</p>',
+              },
+            ],
+            directionForwards: direction === 'forwards',
+          },
+        ])
+      ).toEqual(unchangedGraph);
+    });
+  }
+
   it(
     'should throw error if try to access graph ' +
       'diff data with invalid command',

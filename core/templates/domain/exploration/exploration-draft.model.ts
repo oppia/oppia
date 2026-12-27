@@ -45,6 +45,18 @@ export type ExplorationChange =
   | CreateChangeList
   | MigrateStatesVersionChangeList;
 
+// Version history can contain commands from before the current draft schema.
+export type ExplorationHistoryChange =
+  | ExplorationChange
+  | {
+      cmd: 'add_translation';
+      state_name: string;
+      content_id: string;
+      language_code: string;
+      content_html: string;
+      translation_html: string;
+    };
+
 export type ExplorationTranslationChange =
   | ExplorationChangeMarkTranslationsNeedsUpdate
   | ExplorationChangeMarkTranslationNeedsUpdateForLanguage

@@ -23,7 +23,7 @@ import {Injectable} from '@angular/core';
 
 import {
   RevertChangeList,
-  ExplorationChange,
+  ExplorationHistoryChange,
 } from 'domain/exploration/exploration-draft.model';
 
 export interface ExplorationSnapshot {
@@ -32,7 +32,7 @@ export interface ExplorationSnapshot {
   commit_type: string;
   version_number: number;
   created_on_ms: number;
-  commit_cmds: ExplorationChange[];
+  commit_cmds: ExplorationHistoryChange[];
 }
 
 interface ExplorationSnapshots {
@@ -155,7 +155,7 @@ export class VersionTreeService {
    * for 'revert':
    *  - 'version_number': version number reverted to
    */
-  getChangeList(version: number): ExplorationChange[] {
+  getChangeList(version: number): ExplorationHistoryChange[] {
     if (this._snapshots === undefined) {
       throw new Error('snapshots is not initialized');
     } else if (version === 1) {

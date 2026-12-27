@@ -17,7 +17,7 @@
  */
 
 import {Injectable} from '@angular/core';
-import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
+import {ExplorationHistoryChange} from 'domain/exploration/exploration-draft.model';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {StateObjectsDict, States} from 'domain/exploration/states.model';
@@ -63,7 +63,7 @@ export class CompareVersionsService {
     v1: number,
     v2: number,
     directionForwards: boolean
-  ): ExplorationChange[] {
+  ): ExplorationHistoryChange[] {
     let _treeParents = this.versionTreeService.getVersionTree();
 
     // Stores the path of version numbers from v1 to v2.
@@ -77,7 +77,7 @@ export class CompareVersionsService {
     }
 
     // The full changelist that is applied to go from v1 to v2.
-    let combinedChangeList: ExplorationChange[] = [];
+    let combinedChangeList: ExplorationHistoryChange[] = [];
     versionPath.forEach(version => {
       let changeListForVersion = this.versionTreeService.getChangeList(version);
       if (!directionForwards) {
