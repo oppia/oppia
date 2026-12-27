@@ -14,10 +14,14 @@
           *ngIf="avatarImageIsShown">
     <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
           [ngClass]="getContentAudioHighlightClass()">
-      <div tabindex="0"
-           role="region"
-           [attr.aria-label]="'I18N_PLAYER_CARD_NUMBER' | translate:{cardNumber: getDisplayedCardIndex() + 1}"
+      <div class="visually-hidden"
+           tabindex="-1"
+           role="heading"
+           aria-level="2"
            [oppiaFocusOn]="getContentFocusLabel(getDisplayedCardIndex())">
+        {{ 'I18N_PLAYER_CARD_NUMBER' | translate:{cardNumber: getDisplayedCardIndex() + 1} }}
+      </div>
+      <div>
         <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()">
         </oppia-rte-output-display>
       </div>
