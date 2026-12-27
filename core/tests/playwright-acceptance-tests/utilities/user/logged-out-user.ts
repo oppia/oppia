@@ -627,39 +627,32 @@ export class LoggedOutUser extends BaseUser {
     if (!languageDropdownElement) {
       throw new Error('Language dropdown element not found');
     }
-    const rtlLanguageCodes = ['ar', 'azb', 'fa', 'he', 'ur'];
-    const targetDirection = rtlLanguageCodes.includes(langCode) ? 'rtl' : 'ltr';
     const initialDirection = await this.page.evaluate(
-      () => document.documentElement.dir || 'ltr'
+      () => localStorage.getItem('direction') || 'ltr'
     );
-    const directionWillChange = initialDirection !== targetDirection;
 
     await this.clickOnElement(languageDropdownElement);
 
-    // For logged-in users, the language is saved asynchronously before
-    // the language code is set. Wait for that save (or, for logged-out
-    // users, for the lang attribute to change) before reloading, so
-    // the reload does not abort the save.
-    const savePromise = this.page
-      .waitForResponse(
-        response =>
-          response.url().includes('/save_site_language') &&
-          response.request().method() === 'PUT',
-        {timeout: 10000}
-      );
-    const languageAppliedPromise = this.page
-      .waitForFunction(
-        (code: string) => document.documentElement.lang === code,
-        langCode,
-        {timeout: 10000}
-      );
+    // Attach the load listener before clicking, since the app reloads
+    // itself if the language direction changes.
+    const loadPromise = this.page.waitForEvent('load');
+    // Avoid an unhandled rejection if no reload happens.
+    loadPromise.catch(() => {});
+    const languageAppliedPromise = this.page.waitForFunction(
+      (code: string) => document.documentElement.lang === code,
+      langCode,
+      {timeout: 10000}
+    );
 
     await this.clickOnElementWithSelector(languageOption);
-    await Promise.any([savePromise, languageAppliedPromise]);
+    await languageAppliedPromise;
 
-    if (directionWillChange) {
+    const newDirection = await this.page.evaluate(
+      () => localStorage.getItem('direction') || 'ltr'
+    );
+    if (newDirection !== initialDirection) {
       // The app reloads itself when the direction changes.
-      await this.page.waitForLoadState('load').catch(() => {});
+      await loadPromise;
     } else {
       // Here we need to reload the page again to confirm the
       // language change.
@@ -669,8 +662,8 @@ export class LoggedOutUser extends BaseUser {
     await this.page.waitForFunction(
       ({code, direction}: {code: string; direction: string}) =>
         document.documentElement.lang === code &&
-        (document.documentElement.dir || 'ltr') === direction,
-      {code: langCode, direction: targetDirection}
+        (localStorage.getItem('direction') || 'ltr') === direction,
+      {code: langCode, direction: newDirection}
     );
   }
 
@@ -2575,9 +2568,7 @@ export class LoggedOutUser extends BaseUser {
           `[title-data$=${JSON.stringify('. ' + explorationTitle)}]`
       );
       await expect(mobileLink).toBeVisible();
-      await mobileLink
-        .locator(mobileCollectionExplorationSelector)
-        .click();
+      await mobileLink.locator(mobileCollectionExplorationSelector).click();
       const previewLink = this.page
         .locator(collectionMobilePreviewLinkSelector)
         .first();

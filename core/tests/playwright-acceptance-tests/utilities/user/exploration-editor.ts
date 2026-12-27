@@ -2147,7 +2147,19 @@ export class ExplorationEditor extends BaseUser {
       })
       .then(() => 'url' as const);
 
-    const result = await Promise.any([modalPromise, urlPromise]);
+    // Promise.any is ES2021, but the acceptance tests target ES2019,
+    // so use an equivalent wrapper that only rejects if both fail.
+    const result = await new Promise<'modal' | 'url'>((resolve, reject) => {
+      let failureCount = 0;
+      [modalPromise, urlPromise].forEach(promise => {
+        promise.then(resolve, error => {
+          failureCount++;
+          if (failureCount === 2) {
+            reject(error);
+          }
+        });
+      });
+    });
 
     if (result === 'modal') {
       await this.page.locator(createExplorationFromModalSelector).click();
