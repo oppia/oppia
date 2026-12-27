@@ -436,9 +436,8 @@ def associate_auth_id_with_user_id(
     assoc_by_auth_id_model.update_timestamps()
     assoc_by_auth_id_model.put()
 
-    # The model was fetched above (including soft-deleted ones, which must be
-    # updated rather than replaced) and is mutated in place when present, so
-    # fields like parent_user_id and gae_id are preserved.
+    # If an active model already exists, update it in place to preserve
+    # fields like parent_user_id and gae_id.
     if assoc_by_user_id_model is None:
         assoc_by_user_id_model = auth_models.UserAuthDetailsModel(
             id=user_id, firebase_auth_id=auth_id
