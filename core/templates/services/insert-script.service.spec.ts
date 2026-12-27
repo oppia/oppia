@@ -15,7 +15,6 @@
 /**
  * @fileoverview test for insert script service
  */
-// @ts-nocheck
 
 import {RendererFactory2} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
@@ -52,20 +51,14 @@ describe('InsertScriptService', () => {
   });
 
   it('should not reload script if already loaded', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onload?.(new Event('load'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onload?.(new Event('load'));
+      }, 10);
+      return node;
+    });
 
     insertScriptService.loadScript(KNOWN_SCRIPTS.DONORBOX, () => {
       const result = insertScriptService.loadScript(
@@ -79,18 +72,14 @@ describe('InsertScriptService', () => {
   });
 
   it('should not create new script element if script is still loading', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
     const appendChildSpy = spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
+      node => {
         setTimeout(() => {
-          script.onload?.(new Event('load'));
+          mockScriptElement.onload?.(new Event('load'));
         }, 10);
+        return node;
       }
     );
 
@@ -108,22 +97,16 @@ describe('InsertScriptService', () => {
   });
 
   it('should handle script load error correctly', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
 
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
 
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onerror?.(new ErrorEvent('error'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onerror?.(new ErrorEvent('error'));
+      }, 10);
+      return node;
+    });
 
     const result = insertScriptService.loadScript(
       KNOWN_SCRIPTS.DONORBOX,
@@ -146,34 +129,23 @@ describe('InsertScriptService', () => {
   });
 
   it('should return false for unknown scripts', () => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(() => {});
+    spyOn(document.body, 'appendChild').and.callFake(node => node);
     const result = insertScriptService.loadScript(KNOWN_SCRIPTS.UNKNOWN);
     expect(result).toBe(false);
   });
 
   it('should load TURNSTILE script correctly', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
 
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onload?.(new Event('load'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onload?.(new Event('load'));
+      }, 10);
+      return node;
+    });
 
     const result = insertScriptService.loadScript(
       KNOWN_SCRIPTS.TURNSTILE,
@@ -189,21 +161,15 @@ describe('InsertScriptService', () => {
   });
 
   it('should load MATHJAX script correctly', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
 
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onload?.(new Event('load'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onload?.(new Event('load'));
+      }, 10);
+      return node;
+    });
 
     const result = insertScriptService.loadScript(KNOWN_SCRIPTS.MATHJAX, () => {
       expect(mockScriptElement.src).toContain(
@@ -216,21 +182,15 @@ describe('InsertScriptService', () => {
   });
 
   it('should load PENCILCODE script correctly', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
 
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onload?.(new Event('load'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onload?.(new Event('load'));
+      }, 10);
+      return node;
+    });
 
     let hasLoadCallbackRun = false;
     const result = insertScriptService.loadScript(
@@ -254,20 +214,14 @@ describe('InsertScriptService', () => {
   });
 
   it('should insert script into html', (done: DoneFn) => {
-    const mockScriptElement: Partial<HTMLScriptElement> = {
-      onload: null,
-      onerror: null,
-      src: '',
-      setAttribute: () => {},
-    };
+    const mockScriptElement = document.createElement('script');
     spyOn(document, 'createElement').and.returnValue(mockScriptElement);
-    spyOn(document.body, 'appendChild').and.callFake(
-      (script: HTMLScriptElement) => {
-        setTimeout(() => {
-          script.onload?.(new Event('load'));
-        }, 10);
-      }
-    );
+    spyOn(document.body, 'appendChild').and.callFake(node => {
+      setTimeout(() => {
+        mockScriptElement.onload?.(new Event('load'));
+      }, 10);
+      return node;
+    });
     const result = insertScriptService.loadScript(KNOWN_SCRIPTS.DONORBOX);
     expect(result).toBe(true);
     insertScriptService.loadScript(KNOWN_SCRIPTS.DONORBOX, () => {
