@@ -31,6 +31,7 @@
 .oppia-feedback-table-td {
   border-bottom: 1px solid #eee;
   color: #424242;
+  overflow-wrap: anywhere;
   padding: 14px 12px;
   vertical-align: middle;
 }

@@ -67,6 +67,7 @@
 
 .oppia-feedback-filter-bar-dates {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 

@@ -3,6 +3,7 @@
   border-radius: 4px;
   box-shadow: 0 0 4px #0000001a;
   display: inline-grid;
+  grid-template-columns: minmax(0, 1fr);
   min-height: calc(100vh - 150px);
   padding: 16px;
   width: 100%;

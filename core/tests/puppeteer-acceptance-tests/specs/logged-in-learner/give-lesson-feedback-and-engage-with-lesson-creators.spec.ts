@@ -451,6 +451,39 @@ describe('Logged-in User', function () {
     );
   });
 
+  it('should keep My Suggestions usable with a long feedback description.', async () => {
+    const description = 'Marble'.repeat(16);
+    await loggedInLearner.playLesson(expId);
+    await loggedInLearner.toggleOptionsSidebar();
+    await loggedInLearner.clickLessonFeedbackButton(true);
+    await loggedInLearner.submitFeedbackInTextArea(description);
+    await loggedInLearner.clickButtonInModal(
+      'Send Feedback to the Lessons Team',
+      'confirm'
+    );
+    await loggedInLearner.expectToastMessage(
+      'Thank you! Your feedback has been sent to the lesson team.'
+    );
+
+    await loggedInLearner.navigateToMySuggestionsTab();
+    await loggedInLearner.expectFeedbackTableEntry({description});
+    await loggedInLearner.expectMySuggestionsToFitHorizontally();
+
+    for (const status of [
+      FeedbackStatus.SUBMITTED,
+      FeedbackStatus.REVIEWED_BY_TEAM,
+    ]) {
+      await loggedInLearner.selectFeedbackStatusFilter(status);
+      await loggedInLearner.clickApplyButton();
+      await loggedInLearner.waitForNetworkIdle();
+      await loggedInLearner.clickClearButton();
+      await loggedInLearner.waitForNetworkIdle();
+      await loggedInLearner.verifyDefaultFeedbackTabFilter(FeedbackStatus.ALL);
+      await loggedInLearner.expectFeedbackTableEntry({description});
+      await loggedInLearner.expectMySuggestionsToFitHorizontally();
+    }
+  });
+
   it('should submit feedback on the platform.', async () => {
     await loggedInLearner.navigateToContributorDashboardUsingProfileDropdown();
     await loggedInLearner.clickOnProfileDropdown();

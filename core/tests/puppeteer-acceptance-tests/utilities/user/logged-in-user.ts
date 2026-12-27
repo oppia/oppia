@@ -5477,6 +5477,22 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
+   * Verifies that the My Suggestions panel and its table fit horizontally.
+   */
+  async expectMySuggestionsToFitHorizontally(): Promise<void> {
+    const panelOverflow = await this.page.$eval(
+      '.oppia-my-suggestions-tab',
+      panel => panel.scrollWidth - panel.clientWidth
+    );
+    const tableOverflow = await this.page.$eval(
+      `${feedbackTableDiv} .oppia-feedback-table-scroll`,
+      tableScroll => tableScroll.scrollWidth - tableScroll.clientWidth
+    );
+    expect(panelOverflow).toBe(0);
+    expect(tableOverflow).toBe(0);
+  }
+
+  /**
    * Verifies the value of an element.
    * @param selector - The selector for the element.
    * @param expectedValue - The expected value of the element.
