@@ -13,8 +13,8 @@
     <img class="conversation-skin-oppia-avatar" [src]="OPPIA_AVATAR_IMAGE_URL" alt=""
           *ngIf="avatarImageIsShown">
     <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
-          [ngClass]="getContentAudioHighlightClass()"
-          [attr.dir]="contentDir">
+         [ngClass]="getContentAudioHighlightClass()"
+         [attr.dir]="contentDir">
       <div>
         <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()">
         </oppia-rte-output-display>
