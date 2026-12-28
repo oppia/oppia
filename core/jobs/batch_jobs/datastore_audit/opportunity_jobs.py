@@ -65,6 +65,10 @@ class SkillOpportunityModelValidationJob(
         if not isinstance(model, opportunity_models.SkillOpportunityModel):
             return
 
+        # Deleted opportunities no longer require an active skill.
+        if model.deleted:
+            return
+
         if skill_models.SkillModel.get(model.id, strict=False) is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(

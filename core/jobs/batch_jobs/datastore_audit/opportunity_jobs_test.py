@@ -87,6 +87,34 @@ class SkillOpportunityModelValidationJobTests(job_test_utils.JobTestBase):
             [{'ModelRelationshipError': [expected_error.stderr]}]
         )
 
+    def test_deleted_opportunity_with_deleted_skill_produces_no_errors(
+        self
+    ) -> None:
+        self.skill.deleted = True
+        self.opportunity.deleted = True
+        self.put_multi([self.skill, self.opportunity])
+
+        self.assert_job_output_is([])
+
+    def test_active_opportunity_with_deleted_skill_produces_relationship_error(
+        self
+    ) -> None:
+        self.skill.deleted = True
+        self.put_multi([self.skill, self.opportunity])
+
+        expected_error = base_validation_errors.ModelRelationshipError(
+            id_property=model_property.ModelProperty(
+                opportunity_models.SkillOpportunityModel,
+                opportunity_models.SkillOpportunityModel.id,
+            ),
+            model=self.opportunity,
+            target_kind='SkillModel',
+            target_id='skill_id',
+        )
+        self.assert_job_output_is(
+            [{'ModelRelationshipError': [expected_error.stderr]}]
+        )
+
     def test_invalid_question_count_produces_domain_error(self) -> None:
         self.opportunity.question_count = -1
         self.put_multi([self.skill, self.opportunity])
