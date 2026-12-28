@@ -16,14 +16,21 @@
  * @fileoverview Unit tests for Admin Page Root component.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {CUSTOM_ELEMENTS_SCHEMA, EventEmitter} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {TranslateModule} from '@ngx-translate/core';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {AdminPageRootComponent} from './admin-page-root.component';
+
+class MockTranslateService {
+  onLangChange: EventEmitter<string> = new EventEmitter();
+  instant(key: string): string {
+    return key;
+  }
+}
 
 describe('AdminPageRootComponent', () => {
   let fixture: ComponentFixture<AdminPageRootComponent>;
@@ -33,7 +40,13 @@ describe('AdminPageRootComponent', () => {
     TestBed.configureTestingModule({
       imports: [TranslateModule.forRoot(), HttpClientTestingModule],
       declarations: [AdminPageRootComponent],
-      providers: [PageHeadService],
+      providers: [
+        PageHeadService,
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
 
