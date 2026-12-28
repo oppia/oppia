@@ -3498,7 +3498,9 @@ describe('TopicStorySectionComponent', () => {
     component.onLessonStartClick({lessonNumber: 2, startUrl: ''});
 
     const openArgs = bottomSheet.open.calls.mostRecent().args;
-    expect<unknown>(openArgs[0]).toBe(ModuleSkipConfirmationModalComponent);
+    expect(
+      Object.is(openArgs[0], ModuleSkipConfirmationModalComponent)
+    ).toBeTrue();
     expect(openArgs[1]).toEqual(
       jasmine.objectContaining({data: jasmine.any(Object)})
     );
@@ -3554,7 +3556,7 @@ describe('TopicStorySectionComponent', () => {
     tick();
 
     const openArgs = bottomSheet.open.calls.mostRecent().args;
-    expect<unknown>(openArgs[0]).toBe(ModuleMasteredModalComponent);
+    expect(Object.is(openArgs[0], ModuleMasteredModalComponent)).toBeTrue();
     expect(openArgs[1]).toEqual(
       jasmine.objectContaining({data: jasmine.any(Object)})
     );
