@@ -882,6 +882,33 @@ describe('Contributor stats component', () => {
     ).toBeTrue();
   });
 
+  it('should update the mobile layout class on window resize without manual change detection', fakeAsync(() => {
+    spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
+
+    fixture.detectChanges();
+    let container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeFalse();
+
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 700,
+      configurable: true,
+    });
+    $window.nativeWindow.dispatchEvent(new Event('resize'));
+    tick();
+    expect(component.isMobileView()).toBeTrue();
+
+    container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeTrue();
+  }));
+
   describe('when displaying the stats table', () => {
     it('should return the translation submitter stats attributes correctly', fakeAsync(() => {
       expect(

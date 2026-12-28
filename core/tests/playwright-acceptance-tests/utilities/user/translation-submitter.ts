@@ -45,6 +45,8 @@ const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
 // Timeout for waiting on the translation opportunity list to appear.
 const opportunityListTimeoutMsecs = 30000;
+// Shorter timeout used when asserting that the opportunity list is absent.
+const opportunityListAbsentTimeoutMsecs = 5000;
 
 export class TranslationSubmitter extends Contributor {
   /** Verifies the V2 submission confirmation toast. */
@@ -151,10 +153,15 @@ export class TranslationSubmitter extends Contributor {
     subheading: string,
     visible: boolean = true
   ): Promise<Locator | null> {
+    // Presence checks wait the full timeout for the list to render, while
+    // absence checks only need a short bounded wait.
+    const listWaitTimeoutMsecs = visible
+      ? opportunityListTimeoutMsecs
+      : opportunityListAbsentTimeoutMsecs;
     const translationOpportunitiesPreset = await this.isElementVisible(
       opportunityItemSelector,
       true,
-      opportunityListTimeoutMsecs
+      listWaitTimeoutMsecs
     );
 
     // Handle the case where the translation opportunity is not present.

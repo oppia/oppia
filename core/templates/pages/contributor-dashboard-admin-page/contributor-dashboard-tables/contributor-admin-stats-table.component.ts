@@ -17,13 +17,17 @@
  */
 
 import {
+  ChangeDetectorRef,
   Component,
   EventEmitter,
   Input,
+  NgZone,
+  OnDestroy,
   OnInit,
   Output,
   SimpleChanges,
 } from '@angular/core';
+import {fromEvent, Subscription} from 'rxjs';
 
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {animate, state, style, transition, trigger} from '@angular/animations';
@@ -68,7 +72,8 @@ import isEqual from 'lodash/isEqual';
     ]),
   ],
 })
-export class ContributorAdminStatsTable implements OnInit {
+export class ContributorAdminStatsTable implements OnInit, OnDestroy {
+  directiveSubscriptions = new Subscription();
   @Output() rightsUpdated = new EventEmitter<void>();
   @Input() inputs: {
     activeTab: string;
@@ -107,7 +112,9 @@ export class ContributorAdminStatsTable implements OnInit {
     private windowRef: WindowRef,
     private contributorDashboardAdminStatsBackendApiService: ContributorDashboardAdminStatsBackendApiService,
     private contributorDashboardAdminBackendApiService: ContributorDashboardAdminBackendApiService,
-    private modalService: NgbModal
+    private modalService: NgbModal,
+    private changeDetectorRef: ChangeDetectorRef,
+    private ngZone: NgZone
   ) {}
 
   ngOnInit(): void {
@@ -116,6 +123,19 @@ export class ContributorAdminStatsTable implements OnInit {
     if (this.inputs.filter) {
       this.displayContributorAdminStats();
     }
+    // Subscribed inside the Angular zone so window resizes trigger change
+    // detection and isMobileView() re-evaluates the mobile layout class.
+    this.directiveSubscriptions.add(
+      this.ngZone.run(() =>
+        fromEvent(this.windowRef.nativeWindow, 'resize').subscribe(() => {
+          this.changeDetectorRef.detectChanges();
+        })
+      )
+    );
+  }
+
+  ngOnDestroy(): void {
+    this.directiveSubscriptions.unsubscribe();
   }
 
   getLastContributedType(activeTab: string): string {
