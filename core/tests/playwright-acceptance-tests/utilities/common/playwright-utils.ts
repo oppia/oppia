@@ -43,6 +43,8 @@ const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
+const oskContainerSelector = '.e2e-test-osk-container';
+const oskHideButtonSelector = '.e2e-test-osk-hide-button';
 
 export class BaseUser {
   readonly page: Page;
@@ -445,13 +447,13 @@ export class BaseUser {
 
   /** Checks whether the mathematical on-screen keyboard is open. */
   async isOnScreenKeyboardVisible(): Promise<boolean> {
-    return this.page.locator('.e2e-test-osk-container').isVisible();
+    return this.page.locator(oskContainerSelector).isVisible();
   }
 
   /** Dismisses the mathematical keyboard before interacting with modal controls. */
   async hideOSK(): Promise<void> {
-    await this.page.locator('.e2e-test-osk-hide-button').click();
-    await expect(this.page.locator('.e2e-test-osk-container')).toBeHidden();
+    await this.page.locator(oskHideButtonSelector).click();
+    await expect(this.page.locator(oskContainerSelector)).toBeHidden();
   }
 
   /**

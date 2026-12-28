@@ -151,6 +151,25 @@ const currentHintSummarySelector =
 const algebraicExpressionEditorSelector = '.e2e-test-guppy-div';
 const numberWithUnitsEditorSelector = 'number-with-units-editor';
 const customCharactersSelector = '.e2e-test-custom-letters';
+const rteHelperModalSelector = 'oppia-rte-helper-modal';
+const formulaTextSelector = '.MathJax_SVG svg text';
+const renderedExpressionSelector = '.katex';
+const interactionDisplaySelector = 'oppia-interaction-display';
+const customLetterSelector = (variable: string): string =>
+  `#custom-letter-${variable}`;
+const selectedLettersSelector = `${customCharactersSelector} > div`;
+const divisionFormatCheckbox = 'input[type="checkbox"]';
+const numberWithUnitsInput = `${numberWithUnitsEditorSelector} input`;
+const ratioInputSelector = 'input';
+const showUnitFormatsButton = '.e2e-test-show-unit-formats';
+const unitsHelpModalHeader = '.e2e-test-number-with-units-help-modal-header';
+const modalWindowSelector = 'ngb-modal-window';
+const ruleTypeSelector = 'oppia-rule-type-selector mat-select';
+const deleteListEntryButton = '.e2e-test-delete-list-entry';
+const conversationInputSelector = '.e2e-test-conversation-input';
+const stateHintsEditorSelector = 'oppia-state-hints-editor';
+const addHintModalSelector = `${modalWindowSelector}.add-hint-modal`;
+const hintEditorSelector = `${stateContentInputField}.cke_editable[contenteditable="true"]`;
 const selfLoopWarningSelector = '.e2e-test-response-self-loop-warning';
 const uploadImageButtonSelector = '.e2e-test-upload-image';
 const useUploadedImageButtonSelector = '.e2e-test-use-image';
@@ -378,12 +397,12 @@ export class ExplorationEditor extends BaseUser {
     const rteEditor = new RTEEditor(this);
     await rteEditor.clickOnRTEOptionWithTitle('Insert mathematical formula');
     await rteEditor.typeMathExpression(latex);
-    const modal = this.page.locator('oppia-rte-helper-modal');
+    const modal = this.page.locator(rteHelperModalSelector);
     if (expectedText) {
       // A single SVG text node must contain the whole string; joining separate
       // nodes would conceal the Arabic shaping regression.
       await expect(
-        modal.locator('.MathJax_SVG svg text').filter({hasText: expectedText})
+        modal.locator(formulaTextSelector).filter({hasText: expectedText})
       ).toHaveCount(1, {timeout: 90000});
     }
     await modal.locator(closeButtonForExtraModel).click();
@@ -407,7 +426,7 @@ export class ExplorationEditor extends BaseUser {
     await this.page.keyboard.press('Backspace');
     await this.page.keyboard.type(expression);
     if (expression) {
-      await expect(editor.locator('.katex')).toBeVisible();
+      await expect(editor.locator(renderedExpressionSelector)).toBeVisible();
     }
     if (await this.isOnScreenKeyboardVisible()) {
       await this.hideOSK();
@@ -459,7 +478,7 @@ export class ExplorationEditor extends BaseUser {
   async submitExpressionAnswer(expression: string): Promise<void> {
     await this.replaceMathExpression(
       this.page
-        .locator('oppia-interaction-display')
+        .locator(interactionDisplaySelector)
         .locator(algebraicExpressionEditorSelector),
       expression
     );
@@ -470,7 +489,7 @@ export class ExplorationEditor extends BaseUser {
    * Selects the allowed algebraic variables and saves customization.
    * @param {string | string[]} variables - The allowed variable names.
    * @param {boolean} representDivisionUsingFraction - Whether to display division
-   * @param     as a fraction.
+   *     as a fraction.
    */
   async customizeAlgebraicExpressionInputInteraction(
     variables: string | string[],
@@ -481,13 +500,13 @@ export class ExplorationEditor extends BaseUser {
     const customization = this.page.locator(customizeInteractionBodySelector);
     // Variables are selected by buttons, not by typing into the display div.
     for (const variable of selectedVariables) {
-      await customization.locator(`#custom-letter-${variable}`).click();
+      await customization.locator(customLetterSelector(variable)).click();
     }
-    await expect(
-      customization.locator(`${customCharactersSelector} > div`)
-    ).toHaveText(selectedVariables);
+    await expect(customization.locator(selectedLettersSelector)).toHaveText(
+      selectedVariables
+    );
     await customization
-      .locator('input[type="checkbox"]')
+      .locator(divisionFormatCheckbox)
       .setChecked(representDivisionUsingFraction);
     await this.page.locator(saveInteractionButton).click();
     await expect(customization).toBeHidden();
@@ -505,7 +524,7 @@ export class ExplorationEditor extends BaseUser {
     await this.updateRuleInResponseModalTo(rule);
     const input = this.page
       .locator(responseModalBodySelector)
-      .locator(`${numberWithUnitsEditorSelector} input`);
+      .locator(numberWithUnitsInput);
     await input.fill(answer);
     await input.blur();
     await expect(input).toHaveValue(answer);
@@ -524,7 +543,7 @@ export class ExplorationEditor extends BaseUser {
     const inputs = this.page
       .locator(responseModalBodySelector)
       .locator(ruleEditorInResponseModalSelector)
-      .locator('input');
+      .locator(ratioInputSelector);
     await expect(inputs).toHaveCount(values.length);
     for (let i = 0; i < values.length; i++) {
       await inputs.nth(i).fill(values[i]);
@@ -534,12 +553,10 @@ export class ExplorationEditor extends BaseUser {
 
   /** Opens and closes the number-with-units format reference. */
   async expectUnitsTableToShowProperly(): Promise<void> {
-    await this.page.locator('.e2e-test-show-unit-formats').click();
-    const header = this.page.locator(
-      '.e2e-test-number-with-units-help-modal-header'
-    );
+    await this.page.locator(showUnitFormatsButton).click();
+    const header = this.page.locator(unitsHelpModalHeader);
     await expect(header).toBeVisible();
-    const modal = this.page.locator('ngb-modal-window').filter({has: header});
+    const modal = this.page.locator(modalWindowSelector).filter({has: header});
     await modal.locator(closeModalButtonSelector).click();
     await expect(modal).toBeHidden();
   }
@@ -551,7 +568,7 @@ export class ExplorationEditor extends BaseUser {
   async updateRuleInResponseModalTo(rule: string): Promise<void> {
     const ruleSelect = this.page
       .locator(responseModalBodySelector)
-      .locator('oppia-rule-type-selector mat-select');
+      .locator(ruleTypeSelector);
     await ruleSelect.click();
     // Match the full label, allowing only trailing input placeholders. Math
     // equations have two, while some callers already include the ellipsis.
@@ -607,7 +624,7 @@ export class ExplorationEditor extends BaseUser {
           return;
         }
         await editor
-          .locator('.e2e-test-delete-list-entry')
+          .locator(deleteListEntryButton)
           .last()
           .click({timeout: remainingTimeout()});
         await expect(fields).toHaveCount(previousCount - 1, {
@@ -674,9 +691,7 @@ export class ExplorationEditor extends BaseUser {
     submitAnswer: boolean = true
   ): Promise<void> {
     await this.fillSetInput(
-      this.page
-        .locator(previewTabContainer)
-        .locator('.e2e-test-conversation-input'),
+      this.page.locator(previewTabContainer).locator(conversationInputSelector),
       values
     );
     if (submitAnswer) {
@@ -1242,7 +1257,7 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(addHintButton);
     if (this.isViewportAtMobileWidth()) {
       const button = this.page
-        .locator('oppia-state-hints-editor')
+        .locator(stateHintsEditorSelector)
         .locator(addHintButton);
       // Native keyboard activation avoids the mobile pointer hit-test mismatch.
       await expect(button).toBeVisible();
@@ -1250,13 +1265,9 @@ export class ExplorationEditor extends BaseUser {
       await button.focus();
       await expect(button).toBeFocused();
       await button.press('Enter');
-      await expect(
-        this.page.locator('ngb-modal-window.add-hint-modal')
-      ).toBeVisible();
-      const modal = this.page.locator('ngb-modal-window.add-hint-modal');
-      const editor = modal.locator(
-        `${stateContentInputField}.cke_editable[contenteditable="true"]`
-      );
+      const modal = this.page.locator(addHintModalSelector);
+      await expect(modal).toBeVisible();
+      const editor = modal.locator(hintEditorSelector);
       await editor.click();
       await editor.pressSequentially(hint);
       await expect(editor).toHaveText(hint);

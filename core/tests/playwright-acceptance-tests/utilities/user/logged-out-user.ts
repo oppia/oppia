@@ -158,6 +158,9 @@ const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
 const hintButtonSelector = '.e2e-test-view-hint';
 const gotItButtonSelector = '.e2e-test-learner-got-it-button';
+const modalWindowSelector = 'ngb-modal-window';
+const modalHeaderSelector = '.e2e-test-modal-header';
+const modalBodySelector = '.e2e-test-modal-body';
 const closeSolutionModalButton = '.e2e-test-learner-got-it-button';
 const continueToSolutionButton = '.e2e-test-continue-to-solution-btn';
 const viewSolutionButton = '.e2e-test-view-solution';
@@ -1696,13 +1699,11 @@ export class LoggedOutUser extends BaseUser {
    * @param {string} expectedHint - The expected text in the hint dialog.
    */
   async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
-    const modal = this.page.locator('ngb-modal-window').filter({
+    const modal = this.page.locator(modalWindowSelector).filter({
       has: this.page.locator(gotItButtonSelector),
     });
-    await expect(modal.locator('.e2e-test-modal-header')).toHaveText('Hint');
-    await expect(modal.locator('.e2e-test-modal-body')).toContainText(
-      expectedHint
-    );
+    await expect(modal.locator(modalHeaderSelector)).toHaveText('Hint');
+    await expect(modal.locator(modalBodySelector)).toContainText(expectedHint);
   }
 
   /**

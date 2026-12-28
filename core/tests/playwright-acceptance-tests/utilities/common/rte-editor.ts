@@ -24,6 +24,10 @@ const descriptionBoxSelector = 'textarea.e2e-test-description-box';
 const textInputSelector = 'input.e2e-test-text-input';
 const closeButtonForExtraModel = '.e2e-test-close-rich-text-component-editor';
 const rteHelperModalSelector = 'oppia-rte-helper-modal';
+const mathExpressionTextarea =
+  'textarea[placeholder*="Enter a math expression using LaTeX"]';
+const mathPreviewSelector = '.MathJax_SVG svg';
+const initialMathPreviewSelector = `.text-secondary ${mathPreviewSelector}`;
 const stateContentInputField = 'div.e2e-test-rte';
 const textInputField = '.e2e-test-text-input';
 const uploadImageButton = '.e2e-test-upload-image';
@@ -47,21 +51,17 @@ export class RTEEditor {
    */
   async typeMathExpression(latex: string): Promise<void> {
     const modal = this.user.page.locator(rteHelperModalSelector);
-    const input = modal.locator(
-      'textarea[placeholder*="Enter a math expression using LaTeX"]'
-    );
+    const input = modal.locator(mathExpressionTextarea);
     // The initial placeholder is typeset after the editor initializes its input
     // subscription in the MathJax queue. Earlier input events can be lost.
-    await expect(modal.locator('.text-secondary .MathJax_SVG svg')).toBeVisible(
-      {
-        timeout: 90000,
-      }
-    );
+    await expect(modal.locator(initialMathPreviewSelector)).toBeVisible({
+      timeout: 90000,
+    });
     await input.fill(latex);
     await input.press('Tab');
     // Match the actual expression preview rather than the initial placeholder.
     await expect(
-      modal.getByLabel(latex, {exact: true}).locator('.MathJax_SVG svg')
+      modal.getByLabel(latex, {exact: true}).locator(mathPreviewSelector)
     ).toBeVisible({timeout: 90000});
     await expect(modal.locator(closeButtonForExtraModel)).toBeEnabled({
       timeout: 90000,
