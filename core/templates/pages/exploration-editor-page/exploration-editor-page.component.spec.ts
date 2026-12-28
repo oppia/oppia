@@ -151,10 +151,12 @@ describe('Exploration editor page component', () => {
   let mockOpenTranslationTutorialEmitter = new EventEmitter<void>();
   let mockInitExplorationPageEmitter = new EventEmitter<void>();
   let isLocationSetToNonStateEditorTabSpy: jasmine.Spy;
-  let mockPlatformFeatureService = new MockPlatformFeatureService();
+  let mockPlatformFeatureService: MockPlatformFeatureService;
 
   let explorationId = 'exp1';
-  let explorationData = {
+  // Each spec may mutate explorationData (for example, setting version to
+  // null), so build a fresh copy per test to prevent order-dependent leakage.
+  const createExplorationData = () => ({
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -223,7 +225,8 @@ describe('Exploration editor page component', () => {
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
-  };
+  });
+  let explorationData: ReturnType<typeof createExplorationData>;
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -268,6 +271,8 @@ describe('Exploration editor page component', () => {
   }
 
   beforeEach(() => {
+    explorationData = createExplorationData();
+    mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [
@@ -328,7 +333,7 @@ describe('Exploration editor page component', () => {
           useValue: {
             getDataAsync: (callback: () => void) => {
               callback();
-              return Promise.resolve(explorationData);
+              return Promise.resolve({...explorationData});
             },
             autosaveChangeListAsync: () => {
               return;
@@ -565,7 +570,7 @@ describe('Exploration editor page component', () => {
     it('should keep the preview available if improvements fail to load', fakeAsync(() => {
       flushMicrotasks();
       spyOn(as, 'addWarning');
-      eis.initAsync.and.returnValue(
+      eis.initAsync.and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
       spyOn(component, 'getActiveTabName').and.returnValue('preview');
@@ -588,7 +593,7 @@ describe('Exploration editor page component', () => {
 
     it('should leave the improvements tab disabled when its check fails', fakeAsync(() => {
       flushMicrotasks();
-      spyOn(eis, 'isImprovementsTabEnabledAsync').and.returnValue(
+      spyOn(eis, 'isImprovementsTabEnabledAsync').and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
 
@@ -858,9 +863,12 @@ describe('Exploration editor page component', () => {
     }));
 
     it('should handle dismissing the help modal', fakeAsync(() => {
-      spyOn(ngbModal, 'open').and.returnValue({
-        result: Promise.reject(),
-      } as NgbModalRef);
+      spyOn(ngbModal, 'open').and.callFake(
+        () =>
+          ({
+            result: Promise.reject(),
+          }) as NgbModalRef
+      );
 
       component.showUserHelpModal();
       tick();
@@ -1293,10 +1301,13 @@ describe('Exploration editor page component', () => {
       'should dismiss tutorial when dismissing welcome exploration' + ' modal',
       fakeAsync(() => {
         spyOn(component, 'startEditorTutorial').and.callThrough();
-        spyOn(ngbModal, 'open').and.returnValue({
-          componentInstance: new MockNgbModalRef(),
-          result: Promise.reject(explorationId),
-        } as NgbModalRef);
+        spyOn(ngbModal, 'open').and.callFake(
+          () =>
+            ({
+              componentInstance: new MockNgbModalRef(),
+              result: Promise.reject(explorationId),
+            }) as NgbModalRef
+        );
 
         component.showWelcomeExplorationModal();
         tick();
