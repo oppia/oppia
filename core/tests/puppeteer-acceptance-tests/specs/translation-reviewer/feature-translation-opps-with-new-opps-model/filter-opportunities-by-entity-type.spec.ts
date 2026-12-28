@@ -76,7 +76,9 @@ describe('Translation Reviewer: filter opportunities by entity type', function (
     );
     translationSubmitter = await UserFactory.createNewUser(
       'translationSubmitter',
-      'translation_submitter@example.com'
+      'translation_submitter@example.com',
+      [ROLES.TRANSLATION_SUBMITTER],
+      'hi'
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
