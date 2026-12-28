@@ -22,6 +22,7 @@ import {Contributor} from './contributor';
 
 const opportunityButtonSelector = '.e2e-test-opportunity-list-item-button';
 const reviewButtonPrefix = 'e2e-test-question-suggestion-review';
+const reviewModalHeaderSelector = `.${reviewButtonPrefix}-modal-header`;
 const editButtonSelector = `.${reviewButtonPrefix}-edit-button`;
 const questionSuggestionEditorModalSelector =
   '.e2e-test-question-suggestion-editor-modal';
@@ -30,8 +31,6 @@ const editQuestionPencilIconSelector =
 const saveQuestionButtonSelector = '.e2e-test-save-question-button';
 const rteTextAreaSelector = '.e2e-test-rte';
 const saveRTEButtonSelector = '.e2e-test-save-state-content';
-const reviewModalHeaderSelector =
-  '.e2e-test-question-suggestion-review-modal-header';
 
 export class PracticeQuestionReviewer extends Contributor {
   /**
@@ -78,16 +77,6 @@ export class PracticeQuestionReviewer extends Contributor {
 
     await this.clickOnElementWithSelector(buttonSelector);
     await this.expectToastMessage('Submitted suggestion review.');
-  }
-
-  /**
-   * Checks if the question review modal is present.
-   * @param {boolean} visible - Whether the modal should be visible.
-   */
-  async expectQuestionReviewModalToBePresent(
-    visible: boolean = true
-  ): Promise<void> {
-    await this.expectElementToBeVisible(reviewModalHeaderSelector, visible);
   }
 
   /**
@@ -138,6 +127,16 @@ export class PracticeQuestionReviewer extends Contributor {
     await this.expectToastMessage('Updated question.');
     await this.expectElementToBeVisible(saveQuestionButtonSelector, false);
     showMessage(`Question updated to "${question}".`);
+  }
+
+  /**
+   * Checks if the question review modal is present.
+   * @param {boolean} visible - Whether the modal should be visible.
+   */
+  async expectQuestionReviewModalToBePresent(
+    visible: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(reviewModalHeaderSelector, visible);
   }
 }
 
