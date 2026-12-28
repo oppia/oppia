@@ -21,11 +21,13 @@ import io
 import logging
 import os
 import re
+import unittest.mock
 import zipfile
 
 from core import feconf, utils
 from core.constants import constants
 from core.domain import (
+    email_manager,
     exp_domain,
     exp_services,
     fs_services,
@@ -1501,25 +1503,38 @@ class SignupTests(test_utils.GenericTestBase):
         user_settings.last_agreed_to_terms = (
             feconf.TERMS_PAGE_LAST_UPDATED_UTC - datetime.timedelta(days=1)
         )
+        user_settings.default_dashboard = constants.DASHBOARD_TYPE_CREATOR
         user_services.save_user_settings(user_settings)
 
         self.login(self.EDITOR_EMAIL)
         csrf_token = self.get_new_csrf_token()
-        response = self.post_json(
-            feconf.SIGNUP_DATA_URL,
-            {
-                'username': self.EDITOR_USERNAME,
-                'agreed_to_terms': True,
-                'default_dashboard': constants.DASHBOARD_TYPE_LEARNER,
-                'can_receive_email_updates': (
-                    feconf.DEFAULT_EMAIL_UPDATES_PREFERENCE
-                ),
-            },
-            csrf_token=csrf_token,
-        )
+        with unittest.mock.patch.object(
+            email_manager, 'send_post_signup_email'
+        ) as mock_send_post_signup_email:
+            response = self.post_json(
+                feconf.SIGNUP_DATA_URL,
+                {
+                    'username': self.EDITOR_USERNAME,
+                    'agreed_to_terms': True,
+                    'default_dashboard': constants.DASHBOARD_TYPE_LEARNER,
+                    'can_receive_email_updates': (
+                        feconf.DEFAULT_EMAIL_UPDATES_PREFERENCE
+                    ),
+                },
+                csrf_token=csrf_token,
+            )
         self.assertEqual(
             response,
             {'bulk_email_signup_message_should_be_shown': False},
+        )
+        mock_send_post_signup_email.assert_not_called()
+        user_settings = user_services.get_user_settings(editor_id)
+        self.assertEqual(
+            user_settings.default_dashboard, constants.DASHBOARD_TYPE_CREATOR
+        )
+        self.assertGreaterEqual(
+            user_settings.last_agreed_to_terms,
+            feconf.TERMS_PAGE_LAST_UPDATED_UTC,
         )
         self.logout()
 
@@ -2166,12 +2181,16 @@ class UserInfoHandlerTests(test_utils.GenericTestBase):
     def test_set_user_has_viewed_lesson_info_modal_once_to_false(self) -> None:
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
+        user_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
         csrf_token = self.get_new_csrf_token()
-        self.put_json(
+        response = self.put_json(
             '/userinfohandler/data',
             {'user_has_viewed_lesson_info_modal_once': False},
             csrf_token=csrf_token,
         )
+        self.assertEqual(response, {'success': True})
+        user_settings = user_services.get_user_settings(user_id)
+        self.assertFalse(user_settings.has_viewed_lesson_info_modal_once)
         self.logout()
 
 
