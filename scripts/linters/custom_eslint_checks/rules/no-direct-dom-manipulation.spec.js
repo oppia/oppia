@@ -186,6 +186,16 @@ ruleTester.run('no-direct-dom-manipulation', rule, {
       ],
     },
     {
+      // An identifier ending in "renderer" is not a Renderer2 receiver.
+      code: "fakeRenderer.setAttribute(element, 'class', 'oppia-class');",
+      filename: 'core/templates/services/demo.service.ts',
+      errors: [
+        {
+          message: SET_ATTRIBUTE_ERROR_MESSAGE,
+        },
+      ],
+    },
+    {
       // This path merely ends with an allowlisted path as a suffix and must
       // not be treated as allowlisted.
       code: "element.setAttribute('class', 'oppia-class');",
