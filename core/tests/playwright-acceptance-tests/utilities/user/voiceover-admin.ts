@@ -38,6 +38,12 @@ const addNewLanguageAccentButtonSelector =
   '.e2e-test-add-new-language-accent-button';
 const languageAccentDropdownSelector =
   '.e2e-test-language-accent-dropdown-selector';
+const enableAutogenerationConfirmationButtonSelector =
+  '.e2e-test-autogeneration-confirmation';
+const enableAutogenerationSelectorTemplate = (languageAccentCode: string) =>
+  `.e2e-test-${languageAccentCode}-supports-autogeneration-select`;
+const enableAutogenerationOptionSelector =
+  '.e2e-test-autogeneration-option-selector';
 
 const voiceArtistSectionHeaderSelector = '.e2e-test-voice-artists-header';
 const voiceArtistSectionBodySelector = '.e2e-test-voice-artists-content';
@@ -245,6 +251,41 @@ export class VoiceoverAdmin extends BaseUser {
       languageAccentDescription
     );
     await this.expectElementToBeVisible(addNewLanguageAccentButtonSelector);
+  }
+
+  /**
+   * Function to enable autogeneration of voiceovers for a supported
+   * language-accent pair.
+   * @param {string} languageAccentCode - The language-accent code to enable
+   *     autogeneration for.
+   */
+  async enableAutogenerationForLanguageAccentPair(
+    languageAccentCode: string
+  ): Promise<void> {
+    const enableAutogenerationSelector =
+      enableAutogenerationSelectorTemplate(languageAccentCode);
+    await this.expectElementToBeVisible(enableAutogenerationSelector);
+    await this.clickOnElementWithSelector(enableAutogenerationSelector);
+
+    await this.clickOnElementWithSelectorAndText(
+      enableAutogenerationOptionSelector,
+      'Yes'
+    );
+
+    await this.expectElementToBeVisible(
+      enableAutogenerationConfirmationButtonSelector
+    );
+    await this.clickOnElementWithSelector(
+      enableAutogenerationConfirmationButtonSelector
+    );
+    await this.expectElementToBeVisible(
+      enableAutogenerationConfirmationButtonSelector,
+      false
+    );
+
+    showMessage(
+      `Autogeneration enabled for language-accent pair: ${languageAccentCode}`
+    );
   }
 }
 

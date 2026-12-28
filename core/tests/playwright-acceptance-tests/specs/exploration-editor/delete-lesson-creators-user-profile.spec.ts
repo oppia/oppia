@@ -56,6 +56,17 @@ test.describe('Lesson Creator Profile Deletion', function () {
     await expEditor1.updateCardContent('Introduction to positive numbers');
     await expEditor1.addInteraction(INTERACTION_TYPES.END_EXPLORATION);
     await expEditor1.saveExplorationDraft();
+
+    await expEditor1.navigateToSettingsTab();
+    await expEditor1.openRolesForm();
+    await expEditor1.enterUsernameAndBlurInRolesForm('expEditor2');
+    await expEditor1.expectSaveRoleButtonToBeDisabled(true);
+    await expEditor1.expectRolesWarningMessageToBe(
+      'Please provide a title before inviting.'
+    );
+    await expEditor1.closeRolesForm();
+    await expEditor1.navigateToEditorTab();
+
     await expEditor1.publishExplorationWithMetadata(
       'Positive Numbers',
       'This exploration teaches students about positive numbers and their properties.',
