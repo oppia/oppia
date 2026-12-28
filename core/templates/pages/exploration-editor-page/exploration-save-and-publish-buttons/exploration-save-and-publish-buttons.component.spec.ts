@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for explorationSaveAndPublishButtons.
  */
 
-// @ts-nocheck
-
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   ComponentFixture,
@@ -27,6 +25,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {EventEmitter} from '@angular/core';
+import {Subscription} from 'rxjs';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {FormsModule} from '@angular/forms';
 import {MatCardModule} from '@angular/material/card';
@@ -275,6 +274,7 @@ describe('Exploration save and publish buttons component', () => {
       'subscribe'
     ).and.callFake((callback: (autosaveInProgress: boolean) => void) => {
       callback(true);
+      return new Subscription();
     });
     component.ngOnInit();
     expect(component.autosaveIsInProgress).toBe(true);
@@ -286,6 +286,7 @@ describe('Exploration save and publish buttons component', () => {
       'subscribe'
     ).and.callFake((callback: (autosaveInProgress: boolean) => void) => {
       callback(false);
+      return new Subscription();
     });
     component.ngOnInit();
     expect(component.autosaveIsInProgress).toBe(false);
