@@ -132,7 +132,6 @@ class MockModifiableUserData(user_domain.ModifiableUserData):
 
 
 class UserSettingsTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -453,7 +452,7 @@ class UserSettingsTests(test_utils.GenericTestBase):
     def test_cannot_set_existing_username(self) -> None:
         with self.assertRaisesRegex(
             utils.ValidationError,
-            'Sorry, the username \"%s\" is already taken! Please pick '
+            'Sorry, the username "%s" is already taken! Please pick '
             'a different one.' % self.OWNER_USERNAME,
         ):
             user_services.set_username(self.owner_id, self.OWNER_USERNAME)
@@ -547,7 +546,6 @@ class UserSettingsTests(test_utils.GenericTestBase):
 
 
 class UserGroupDomainTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -623,7 +621,6 @@ class UserGroupDomainTests(test_utils.GenericTestBase):
 
 
 class UserContributionsTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -665,8 +662,7 @@ class UserContributionsTests(test_utils.GenericTestBase):
         self.user_contributions.created_exploration_ids = [0]  # type: ignore[list-item]
         with self.assertRaisesRegex(
             Exception,
-            'Expected exploration_id in created_exploration_ids '
-            'to be a string',
+            'Expected exploration_id in created_exploration_ids to be a string',
         ):
             self.user_contributions.validate()
 
@@ -687,8 +683,7 @@ class UserContributionsTests(test_utils.GenericTestBase):
         self.user_contributions.edited_exploration_ids = [0]  # type: ignore[list-item]
         with self.assertRaisesRegex(
             Exception,
-            'Expected exploration_id in edited_exploration_ids '
-            'to be a string',
+            'Expected exploration_id in edited_exploration_ids to be a string',
         ):
             self.user_contributions.validate()
 
@@ -1297,7 +1292,7 @@ class UserContributionRightsTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.user_contribution_rights = user_domain.UserContributionRights(
-            'user_id', ['hi'], [], True, False
+            'user_id', ['hi'], [], [], True, False
         )
 
     def test_initialization(self) -> None:
@@ -1328,6 +1323,51 @@ class UserContributionRightsTests(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             utils.ValidationError,
             'Expected can_review_translation_for_language_codes to be a list',
+        ):
+            self.user_contribution_rights.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_can_submit_translation_for_language_codes_incorrect_type(
+        self,
+    ) -> None:
+        # To avoid pylint's line-too-long error, new variable is created here.
+        user_contribution_rights = self.user_contribution_rights
+        user_contribution_rights.can_submit_translation_for_language_codes = 5  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected can_submit_translation_for_language_codes to be a list',
+        ):
+            self.user_contribution_rights.validate()
+
+    def test_incorrect_language_code_for_translation_submission_raise_error(
+        self,
+    ) -> None:
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'invalid_lang_code'
+        ]
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid language_code: invalid_lang_code'
+        ):
+            self.user_contribution_rights.validate()
+
+    def test_can_submit_translation_for_language_codes_with_duplicate_values(
+        self,
+    ) -> None:
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'hi'
+        ]
+        self.user_contribution_rights.validate()
+
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'hi',
+            'hi',
+        ]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected can_submit_translation_for_language_codes list not to '
+            'have duplicate values',
         ):
             self.user_contribution_rights.validate()
 
@@ -1861,7 +1901,7 @@ class UserContributionRightsUnitTest(test_utils.GenericTestBase):
 
     def test_initialization(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', ['en', 'es'], ['fr'], True, False
+            'a', ['en', 'es'], [], ['fr'], True, False
         )
 
         self.assertEqual(user_contribution_rights.id, 'a')
@@ -1878,13 +1918,13 @@ class UserContributionRightsUnitTest(test_utils.GenericTestBase):
 
     def test_can_review_at_least_one_item(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', [], [], True, True
+            'a', [], [], [], True, True
         )
         self.assertTrue(user_contribution_rights.can_review_at_least_one_item())
 
     def test_can_submit_at_least_one_item(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', [], [], True, False
+            'a', [], [], [], True, False
         )
         self.assertFalse(
             user_contribution_rights.can_submit_at_least_one_item()
