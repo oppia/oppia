@@ -2837,7 +2837,6 @@ describe('New Conversation skin component', () => {
     spyOn(playerPositionService, 'setDisplayedCardIndex');
     spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(0);
     spyOn(playerPositionService, 'changeCurrentQuestion');
-    spyOn(urlService, 'getQueryFieldValuesAsList').and.returnValue([]);
     spyOn(
       explorationEngineService,
       'getAuthorRecommendedExpIdsByStateName'

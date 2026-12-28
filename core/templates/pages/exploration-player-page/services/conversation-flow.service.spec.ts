@@ -67,10 +67,6 @@ import {CurrentEngineService} from './current-engine.service';
 import {NumberAttemptsService} from './number-attempts.service';
 import {LearnerParamsService} from './learner-params.service';
 import {StatsReportingService} from './stats-reporting.service';
-import {
-  ExplorationSummaryBackendApiService,
-  ExplorationSummaryDict,
-} from '../../../domain/summary/exploration-summary-backend-api.service';
 import {LearnerExplorationSummary} from '../../../domain/summary/learner-exploration-summary.model';
 import {
   AnswerClassificationService,
@@ -101,7 +97,6 @@ describe('Conversation flow service', () => {
   let windowRef: WindowRef;
   let learnerAnswerInfoService: LearnerAnswerInfoService;
   let focusManagerService: FocusManagerService;
-  let explorationSummaryBackendApiService: ExplorationSummaryBackendApiService;
   let numberAttemptsService: NumberAttemptsService;
   let statsReportingService: StatsReportingService;
   let learnerParamsService: LearnerParamsService;
@@ -235,9 +230,6 @@ describe('Conversation flow service', () => {
     answerClassificationService = TestBed.inject(AnswerClassificationService);
     learnerParamsService = TestBed.inject(LearnerParamsService);
     numberAttemptsService = TestBed.inject(NumberAttemptsService);
-    explorationSummaryBackendApiService = TestBed.inject(
-      ExplorationSummaryBackendApiService
-    );
     statsReportingService = TestBed.inject(StatsReportingService);
     currentEngineService = TestBed.inject(CurrentEngineService);
     conversationFlowService = TestBed.inject(ConversationFlowService);
@@ -853,7 +845,6 @@ describe('Conversation flow service', () => {
     spyOn(cardAnimationService, 'animateToTwoCards');
     spyOn(playerPositionService, 'changeCurrentQuestion');
     spyOn(conversationFlowService, 'showPendingCard');
-    spyOn(urlService, 'getQueryFieldValuesAsList').and.returnValue([]);
     spyOn(
       explorationEngineService,
       'getAuthorRecommendedExpIdsByStateName'
@@ -1177,14 +1168,6 @@ describe('Conversation flow service', () => {
       ])
     );
 
-    spyOn(
-      explorationSummaryBackendApiService,
-      'loadPublicExplorationSummariesAsync'
-    ).and.returnValue(
-      Promise.resolve({
-        summaries: [{} as ExplorationSummaryDict],
-      })
-    );
     spyOn(playerTranscriptService, 'hasEncounteredStateBefore').and.returnValue(
       true
     );
