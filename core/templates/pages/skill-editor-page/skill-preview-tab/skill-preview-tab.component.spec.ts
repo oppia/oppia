@@ -377,7 +377,7 @@ describe('Skill Preview Tab Component', () => {
 
   it('should filter questions immediately as the search input changes', fakeAsync(() => {
     spyOn(mockQuestionBackendApiService, 'fetchQuestionsAsync').and.returnValue(
-      Promise.resolve([questionDict1, questionDict2])
+      Promise.resolve([question1, question2])
     );
     spyOn(
       mockQuestionBackendApiService,
@@ -396,7 +396,7 @@ describe('Skill Preview Tab Component', () => {
     fixture.detectChanges();
 
     expect(component.questionTextFilter).toBe('question2');
-    expect(component.displayedQuestions).toEqual([questionDict2]);
+    expect(component.displayedQuestions).toEqual([question2]);
 
     searchInput.value = '';
     searchInput.dispatchEvent(new Event('input'));
@@ -404,8 +404,8 @@ describe('Skill Preview Tab Component', () => {
 
     expect(component.questionTextFilter).toBe('');
     expect(component.displayedQuestions).toEqual([
-      questionDict1,
-      questionDict2,
+      question1,
+      question2,
     ]);
   }));
 
