@@ -81,6 +81,7 @@ class SentEmailModel(base_models.BaseModel):
             feconf.EMAIL_INTENT_ACCOUNT_DELETED,
             feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_CHAPTERS,
             feconf.EMAIL_INTENT_VOICEOVER_REGENERATION,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
             (feconf.EMAIL_INTENT_NOTIFY_CONTRIBUTOR_DASHBOARD_ACHIEVEMENTS),
         ],
     )
@@ -89,7 +90,7 @@ class SentEmailModel(base_models.BaseModel):
     # The HTML content of the email body.
     html_body = datastore_services.TextProperty(required=True)
     # The datetime the email was sent, in UTC.
-    sent_datetime = datastore_services.DateTimeProperty(
+    sent_datetime = datastore_services.AwareDateTimeProperty(
         required=True, indexed=True
     )
     # The hash of the recipient id, email subject and message body.

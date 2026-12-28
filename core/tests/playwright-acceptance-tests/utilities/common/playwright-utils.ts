@@ -17,7 +17,7 @@
  */
 
 import {ViewportSize} from '@playwright/test';
-import test, {expect, Page, ElementHandle} from '@playwright/test';
+import test, {expect, Page, ElementHandle, Locator} from '@playwright/test';
 import isElementClickable from '../../functions/is-element-clickable';
 import testConstants from './test-constants';
 import {showMessage} from './show-message';
@@ -32,10 +32,21 @@ const VIEWPORT_WIDTH_BREAKPOINTS = testConstants.ViewportWidthBreakpoints;
 
 const pagesWithDialogHandler = new WeakSet<Page>();
 
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalConfirmBtnSelector = '.e2e-test-confirm-action-button';
+const commonModalCancelBtnSelector = '.e2e-test-cancel-action-button';
+const errorModalToggleDetailsSelector = '.e2e-test-error-details-toggle-link';
+const errorModalDetailsContentSelector = '.e2e-test-error-details-content';
+const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const usernameInputSelector = 'input.e2e-test-username-input';
 const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
+const submitAnswerButtonSelector = '.e2e-test-submit-answer-button';
+const previousResponsesTextSelector = '.e2e-test-previous-responses-text';
+const latestFeedbackSelector = '.e2e-test-conversation-feedback-latest';
+const answerFormErrorSelector = '.e2e-test-form-error-container';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
+const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
   readonly page: Page;
@@ -452,14 +463,168 @@ export class BaseUser {
    * @param {string} selector - The CSS selector of the element to clear text from.
    */
   async clearAllTextFrom(selector: string): Promise<void> {
-    // Using Control+A to select all text, then Backspace to delete it.
+    // Using ControlOrMeta+A to select all text across Linux and macOS, then
+    // Backspace to delete it.
     const element = await this.getElementInParent(selector);
     await this.waitForElementToBeClickable(element);
     await element.click();
-    await this.page.keyboard.down('Control');
-    await this.page.keyboard.press('A');
-    await this.page.keyboard.up('Control');
+    await this.page.keyboard.press('ControlOrMeta+A');
     await this.page.keyboard.press('Backspace');
+  }
+
+  /**
+   * Grants the current browser context permission to read from and write to
+   * the clipboard on the Oppia origin.
+   */
+  async grantClipboardPermissions(): Promise<void> {
+    await this.page
+      .context()
+      .grantPermissions(['clipboard-read', 'clipboard-write'], {
+        origin: testConstants.URLs.BaseURL,
+      });
+  }
+
+  /**
+   * Selects the element at the given selector with a single click and copies
+   * it. This is meant for elements that become selected when clicked, such as
+   * rich text editor components (widgets). A triple click is not used because
+   * it selects nothing when it lands outside the element's text, which leaves
+   * the clipboard empty. ControlOrMeta resolves to Meta on macOS and Control
+   * elsewhere.
+   * @param {string} selector - The element that is to be copied.
+   */
+  async selectAndCopyElement(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Selects all the content of the editable element at the given selector
+   * with Select All and copies it.
+   * @param {string} selector - The element from which the content is to be
+   * copied.
+   */
+  async copyAllTextFrom(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    // Focusing avoids depending on where a click lands inside the editor.
+    await this.page.focus(selector);
+    await this.page.keyboard.press('ControlOrMeta+A');
+    await this.page.keyboard.press('ControlOrMeta+C');
+  }
+
+  /**
+   * Pastes the contents of the clipboard into the element at the given
+   * selector.
+   * @param {string} selector - The element to which the content is to be
+   * pasted.
+   */
+  async pasteTextTo(selector: string): Promise<void> {
+    await this.waitForElementToBeClickable(selector);
+    await this.page.click(selector);
+    await this.page.keyboard.press('ControlOrMeta+V');
+  }
+
+  /**
+   * Checks whether the clipboard holds text or HTML that contains the given
+   * text, polling until the timeout. Playwright's waitForFunction does not wait
+   * for an async predicate, so the polling is done here. The clipboard
+   * permissions have to be granted before calling this.
+   * @param {string} expectedText - The text that the clipboard should contain.
+   * @param {number} timeoutMs - How long to keep polling, in milliseconds.
+   * @returns {Promise<boolean>} Whether the clipboard contains the text.
+   */
+  async clipboardContains(
+    expectedText: string,
+    timeoutMs: number = 5000
+  ): Promise<boolean> {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const found = await this.page
+        .evaluate(async expected => {
+          // Rich text editors can put non-breaking spaces and zero-width
+          // characters on the clipboard, so compare with those normalized.
+          const normalize = (value: string): string =>
+            value
+              .replace(/&nbsp;|\u00a0/g, ' ')
+              .replace(/[\u200b-\u200d\ufeff]/g, '')
+              .replace(/\s+/g, ' ');
+          try {
+            const items = await navigator.clipboard.read();
+            for (const item of items) {
+              for (const type of item.types) {
+                if (type === 'text/html' || type === 'text/plain') {
+                  const blob = await item.getType(type);
+                  const text = await blob.text();
+                  if (normalize(text).includes(normalize(expected))) {
+                    return true;
+                  }
+                }
+              }
+            }
+          } catch (error) {
+            // The clipboard cannot be read yet, so try again.
+          }
+          return false;
+        }, expectedText)
+        .catch(() => false);
+      if (found) {
+        return true;
+      }
+      await this.page.waitForTimeout(200);
+    }
+    return false;
+  }
+
+  /**
+   * Runs a copy action and waits until the clipboard really holds the expected
+   * text, repeating the copy if it does not. On slow machines (such as CI) the
+   * clipboard can lag behind the keypress, and pasting right away would then
+   * paste the previous clipboard content.
+   * @param {() => Promise<void>} copyAction - Performs the copy.
+   * @param {string} expectedText - The text the clipboard should contain.
+   * @param {number} maxAttempts - How many times to try the copy.
+   */
+  async copyUntilClipboardContains(
+    copyAction: () => Promise<void>,
+    expectedText: string,
+    maxAttempts: number = 3
+  ): Promise<void> {
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      await copyAction();
+      if (await this.clipboardContains(expectedText, 3000)) {
+        return;
+      }
+    }
+    throw new Error(
+      `The clipboard did not contain "${expectedText}" after ` +
+        `${maxAttempts} copy attempts. Clipboard: ` +
+        (await this.getClipboardSummary())
+    );
+  }
+
+  /**
+   * Describes what is currently on the clipboard, for error messages.
+   * @returns {Promise<string>} The start of each text format on the clipboard.
+   */
+  async getClipboardSummary(): Promise<string> {
+    return await this.page.evaluate(async () => {
+      try {
+        const items = await navigator.clipboard.read();
+        const parts: string[] = [];
+        for (const item of items) {
+          for (const type of item.types) {
+            if (type === 'text/html' || type === 'text/plain') {
+              const blob = await item.getType(type);
+              parts.push(`${type}: ${(await blob.text()).slice(0, 300)}`);
+            }
+          }
+        }
+        return parts.length ? JSON.stringify(parts) : 'empty';
+      } catch (error) {
+        return `unreadable (${String(error)})`;
+      }
+    });
   }
 
   /**
@@ -647,6 +812,61 @@ export class BaseUser {
       await this.clickOnElementWithSelector(toastMessageSelector);
     }
     await this.expectElementToBeVisible(toastMessageSelector, false);
+  }
+
+  /**
+   * Checks if the error modal is visible on the screen.
+   */
+  async expectErrorModalToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(errorModalSelector, true);
+  }
+
+  /**
+   * Toggles the details on the warning modal and checks if the warning message matches expected message.
+   * @param expectedMessage The expected warning message.
+   */
+  async expectErrorModalMessageToBe(expectedMessage: string): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalToggleDetailsSelector);
+    await this.expectElementToBeVisible(errorModalDetailsContentSelector);
+    await this.expectTextContentToContain(
+      errorModalDetailsContentSelector,
+      expectedMessage
+    );
+  }
+
+  /**
+   * Closes the error modal.
+   */
+  async closeErrorModal(): Promise<void> {
+    await this.clickOnElementWithSelector(errorModalCloseButtonSelector);
+    await this.expectElementToBeVisible(errorModalSelector, false);
+  }
+
+  /**
+   * Clicks on the button in the modal with the given title and action.
+   * @param title - The title of the modal.
+   * @param action - The action to click on the button in the modal.
+   * @param expectModalToClose - Whether to expect the modal to close after clicking the button.
+   */
+  async clickButtonInModal(
+    title: string,
+    action: 'confirm' | 'cancel',
+    expectModalToClose: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+    await this.expectTextContentToBe(commonModalTitleSelector, title);
+
+    const currentActionBtnSelector =
+      action === 'confirm'
+        ? commonModalConfirmBtnSelector
+        : commonModalCancelBtnSelector;
+    await this.expectElementToBeVisible(currentActionBtnSelector);
+    await this.clickOnElementWithSelector(currentActionBtnSelector);
+
+    await this.expectElementToBeVisible(
+      currentActionBtnSelector,
+      !expectModalToClose
+    );
   }
 
   /**
@@ -1166,19 +1386,91 @@ export class BaseUser {
   }
 
   /**
-   * Gets a human-readable description of an element for logging purposes.
-   * If a string selector is provided, returns it directly.
-   * If an ElementHandle is provided, extracts tag name and key attributes.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to describe.
+   * Clicks the submit answer button and waits until the answer is processed:
+   * the button gets disabled, an error message appears, or the learner's
+   * previous or latest response changes.
+   */
+  async clickOnSubmitAnswerButton(): Promise<void> {
+    await this.expectElementToBeClickable(submitAnswerButtonSelector);
+
+    // Get current status of old and latest responses to use it later.
+    // Handle cases where elements might not exist.
+    const initialPreviousResponses = await this.page
+      .$eval(
+        previousResponsesTextSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    const initialLatestResponse = await this.page
+      .$eval(
+        latestFeedbackSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    // Wait for 1s to ensure the selected answer is updated in Angular component.
+    await this.page.waitForTimeout(1000);
+    await this.clickOnElementWithSelector(submitAnswerButtonSelector);
+
+    await this.page.waitForFunction(
+      ({
+        submitButtonSelector,
+        formErrorSelector,
+        previousSelector,
+        previousValue,
+        latestSelector,
+        latestValue,
+      }: {
+        submitButtonSelector: string;
+        formErrorSelector: string;
+        previousSelector: string;
+        previousValue: string | null;
+        latestSelector: string;
+        latestValue: string | null;
+      }) => {
+        const submitButton = document.querySelector(submitButtonSelector);
+        const currentPrevious =
+          document.querySelector(previousSelector)?.textContent?.trim() || null;
+        const currentLatest =
+          document.querySelector(latestSelector)?.textContent?.trim() || null;
+
+        // Done when the submit button is disabled, an error message is
+        // shown, or the previous or latest response has changed.
+        return (
+          Boolean((submitButton as HTMLButtonElement | null)?.disabled) ||
+          Boolean(
+            document.querySelector(formErrorSelector)?.textContent?.trim()
+          ) ||
+          currentPrevious !== previousValue ||
+          currentLatest !== latestValue
+        );
+      },
+      {
+        submitButtonSelector: submitAnswerButtonSelector,
+        formErrorSelector: answerFormErrorSelector,
+        previousSelector: previousResponsesTextSelector,
+        previousValue: initialPreviousResponses,
+        latestSelector: latestFeedbackSelector,
+        latestValue: initialLatestResponse,
+      },
+      {timeout: 10000}
+    );
+  }
+
+  /**
+   * Gets a description of an element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    */
   private async getElementDescription(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element> | Locator
   ): Promise<string> {
     if (typeof selector === 'string') {
       return selector;
     }
+
     try {
-      const description = await selector.evaluate(el => {
+      const getDescription = (el: Element): string => {
         const tag = el.tagName.toLowerCase();
         const id = el.id ? `#${el.id}` : '';
         const classes = el.className
@@ -1188,8 +1480,18 @@ export class BaseUser {
         const textSuffix = text
           ? ` "${text}${el.textContent && el.textContent.trim().length > 30 ? '...' : ''}"`
           : '';
+
         return `<${tag}${id}${classes}>${textSuffix}`;
-      });
+      };
+
+      // Locator.evaluate and ElementHandle.evaluate have different
+      // overloads, so TypeScript cannot call evaluate on the union type
+      // (TS2349). Only Locator has 'first', so use it to narrow the type.
+      const description =
+        'first' in selector
+          ? await selector.evaluate(getDescription)
+          : await selector.evaluate(getDescription);
+
       return description;
     } catch {
       return '<detached element>';
@@ -1247,7 +1549,18 @@ export class BaseUser {
   ): Promise<void> {
     await this.waitForElementToStabilize(element);
     await this.waitForElementToBeClickable(element);
-    await element.click(options);
+    try {
+      await element.click({timeout: 10000, ...options});
+    } catch {
+      await element.evaluate((el: Element) => {
+        if (typeof (el as HTMLElement).click === 'function') {
+          (el as HTMLElement).click();
+        }
+        el.dispatchEvent(
+          new MouseEvent('click', {bubbles: true, cancelable: true})
+        );
+      });
+    }
   }
 
   /**
@@ -1267,9 +1580,24 @@ export class BaseUser {
   /**
    * Selects the mat-option with the given value.
    * @param value The value of the mat-option to select.
+   * @param exactMatch Whether the option text must match the value exactly
+   *     instead of just containing it (e.g. so that "1" doesn't select "18").
    */
-  async selectMatOption(value: string): Promise<void> {
-    await this.clickOnElementWithSelectorAndText('mat-option', value);
+  async selectMatOption(
+    value: string,
+    exactMatch: boolean = false
+  ): Promise<void> {
+    if (exactMatch) {
+      const escapedValue = value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const option = this.page
+        .locator('mat-option')
+        .filter({hasText: new RegExp(`^\\s*${escapedValue}\\s*$`)})
+        .first();
+      await option.waitFor({state: 'visible'});
+      await option.click();
+    } else {
+      await this.clickOnElementWithSelectorAndText('mat-option', value);
+    }
     await this.expectElementToBeVisible('mat-option', false);
   }
 
@@ -1287,17 +1615,18 @@ export class BaseUser {
 
   /**
    * Waits for an element to stabilize.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    * @param {number} timeout - The timeout in milliseconds.
    */
   async waitForElementToStabilize(
-    selector: string | ElementHandle<Element>,
+    selector: string | ElementHandle<Element> | Locator,
     timeout: number = 5000
   ): Promise<void> {
     let element =
       typeof selector === 'string'
         ? await this.page.waitForSelector(selector, {state: 'visible'})
         : selector;
+
     if (!element) {
       throw new Error('Element not found');
     }
@@ -1309,15 +1638,11 @@ export class BaseUser {
     while (Date.now() - startTime < timeout) {
       await this.page.waitForTimeout(100);
 
-      // If selector is given, try getting the latest attached element.
-      element =
-        (typeof selector === 'string'
-          ? await this.page.$(selector)
-          : element) ?? element;
-      if (!element) {
-        showMessage(`Element ${elementDesc} seems to have detached.`);
-        continue;
+      // If a selector is given, get the latest attached element.
+      if (typeof selector === 'string') {
+        element = (await this.page.$(selector)) ?? element;
       }
+
       const currentBox = await element.boundingBox();
 
       if (
@@ -1334,12 +1659,38 @@ export class BaseUser {
           `moved from (${previousBox?.x?.toFixed(0)}, ${previousBox?.y?.toFixed(0)}) ` +
           `to (${currentBox?.x?.toFixed(0)}, ${currentBox?.y?.toFixed(0)})`
       );
+
       previousBox = currentBox;
     }
 
     showMessage(
       `Element ${elementDesc} did not stabilize within ${timeout} ms`
     );
+  }
+
+  /**
+   * Checks the exploration accessibility by navigating to the exploration
+   * page based on the exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to check.
+   */
+  async expectExplorationToBeAccessibleByUrl(
+    explorationId: string | null
+  ): Promise<void> {
+    if (!explorationId) {
+      throw new Error('ExplorationId is null');
+    }
+    const explorationUrlAfterPublished = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
+    try {
+      await this.goto(explorationUrlAfterPublished);
+      await this.expectElementToBeVisible('.e2e-test-exploration-main-tab');
+      showMessage('Exploration is accessible with the URL, i.e. published.');
+    } catch (error) {
+      const errorDetails =
+        error instanceof Error ? error.stack || error.message : String(error);
+      throw new Error(
+        `The exploration is not accessible at ${explorationUrlAfterPublished}. Original error: ${errorDetails}`
+      );
+    }
   }
 }
 

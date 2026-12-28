@@ -41,7 +41,6 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {MatTooltipModule} from '@angular/material/tooltip';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {CdAdminQuestionRoleEditorModal} from '../question-role-editor-modal/cd-admin-question-role-editor-modal.component';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {
   QuestionCoordinatorStats,
   QuestionReviewerStats,
@@ -139,13 +138,7 @@ describe('Contributor stats component', () => {
         ContributorDashboardAdminBackendApiService,
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    })
-      .overrideModule(BrowserDynamicTestingModule, {
-        set: {
-          entryComponents: [CdAdminTranslationRoleEditorModal],
-        },
-      })
-      .compileComponents();
+    }).compileComponents();
   }));
 
   beforeEach(waitForAsync(() => {
@@ -539,6 +532,7 @@ describe('Contributor stats component', () => {
       Promise.resolve({
         can_submit_questions: false,
         can_review_questions: false,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: [],
         can_review_voiceover_for_language_codes: [],
       })
@@ -598,6 +592,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -645,6 +640,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -748,6 +744,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: false,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -795,6 +792,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: false,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -835,6 +833,7 @@ describe('Contributor stats component', () => {
       Promise.resolve({
         can_submit_questions: false,
         can_review_questions: true,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: [],
         can_review_voiceover_for_language_codes: [],
       })

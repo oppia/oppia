@@ -27,7 +27,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     translatable_object_registry,
 )
 
-from typing import Any, Dict, Final, List, Optional, TypedDict, Union
+from typing import Any, Dict, Final, List, Optional, Set, TypedDict, Union
 
 
 class ContentType(enum.Enum):
@@ -145,6 +145,16 @@ class TranslatableContent:
         """
         return TranslatableContentFormat.is_data_format_list(
             self.content_format.value
+        )
+
+    def is_reviewer_only(self) -> bool:
+        """Checks whether the content is translatable only by reviewers.
+
+        Returns:
+            bool. Whether the content is translatable only by reviewers.
+        """
+        return (
+            self.is_data_format_list() or self.content_type == ContentType.RULE
         )
 
 
@@ -482,21 +492,19 @@ class BaseTranslatableObject:
 
     def get_reviewer_only_content_count(self) -> int:
         """Returns the total number of content items in the exploration that
-        are only translatable by reviewers (e.g. content with
+        are only translatable by reviewers (e.g. rule inputs, content with
         'set_of_strings' data format).
 
         Returns:
             int. The number of reviewer-only content items.
         """
         count = 0
-        content_id_to_translatable_content = (
-            self.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        content_id_to_translatable_content = self.get_translatable_contents_collection().content_id_to_translatable_content
         for (
             _,
             translatable_content,
         ) in content_id_to_translatable_content.items():
-            if translatable_content.is_data_format_list():
+            if translatable_content.is_reviewer_only():
                 count += 1
         return count
 
@@ -532,9 +540,7 @@ class BaseTranslatableObject:
             next_content_id_index: int. The index for generating the Id
                 for a content.
         """
-        content_id_to_translatable_content = (
-            self.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        content_id_to_translatable_content = self.get_translatable_contents_collection().content_id_to_translatable_content
 
         for content_id in content_id_to_translatable_content.keys():
             content_id_suffix = content_id.split('_')[-1]
@@ -818,6 +824,101 @@ class MachineTranslation:
         }
 
 
+class FeaturedTranslationLanguageDict(TypedDict):
+    """Dictionary representing a single featured translation language."""
+
+    language_code: str
+    explanation: str
+
+
+class FeaturedTranslationLanguages:
+    """Domain object representing the ordered list of featured ('Most needed')
+    translation languages shown on the Contributor Dashboard.
+    """
+
+    def __init__(
+        self,
+        featured_translation_languages: List[FeaturedTranslationLanguageDict],
+    ) -> None:
+        """Initializes a FeaturedTranslationLanguages instance.
+
+        Args:
+            featured_translation_languages: list(FeaturedTranslationLanguageDict).
+                The ordered list of featured translation languages, each a dict
+                with keys 'language_code' and 'explanation'.
+        """
+        self.featured_translation_languages = featured_translation_languages
+
+    def validate(self) -> None:
+        """Validates the FeaturedTranslationLanguages domain object.
+
+        Raises:
+            utils.ValidationError. The value is not a list.
+            utils.ValidationError. An entry is not a dict.
+            utils.ValidationError. An entry is missing 'language_code' or
+                'explanation'.
+            utils.ValidationError. A language code is not a supported
+                audio/voiceover language code.
+            utils.ValidationError. A language code appears more than once.
+            utils.ValidationError. An explanation is missing, empty, or
+                whitespace-only.
+        """
+        if not isinstance(self.featured_translation_languages, list):
+            raise utils.ValidationError(
+                'Expected featured_translation_languages to be a list, '
+                'received: %s' % self.featured_translation_languages
+            )
+
+        # Featured translation languages are drawn from the same set as
+        # voiceover/audio languages (mirrors WrittenTranslations.validate()).
+        allowed_language_codes = {
+            language['id'] for language in constants.SUPPORTED_AUDIO_LANGUAGES
+        }
+
+        seen_language_codes: Set[str] = set()
+        for featured_language in self.featured_translation_languages:
+            if not isinstance(featured_language, dict):
+                raise utils.ValidationError(
+                    'Expected each featured language to be a dict, '
+                    'received: %s' % featured_language
+                )
+
+            if (
+                'language_code' not in featured_language
+                or 'explanation' not in featured_language
+            ):
+                raise utils.ValidationError(
+                    'Each featured language must contain \'language_code\' '
+                    'and \'explanation\'.'
+                )
+
+            language_code = featured_language['language_code']
+            explanation = featured_language['explanation']
+
+            if not isinstance(language_code, str):
+                raise utils.ValidationError(
+                    'Expected language_code to be a string, received: %s'
+                    % language_code
+                )
+
+            if language_code not in allowed_language_codes:
+                raise utils.ValidationError(
+                    'Invalid language code: %s' % language_code
+                )
+
+            if language_code in seen_language_codes:
+                raise utils.ValidationError(
+                    'Duplicate language code: %s' % language_code
+                )
+            seen_language_codes.add(language_code)
+
+            if not isinstance(explanation, str) or not explanation.strip():
+                raise utils.ValidationError(
+                    'Expected a non-empty explanation for language %s.'
+                    % language_code
+                )
+
+
 # WrittenTrasnlation and WrittenTranslations class is still used in topic and
 # subtopic entity and will be removed from here as well once Topic and subtopic
 # will also support translation feature.
@@ -982,9 +1083,9 @@ class WrittenTranslations:
                 language_code,
                 written_translation,
             ) in language_code_to_written_translation.items():
-                translations_mapping[content_id][
-                    language_code
-                ] = written_translation.to_dict()
+                translations_mapping[content_id][language_code] = (
+                    written_translation.to_dict()
+                )
         written_translations_dict: WrittenTranslationsDict = {
             'translations_mapping': translations_mapping
         }

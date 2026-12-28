@@ -16,12 +16,12 @@
  * @fileoverview Curriculum Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {TopicManager} from './topic-manager';
+import {NavigationUtils} from '../common/navigation-utils';
 
-const baseURL = testConstants.URLs.BaseURL;
 const curriculumAdminThumbnailImage =
   testConstants.data.curriculumAdminThumbnailImage;
 const classroomBannerImage = testConstants.data.classroomBannerImage;
@@ -56,7 +56,210 @@ const saveClassroomButton = '.e2e-test-save-classroom-config-button';
 const enableDiagnosticTestButton =
   '.e2e-test-toggle-diagnostic-test-status-btn';
 
+const classroomTileSelector = '.e2e-test-classroom-tile';
+const classroomTileNameSelector = '.e2e-test-classroom-tile-name';
+const classroomDetailsSelector = '.e2e-test-classroom-details';
+const classroomNameViewSelector = '.e2e-test-classroom-name-view';
+const classroomUrlViewSelector = '.e2e-test-classroom-url-view';
+const classroomTeaserViewSelector = '.e2e-test-classroom-teaser-view';
+const classroomTopicListIntroViewSelector =
+  '.e2e-test-classroom-topic-list-intro-view';
+const classroomCourseDetailsViewSelector =
+  '.e2e-test-classroom-course-details-view';
+const classroomFeedbackRecipientViewSelector =
+  '.e2e-test-classroom-feedback-recipient-view';
+const classroomTopicBoxSelector = '.e2e-test-classroom-topic-box';
+const classroomTopicNameSelector = '.e2e-test-classroom-topic-name';
+const topicPrerequisitesContainerSelector =
+  '.e2e-test-topic-prerquisites-container';
+const prerequisiteChipSelector = 'mat-chip';
+const classroomOrderModalSelector = '.update-classroom-order-modal';
+const movableClassroomTileSelector = '.e2e-test-movable-classroom-tile';
+const deleteClassroomButtonSelector = '.e2e-test-delete-classroom-button';
+const confirmDeleteClassroomButtonSelector =
+  '.e2e-test-confirm-delete-classroom';
+
+// Skill editor selectors.
+const mobileOptionsSelector = '.e2e-test-mobile-options-base';
+const selectRubricDifficultySelector = '.e2e-test-select-rubric-difficulty';
+const rteSelector = '.e2e-test-rte';
+const saveRubricExplanationButton = '.e2e-test-save-rubric-explanation-button';
+const saveOrPublishSkillSelector = '.e2e-test-save-or-publish-skill';
+const commitMessageInputSelector = '.e2e-test-commit-message-input';
+const closeSaveModalButtonSelector = '.e2e-test-close-save-modal-button';
+const navigationContainerSelector = '.e2e-test-mobile-navigation-bar-container';
+const toggleRubricsDropdownSelector = '.e2e-test-toggle-rubrics-dropdown';
+const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
+const mobileSkillNavToggle =
+  'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
+
+// Skill creation and review material selectors.
+const createNewSkillButton = '.e2e-test-create-skill-button';
+const editConceptCard = '.e2e-test-edit-concept-card';
+const richTextAreaField = 'div.e2e-test-rte';
+// CKEditor adds the widget name to the class of the widget's wrapper.
+const workedExampleWidget = '.cke_widget_oppiaworkedexample';
+
 export class CurriculumAdmin extends TopicManager {
+  /**
+   * Finds the administration tile for the named classroom.
+   * @param {string} classroomName - The classroom name.
+   * @returns {Locator} The locator for the classroom tile.
+   */
+  private classroomTile(classroomName: string): Locator {
+    return this.page.locator(classroomTileSelector).filter({
+      has: this.page.getByText(classroomName, {exact: true}),
+    });
+  }
+
+  /**
+   * Verifies that a classroom appears in the administration list.
+   * @param {string} classroomName - The classroom name.
+   */
+  async expectClassroomTileToBePresent(classroomName: string): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await expect(this.classroomTile(classroomName)).toBeVisible();
+  }
+
+  /**
+   * Opens the saved classroom details and verifies their displayed values.
+   * @param {string} classroomName - The expected classroom name.
+   * @param {string} urlFragment - The expected classroom URL fragment.
+   * @param {string} teaser - The expected classroom teaser text.
+   * @param {string} topicListIntro -
+   *   The expected introduction to the topic list.
+   * @param {string} courseDetails - The expected classroom course details.
+   */
+  async expectClassroomDetailsToBe(
+    classroomName: string,
+    urlFragment: string,
+    teaser: string,
+    topicListIntro: string,
+    courseDetails: string
+  ): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    const tile = this.classroomTile(classroomName);
+    await tile.click();
+    const details = tile.locator('..').locator(classroomDetailsSelector);
+    await expect(details.locator(classroomNameViewSelector)).toHaveText(
+      classroomName
+    );
+    await expect(details.locator(classroomUrlViewSelector)).toHaveText(
+      urlFragment
+    );
+    await expect(details.locator(classroomTeaserViewSelector)).toHaveText(
+      teaser
+    );
+    await expect(
+      details.locator(classroomTopicListIntroViewSelector)
+    ).toHaveText(topicListIntro);
+    await expect(
+      details.locator(classroomCourseDetailsViewSelector)
+    ).toHaveText(courseDetails);
+    await expect(
+      details.locator(classroomFeedbackRecipientViewSelector)
+    ).toHaveText('user@email.com');
+  }
+
+  /**
+   * Verifies the prerequisites displayed for the specified classroom topic.
+   * @param {string} topicName - The name of the topic to check.
+   * @param {string | null} prerequisiteTopic -
+   *   The expected prerequisite, or null for none.
+   */
+  async expectTopicToContainPrerequisiteTopic(
+    topicName: string,
+    prerequisiteTopic: string | null
+  ): Promise<void> {
+    const topic = this.page.locator(classroomTopicBoxSelector).filter({
+      has: this.page
+        .locator(classroomTopicNameSelector)
+        .getByText(topicName, {exact: true}),
+    });
+    const prerequisites = topic.locator(topicPrerequisitesContainerSelector);
+    if (prerequisiteTopic === null) {
+      await expect(prerequisites).toHaveText('No Prerequisites');
+    } else {
+      await expect(prerequisites.locator(prerequisiteChipSelector)).toHaveText([
+        prerequisiteTopic,
+      ]);
+    }
+  }
+
+  /**
+   * Changes the order of two classrooms and saves the updated list.
+   * @param {string} classroomName - The classroom to move.
+   * @param {string} nextClassroomName -
+   *   The classroom that should immediately follow it.
+   */
+  async moveClassroomBefore(
+    classroomName: string,
+    nextClassroomName: string
+  ): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await this.page.getByRole('button', {name: 'Change Order'}).click();
+    const orderModal = this.page.locator(classroomOrderModalSelector);
+    const tiles = orderModal.locator(movableClassroomTileSelector);
+    const classroom = orderModal.getByText(classroomName, {exact: true});
+    const nextClassroom = orderModal.getByText(nextClassroomName, {
+      exact: true,
+    });
+    await expect(classroom).toBeVisible();
+    await expect(nextClassroom).toBeVisible();
+    const source = await classroom.boundingBox();
+    const target = await nextClassroom.boundingBox();
+    if (!source || !target) {
+      throw new Error('Could not locate both classroom tiles to change order.');
+    }
+
+    await this.page.mouse.move(
+      source.x + source.width / 2,
+      source.y + source.height / 2
+    );
+    await this.page.mouse.down();
+    try {
+      await this.page.mouse.move(
+        target.x + target.width / 2,
+        target.y + target.height / 2,
+        {steps: 10}
+      );
+    } finally {
+      await this.page.mouse.up();
+    }
+
+    const classroomOrder = [classroomName, nextClassroomName];
+    await expect(tiles).toHaveText(classroomOrder);
+    await orderModal.getByRole('button', {name: 'Save', exact: true}).click();
+    await expect(orderModal).toBeHidden();
+    // The page updates the classroom list after the save succeeds.
+    await expect(this.page.locator(classroomTileNameSelector)).toHaveText(
+      classroomOrder
+    );
+  }
+
+  /**
+   * Verifies the saved order of classrooms in the administration list.
+   * @param {string[]} classroomNames - The classroom names in expected order.
+   */
+  async expectClassroomsInOrder(classroomNames: string[]): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    await expect(this.page.locator(classroomTileNameSelector)).toHaveText(
+      classroomNames
+    );
+  }
+
+  /**
+   * Deletes the named classroom through the confirmation dialog.
+   * @param {string} classroomName - The classroom to delete.
+   */
+  async deleteClassroom(classroomName: string): Promise<void> {
+    await this.navigateToClassroomAdminPage();
+    const classroom = this.classroomTile(classroomName);
+    await classroom.locator(deleteClassroomButtonSelector).click();
+    await this.page.locator(confirmDeleteClassroomButtonSelector).click();
+    await expect(classroom).toHaveCount(0);
+  }
+
   /**
    * Creates, updates, and publishes a new classroom with a topic.
    * @param {string} classroomName - The name of the classroom.
@@ -220,12 +423,8 @@ export class CurriculumAdmin extends TopicManager {
   async navigateToExplorationEditor(
     explorationId: string | null
   ): Promise<void> {
-    if (!explorationId) {
-      throw new Error('Cannot navigate to editor: explorationId is null');
-    }
-    const editorUrl = `${baseURL}/create/${explorationId}`;
-    await this.goto(editorUrl);
-    showMessage('Navigation to exploration editor is successful.');
+    const navigationUtils = new NavigationUtils(this);
+    await navigationUtils.navigateToExplorationEditor(explorationId);
   }
 
   /**
@@ -266,41 +465,19 @@ export class CurriculumAdmin extends TopicManager {
     await this.navigateToClassroomAdminPage();
     await this.editClassroom(classroomName);
 
-    await this.typeInInputField(editClassroomTeaserTextInputField, teaserText);
-    await this.typeInInputField(
-      editClassroomTopicListIntroInputField,
-      topicListIntro
-    );
-    await this.typeInInputField(
-      editClassroomCourseDetailsInputField,
-      courseDetails
-    );
-
     if (url) {
-      await this.clearAllTextFrom(editClassroomUrlFragmentInputField);
-      await this.typeInInputField(editClassroomUrlFragmentInputField, url);
+      await this.page.locator(editClassroomUrlFragmentInputField).fill(url);
     }
-
-    await this.clearAllTextFrom(editClassroomFeedbackRecipientInputField);
-    await this.page.type(
-      editClassroomFeedbackRecipientInputField,
-      feedbackRecipientEmail
-    );
-
-    await this.clearAllTextFrom(editClassroomTeaserTextInputField);
-    await this.typeInInputField(editClassroomTeaserTextInputField, teaserText);
-
-    await this.clearAllTextFrom(editClassroomTopicListIntroInputField);
-    await this.typeInInputField(
-      editClassroomTopicListIntroInputField,
-      topicListIntro
-    );
-
-    await this.clearAllTextFrom(editClassroomCourseDetailsInputField);
-    await this.typeInInputField(
-      editClassroomCourseDetailsInputField,
-      courseDetails
-    );
+    await this.page
+      .locator(editClassroomFeedbackRecipientInputField)
+      .fill(feedbackRecipientEmail);
+    await this.page.locator(editClassroomTeaserTextInputField).fill(teaserText);
+    await this.page
+      .locator(editClassroomTopicListIntroInputField)
+      .fill(topicListIntro);
+    await this.page
+      .locator(editClassroomCourseDetailsInputField)
+      .fill(courseDetails);
 
     await this.clickOnElementWithSelector(classroomThumbnailContainer);
     await this.uploadFile(thumbnailImage);
@@ -320,6 +497,153 @@ export class CurriculumAdmin extends TopicManager {
     await this.expectElementToBeVisible(saveClassroomButton, false);
 
     showMessage(`Updated ${classroomName} classroom.`);
+  }
+
+  /**
+   * Adds an explanation to the rubric of the given difficulty in the skill
+   * editor.
+   * @param {string} difficulty - The difficulty level of the rubric.
+   * @param {string} explanation - The explanation to add.
+   */
+  async updateRubric(
+    difficulty: 'Easy' | 'Medium' | 'Hard',
+    explanation: string
+  ): Promise<void> {
+    const difficultyValues = {Easy: '0', Medium: '1', Hard: '2'};
+    const difficultyValue = difficultyValues[difficulty];
+    if (difficultyValue === undefined) {
+      throw new Error(`Unknown difficulty: ${difficulty}`);
+    }
+
+    await this.waitForStaticAssetsToLoad();
+    // Expand the rubrics section in mobile view, if it is collapsed.
+    if (
+      this.isViewportAtMobileWidth() &&
+      !(await this.isElementVisible(selectRubricDifficultySelector, true, 5000))
+    ) {
+      await this.clickOnElementWithSelector(toggleRubricsDropdownSelector);
+    }
+
+    await this.select(selectRubricDifficultySelector, difficultyValue);
+    await this.waitForStaticAssetsToLoad();
+    await this.clickOnElementWithText('+ ADD EXPLANATION FOR DIFFICULTY');
+    await this.typeInInputField(rteSelector, explanation);
+    await this.clickOnElementWithSelector(saveRubricExplanationButton);
+
+    await this.expectElementToBeVisible(saveRubricExplanationButton, false);
+    showMessage(`Updated ${difficulty} rubric with "${explanation}".`);
+  }
+
+  /**
+   * Saves the changes made in the skill editor.
+   * @param {string} updateMessage - The commit message.
+   */
+  async publishUpdatedSkill(updateMessage: string): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      if (
+        !(await this.isElementVisible(navigationContainerSelector, true, 5000))
+      ) {
+        await this.clickOnElementWithSelector(mobileOptionsSelector);
+      }
+      // The mobile view has 2 instances of the element, from which
+      // the first one is inapplicable here (and may be hidden).
+      await this.expectElementToBeAttachedInDOM(mobileSkillNavToggle);
+      const skillNavToggles = await this.page.$$(mobileSkillNavToggle);
+      await this.clickOnElement(skillNavToggles[1]);
+      await this.clickOnElementWithSelector(mobileSaveOrPublishSkillSelector);
+    } else {
+      await this.waitForStaticAssetsToLoad();
+      await this.clickOnElementWithSelector(saveOrPublishSkillSelector);
+    }
+
+    await this.expectElementToBeVisible(commitMessageInputSelector);
+    await this.typeInInputField(commitMessageInputSelector, updateMessage);
+    await this.clickOnElementWithSelector(closeSaveModalButtonSelector);
+    await this.expectToastMessage('Changes Saved.');
+    await this.expectElementToBeVisible(closeSaveModalButtonSelector, false);
+    showMessage('Skill updated successfully.');
+  }
+
+  /**
+   * Creates a skill, with a worked example in its review material, from the
+   * topics and skills dashboard and opens it in the skill editor.
+   * @param {string} description - The description of the skill.
+   * @param {string} reviewMaterial - The review material text content.
+   */
+  async createSkillFromTopicsAndSkillsDashboard(
+    description: string,
+    reviewMaterial: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(createNewSkillButton);
+    await this.clickOnElementWithSelector(createNewSkillButton);
+    await this.fillSkillInfoAndSubmit(description, reviewMaterial, true);
+    await this.openSkillEditor(description);
+  }
+
+  /**
+   * Clicks on the edit button of the review material section of a skill,
+   * which opens the rich text editor.
+   */
+  async clickOnReviewMaterialEditButton(): Promise<void> {
+    await this.expectElementToBeVisible(editConceptCard);
+    await this.clickOnElementWithSelector(editConceptCard);
+    await this.expectElementToBeVisible(richTextAreaField);
+  }
+
+  /**
+   * Copies the worked example from the review material rich text editor.
+   */
+  async copyWorkedExampleFromReviewMaterialRte(): Promise<void> {
+    await this.grantClipboardPermissions();
+    await this.expectElementToBeVisible(workedExampleWidget);
+    await this.copyUntilClipboardContains(
+      () => this.selectAndCopyElement(workedExampleWidget),
+      'workedexample'
+    );
+  }
+
+  /**
+   * Copies all the content from the review material rich text editor and waits
+   * until the clipboard holds it.
+   * @param {string} expectedText - Text that the copied content contains.
+   */
+  async copyContentFromReviewMaterialRte(expectedText: string): Promise<void> {
+    await this.grantClipboardPermissions();
+    try {
+      await this.copyUntilClipboardContains(
+        () => this.copyAllTextFrom(richTextAreaField),
+        expectedText
+      );
+    } catch (error) {
+      const editorHtml = await this.page
+        .locator(richTextAreaField)
+        .first()
+        .evaluate(element => element.outerHTML)
+        .catch(() => 'unavailable');
+      throw new Error(
+        `${(error as Error).message} Editor HTML: ${editorHtml.slice(0, 600)}`
+      );
+    }
+  }
+
+  /**
+   * Clears all the content from the open rich text editor.
+   */
+  async clearRte(): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.clearAllTextFrom(richTextAreaField);
+  }
+
+  /**
+   * Types text in the review material rich text editor.
+   * @param {string} text - The text to type.
+   */
+  async typeTextInReviewMaterialEditor(text: string): Promise<void> {
+    await this.expectElementToBeVisible(richTextAreaField);
+    await this.clickOnElementWithSelector(richTextAreaField);
+    await this.typeInInputField(richTextAreaField, text);
+    await this.expectTextContentToContain(richTextAreaField, text);
   }
 }
 

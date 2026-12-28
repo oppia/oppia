@@ -159,6 +159,9 @@ ARABIC_BLOG_POST_CONTENT = """
     </ul>
 """
 
+MAX_DUMMY_EXPLORATIONS_PER_REQ = 50
+
+
 SAMPLE_EXPLORATION_DICT = exp_domain.ExplorationDict(
     {
         'id': '%s',
@@ -186,13 +189,7 @@ SAMPLE_EXPLORATION_DICT = exp_domain.ExplorationDict(
                 'interaction': {
                     'id': 'EndExploration',
                     'customization_args': {
-                        'recommendedExplorationIds': {
-                            # Here we use MyPy ignore because the value of 'value'
-                            # is a List[Any] empty list as it is the EndExploration,
-                            # but the type of 'value' is defined as
-                            # Dict[str, UnionOfCustomizationArgsDictValues].
-                            'value': []  # type: ignore[dict-item]
-                        }
+                        'recommendedExplorationIds': {'value': []}
                     },
                     'answer_groups': [],
                     'default_outcome': None,
@@ -351,7 +348,16 @@ class AdminHandler(
                 'default_value': None,
             },
             'num_dummy_exps_to_generate': {
-                'schema': {'type': 'int'},
+                'schema': {
+                    'type': 'int',
+                    'validators': [
+                        {'id': 'is_at_least', 'min_value': 1},
+                        {
+                            'id': 'is_at_most',
+                            'max_value': MAX_DUMMY_EXPLORATIONS_PER_REQ,
+                        },
+                    ],
+                },
                 'default_value': None,
             },
             'skill_id': {
@@ -3986,6 +3992,7 @@ class InteractionsByExplorationIdHandler(
 
     @acl_decorators.can_access_admin_page
     def get(self) -> None:
+        """Handles GET requests."""
         assert self.normalized_request is not None
         exploration_id = self.normalized_request['exp_id']
 

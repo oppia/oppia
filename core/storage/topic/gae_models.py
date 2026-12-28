@@ -370,13 +370,13 @@ class TopicSummaryModel(base_models.BaseModel):
     # Time when the topic model was last updated (not to be
     # confused with last_updated, which is the time when the
     # topic *summary* model was last updated).
-    topic_model_last_updated = datastore_services.DateTimeProperty(
+    topic_model_last_updated = datastore_services.AwareDateTimeProperty(
         required=True, indexed=True
     )
     # Time when the topic model was created (not to be confused
     # with created_on, which is the time when the topic *summary*
     # model was created).
-    topic_model_created_on = datastore_services.DateTimeProperty(
+    topic_model_created_on = datastore_services.AwareDateTimeProperty(
         required=True, indexed=True
     )
     # The number of canonical stories that are part of this topic.
@@ -648,9 +648,7 @@ class TopicRightsModel(base_models.VersionedModel):
         """Model is exported as one instance shared across users since multiple
         users contribute to topics and their rights.
         """
-        return (
-            base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
-        )
+        return base_models.MODEL_ASSOCIATION_TO_USER.ONE_INSTANCE_SHARED_ACROSS_USERS
 
     @classmethod
     def get_export_policy(cls) -> Dict[str, base_models.EXPORT_POLICY]:

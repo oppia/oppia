@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for stateTranslation.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   EventEmitter,
@@ -41,7 +39,7 @@ import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only
 import {Rule} from 'domain/exploration/rule.model';
 import {StateObjectsBackendDict} from 'domain/exploration/states.model';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
-import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model.ts';
+import {SubtitledUnicode} from 'domain/exploration/subtitled-unicode.model';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {ParameterizeRuleDescriptionPipe} from 'filters/parameterize-rule-description.pipe';
 import {ConvertToPlainTextPipe} from 'filters/string-utility-filters/convert-to-plain-text.pipe';
@@ -414,14 +412,13 @@ describe('State translation component', () => {
           () => {}
         );
 
-        let mockEvent = {
-          stopPropagation: () => {},
-          target: {},
-        } as Event;
+        const target = document.createElement('div');
+        const mockEvent = new Event('click');
+        Object.defineProperty(mockEvent, 'target', {value: target});
         component.onContentClick(mockEvent);
 
         expect(ckEditorCopyContentService.broadcastCopy).toHaveBeenCalledWith(
-          mockEvent.target
+          target
         );
       });
 
@@ -680,7 +677,7 @@ describe('State translation component', () => {
             Outcome.createNew('unused', '1', 'Feedback Text', []),
             'Continue',
             0,
-            'true'
+            true
           )
         ).toBe('[] Feedback Text');
       });
@@ -694,7 +691,7 @@ describe('State translation component', () => {
               Outcome.createNew('unused', '1', 'Feedback Text', []),
               'TextInput',
               1,
-              'true'
+              true
             )
           ).toBe('[] Feedback Text');
         }
@@ -709,7 +706,7 @@ describe('State translation component', () => {
               Outcome.createNew('unused', '1', 'Feedback Text', []),
               'TextInput',
               0,
-              'true'
+              true
             )
           ).toBe('[] Feedback Text');
         }
@@ -717,7 +714,7 @@ describe('State translation component', () => {
 
       it('should get an empty summary when default outcome is a falsy value', () => {
         expect(
-          component.summarizeDefaultOutcome(null, 'Continue', 0, 'true')
+          component.summarizeDefaultOutcome(null, 'Continue', 0, true)
         ).toBe('');
       });
 
@@ -2343,7 +2340,7 @@ describe('State translation component', () => {
         spyOn(
           translationTabActiveContentIdService,
           'getActiveContentId'
-        ).and.returnValue(undefined);
+        ).and.stub();
 
         expect(() => {
           component.updateTranslatedContent();
@@ -2358,12 +2355,7 @@ describe('State translation component', () => {
           },
         } as Outcome;
 
-        const result = component.summarizeDefaultOutcome(
-          outcome,
-          '',
-          0,
-          'short'
-        );
+        const result = component.summarizeDefaultOutcome(outcome, '', 0, true);
 
         expect(result).toBe('');
       });
