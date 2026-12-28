@@ -151,12 +151,10 @@ describe('Exploration editor page component', () => {
   let mockOpenTranslationTutorialEmitter = new EventEmitter<void>();
   let mockInitExplorationPageEmitter = new EventEmitter<void>();
   let isLocationSetToNonStateEditorTabSpy: jasmine.Spy;
-  let mockPlatformFeatureService: MockPlatformFeatureService;
+  let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
-  // Each spec may mutate explorationData (for example, setting version to
-  // null), so build a fresh copy per test to prevent order-dependent leakage.
-  const createExplorationData = () => ({
+  let explorationData = {
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -225,8 +223,7 @@ describe('Exploration editor page component', () => {
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
-  });
-  let explorationData: ReturnType<typeof createExplorationData>;
+  };
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -271,8 +268,6 @@ describe('Exploration editor page component', () => {
   }
 
   beforeEach(() => {
-    explorationData = createExplorationData();
-    mockPlatformFeatureService = new MockPlatformFeatureService();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [
@@ -333,7 +328,7 @@ describe('Exploration editor page component', () => {
           useValue: {
             getDataAsync: (callback: () => void) => {
               callback();
-              return Promise.resolve({...explorationData});
+              return Promise.resolve(explorationData);
             },
             autosaveChangeListAsync: () => {
               return;
