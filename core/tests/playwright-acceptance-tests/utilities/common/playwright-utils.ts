@@ -1583,6 +1583,31 @@ export class BaseUser {
       `Element ${elementDesc} did not stabilize within ${timeout} ms`
     );
   }
+
+  /**
+   * Checks the exploration accessibility by navigating to the exploration
+   * page based on the exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to check.
+   */
+  async expectExplorationToBeAccessibleByUrl(
+    explorationId: string | null
+  ): Promise<void> {
+    if (!explorationId) {
+      throw new Error('ExplorationId is null');
+    }
+    const explorationUrlAfterPublished = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
+    try {
+      await this.goto(explorationUrlAfterPublished);
+      await this.expectElementToBeVisible('.e2e-test-exploration-main-tab');
+      showMessage('Exploration is accessible with the URL, i.e. published.');
+    } catch (error) {
+      const errorDetails =
+        error instanceof Error ? error.stack || error.message : String(error);
+      throw new Error(
+        `The exploration is not accessible at ${explorationUrlAfterPublished}. Original error: ${errorDetails}`
+      );
+    }
+  }
 }
 
 export const BaseUserFactory = (page: Page): BaseUser => {

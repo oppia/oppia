@@ -55,6 +55,10 @@ const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
 const enableAutogenerationToggleSelector =
   '.e2e-test-cloud-service-autogeneration-toggle';
+const regenerateTopicSummariesButton =
+  '.e2e-test-regenerate-topic-summaries-button';
+const getPendingDeletionRequestsCountButton =
+  '.e2e-test-get-deletion-request-button';
 
 // Platform Parameters.
 const platformParameterTabContainerSelector =
@@ -192,6 +196,33 @@ export class SuperAdmin extends LoggedInUser {
   }
 
   /**
+   * Regenerates the topic summaries from the Admin Page Misc Tab.
+   */
+  async regenerateTopicSummaries(): Promise<void> {
+    await this.expectElementToBeVisible(regenerateTopicSummariesButton);
+    await this.clickOnElementWithSelector(regenerateTopicSummariesButton);
+
+    await this.expectActionStatusMessageToBe(
+      'Successfully regenerated all topic summaries.'
+    );
+  }
+
+  /**
+   * Gets the number of pending account deletion requests from the Admin
+   * Page Misc Tab.
+   */
+  async getNumberOfPendingDeletionRequests(): Promise<void> {
+    await this.expectElementToBeVisible(getPendingDeletionRequestsCountButton);
+    await this.clickOnElementWithSelector(
+      getPendingDeletionRequestsCountButton
+    );
+
+    await this.expectActionStatusMessageToBe(
+      'The number of users that are being deleted is:'
+    );
+  }
+
+  /**
    * Selects a topic for the Topic Manager role.
    * @param {string} topicName - The name of the topic to select.
    */
@@ -323,6 +354,17 @@ export class SuperAdmin extends LoggedInUser {
     await this.expectTextContentToContain(
       actionStatusMessageSelector,
       statusMessage
+    );
+  }
+
+  /**
+   * Expects the action status message to be exactly the given text, apart
+   * from leading and trailing whitespace.
+   * @param {string} expectedMessage - The expected status message.
+   */
+  async expectActionSuccessMessage(expectedMessage: string): Promise<void> {
+    await expect(this.page.locator(actionStatusMessageSelector)).toHaveText(
+      expectedMessage
     );
   }
 

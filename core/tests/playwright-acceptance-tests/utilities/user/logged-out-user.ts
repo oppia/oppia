@@ -30,6 +30,11 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const creatorDashboardUrl = testConstants.URLs.CreatorDashboard;
+const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
+const moderatorPageUrl = testConstants.URLs.ModeratorPage;
+const preferencesPageUrl = testConstants.URLs.Preferences;
+const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
 const contactUrl = testConstants.URLs.Contact;
 const partnershipsUrl = testConstants.URLs.Partnerships;
 
@@ -388,6 +393,18 @@ const mobileSidebarExpandGetInvolvedMenuButton =
 const mobileSidebarGetInvolvedMenuDonateButton =
   'a.e2e-mobile-test-sidebar-get-involved-menu-donate-button';
 
+// SEO and sitemap selectors and URLs.
+const teachersUrl = testConstants.URLs.Teachers;
+const parentsUrl = testConstants.URLs.Parents;
+const robotsTxtUrl = testConstants.URLs.RobotsTxt;
+const sitemapXmlUrl = testConstants.URLs.SitemapXml;
+const sitemapXmlLocTag = '<loc>';
+const metaOgTitleSelector = 'meta[property="og:title"]';
+const metaDescriptionSelector =
+  'meta[name="description"], meta[itemprop="description"]';
+const metaOgDescriptionSelector = 'meta[property="og:description"]';
+const metaApplicationNameSelector = 'meta[name="application-name"]';
+
 // Navbar and sidebar selectors for Volunteer.
 const navbarGetInvolvedTabVolunteerButton =
   'a.e2e-test-navbar-get-involved-menu-volunteer-button';
@@ -502,6 +519,15 @@ const blogCardTagContainerSelector = '.blog-card-tag-container';
 const blogShareButtonSelector = '.share-blog-post-button';
 const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
+
+// Contact Us selectors and URLs.
+const navbarGetInvolvedTabContactUsButton =
+  'a.e2e-test-navbar-get-involved-menu-contact-us-button';
+const mobileSidebarGetInvolvedMenuContactUsButton =
+  'a.e2e-mobile-test-sidebar-get-involved-menu-contact-us-button';
+const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
+const contactUsContentCard = '.e2e-test-contact-page-content';
+const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
 
 export class LoggedOutUser extends BaseUser {
   /**
@@ -4713,6 +4739,48 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Function to navigate to the Creator Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToCreatorDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(creatorDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Learner Dashboard.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToLearnerDashboard(verifyURL: boolean = true): Promise<void> {
+    await this.goto(learnerDashboardUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Moderator Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToModeratorPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(moderatorPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Preferences Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToPreferencesPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(preferencesPageUrl, verifyURL);
+  }
+
+  /**
+   * Function to navigate to the Topics and Skills Dashboard Page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToTopicsAndSkillsDashboardPage(
+    verifyURL: boolean = true
+  ): Promise<void> {
+    await this.goto(topicsAndSkillsDashboardUrl, verifyURL);
+  }
+
+  /**
    * Navigates to the "For Parents/Teachers" (Teach) page.
    */
   async navigateToTeachPage(): Promise<void> {
@@ -4788,6 +4856,159 @@ export class LoggedOutUser extends BaseUser {
     }
     await expect(activeTestimonialName).toContainText(firstName);
     showMessage('The testimonial carousel in teach page is working correctly.');
+  }
+
+  /**
+   * Function to navigate to the Robots.txt page.
+   */
+  async navigateToRobotsTxt(): Promise<void> {
+    await this.goto(robotsTxtUrl, false);
+  }
+
+  /**
+   * Function to navigate to the Sitemap XML page.
+   */
+  async navigateToSitemapXml(): Promise<void> {
+    await this.goto(sitemapXmlUrl, false);
+  }
+
+  /**
+   * Function to navigate to the Donate page.
+   */
+  async navigateToDonatePage(): Promise<void> {
+    await this.goto(donateUrl);
+  }
+
+  /**
+   * Function to navigate to the Partnerships page.
+   */
+  async navigateToPartnershipsPage(): Promise<void> {
+    await this.goto(partnershipsUrl);
+  }
+
+  /**
+   * Function to navigate to the Teachers page.
+   */
+  async navigateToTeachersPage(): Promise<void> {
+    await this.goto(teachersUrl);
+  }
+
+  /**
+   * Function to navigate to the Parents page.
+   */
+  async navigateToParentsPage(): Promise<void> {
+    await this.goto(parentsUrl);
+  }
+
+  /**
+   * Verifies that the current page returns an HTTP 200 status code via a fetch request.
+   */
+  async verifyCurrentPageStatus200(): Promise<void> {
+    const url = this.page.url();
+    if (!url) {
+      throw new Error('Cannot verify status: current page URL is empty.');
+    }
+
+    const status: number | null = await this.page.evaluate(
+      async (u: string) => {
+        try {
+          const res = await fetch(u, {
+            method: 'GET',
+            credentials: 'same-origin',
+          });
+          return res.status;
+        } catch {
+          return null;
+        }
+      },
+      url
+    );
+
+    if (status !== 200) {
+      throw new Error(`Expected ${url} to return HTTP 200 but got ${status}`);
+    }
+  }
+
+  /**
+   * Verifies that sitemap.xml contains valid XML URL entries.
+   */
+  async verifySitemapXmlContent(): Promise<void> {
+    const content = await this.page.content();
+    if (!content.includes(sitemapXmlLocTag)) {
+      throw new Error(
+        `Expected sitemap.xml to contain "${sitemapXmlLocTag}" URL entries, but none were found.`
+      );
+    }
+  }
+
+  /**
+   * Function to verify SEO metadata on the current page.
+   */
+  async verifySEOMetadata(
+    expected: {
+      title?: string;
+      ogTitle?: string;
+      description?: string;
+      ogDescription?: string;
+      applicationName?: string;
+    } = {}
+  ): Promise<void> {
+    await this.page.waitForSelector('head title', {state: 'attached'});
+    await this.page.waitForSelector(metaOgTitleSelector, {state: 'attached'});
+
+    if (expected.title !== undefined) {
+      const title = (await this.page.title()).trim();
+      if (title !== expected.title) {
+        throw new Error(
+          `<title> mismatch. Expected: "${expected.title}", Found: "${title}"`
+        );
+      }
+    }
+
+    if (expected.ogTitle !== undefined) {
+      const ogTitle = await this.page
+        .locator(metaOgTitleSelector)
+        .getAttribute('content');
+      if (ogTitle !== expected.ogTitle) {
+        throw new Error(
+          `meta property='og:title' mismatch. Expected: "${expected.ogTitle}", Found: "${ogTitle}"`
+        );
+      }
+    }
+
+    if (expected.description !== undefined) {
+      const description = await this.page
+        .locator(metaDescriptionSelector)
+        .first()
+        .getAttribute('content');
+      if (description !== expected.description) {
+        throw new Error(
+          `meta description mismatch (name/itemprop). Expected: "${expected.description}", Found: "${description}"`
+        );
+      }
+    }
+
+    if (expected.ogDescription !== undefined) {
+      const ogDescription = await this.page
+        .locator(metaOgDescriptionSelector)
+        .getAttribute('content');
+      if (ogDescription !== expected.ogDescription) {
+        throw new Error(
+          `meta property='og:description' mismatch. Expected: "${expected.ogDescription}", Found: "${ogDescription}"`
+        );
+      }
+    }
+
+    if (expected.applicationName !== undefined) {
+      const appName = await this.page
+        .locator(metaApplicationNameSelector)
+        .getAttribute('content');
+      if (appName !== expected.applicationName) {
+        throw new Error(
+          `meta name='application-name' mismatch. Expected: "${expected.applicationName}", Found: "${appName}"`
+        );
+      }
+    }
   }
 
   /**
@@ -4868,6 +5089,84 @@ export class LoggedOutUser extends BaseUser {
     await this.page.evaluate(() => {
       (document.activeElement as HTMLElement)?.blur();
     });
+  }
+
+  /**
+   * Function to click the Contact Us button in the Get Involved Menu
+   * on navbar and check if it opens the Contact page.
+   */
+  async clickContactUsButtonInGetInvolvedMenuOnNavbar(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileSidebar();
+      await this.clickOnElementWithSelector(
+        mobileSidebarExpandGetInvolvedMenuButton
+      );
+      await this.expectElementToBeVisible(
+        mobileSidebarGetInvolvedMenuContactUsButton
+      );
+      await this.clickButtonToNavigateToNewPage(
+        mobileSidebarGetInvolvedMenuContactUsButton,
+        contactUrl
+      );
+    } else {
+      await this.expectElementToBeVisible(navbarGetInvolvedTab);
+      await this.clickOnElementWithSelector(navbarGetInvolvedTab);
+      await this.clickButtonToNavigateToNewPage(
+        navbarGetInvolvedTabContactUsButton,
+        contactUrl
+      );
+    }
+  }
+
+  /**
+   * Checks if the subheading in the contact us page matches the expected text.
+   * @param {string} subheading - The expected subheading text.
+   */
+  async verifyContactUsSubHeading(subheading: string): Promise<void> {
+    await this.expectElementToBeVisible(contactUsSubheadingSelector);
+    const actualSubheading = await this.page
+      .locator(contactUsSubheadingSelector)
+      .textContent();
+    const trimmedSubheading = actualSubheading ? actualSubheading.trim() : '';
+
+    if (trimmedSubheading !== subheading) {
+      throw new Error(
+        `Expected subheading to be "${subheading}", but found "${trimmedSubheading}"`
+      );
+    }
+  }
+
+  /**
+   * Checks if content card with given heading exists in contact us page.
+   * @param {string} heading - The heading to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardWithHeading(
+    heading: string
+  ): Promise<void> {
+    const headings = await this.page
+      .locator(contactUsContentCardHeadingSelector)
+      .allTextContents();
+    const trimmedHeadings = headings.map(h => h.trim());
+
+    if (trimmedHeadings.includes(heading)) {
+      showMessage(`Heading "${heading}" is present.`);
+    } else {
+      throw new Error(
+        `Heading "${heading}" is not present. Headings present: ${trimmedHeadings.join(', ')}`
+      );
+    }
+  }
+
+  /**
+   * Checks if content cards with given headings exist in contact us page.
+   * @param {string[]} headings - The headings to check for in content cards.
+   */
+  async expectContactUsPageToContainContentCardsWithHeading(
+    headings: string[]
+  ): Promise<void> {
+    for (const heading of headings) {
+      await this.expectContactUsPageToContainContentCardWithHeading(heading);
+    }
   }
 
   /**
