@@ -238,8 +238,11 @@ describe('RTE display component', () => {
   }));
 
   it('should report non-Error errors when parsing', fakeAsync(() => {
-    const nonError: unknown = 'error';
-    spyOn(rteParserService, 'constructFromDomParser').and.callFake(() => {
+    const nonError = 'error';
+    const parserSpy = spyOn(
+      rteParserService,
+      'constructFromDomParser'
+    ).and.callFake(() => {
       throw nonError;
     });
     spyOn(
@@ -263,6 +266,23 @@ describe('RTE display component', () => {
     }).toThrowError(
       'error\nRTE String: <p><span class="highlightBlock1">Hi</span></p>'
     );
+
+    parserSpy.and.callThrough();
+    const validRteString = '<p>Valid content</p>';
+    const validChanges: SimpleChanges = {
+      rteString: {
+        previousValue: rteString,
+        currentValue: validRteString,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    };
+    component.rteString = validRteString;
+    component.ngOnChanges(validChanges);
+    component.ngAfterViewInit();
+    fixture.detectChanges();
+    flush();
+    expect(fixture.nativeElement.textContent).toContain('Valid content');
     discardPeriodicTasks();
   }));
 

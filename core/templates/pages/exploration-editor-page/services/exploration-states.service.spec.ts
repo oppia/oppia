@@ -243,7 +243,7 @@ describe('ExplorationStatesService', () => {
   describe('.getStatePropertyMemento', () => {
     it('should wrap non-Error getter failures with state debug info', () => {
       const getterError = 'Getter exploded';
-      spyOn(Reflect, 'get').and.callFake(() => {
+      const reflectGetSpy = spyOn(Reflect, 'get').and.callFake(() => {
         throw getterError;
       });
 
@@ -256,11 +256,17 @@ describe('ExplorationStatesService', () => {
           '\nChange list: []' +
           '\nAll states names: Hola'
       );
+
+      reflectGetSpy.and.callThrough();
+      expect(
+        explorationStatesService.getStatePropertyMemento('Hola', 'content').html
+      ).toBe('');
     });
 
     it('should rethrow the same Error instance from a failing getter', () => {
       const getterError = new Error('Getter exploded');
-      spyOn(Reflect, 'get').and.callFake(() => {
+      const originalStack = getterError.stack;
+      const reflectGetSpy = spyOn(Reflect, 'get').and.callFake(() => {
         throw getterError;
       });
 
@@ -276,7 +282,12 @@ describe('ExplorationStatesService', () => {
       expect(caughtError).toBe(getterError);
       expect(caughtError?.message).toContain('Getter exploded');
       expect(caughtError?.message).toContain('Requested state name: Hola');
-      expect(caughtError?.stack).toBe(getterError.stack);
+      expect(caughtError?.stack).toBe(originalStack);
+
+      reflectGetSpy.and.callThrough();
+      expect(
+        explorationStatesService.getStatePropertyMemento('Hola', 'content').html
+      ).toBe('');
     });
   });
 
