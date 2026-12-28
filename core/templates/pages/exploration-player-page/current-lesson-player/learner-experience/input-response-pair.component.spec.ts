@@ -525,9 +525,7 @@ describe('InputResponsePairComponent', () => {
     };
     component.feedbackIsEnabled = true;
     component.bottomSection = true;
-    spyOn(component, 'isCurrentCardAtEndOfTranscript').and.returnValue(
-      true
-    );
+    spyOn(component, 'isCurrentCardAtEndOfTranscript').and.returnValue(true);
     fixture.detectChanges();
 
     const feedback = fixture.debugElement.query(By.css('[role="region"]'));
