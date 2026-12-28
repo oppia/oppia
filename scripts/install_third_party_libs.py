@@ -382,14 +382,15 @@ def install_redis_cli() -> None:
     queried using either the Python redis library or the redis-cli interpreter.
     """
     try:
-        subprocess.call(
-            [common.REDIS_SERVER_PATH, '--version'],
-            stdin=subprocess.PIPE,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-        )
+        for path in (common.REDIS_SERVER_PATH, common.REDIS_CLI_PATH):
+            subprocess.check_call(
+                [path, '--version'],
+                stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+            )
         print('Redis-cli is already installed.')
-    except OSError:
+    except (OSError, subprocess.CalledProcessError):
         # The redis-cli is not installed, run the script to install it.
         # NOTE: We do the installation here since we need to use make.
         print('Installing redis-cli...')
