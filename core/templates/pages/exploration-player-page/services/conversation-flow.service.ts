@@ -51,6 +51,7 @@ import {ChapterProgressService} from './chapter-progress.service';
 import {LearnerParamsService} from './learner-params.service';
 import {CurrentInteractionService} from './current-interaction.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
+import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {CardAnimationService} from './card-animation.service';
 import {UrlService} from 'services/contextual/url.service';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
@@ -162,6 +163,7 @@ export class ConversationFlowService {
     private learnerParamsService: LearnerParamsService,
     private urlService: UrlService,
     private focusManagerService: FocusManagerService,
+    private deviceInfoService: DeviceInfoService,
     private chapterProgressService: ChapterProgressService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
     private userService: UserService,
@@ -1031,7 +1033,13 @@ export class ConversationFlowService {
           ? ExplorationPlayerConstants.FEEDBACK_FOCUS_LABEL
           : ExplorationPlayerConstants.CONTINUE_BUTTON_FOCUS_LABEL;
       this.focusManagerService.setFocusIfOnDesktop(this._nextFocusLabel);
-      this.cardAnimationService.scrollToBottom();
+      if (
+        this._nextFocusLabel !==
+          ExplorationPlayerConstants.FEEDBACK_FOCUS_LABEL ||
+        this.deviceInfoService.isMobileDevice()
+      ) {
+        this.cardAnimationService.scrollToBottom();
+      }
     } else {
       this.playerTranscriptService.addNewResponse(feedbackHtml);
       // If there is no feedback, it immediately moves on
