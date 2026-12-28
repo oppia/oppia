@@ -29,7 +29,10 @@ import {LoggedInUser} from '../../../utilities/user/logged-in-user';
 import {ReleaseCoordinator} from '../../../utilities/user/release-coordinator';
 import {TopicManager} from '../../../utilities/user/topic-manager';
 import {TranslationReviewer} from '../../../utilities/user/translation-reviewer';
-import {TranslationSubmitter} from '../../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 test.describe.configure({mode: 'serial'});
@@ -46,7 +49,10 @@ test.describe('Translation Submitter V2', function () {
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
       'translator@example.com',
-      browser
+      browser,
+      [],
+      undefined,
+      [TranslationSubmitterFactory]
     );
 
     const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
