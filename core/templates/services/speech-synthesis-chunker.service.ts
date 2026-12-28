@@ -227,9 +227,18 @@ export class SpeechSynthesisChunkerService {
     const readArgument = (): string | null => {
       if (tokens[index] === '{') {
         index++;
-        return readSequence('}');
+        const group = readSequence('}');
+        if (group === null || !group.includes(' ')) {
+          return group;
+        }
+        return 'open group ' + group + ' close group';
       }
       if (index >= tokens.length || ['}', '^', '_'].includes(tokens[index])) {
+        return null;
+      }
+      const token = tokens[index];
+      // An unbraced TeX argument consumes one token, not a whole number.
+      if (token.length > 1 && /^(?:[0-9]|\.[0-9])/.test(token)) {
         return null;
       }
       return readToken();
@@ -281,6 +290,9 @@ export class SpeechSynthesisChunkerService {
         );
       }
       if (['\\sin', '\\cos', '\\tan'].includes(token)) {
+        while (index < tokens.length && spokenSymbols[tokens[index]] === '') {
+          index++;
+        }
         const argument = readArgument();
         if (!argument) {
           return null;
