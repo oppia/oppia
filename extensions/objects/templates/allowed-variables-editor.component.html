@@ -5,89 +5,31 @@
     </div>
   </div>
   <p class="letter-counter">You can still add {{ getRemainingLettersCount() }} more letter(s).</p>
-  <div class="oppia-custom-letters-navbar">
-    <button [attr.class]="(currentTab === latinTab) ? 'oppia-custom-letters-tab-active' : 'oppia-custom-letters-tab-inactive'" (click)="currentTab = latinTab">
+  <div class="oppia-custom-letters-navbar" role="group" aria-label="Alphabet">
+    <button [attr.class]="(currentTab === latinTab) ? 'oppia-custom-letters-tab-active' : 'oppia-custom-letters-tab-inactive'" [attr.aria-pressed]="currentTab === latinTab" aria-label="abc, Latin letters" (click)="currentTab = latinTab">
       abc
     </button>
-    <button [attr.class]="(currentTab === greekTab) ? 'oppia-custom-letters-tab-active' : 'oppia-custom-letters-tab-inactive'" (click)="currentTab = greekTab">
+    <button [attr.class]="(currentTab === greekTab) ? 'oppia-custom-letters-tab-active' : 'oppia-custom-letters-tab-inactive'" [attr.aria-pressed]="currentTab === greekTab" aria-label="αβγ, Greek letters" (click)="currentTab = greekTab">
       αβγ
     </button>
   </div>
   <div class="oppia-custom-letters">
-    <div *ngIf="currentTab === latinTab && lettersAreLowercase" class="oppia-custom-letters-latin-lower">
-      <div class="oppia-custom-letters-row-1">
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinLowerCase[0]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
+    <div class="oppia-custom-letters-latin-lower">
+      <div *ngFor="let row of getLetterRows().slice(0, -1)">
+        <ng-container *ngTemplateOutlet="letterButtons; context: {$implicit: row}"></ng-container>
       </div>
-      <div class="oppia-custom-letters-row-2">
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinLowerCase[1]" (click)="updateLettersList(letter)">
-          {{ letter }}
+      <div>
+        <button [attr.class]="(lettersAreLowercase) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" [attr.aria-pressed]="!lettersAreLowercase" aria-label="Uppercase" (click)="lettersAreLowercase = !lettersAreLowercase">
+          <i class="fa fa-arrow-up" aria-hidden="true"></i>
         </button>
-      </div>
-      <div class="oppia-custom-letters-row-3">
-        <button [attr.class]="(lettersAreLowercase) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" (click)="lettersAreLowercase = !lettersAreLowercase">
-          <i class="fa fa-arrow-up"></i>
-        </button>
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinLowerCase[2]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-    </div>
-    <div *ngIf="currentTab === latinTab && !lettersAreLowercase" class="oppia-custom-letters-latin-lower">
-      <div class="oppia-custom-letters-row-1">
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinUpperCase[0]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-      <div class="oppia-custom-letters-row-2">
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinUpperCase[1]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-      <div class="oppia-custom-letters-row-3">
-        <button [attr.class]="(lettersAreLowercase) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" (click)="lettersAreLowercase = !lettersAreLowercase">
-          <i class="fa fa-arrow-up"></i>
-        </button>
-        <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of latinUpperCase[2]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-    </div>
-    <div *ngIf="currentTab === greekTab && lettersAreLowercase" class="oppia-custom-letters-latin-lower">
-      <div class="oppia-custom-letters-row-1">
-        <button [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of greekLowerCase[0]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-      <div class="oppia-custom-letters-row-2">
-        <button [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of greekLowerCase[1]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-      <div class="oppia-custom-letters-row-3">
-        <button [attr.class]="(lettersAreLowercase) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" (click)="lettersAreLowercase = !lettersAreLowercase">
-          <i class="fa fa-arrow-up"></i>
-        </button>
-        <button [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of greekLowerCase[2]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-    </div>
-    <div *ngIf="currentTab === greekTab && !lettersAreLowercase" class="oppia-custom-letters-latin-lower">
-      <div class="oppia-custom-letters-row-1">
-        <button [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of greekUpperCase[0]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
-      </div>
-      <div class="oppia-custom-letters-row-2">
-        <button [attr.class]="(lettersAreLowercase) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" (click)="lettersAreLowercase = !lettersAreLowercase">
-          <i class="fa fa-arrow-up"></i>
-        </button>
-        <button [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" *ngFor="let letter of greekUpperCase[1]" (click)="updateLettersList(letter)">
-          {{ letter }}
-        </button>
+        <ng-container *ngTemplateOutlet="letterButtons; context: {$implicit: getLetterRows().slice(-1)[0]}"></ng-container>
       </div>
     </div>
   </div>
 </div>
+
+<ng-template #letterButtons let-letters>
+  <button id="custom-letter-{{ letter }}" [attr.class]="(value?.indexOf(letter) === -1) ? 'oppia-custom-letters-inactive' : 'oppia-custom-letters-active'" [attr.aria-pressed]="value?.includes(letter)" [attr.aria-label]="getLetterAriaLabel(letter)" *ngFor="let letter of letters" (click)="updateLettersList(letter)">
+    {{ letter }}
+  </button>
+</ng-template>

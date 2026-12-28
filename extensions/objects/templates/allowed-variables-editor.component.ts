@@ -94,6 +94,23 @@ export class AllowedVariablesEditorComponent implements OnInit {
     );
   }
 
+  getLetterRows(): string[][] {
+    if (this.currentTab === this.latinTab) {
+      return this.lettersAreLowercase
+        ? this.latinLowerCase
+        : this.latinUpperCase;
+    }
+    return this.lettersAreLowercase ? this.greekLowerCase : this.greekUpperCase;
+  }
+
+  getLetterAriaLabel(letter: string): string {
+    const greekLetter = Object.entries(
+      AppConstants.GREEK_LETTER_NAMES_TO_SYMBOLS
+    ).find(([, symbol]) => symbol === letter);
+    const letterName = greekLetter ? greekLetter[0].toLowerCase() : letter;
+    return `${this.lettersAreLowercase ? 'lowercase' : 'uppercase'} ${letterName}`;
+  }
+
   isCustomizationArgOpen(): boolean {
     return document.getElementsByClassName('custom-letters-div')?.length !== 0;
   }
@@ -101,9 +118,7 @@ export class AllowedVariablesEditorComponent implements OnInit {
   keyDownCallBack(e: KeyboardEvent): void {
     if (this.isCustomizationArgOpen()) {
       let keyPressed = e.key;
-      if (keyPressed === 'Shift') {
-        this.lettersAreLowercase = false;
-      } else if (keyPressed === 'Backspace') {
+      if (keyPressed === 'Backspace') {
         this.value.pop();
       } else if (
         this.latinLowerCase
@@ -117,21 +132,9 @@ export class AllowedVariablesEditorComponent implements OnInit {
     }
   }
 
-  keyUpCallBack(e: KeyboardEvent): void {
-    if (this.isCustomizationArgOpen()) {
-      let keyPressed = e.key;
-      if (keyPressed === 'Shift') {
-        this.lettersAreLowercase = true;
-      }
-    }
-  }
-
   ngOnInit(): void {
     this.windowRef.nativeWindow.addEventListener('keydown', e =>
       this.keyDownCallBack(e)
-    );
-    this.windowRef.nativeWindow.addEventListener('keyup', e =>
-      this.keyUpCallBack(e)
     );
   }
 }
