@@ -235,4 +235,148 @@ describe('Entity voiceovers service', () => {
     entityVoiceoversService.entityVoiceoversLoaded = true;
     expect(entityVoiceoversService.isEntityVoiceoversLoaded()).toBeTruthy();
   });
+
+  describe('voiceovers in all languages', () => {
+    const makeEntityVoiceovers = (
+      languageAccentCode: string,
+      voiceoversMapping: object
+    ): EntityVoiceovers =>
+      EntityVoiceovers.createFromBackendDict({
+        entity_id: 'exp_id',
+        entity_type: 'exploration',
+        entity_version: 0,
+        language_accent_code: languageAccentCode,
+        voiceovers_mapping: voiceoversMapping as never,
+        automated_voiceovers_audio_offsets_msecs: {},
+      });
+    const adminData = {
+      languageAccentMasterList: {},
+      languageCodesMapping: {en: {'en-US': false}, hi: {'hi-IN': true}},
+      autoGeneratableLanguageAccentCodes: [],
+    };
+
+    it('should fetch the voiceovers in every voiceover language', fakeAsync(() => {
+      const hindiVoiceovers = makeEntityVoiceovers('hi-IN', {
+        content0: {manual: manualVoiceover},
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.returnValue(Promise.resolve(adminData));
+      (
+        voiceoverBackendApiService.fetchEntityVoiceoversByLanguageCodeAsync as jasmine.Spy
+      ).and.callFake(
+        (
+          entityType: string,
+          entityId: string,
+          entityVersion: number,
+          languageCode: string
+        ) =>
+          Promise.resolve(
+            languageCode === 'hi' ? [hindiVoiceovers] : [entityVoiceovers]
+          )
+      );
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeFalse();
+      flushMicrotasks();
+
+      expect(
+        voiceoverBackendApiService.fetchEntityVoiceoversByLanguageCodeAsync
+      ).toHaveBeenCalledWith('exploration', 'exp_id', 0, 'hi');
+      expect(entityVoiceoversService.allLanguagesEntityVoiceovers).toEqual([
+        entityVoiceovers,
+        hindiVoiceovers,
+      ]);
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      // The voiceovers loaded for the translation tab are left alone.
+      expect(
+        entityVoiceoversService.languageAccentCodeToEntityVoiceovers
+      ).toEqual({});
+    }));
+
+    it('should ignore a fetch that a newer one has replaced', fakeAsync(() => {
+      let resolveFirstFetch: (data: typeof adminData) => void = () => {};
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.returnValues(
+        new Promise(resolve => {
+          resolveFirstFetch = resolve;
+        }),
+        Promise.resolve({...adminData, languageCodesMapping: {en: {}}})
+      );
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      flushMicrotasks();
+      resolveFirstFetch(adminData);
+      flushMicrotasks();
+
+      expect(entityVoiceoversService.allLanguagesEntityVoiceovers).toEqual([
+        entityVoiceovers,
+      ]);
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+    }));
+
+    it('should not claim the voiceovers are loaded if the fetch fails', fakeAsync(() => {
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.returnValue(Promise.reject('Error'));
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      flushMicrotasks();
+
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeFalse();
+    }));
+
+    it('should list the manual and automatic voiceovers of a content', () => {
+      const automaticVoiceover = {...manualVoiceover, filename: 'b.mp3'};
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [
+        entityVoiceovers,
+        makeEntityVoiceovers('hi-IN', {
+          content0: {auto: automaticVoiceover},
+          content1: {manual: manualVoiceover},
+        }),
+      ];
+
+      expect(
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          'content0'
+        )
+      ).toEqual({
+        manual: [Voiceover.createFromBackendDict(manualVoiceover)],
+        automatic: [Voiceover.createFromBackendDict(automaticVoiceover)],
+      });
+      expect(
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          'content2'
+        )
+      ).toEqual({manual: [], automatic: []});
+    });
+
+    it('should mark and remove voiceovers in every language too', () => {
+      const hindiVoiceovers = makeEntityVoiceovers('hi-IN', {
+        content0: {manual: {...manualVoiceover}},
+      });
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [hindiVoiceovers];
+
+      entityVoiceoversService.markManualVoiceoverAsNeedingUpdate('content0');
+      expect(hindiVoiceovers.getManualVoiceover('content0')?.needsUpdate).toBe(
+        true
+      );
+
+      entityVoiceoversService.removeAllVoiceoversForContent('content0');
+      expect(hindiVoiceovers.getManualVoiceover('content0')).toBeUndefined();
+    });
+  });
 });

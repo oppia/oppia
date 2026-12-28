@@ -305,30 +305,43 @@ export class ExplorationStatesService {
   ): 'UNKNOWN' | 'NONE' | 'ALL_NEED_UPDATE' | 'SOME_UP_TO_DATE' {
     if (
       !this.entityTranslationsService.allLatestTranslationsAreLoaded ||
-      !this.entityVoiceoversService.isEntityVoiceoversLoaded()
+      !this.entityVoiceoversService.allLanguagesVoiceoversAreLoaded
     ) {
+      return 'UNKNOWN';
+    }
+    // Unsaved voiceover changes are not in the loaded voiceovers (for
+    // example, after a reload with a draft), so they can't be judged here.
+    const hasUnsavedVoiceoverChanges = this.changeListService
+      .getVoiceoverChangeList()
+      .some(
+        change => 'content_id' in change && change.content_id === contentId
+      );
+    if (hasUnsavedVoiceoverChanges) {
       return 'UNKNOWN';
     }
     const translations =
       this.entityTranslationsService.getTranslationsForContent(contentId);
+    // An edit marks the voiceovers in every language as needing an update,
+    // so look at all of them, not only the language loaded for the
+    // translation tab.
     const voiceovers =
-      this.entityVoiceoversService.getAllContentIdsToVoiceovers()[contentId] ||
-      [];
-    if (translations.length === 0 && voiceovers.length === 0) {
+      this.entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+        contentId
+      );
+    if (
+      translations.length === 0 &&
+      voiceovers.manual.length === 0 &&
+      voiceovers.automatic.length === 0
+    ) {
       return 'NONE';
     }
     // Only manual voiceovers can be marked as needing an update; automatic
     // ones are regenerated from the content instead.
-    const manualVoiceovers = Object.values(
-      this.entityVoiceoversService.languageAccentCodeToEntityVoiceovers
-    )
-      .map(entityVoiceovers => entityVoiceovers.getManualVoiceover(contentId))
-      .filter(voiceover => voiceover !== undefined);
     // (If there are only automatic voiceovers, nothing is stale yet.)
     const allNeedUpdate =
-      translations.length + manualVoiceovers.length > 0 &&
+      translations.length + voiceovers.manual.length > 0 &&
       translations.every(translation => translation.needsUpdate) &&
-      manualVoiceovers.every(voiceover => voiceover?.needsUpdate);
+      voiceovers.manual.every(voiceover => voiceover.needsUpdate);
     return allNeedUpdate ? 'ALL_NEED_UPDATE' : 'SOME_UP_TO_DATE';
   }
 

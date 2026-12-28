@@ -183,7 +183,10 @@ describe('ExplorationStatesService', () => {
         }),
       };
     };
-    const setVoiceovers = (voiceovers: {manual?: boolean; auto?: boolean}) => {
+    const setVoiceovers = (
+      voiceovers: {manual?: boolean; auto?: boolean},
+      languageAccentCode: string = 'en-US'
+    ) => {
       const mapping: Record<string, object> = {};
       for (const type of ['manual', 'auto'] as const) {
         if (voiceovers[type] !== undefined) {
@@ -195,16 +198,16 @@ describe('ExplorationStatesService', () => {
           };
         }
       }
-      entityVoiceoversService.languageAccentCodeToEntityVoiceovers = {
-        'en-US': EntityVoiceovers.createFromBackendDict({
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [
+        EntityVoiceovers.createFromBackendDict({
           entity_id: '7',
           entity_type: 'exploration',
           entity_version: 1,
-          language_accent_code: 'en-US',
+          language_accent_code: languageAccentCode,
           voiceovers_mapping: {content: mapping} as never,
           automated_voiceovers_audio_offsets_msecs: {},
         }),
-      };
+      ];
     };
     const editContent = (html: string) =>
       explorationStatesService.saveStateContent(
@@ -222,7 +225,7 @@ describe('ExplorationStatesService', () => {
         result: Promise.resolve(),
       } as unknown as NgbModalRef);
       entityTranslationsService.allLatestTranslationsAreLoaded = true;
-      entityVoiceoversService.entityVoiceoversLoaded = true;
+      entityVoiceoversService.allLanguagesVoiceoversAreLoaded = true;
     });
 
     it('should show every option while the translations are loading', () => {
@@ -235,7 +238,23 @@ describe('ExplorationStatesService', () => {
     });
 
     it('should show every option while the voiceovers are loading', () => {
-      entityVoiceoversService.entityVoiceoversLoaded = false;
+      entityVoiceoversService.allLanguagesVoiceoversAreLoaded = false;
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if a voiceover is in the unsaved changes', () => {
+      changeListService.editVoiceovers('content', 'en-US', {
+        manual: {
+          filename: 'draft.mp3',
+          file_size_bytes: 1000,
+          needs_update: false,
+          duration_secs: 1,
+        },
+      });
 
       editContent('<p>Edited</p>');
 
@@ -252,6 +271,17 @@ describe('ExplorationStatesService', () => {
 
     it('should show every option if a translation is up to date', () => {
       setTranslation(false);
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should ask if there is audio in a language other than the one loaded for the translation tab', () => {
+      // The translation tab has loaded French, which has no audio.
+      entityVoiceoversService.languageAccentCodeToEntityVoiceovers = {};
+      setVoiceovers({manual: false}, 'hi-IN');
 
       editContent('<p>Edited</p>');
 

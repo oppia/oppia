@@ -274,6 +274,11 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
         languageCode
       );
       this.entityVoiceoversService.fetchEntityVoiceovers();
+      if ((explorationData as ExplorationData).exploration_is_linked_to_story) {
+        // Only then can a content edit affect translations and voiceovers,
+        // and the editor needs to know about those in every language.
+        this.entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      }
 
       this.explorationTitleService.init(explorationData.title);
       this.explorationCategoryService.init(
@@ -369,6 +374,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       }
 
       if (this.modifyTranslationsFeatureFlagIsEnabled) {
+        // The translations held now may be out of date (for example, after
+        // a save), so don't rely on them until the new ones have loaded.
+        this.entityTranslationsService.allLatestTranslationsAreLoaded = false;
         this.entityBulkTranslationsBackendApiService
           .fetchEntityBulkTranslationsAsync(
             this.explorationId,

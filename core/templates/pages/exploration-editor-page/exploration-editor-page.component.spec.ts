@@ -72,6 +72,7 @@ import {ExplorationPermissions} from 'domain/exploration/exploration-permissions
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
+import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-translations-backend-api.service';
 import {LanguageCodeToEntityTranslations} from '../../services/entity-translations.services';
@@ -1221,6 +1222,59 @@ describe('Exploration editor page component', () => {
       ).toEqual(lastPublishedTranslations);
       expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
         true
+      );
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should load the voiceovers in every language for an exploration in a story', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      spyOn(entityVoiceoversService, 'fetchVoiceoversInAllLanguagesAsync');
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = true;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync
+      ).toHaveBeenCalled();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should not load the voiceovers in every language for an exploration outside a story', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      spyOn(entityVoiceoversService, 'fetchVoiceoversInAllLanguagesAsync');
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = false;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync
+      ).not.toHaveBeenCalled();
+
+      explorationData.exploration_is_linked_to_story = true;
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should not rely on the old translations while new ones are loading', fakeAsync(() => {
+      explorationData.version = 1;
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.returnValue(new Promise(() => {}));
+      entityTranslationsService.allLatestTranslationsAreLoaded = true;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
       );
 
       flush();
