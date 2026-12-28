@@ -248,6 +248,121 @@ class CloudTaskServicesTests(test_utils.GenericTestBase):
             retrieved_language_accent_to_content_status_map, {}
         )
 
+    def test_should_resolve_three_tasks_without_dropping_updates(
+        self,
+    ) -> None:
+        exploration_id = 'exploration_id'
+        model_0 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_0',
+            language_accent_to_content_status_map={
+                'en-US': {'content_0': 'FAILED'}
+            },
+        )
+        model_1 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_1',
+            language_accent_to_content_status_map={
+                'hi-IN': {'content_1': 'GENERATING'}
+            },
+        )
+        model_2 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_2',
+            language_accent_to_content_status_map={
+                'en-US': {'content_0': 'SUCCEEDED'}
+            },
+        )
+
+        merged_status_map = voiceover_cloud_task_services.resolve_multiple_cloud_task_runs_for_exploration(
+            [model_0, model_1, model_2]
+        )
+
+        self.assertDictEqual(
+            merged_status_map,
+            {
+                'en-US': {'content_0': 'SUCCEEDED'},
+                'hi-IN': {'content_1': 'GENERATING'},
+            },
+        )
+
+    def test_should_preserve_generating_status_across_three_tasks(
+        self,
+    ) -> None:
+        exploration_id = 'exploration_id'
+        model_0 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_0',
+            language_accent_to_content_status_map={
+                'en-US': {'content_0': 'GENERATING'}
+            },
+        )
+        model_1 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_1',
+            language_accent_to_content_status_map={
+                'en-US': {'content_0': 'SUCCEEDED'}
+            },
+        )
+        model_2 = cloud_task_models.VoiceoverRegenerationJobModel(
+            exploration_id=exploration_id,
+            cloud_task_run_id='task_run_id_2',
+            language_accent_to_content_status_map={
+                'en-US': {'content_0': 'FAILED'}
+            },
+        )
+
+        merged_status_map = voiceover_cloud_task_services.resolve_multiple_cloud_task_runs_for_exploration(
+            [model_0, model_1, model_2]
+        )
+
+        self.assertDictEqual(
+            merged_status_map,
+            {'en-US': {'content_0': 'GENERATING'}},
+        )
+
+    def test_should_not_mutate_or_delete_failed_jobs_when_merging_multiple_jobs(
+        self,
+    ) -> None:
+        exploration_id = 'exploration_id'
+        job_0 = cloud_task_domain.VoiceoverRegenerationJob(
+            exploration_id,
+            'task_run_id_0',
+            {'en-US': {'content_0': 'FAILED'}},
+        )
+        job_1 = cloud_task_domain.VoiceoverRegenerationJob(
+            exploration_id,
+            'task_run_id_1',
+            {'en-US': {'content_0': 'FAILED', 'content_1': 'SUCCEEDED'}},
+        )
+        voiceover_cloud_task_services.save_voiceover_regeneration_job(job_0)
+        voiceover_cloud_task_services.save_voiceover_regeneration_job(job_1)
+
+        response = voiceover_cloud_task_services.get_existing_voiceover_regeneration_requests_in_task_queue(
+            exploration_id
+        )
+
+        self.assertDictEqual(
+            response['language_accent_to_content_status_map'],
+            {'en-US': {'content_0': 'FAILED', 'content_1': 'SUCCEEDED'}},
+        )
+        retrieved_job_0 = (
+            voiceover_cloud_task_services.get_voiceover_regeneration_job(
+                exploration_id, 'task_run_id_0'
+            )
+        )
+        self.assertIsNotNone(retrieved_job_0)
+        assert retrieved_job_0 is not None
+        self.assertDictEqual(
+            retrieved_job_0.language_accent_to_content_status_map,
+            {'en-US': {'content_0': 'FAILED'}},
+        )
+        self.assertIsNotNone(
+            voiceover_cloud_task_services.get_voiceover_regeneration_job(
+                exploration_id, 'task_run_id_1'
+            )
+        )
+
     def test_verify_if_given_function_belongs_to_voiceover_regeneration_tasks(
         self,
     ) -> None:

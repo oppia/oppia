@@ -19,7 +19,6 @@
 from __future__ import annotations
 
 import collections
-import copy
 import datetime
 
 from core import feconf
@@ -198,7 +197,8 @@ def resolve_multiple_cloud_task_runs_for_exploration(
     Args:
         voiceover_regeneration_job_models: list(
             VoiceoverRegenerationJobModel). A list of
-            VoiceoverRegenerationJobModel instances.
+            VoiceoverRegenerationJobModel instances ordered chronologically
+            from oldest to newest.
 
     Returns:
         dict. A mapping of language accents to their content regeneration
@@ -208,117 +208,30 @@ def resolve_multiple_cloud_task_runs_for_exploration(
         str, Dict[str, str]
     ] = collections.defaultdict(dict)
 
-    number_of_models = len(voiceover_regeneration_job_models)
-
-    if number_of_models == 0:
-        return {}
-
-    if number_of_models == 1:
-        language_accent_to_content_status_map: Dict[str, Dict[str, str]] = (
-            voiceover_regeneration_job_models[
-                0
-            ].language_accent_to_content_status_map
-        )
-        return language_accent_to_content_status_map
-
-    for index in range(number_of_models - 1):
-        earlier_model = voiceover_regeneration_job_models[index]
-        later_model = voiceover_regeneration_job_models[index + 1]
-
-        earlier_language_accent_to_content_status_map = (
-            earlier_model.language_accent_to_content_status_map
-        )
-        earlier_language_accent_to_content_status_map_clone = copy.deepcopy(
-            earlier_language_accent_to_content_status_map
-        )
-        later_language_accent_to_content_status_map = (
-            later_model.language_accent_to_content_status_map
-        )
-
+    for model in voiceover_regeneration_job_models:
         for (
-            language_accent
-        ) in earlier_language_accent_to_content_status_map_clone.keys():
-            if (
-                language_accent
-                not in later_language_accent_to_content_status_map
-            ):
-                reference_language_accent_to_content_status_map[
-                    language_accent
-                ] = earlier_language_accent_to_content_status_map_clone[
-                    language_accent
-                ]
-                continue
-
+            language_accent,
+            content_id_to_status_map,
+        ) in model.language_accent_to_content_status_map.items():
             for (
                 content_id,
-                earlier_regeneration_status,
-            ) in earlier_language_accent_to_content_status_map_clone[
-                language_accent
-            ].items():
-                if (
-                    content_id
-                    not in later_language_accent_to_content_status_map[
-                        language_accent
-                    ]
-                ):
+                regeneration_status,
+            ) in content_id_to_status_map.items():
+                existing_status = (
                     reference_language_accent_to_content_status_map[
                         language_accent
-                    ][content_id] = earlier_regeneration_status
-                    continue
-
-                # In case of conflict.
-                later_regeneration_status = (
-                    later_language_accent_to_content_status_map[
-                        language_accent
-                    ][content_id]
+                    ].get(content_id)
                 )
-
-                if earlier_regeneration_status == 'GENERATING':
-                    reference_language_accent_to_content_status_map[
-                        language_accent
-                    ][content_id] = earlier_regeneration_status
+                if (
+                    existing_status
+                    == feconf.VoiceoverRegenerationState.GENERATING.value
+                ):
                     continue
-
                 reference_language_accent_to_content_status_map[
                     language_accent
-                ][content_id] = later_regeneration_status
+                ][content_id] = regeneration_status
 
-                del earlier_language_accent_to_content_status_map[
-                    language_accent
-                ][content_id]
-
-    later_language_accent_to_content_status_map = (
-        voiceover_regeneration_job_models[
-            -1
-        ].language_accent_to_content_status_map
-    )
-    for language_accent in later_language_accent_to_content_status_map.keys():
-        if (
-            language_accent
-            not in reference_language_accent_to_content_status_map
-        ):
-            reference_language_accent_to_content_status_map[language_accent] = (
-                later_language_accent_to_content_status_map[language_accent]
-            )
-            continue
-
-        for (
-            content_id,
-            later_regeneration_status,
-        ) in later_language_accent_to_content_status_map[
-            language_accent
-        ].items():
-            if (
-                content_id
-                not in reference_language_accent_to_content_status_map[
-                    language_accent
-                ]
-            ):
-                reference_language_accent_to_content_status_map[
-                    language_accent
-                ][content_id] = later_regeneration_status
-
-    return reference_language_accent_to_content_status_map
+    return dict(reference_language_accent_to_content_status_map)
 
 
 def save_voiceover_regeneration_job(
