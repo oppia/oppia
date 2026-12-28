@@ -36,14 +36,12 @@ import {
 const ROLES = testConstants.Roles;
 
 test.describe('Auto-Translate Feature', function () {
-  // 4d: variables
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
   let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
   let releaseCoordinator: ReleaseCoordinator;
   test.beforeAll(async function ({browser}) {
     test.setTimeout(900000);
 
-    // 4e: create users
     translationSubmitter = await UserFactory.createNewUser(
       'autotranslator',
       'autotranslator@example.com',
@@ -72,12 +70,11 @@ test.describe('Auto-Translate Feature', function () {
       browser,
       [ROLES.RELEASE_COORDINATOR]
     );
-    // 4f: feature flag
+
     await releaseCoordinator.enableFeatureFlag(
       'enable_automatic_translation_suggestions'
     );
 
-    //4g: create exploration (lesson)
     const explorationId =
       await curriculumAdm.createAndPublishExplorationWithCards(
         'Math Links',
@@ -85,7 +82,6 @@ test.describe('Auto-Translate Feature', function () {
         1
       );
 
-    //4h: topic and story
     await curriculumAdm.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdm.createAndPublishTopic(
       'Algebra',
@@ -102,7 +98,6 @@ test.describe('Auto-Translate Feature', function () {
     );
   });
 
-  // 4i: test
   test('should show the auto-translate warning after generating a translation', async function () {
     await translationSubmitter.navigateToContributorDashboardUsingProfileDropdown();
     await translationSubmitter.switchToTabInContributionDashboard(
