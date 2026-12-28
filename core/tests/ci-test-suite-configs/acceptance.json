@@ -722,8 +722,8 @@
     },
     {
       "name": "release-coordinator/flush-the-memory-cache",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/release-coordinator/flush-the-memory-cache.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/release-coordinator/flush-the-memory-cache.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/navigate-to-the-release-coordinator-page-beam-jobs-tab",
