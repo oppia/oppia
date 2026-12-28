@@ -60,8 +60,84 @@ describe('Speech Synthesis Chunker Service', () => {
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex4);
       expect(speakableLatex1).toEqual('2 over 3');
       expect(speakableLatex2).toEqual('a b c over x y z');
-      expect(speakableLatex3).toEqual('3n over 5');
-      expect(speakableLatex4).toEqual('i j k over 5x y');
+      expect(speakableLatex3).toEqual('3 n over 5');
+      expect(speakableLatex4).toEqual('i j k over 5 x y');
+    });
+
+    it('should preserve every term in multiple fractions and equations', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{1}{2} + \\frac{1}{4}'
+        )
+      ).toEqual('1 over 2 plus 1 over 4');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{3}{4} = 0.75'
+        )
+      ).toEqual('3 over 4 equals 0.75');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          'c_1 = -(1/a_1 + 1/a_2 + ... + 1/a_n)'
+        )
+      ).toEqual(
+        'c subscript 1 equals minus open parenthesis 1 over a subscript 1 ' +
+          'plus 1 over a subscript 2 plus and so on plus ' +
+          '1 over a subscript n close parenthesis'
+      );
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\left(\\frac{1}{a_1} + \\frac{1}{a_2} + ' +
+            '\\ldots + \\frac{1}{a_n}\\right)'
+        )
+      ).toEqual(
+        'open parenthesis 1 over a subscript 1 plus 1 over a subscript 2 ' +
+          'plus and so on plus 1 over a subscript n close parenthesis'
+      );
+    });
+
+    it('should describe multiplication and division commands', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '2 \\times 3 = 6'
+        )
+      ).toEqual('2 times 3 equals 6');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '6 \\div 3 = 2'
+        )
+      ).toEqual('6 divided by 3 equals 2');
+    });
+
+    it('should keep compound fraction terms and exponents grouped', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{1 + x}{\\frac{2}{3}}'
+        )
+      ).toEqual(
+        'start fraction numerator 1 plus x denominator 2 over 3 end fraction'
+      );
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          'x^{n+1} + y^2'
+        )
+      ).toEqual('x to the power of n plus 1 end power plus y squared');
+    });
+
+    it('should retain raw LaTeX for unsupported or malformed input', () => {
+      const unsupportedLatex = '\\int_0^1 x';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          unsupportedLatex
+        )
+      ).toEqual(unsupportedLatex);
+      const malformedLatex = '\\frac{1}';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(malformedLatex)
+      ).toEqual(malformedLatex);
+      const indexedRoot = '\\sqrt[3]{8}';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(indexedRoot)
+      ).toEqual(indexedRoot);
     });
 
     it('should properly convert square roots in LaTeX to speakable text', () => {
@@ -100,7 +176,7 @@ describe('Speech Synthesis Chunker Service', () => {
       ).toEqual('x equals 11');
       expect(speakableLatex2).toEqual('42 to the power of 4');
       expect(speakableLatex3).toEqual('x to the power of 62');
-      expect(speakableLatex4).toEqual('3n to the power of 4x');
+      expect(speakableLatex4).toEqual('3 n to the power of 4 x');
     });
 
     it(
