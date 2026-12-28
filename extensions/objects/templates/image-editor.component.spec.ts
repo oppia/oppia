@@ -1735,7 +1735,7 @@ describe('ImageEditor', () => {
 
     expect(component.updateDimensions).toHaveBeenCalledWith(
       jasmine.any(Blob),
-      jasmine.any(String),
+      component.data.metadata.uploadedImageData as string,
       140,
       120
     );
