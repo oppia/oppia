@@ -1666,9 +1666,7 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
     handler_class_names_with_no_schema: Final = (
         handler_schema_constants.HANDLER_CLASS_NAMES_WITH_NO_SCHEMA
     )
-    wiki_page_link: Final = (
-        'https://github.com/oppia/oppia/wiki/Writing-schema-for-handler-args'
-    )
+    wiki_page_link: Final = 'https://github.com/oppia/oppia/wiki/Schemas#validating-controller-arguments'
 
     def _get_list_of_routes_which_need_schemas(
         self,
