@@ -112,10 +112,6 @@ const topicSelector = '.e2e-test-classroom-topic-selector-choice';
 const addTopicFormFieldInput =
   '.mat-select-search-input:not(.mat-select-search-hidden)';
 const classroomTileNameSpan = '.e2e-test-classroom-tile-name';
-const storyTitleSelector = '.e2e-test-story-title';
-const storyEditorContainerSelector = '.e2e-test-story-editor';
-const mobileCollapsibleCardHeaderSelector =
-  '.oppia-mobile-collapsible-card-header';
 const newChapterErrorMessageSelector =
   '.acceptance-restricted-interaction-error';
 const chapterTitleSelector = '.e2e-test-chapter-title';
