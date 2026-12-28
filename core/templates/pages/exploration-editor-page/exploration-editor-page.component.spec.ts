@@ -595,6 +595,7 @@ describe('Exploration editor page component', () => {
       component.ngOnInit();
       flushMicrotasks();
 
+      expect(eis.isImprovementsTabEnabledAsync).toHaveBeenCalled();
       expect(component.improvementsTabIsEnabled).toBe(false);
       discardPeriodicTasks();
     }));
