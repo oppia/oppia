@@ -1510,7 +1510,11 @@ class SignupTests(test_utils.GenericTestBase):
         csrf_token = self.get_new_csrf_token()
         with unittest.mock.patch.object(
             email_manager, 'send_post_signup_email'
-        ) as mock_send_post_signup_email:
+        ) as mock_send_post_signup_email, unittest.mock.patch.object(
+            user_services,
+            'fetch_gravatar',
+            return_value=user_services.DEFAULT_IDENTICON_DATA_URL,
+        ) as mock_fetch_gravatar:
             response = self.post_json(
                 feconf.SIGNUP_DATA_URL,
                 {
@@ -1528,6 +1532,7 @@ class SignupTests(test_utils.GenericTestBase):
             {'bulk_email_signup_message_should_be_shown': False},
         )
         mock_send_post_signup_email.assert_not_called()
+        mock_fetch_gravatar.assert_called_once_with(self.EDITOR_EMAIL)
         user_settings = user_services.get_user_settings(editor_id)
         self.assertEqual(
             user_settings.default_dashboard, constants.DASHBOARD_TYPE_CREATOR
@@ -2178,10 +2183,13 @@ class UserInfoHandlerTests(test_utils.GenericTestBase):
             csrf_token=csrf_token,
         )
 
-    def test_set_user_has_viewed_lesson_info_modal_once_to_false(self) -> None:
+    def test_set_viewed_lesson_info_modal_once_false_preserves_true(
+        self,
+    ) -> None:
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
         user_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        user_services.set_user_has_viewed_lesson_info_modal_once(user_id)
         csrf_token = self.get_new_csrf_token()
         response = self.put_json(
             '/userinfohandler/data',
@@ -2190,7 +2198,7 @@ class UserInfoHandlerTests(test_utils.GenericTestBase):
         )
         self.assertEqual(response, {'success': True})
         user_settings = user_services.get_user_settings(user_id)
-        self.assertFalse(user_settings.has_viewed_lesson_info_modal_once)
+        self.assertTrue(user_settings.has_viewed_lesson_info_modal_once)
         self.logout()
 
 
