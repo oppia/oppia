@@ -1585,8 +1585,9 @@ export class BaseUser {
   }
 
   /**
-   * Checks that a published exploration can be opened from its id.
-   * @param {string | null} explorationId - The exploration id to open.
+   * Checks the exploration accessibility by navigating to the exploration
+   * page based on the exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to check.
    */
   async expectExplorationToBeAccessibleByUrl(
     explorationId: string | null
@@ -1594,12 +1595,17 @@ export class BaseUser {
     if (!explorationId) {
       throw new Error('ExplorationId is null');
     }
-    const explorationUrl = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
+    const explorationUrlAfterPublished = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
     try {
-      await this.goto(explorationUrl);
+      await this.goto(explorationUrlAfterPublished);
+      await this.expectElementToBeVisible('.e2e-test-exploration-main-tab');
       showMessage('Exploration is accessible with the URL, i.e. published.');
     } catch (error) {
-      throw new Error('The exploration is not public.');
+      const errorDetails =
+        error instanceof Error ? error.stack || error.message : String(error);
+      throw new Error(
+        `The exploration is not accessible at ${explorationUrlAfterPublished}. Original error: ${errorDetails}`
+      );
     }
   }
 }
