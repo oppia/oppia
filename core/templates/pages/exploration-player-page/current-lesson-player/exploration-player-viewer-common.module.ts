@@ -23,9 +23,10 @@ import {NgModule} from '@angular/core';
 import {SwitchContentLanguageRefreshRequiredModalComponent} from './modals/switch-content-language-refresh-required-modal.component';
 import {LessonInformationCardModalComponent} from './templates/lesson-information-card-modal.component';
 import {SharedComponentsModule} from 'components/shared-component.module';
+import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
 
 @NgModule({
-  imports: [CommonModule, SharedComponentsModule],
+  imports: [CommonModule, SharedComponentsModule, MatBottomSheetModule],
   declarations: [
     SwitchContentLanguageRefreshRequiredModalComponent,
     LessonInformationCardModalComponent,

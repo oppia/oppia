@@ -70,6 +70,13 @@ const blogPostFullPreviewSelector = '.e2e-test-blog-post-full-preview';
 const blogCardPreviewSelector = '.e2e-test-blog-card-preview';
 const photoUploadErrorSelector = '.e2e-test-upload-error';
 
+// Selectors for pasting content in the blog post body rich text editor.
+const mobileBlogBodyInputWithText = 'div.e2e-test-rte p';
+const pasteErrorBox = '.e2e-test-oppia-rte-paste-error-box';
+const dismissPasteErrorButton = '.e2e-test-oppia-dismiss-paste-error-button';
+const pasteValidComponentsButton = '.e2e-test-oppia-paste-valid-content-button';
+const cancelPasteButton = '.e2e-test-oppia-cancel-rte-paste-button';
+
 export class BlogPostEditor extends BaseUser {
   /**
    * Function for navigating to the blog dashboard page.
@@ -595,6 +602,85 @@ export class BlogPostEditor extends BaseUser {
       );
     }
     showMessage(`Blog post "${blogPostTitle}" is present on the blog page.`);
+  }
+
+  /**
+   * Checks that the blog dashboard lists the given number of blog posts.
+   * @param {number} number - The expected number of blog posts.
+   */
+  async expectNumberOfBlogPostsToBe(number: number): Promise<void> {
+    await expect(this.page.locator(listOfBlogsInBlogDashboard)).toHaveCount(
+      number
+    );
+    showMessage(`Number of blog posts is equal to ${number}`);
+  }
+
+  /**
+   * Creates a draft blog post with the given title and opens the rich text
+   * editor of its body.
+   * @param {string} draftBlogPostTitle - The title of the draft blog post.
+   */
+  async createDraftBlogPostWithTitleAndOpenBodyRte(
+    draftBlogPostTitle: string
+  ): Promise<void> {
+    await this.openBlogEditorPage();
+    await this.updateBlogPostTitle(draftBlogPostTitle);
+    await this.updateBodyTextTo('test blog post body content');
+  }
+
+  /**
+   * Pastes the contents of the clipboard into the blog post body rich text
+   * editor.
+   */
+  async pasteContentInBlogPostContentRte(): Promise<void> {
+    await this.grantClipboardPermissions();
+    await this.pasteTextTo(
+      this.isViewportAtMobileWidth()
+        ? mobileBlogBodyInputWithText
+        : blogBodyInput
+    );
+  }
+
+  /**
+   * Dismisses the paste error that appears when only invalid components were
+   * pasted into the rich text editor.
+   */
+  async clickOnDismissPasteErrorButton(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(dismissPasteErrorButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+  }
+
+  /**
+   * Clicks on the button that pastes only the valid components. The button
+   * appears when invalid components were pasted along with valid ones.
+   * @param {string} textPasted - The valid text expected in the editor after
+   * the paste.
+   */
+  async clickOnPasteValidComponentsButton(textPasted: string): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(pasteValidComponentsButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+    await this.expectTextContentToContain(blogBodyInput, textPasted);
+  }
+
+  /**
+   * Clicks on the button that cancels the paste. The button appears when
+   * invalid components were pasted along with valid ones.
+   */
+  async clickOnCancelPasteButton(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.clickOnElementWithSelector(cancelPasteButton);
+    await this.expectElementToBeVisible(pasteErrorBox, false);
+  }
+
+  /**
+   * Types some text in the rich text editor, which cancels the pending paste.
+   */
+  async typeInRteToDismissError(): Promise<void> {
+    await this.expectElementToBeVisible(pasteErrorBox);
+    await this.typeInInputField(blogBodyInput, 'qwerty');
+    await this.expectElementToBeVisible(pasteErrorBox, false);
   }
 }
 

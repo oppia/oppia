@@ -13,41 +13,42 @@
 // limitations under the License.
 
 /**
- * @fileoverview Translation admin role utility file.
+ * @fileoverview Utility class for translation admins.
  */
 
 import {Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
-import {showMessage} from '../common/show-message';
 
-const contributorDashboardAdminUrl =
+const ContributorDashboardAdminUrl =
   testConstants.URLs.ContributorDashboardAdmin;
 
 const translationRightValue = 'translation';
-const statusMessageSelector = '.e2e-test-status-message';
 
 // "Add Contribution Rights" form elements.
 const addContributorUsernameInput = 'input#add-contribution-rights-user-input';
-const addContributionRightsCategorySelect =
+const addContributonRightsCategorySelect =
   'select#add-contribution-rights-category-select';
-const addContributionRightsLanguageDropdown =
+const addContributonRightsLanguageDropdown =
   'select#add-contribution-rights-language-select';
 const addContributionRightsSubmitButton =
   'button#add-contribution-rights-submit-button';
 
+const actionStatusMessageSelector = '.e2e-test-status-message';
+
 export class TranslationAdmin extends BaseUser {
   /**
-   * Navigates to the contributor dashboard admin page as a translation admin.
+   * Navigates to the contributor dashboard admin page as translation admin.
    */
   async navigateToContributorDashboardAdminPageAsTranslationAdmin(): Promise<void> {
-    await this.goto(contributorDashboardAdminUrl);
+    await this.goto(ContributorDashboardAdminUrl);
   }
 
   /**
-   * Adds translation review rights for the given language to a user.
-   * @param {string} username - The username of the user.
-   * @param {string} languageCode - The language code of the language.
+   * Adds translation review rights for a user in the given language.
+   *
+   * @param username - The username of the user.
+   * @param languageCode - The language code (e.g. 'hi' for Hindi).
    */
   async addTranslationLanguageReviewRights(
     username: string,
@@ -56,21 +57,42 @@ export class TranslationAdmin extends BaseUser {
     await this.expectElementToBeVisible(addContributorUsernameInput);
     await this.typeInInputField(addContributorUsernameInput, username);
     await this.select(
-      addContributionRightsCategorySelect,
+      addContributonRightsCategorySelect,
       translationRightValue
     );
-    await this.select(addContributionRightsLanguageDropdown, languageCode);
+    await this.select(addContributonRightsLanguageDropdown, languageCode);
     await this.clickOnElementWithSelector(addContributionRightsSubmitButton);
 
+    // The status message first shows 'Adding contribution rights...' and
+    // then changes to 'Success.' once the rights have been granted.
     await this.waitForNetworkIdle();
-    // Wait for the form to reset and report success before adding another language.
-    await this.expectElementToBeClickable(
-      addContributionRightsSubmitButton,
-      false
+    await this.expectTextContentToContain(
+      actionStatusMessageSelector,
+      'Success.'
     );
-    await this.expectTextContentToBe(statusMessageSelector, 'Success.');
-    showMessage(
-      `Added translation review rights for ${languageCode} to ${username}.`
+  }
+  /**
+   * Adds translation submission rights for a user in the given language.
+   *
+   * @param username - The username of the user.
+   * @param languageCode - The language code (e.g. 'hi' for Hindi).
+   */
+  async addTranslationSubmitRights(
+    username: string,
+    languageCode: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(addContributorUsernameInput);
+    await this.typeInInputField(addContributorUsernameInput, username);
+    await this.select(addContributonRightsCategorySelect, 'submit_translation');
+    await this.select(addContributonRightsLanguageDropdown, languageCode);
+    await this.clickOnElementWithSelector(addContributionRightsSubmitButton);
+
+    // The status message first shows 'Adding contribution rights...' and
+    // then changes to 'Success.' once the rights have been granted.
+    await this.waitForNetworkIdle();
+    await this.expectTextContentToContain(
+      actionStatusMessageSelector,
+      'Success.'
     );
   }
 }

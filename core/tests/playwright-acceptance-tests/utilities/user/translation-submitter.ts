@@ -13,126 +13,100 @@
 // limitations under the License.
 
 /**
- * @fileoverview Utility class for translation submitter.
+ * @fileoverview Utility class for translation submitters.
  */
 
-import {Page} from '@playwright/test';
-import {showMessage} from '../common/show-message';
-import {Contributor} from './contributor';
+import {expect, Page} from '@playwright/test';
+import {BaseUser} from '../common/playwright-utils';
+import {
+  getTranslationOpportunityCard,
+  opportunityTranslateButtonSelector,
+} from './contributor';
 
-const opportunityTranslateButtonSelector =
-  '.e2e-test-opportunity-list-item-button';
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
-const rteEditorBodySelector = '.e2e-test-rte';
 
-// Number of times a translate button click is attempted before giving up, and
-// how long each attempt waits for the translation modal to open.
+const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
+
+const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
+
+const toastMessageSelector = '.e2e-test-toast-message';
+const translationSubmittedToastMessage = 'Submitted translation for review.';
+
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
 
-export class TranslationSubmitter extends Contributor {
+export class TranslationSubmitter extends BaseUser {
+  /** Verifies the V2 submission confirmation toast. */
+  async expectTranslationSubmittedToast(): Promise<void> {
+    const submittedToast = this.page
+      .locator(toastMessageSelector)
+      .filter({hasText: translationSubmittedToastMessage})
+      .last();
+    await expect(submittedToast).toBeVisible();
+  }
+
   /**
-   * Clicks on the translate button in the Translate Text tab for the given
-   * chapter and story, and waits for the translation modal to open.
-   * @param {string} chapterName - The name of the chapter.
-   * @param {string} storyName - The name of the story.
+   * Clicks the translate button for the specified chapter and story.
+   *
+   * The opportunity list can re-render after filtering, so the opportunity
+   * and translate button are located again on each attempt.
+   *
+   * @param chapterName - The name of the chapter.
+   * @param storyName - The name of the story.
    */
   async clickOnTranslateButtonInTranslateTextTab(
     chapterName: string,
     storyName: string
   ): Promise<void> {
-    // The opportunity list re-renders whenever the language filter changes, so
-    // the opportunity is re-queried and clicked again if the modal does not
-    // open within the timeout.
     for (let attempt = 1; attempt <= translateButtonClickAttempts; attempt++) {
-      // Move the pointer off any open navigation menu so it closes before clicking.
-      await this.page.mouse.move(0, 0);
-
-      const opportunityItem = await this.expectOpportunityToBePresent(
+      const opportunityItem = await getTranslationOpportunityCard(
+        this.page,
         chapterName,
         storyName
       );
-      if (!opportunityItem) {
-        throw new Error(
-          `Opportunity item for chapter ${chapterName} and story ${storyName} not found.`
-        );
-      }
 
-      const translateButton = await opportunityItem.waitForSelector(
-        opportunityTranslateButtonSelector
-      );
-      if (!translateButton) {
-        throw new Error(
-          `Translate button for chapter ${chapterName} and story ${storyName} not found.`
-        );
-      }
+      const translateButton = opportunityItem
+        .locator(opportunityTranslateButtonSelector)
+        .first();
 
-      if (this.isViewportAtMobileWidth()) {
-        // Keep the button clear of the mobile sticky header before clicking.
-        await translateButton.evaluate(el => el.scrollIntoView({block: 'end'}));
-        await this.waitForElementToStabilize(translateButton);
-        await this.waitForElementToBeClickable(translateButton);
-        await translateButton.evaluate(el => (el as HTMLElement).click());
-      } else {
-        await this.clickOnElement(translateButton);
-      }
+      await translateButton.waitFor({state: 'visible'});
+      await translateButton.scrollIntoViewIfNeeded();
+      await translateButton.click();
 
       try {
-        await this.page.waitForSelector(
-          translateTextModalHeaderContainerSelector,
-          {state: 'visible', timeout: translateModalTimeoutMsecs}
-        );
-        showMessage(
-          `Element ${translateTextModalHeaderContainerSelector} is visible.`
-        );
+        await this.page
+          .locator(translateTextModalHeaderContainerSelector)
+          .waitFor({
+            state: 'visible',
+            timeout: translateModalTimeoutMsecs,
+          });
+
         return;
       } catch (error) {
         if (attempt === translateButtonClickAttempts) {
           throw error;
         }
-        showMessage(
-          `Translation modal did not open for chapter ${chapterName} and ` +
-            `story ${storyName} on attempt ${attempt}. Retrying...`
-        );
       }
     }
   }
 
   /**
-   * Types the given text into the RTE editor in the translation modal.
-   * @param {string} text - The text to type in the RTE editor.
+   * Skips the current translation and loads the next translation.
    */
-  async typeTextForRTE(text: string): Promise<void> {
-    await this.expectElementToBeVisible(rteEditorBodySelector);
-    const initialTextContent = await this.page.$eval(
-      rteEditorBodySelector,
-      el => (el as HTMLElement).textContent
-    );
-    const isRTEFocused = await this.isElementVisible(
-      `${rteEditorBodySelector}.cke_focus`,
-      true,
-      5000
-    );
-    if (!isRTEFocused) {
-      await this.clickOnElementWithSelector(rteEditorBodySelector);
-    }
+  async clickOnSkipTranslationButton(): Promise<void> {
+    const textToTranslate = this.page.locator(textToTranslateContainerSelector);
 
-    await this.page.keyboard.type(`${text}\n`);
+    await textToTranslate.waitFor({state: 'visible'});
 
-    await this.page.waitForFunction(
-      ({
-        selector,
-        initialContent,
-      }: {
-        selector: string;
-        initialContent: string | null;
-      }) => {
-        const element = document.querySelector(selector);
-        return element?.textContent !== initialContent;
-      },
-      {selector: rteEditorBodySelector, initialContent: initialTextContent}
-    );
+    const previousContent = await textToTranslate.textContent();
+
+    const skipButton = this.page.locator(skipTranslationButtonSelector);
+
+    await skipButton.waitFor({state: 'visible'});
+    await skipButton.click();
+
+    await expect(textToTranslate).not.toHaveText(previousContent ?? '');
   }
 }
 

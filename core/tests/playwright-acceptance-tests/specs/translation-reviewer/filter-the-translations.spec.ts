@@ -22,14 +22,20 @@
 import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
-import {Contributor} from '../../utilities/user/contributor';
+import {
+  Contributor,
+  ContributorFactory,
+} from '../../utilities/user/contributor';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 import {TopicManager} from '../../utilities/user/topic-manager';
 import {TranslationReviewer} from '../../utilities/user/translation-reviewer';
-import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../../utilities/user/translation-submitter';
 
 const ROLES = testConstants.Roles;
 
@@ -50,14 +56,26 @@ test.describe('Translation Reviewer', function () {
       'translatorReviewer@example.com',
       browser,
       [ROLES.TRANSLATION_REVIEWER],
-      ['hi', 'ak']
+      ['hi', 'ak'],
+      [ContributorFactory]
     );
 
     translationSubmitter = await UserFactory.createNewUser(
       'translatorSubmitter',
       'translatorSubmitter@example.com',
-      browser
+      browser,
+      [],
+      undefined,
+      [ContributorFactory, TranslationSubmitterFactory]
     );
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+    for (const languageCode of ['hi', 'ak']) {
+      await translationAdmin.addTranslationSubmitRights(
+        'translatorSubmitter',
+        languageCode
+      );
+    }
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
