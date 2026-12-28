@@ -46,7 +46,10 @@ import {
   CollectionPlayerPageComponent,
   IconParametersArray,
 } from './collection-player-page.component';
-import {CollectionNodeBackendDict} from 'domain/collection/collection-node.model';
+import {
+  CollectionNode,
+  CollectionNodeBackendDict,
+} from 'domain/collection/collection-node.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PageTitleService} from 'services/page-title.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
@@ -944,5 +947,79 @@ describe('Collection player page component', () => {
       expect(mobileButtons[0].getAttribute('aria-label')).toBe('1. Test Title');
       expect(mobileButtons[1].getAttribute('aria-label')).toBe('2. Test Title');
     })
+  );
+
+  it('should compute desktop and mobile aria-labels via helpers', () => {
+    const translateSpy = spyOn(translateService, 'instant').and.callThrough();
+    const unstartedCollection = Collection.create({
+      ...sampleCollectionBackendObject,
+      playthrough_dict: {
+        next_exploration_id: 'exp_id',
+        completed_exploration_ids: [],
+      },
+    });
+    const node = unstartedCollection.getCollectionNodes()[0];
+    component.collection = unstartedCollection;
+
+    component.collectionPlaythrough = undefined;
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION',
+      {
+        collectionTitle: 'title',
+        explorationTitle: 'Test Title',
+      }
+    );
+    expect(component.getDesktopNodeAriaLabel(node, 1)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 1)).toBe('2. Test Title');
+
+    component.collectionPlaythrough = unstartedCollection.getPlaythrough();
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getDesktopNodeAriaLabel(node, 1)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 1)).toBe('2. Test Title');
+
+    component.collectionPlaythrough = sampleCollection.getPlaythrough();
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe('1. Test Title');
+  });
+
+  it(
+    'should default missing collection and exploration titles to empty ' +
+      'strings in start aria-label',
+    () => {
+      const translateSpy = spyOn(translateService, 'instant').and.callThrough();
+      const untitledCollection = Collection.create({
+        ...sampleCollectionBackendObject,
+        title: null,
+        playthrough_dict: {
+          next_exploration_id: 'exp_id',
+          completed_exploration_ids: [],
+        },
+      });
+      const untitledNode = CollectionNode.createFromExplorationId('exp_id');
+      component.collection = untitledCollection;
+      component.collectionPlaythrough = untitledCollection.getPlaythrough();
+
+      expect(component.getDesktopNodeAriaLabel(untitledNode, 0)).toBe(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+      );
+      expect(translateSpy).toHaveBeenCalledWith(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION',
+        {
+          collectionTitle: '',
+          explorationTitle: '',
+        }
+      );
+    }
   );
 });

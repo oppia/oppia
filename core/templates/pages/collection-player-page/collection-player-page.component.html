@@ -69,7 +69,7 @@
            alt="image of collection mascot">
       <a *ngFor="let node of collection.getCollectionNodes();let index = index"
          [href]="getExplorationUrl(node?.getExplorationId())"
-         [attr.aria-label]="!collectionPlaythrough?.hasStartedCollection() && index === 0 ? ('I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION' | translate: {collectionTitle: collection.getTitle() || '', explorationTitle: node.getExplorationTitle() || ''}) : null"
+         [attr.aria-label]="getDesktopNodeAriaLabel(node, index)"
          class="oppia-collection-node-desktop"
          [ngStyle]="{position: 'absolute', left: pathIconParameters[index].left, top: pathIconParameters[index].top}">
         <div [ngStyle]="{width: '125px',position: 'absolute',left: getExplorationTitlePosition(index),color: '#006553','font-family': 'Capriola, Roboto, Arial,sans-serif','font-size': '15px','text-align': 'center',bottom: '70%'}">
@@ -137,7 +137,7 @@
         <button type="button"
                 (click)="scrollToLocation('mobile-path-anchor-' + index); updateExplorationPreview(node.getExplorationId());"
                 [attr.title-data]="index + 1 + '. ' + node?.getExplorationTitle()"
-                [attr.aria-label]="!collectionPlaythrough?.hasStartedCollection() && index === 0 ? ('I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION' | translate: {collectionTitle: collection.getTitle() || '', explorationTitle: node.getExplorationTitle() || ''}) : (index + 1 + '. ' + node?.getExplorationTitle())"
+                [attr.aria-label]="getMobileNodeAriaLabel(node, index)"
                 class="oppia-collection-node-small-screen">
           <svg class="e2e-mobile-test-collection-exploration"
                aria-hidden="true"
