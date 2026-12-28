@@ -403,10 +403,7 @@ describe('Skill Preview Tab Component', () => {
     fixture.detectChanges();
 
     expect(component.questionTextFilter).toBe('');
-    expect(component.displayedQuestions).toEqual([
-      question1,
-      question2,
-    ]);
+    expect(component.displayedQuestions).toEqual([question1, question2]);
   }));
 
   it('should trigger feedback when an answer is submitted', fakeAsync(() => {
