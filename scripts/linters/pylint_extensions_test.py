@@ -253,7 +253,9 @@ class DocstringParameterCheckerTests(CheckerTestBase):
         self.checker_test_object.setup_method()
 
     def test_no_newline_below_class_docstring(self) -> None:
-        node_no_newline_below_class_docstring = self._build_module_node()
+        node_no_newline_below_class_docstring = self._build_module_node(
+            doc='Custom test.'
+        )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
 
@@ -283,7 +285,9 @@ class DocstringParameterCheckerTests(CheckerTestBase):
             temp_file.close()
 
     def test_excessive_newline_below_class_docstring(self) -> None:
-        node_excessive_newline_below_class_docstring = self._build_module_node()
+        node_excessive_newline_below_class_docstring = self._build_module_node(
+            doc='Custom test.'
+        )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
 
@@ -315,7 +319,9 @@ class DocstringParameterCheckerTests(CheckerTestBase):
             temp_file.close()
 
     def test_inline_comment_after_class_docstring(self) -> None:
-        node_inline_comment_after_class_docstring = self._build_module_node()
+        node_inline_comment_after_class_docstring = self._build_module_node(
+            doc='Custom test.'
+        )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
 
@@ -348,7 +354,7 @@ class DocstringParameterCheckerTests(CheckerTestBase):
 
     def test_multiline_class_argument_with_incorrect_style(self) -> None:
         node_multiline_class_argument_with_incorrect_style = (
-            self._build_module_node()
+            self._build_module_node(doc='Custom test.')
         )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
@@ -381,7 +387,7 @@ class DocstringParameterCheckerTests(CheckerTestBase):
 
     def test_multiline_class_argument_with_correct_style(self) -> None:
         node_multiline_class_argument_with_correct_style = (
-            self._build_module_node()
+            self._build_module_node(doc='Custom test.')
         )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
@@ -407,7 +413,7 @@ class DocstringParameterCheckerTests(CheckerTestBase):
             temp_file.close()
 
     def test_single_newline_below_class_docstring(self) -> None:
-        node_with_no_error_message = self._build_module_node()
+        node_with_no_error_message = self._build_module_node(doc='Custom test.')
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
 
@@ -452,9 +458,64 @@ class DocstringParameterCheckerTests(CheckerTestBase):
         with self.checker_test_object.assertNoMessages():
             temp_file.close()
 
+    def test_class_docstring_without_constructor_missing_period(self) -> None:
+        temp_file = tempfile.NamedTemporaryFile()
+        filename = temp_file.name
+        source = 'class ClassName:\n    """This is a docstring"""\n\n    pass\n'
+
+        with open(filename, 'w', encoding='utf-8') as tmp:
+            tmp.write(source)
+        module_node = astroid.parse(source)
+        module_node.file = filename
+        module_node.path = filename
+        class_node = module_node.body[0]
+
+        message = testutils.MessageTest(
+            msg_id='no-period-used', node=class_node
+        )
+
+        with self.checker_test_object.assertAddsMessages(
+            message, ignore_position=True
+        ):
+            self.checker_test_object.checker.visit_classdef(class_node)
+            temp_file.close()
+
+    def test_class_docstring_with_constructor_is_checked_once(self) -> None:
+        temp_file = tempfile.NamedTemporaryFile()
+        filename = temp_file.name
+        source = (
+            'class ClassName:\n'
+            '    """This is a docstring"""\n'
+            '\n'
+            '    def __init__(self):\n'
+            '        """Initialize the class."""\n'
+            '\n'
+            '        pass\n'
+        )
+
+        with open(filename, 'w', encoding='utf-8') as tmp:
+            tmp.write(source)
+        module_node = astroid.parse(source)
+        module_node.file = filename
+        module_node.path = filename
+        class_node = module_node.body[0]
+        init_node = class_node.body[0]
+
+        message = testutils.MessageTest(
+            msg_id='no-period-used', node=class_node
+        )
+
+        with self.checker_test_object.assertAddsMessages(
+            message, ignore_position=True
+        ):
+            self.checker_test_object.checker.visit_classdef(class_node)
+        with self.checker_test_object.assertNoMessages():
+            self.checker_test_object.checker.visit_functiondef(init_node)
+            temp_file.close()
+
     def test_newline_before_docstring_with_correct_style(self) -> None:
         node_newline_before_docstring_with_correct_style = (
-            self._build_module_node()
+            self._build_module_node(doc='Custom test.')
         )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
@@ -481,7 +542,7 @@ class DocstringParameterCheckerTests(CheckerTestBase):
 
     def test_newline_before_docstring_with_incorrect_style(self) -> None:
         node_newline_before_docstring_with_incorrect_style = (
-            self._build_module_node()
+            self._build_module_node(doc='Custom test.')
         )
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name

@@ -469,6 +469,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
         # Check if the given node has docstring.
         if node.doc_node is None:
             return
+        self.check_docstring_structure(node)
         line_number = node.fromlineno
         # Iterate till the start of docstring.
         while True:
@@ -670,8 +671,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
         )
 
     def check_docstring_style(self, node: astroid.nodes.FunctionDef) -> None:
-        """It fetches a function node and extract the class node from function
-        node if it is inside a class body and passes it to
+        """It fetches a function node and passes it to
         check_docstring_structure which checks whether the docstring has a
         space at the beginning and a period at the end.
 
@@ -679,10 +679,6 @@ class DocstringParameterChecker(checkers.BaseChecker):
             node: astroid.nodes.FunctionDef. Node for a function or
                 method definition in the AST.
         """
-        if node.name in self.constructor_names:
-            class_node = checker_utils.node_frame_class(node)
-            if class_node is not None:
-                self.check_docstring_structure(class_node)
         self.check_docstring_structure(node)
 
     def check_newline_above_args(
