@@ -52,6 +52,12 @@
   .admin-navbar .oppia-hide-in-small-width-screens {
     display: none;
   }
+  .admin-navbar .oppia-navbar-admin {
+    left: 0;
+    padding-left: 0;
+    padding-right: 0;
+    width: 100%;
+  }
 }
 @media screen and (min-width: 711px) {
   .admin-navbar .oppia-admin-page-dropdown,

@@ -34,3 +34,22 @@
   max-width: none;
   width: auto;
 }
+@media screen and (max-width: 710px) {
+  .oppia-page-card.mat-card {
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 20px;
+  }
+  .oppia-topic-similarities-container > input,
+  .oppia-topic-similarities-container > button {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .oppia-admin-page-card .oppia-query-form label {
+    width: 100%;
+  }
+  .oppia-admin-page-card .oppia-query-form input {
+    max-width: 100%;
+    white-space: normal;
+  }
+}
