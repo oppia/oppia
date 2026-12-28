@@ -742,35 +742,30 @@ export class CurriculumAdmin extends TopicManager {
   async checkWorkedExamplesExistForSkill(
     workedExamples: string[][]
   ): Promise<void> {
-    if (!this.isViewportAtMobileWidth()) {
-      try {
-        for (let i = 0; i < workedExamples.length; i++) {
-          const isQuestionPresent = await this.isTextPresentOnPage(
-            workedExamples[i][0]
-          );
-          if (!isQuestionPresent) {
-            throw new Error(
-              `Expected WorkedExample Question ${workedExamples[i][0]} to be present on the page, but it was not found.`
-            );
-          }
-          const isAnswerPresent = await this.isTextPresentOnPage(
-            workedExamples[i][1]
-          );
-          if (!isAnswerPresent) {
-            throw new Error(
-              `Expected WorkedExample Answer ${workedExamples[i][1]} to be present on the page, but it was not found.`
-            );
-          }
-        }
-      } catch (error) {
-        const newError = new Error(
-          `Failed to verify WorkedExamples of skill: ${error}`
+    if (this.isViewportAtMobileWidth()) {
+      return;
+    }
+
+    const errors: string[] = [];
+    for (const [question, answer] of workedExamples) {
+      const isQuestionPresent = await this.isTextPresentOnPage(question);
+      if (!isQuestionPresent) {
+        errors.push(
+          `Expected WorkedExample Question ${question} to be present on the page, but it was not found.`
         );
-        if (error instanceof Error) {
-          newError.stack = error.stack;
-        }
-        throw newError;
       }
+      const isAnswerPresent = await this.isTextPresentOnPage(answer);
+      if (!isAnswerPresent) {
+        errors.push(
+          `Expected WorkedExample Answer ${answer} to be present on the page, but it was not found.`
+        );
+      }
+    }
+
+    if (errors.length > 0) {
+      throw new Error(
+        `Failed to verify WorkedExamples of skill:\n${errors.join('\n')}`
+      );
     }
   }
 }
