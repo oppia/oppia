@@ -308,9 +308,19 @@ describe('ExplorationStatesService', () => {
       expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
     });
 
-    it('should say the translations are already stale if they all are', () => {
+    it('should show every option if an automatic voiceover is up to date', () => {
       setTranslation(true);
       setVoiceovers({manual: true, auto: false});
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should say the translations are already stale if they all are', () => {
+      setTranslation(true);
+      setVoiceovers({manual: true, auto: true});
 
       editContent('<p>Edited</p>');
 

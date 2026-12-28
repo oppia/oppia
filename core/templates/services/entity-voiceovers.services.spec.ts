@@ -148,13 +148,17 @@ describe('Entity voiceovers service', () => {
   });
 
   it('should be able to mark voiceovers as needing update', () => {
+    entityVoiceovers.voiceoversMapping.content0.auto =
+      Voiceover.createFromBackendDict({...manualVoiceover, filename: 'b.mp3'});
     entityVoiceoversService.addEntityVoiceovers('en-US', entityVoiceovers);
     let mapping = entityVoiceovers.voiceoversMapping.content0;
     expect(mapping?.manual?.needsUpdate).toBeFalsy();
+    expect(mapping?.auto?.needsUpdate).toBeFalsy();
 
-    entityVoiceoversService.markManualVoiceoverAsNeedingUpdate('content0');
+    entityVoiceoversService.markAllVoiceoversAsNeedingUpdate('content0');
     mapping = entityVoiceovers.voiceoversMapping.content0;
     expect(mapping?.manual?.needsUpdate).toBeTruthy();
+    expect(mapping?.auto?.needsUpdate).toBeTruthy();
   });
 
   it('should be able to remove voiceovers for a content ID', () => {
@@ -370,7 +374,7 @@ describe('Entity voiceovers service', () => {
       });
       entityVoiceoversService.allLanguagesEntityVoiceovers = [hindiVoiceovers];
 
-      entityVoiceoversService.markManualVoiceoverAsNeedingUpdate('content0');
+      entityVoiceoversService.markAllVoiceoversAsNeedingUpdate('content0');
       expect(hindiVoiceovers.getManualVoiceover('content0')?.needsUpdate).toBe(
         true
       );

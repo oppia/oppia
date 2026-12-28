@@ -1263,6 +1263,55 @@ describe('Exploration editor page component', () => {
       discardPeriodicTasks();
     }));
 
+    it('should ignore a bulk translation response that a newer request has replaced', fakeAsync(() => {
+      explorationData.version = 1;
+      const resolvers: ((value: LanguageCodeToEntityTranslations) => void)[] =
+        [];
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.callFake(
+        () =>
+          new Promise<LanguageCodeToEntityTranslations>(resolve => {
+            resolvers.push(resolve);
+          })
+      );
+
+      const olderResponse = {pt: lastPublishedTranslations.hi};
+      const startLoad = () => {
+        mockInitExplorationPageEmitter.emit();
+        tick();
+      };
+
+      // An older response arrives while the newer request is pending.
+      startLoad();
+      startLoad();
+      resolvers[0](olderResponse);
+      tick();
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
+      );
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.pt
+      ).toBeUndefined();
+
+      // An older response arrives after the newer one.
+      startLoad();
+      startLoad();
+      resolvers[3](lastPublishedTranslations);
+      tick();
+      resolvers[2](olderResponse);
+      tick();
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        true
+      );
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.pt
+      ).toBeUndefined();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
     it('should not rely on the old translations while new ones are loading', fakeAsync(() => {
       explorationData.version = 1;
       (

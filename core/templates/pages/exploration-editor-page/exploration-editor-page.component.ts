@@ -142,6 +142,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   areExplorationWarningsVisible: boolean = false;
   isModalOpenable: boolean = true;
   modifyTranslationsFeatureFlagIsEnabled: boolean = false;
+  // Counts the bulk translation requests, so that a response to an older one
+  // (for example, if the exploration is saved while it loads) is ignored.
+  private _bulkTranslationsRequestCount: number = 0;
 
   constructor(
     private alertsService: AlertsService,
@@ -377,6 +380,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
         // The translations held now may be out of date (for example, after
         // a save), so don't rely on them until the new ones have loaded.
         this.entityTranslationsService.allLatestTranslationsAreLoaded = false;
+        const requestNumber = ++this._bulkTranslationsRequestCount;
         this.entityBulkTranslationsBackendApiService
           .fetchEntityBulkTranslationsAsync(
             this.explorationId,
@@ -384,6 +388,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
             this.currentVersion
           )
           .then(response => {
+            if (requestNumber !== this._bulkTranslationsRequestCount) {
+              return;
+            }
             for (let language in response) {
               // Initialize the entity translation objects with the last published translations
               // in order to compare translation changes made.

@@ -247,14 +247,15 @@ export class EntityVoiceoversService {
     return allVoiceovers;
   }
 
-  markManualVoiceoverAsNeedingUpdate(contentId: string): void {
+  // Marks the manual and automatic voiceovers of the content as needing an
+  // update, as the backend does when the change is saved.
+  markAllVoiceoversAsNeedingUpdate(contentId: string): void {
     let allEntityVoiceovers = Object.values(
       this.languageAccentCodeToEntityVoiceovers
     ).concat(this.allLanguagesEntityVoiceovers);
     for (let entityVoiceovers of allEntityVoiceovers) {
-      if (entityVoiceovers.getManualVoiceover(contentId)) {
-        entityVoiceovers.getManualVoiceover(contentId)?.markAsNeedingUpdate();
-      }
+      entityVoiceovers.getManualVoiceover(contentId)?.markAsNeedingUpdate();
+      entityVoiceovers.getAutomaticVoiceover(contentId)?.markAsNeedingUpdate();
     }
   }
 

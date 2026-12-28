@@ -335,13 +335,14 @@ export class ExplorationStatesService {
     ) {
       return 'NONE';
     }
-    // Only manual voiceovers can be marked as needing an update; automatic
-    // ones are regenerated from the content instead.
-    // (If there are only automatic voiceovers, nothing is stale yet.)
-    const allNeedUpdate =
-      translations.length + voiceovers.manual.length > 0 &&
-      translations.every(translation => translation.needsUpdate) &&
-      voiceovers.manual.every(voiceover => voiceover.needsUpdate);
+    // Saving the change marks the manual and the automatic voiceovers as
+    // needing an update, so all of them count here. A fresh automatic
+    // voiceover means that not everything is stale yet.
+    const allNeedUpdate = [
+      ...translations,
+      ...voiceovers.manual,
+      ...voiceovers.automatic,
+    ].every(translationOrVoiceover => translationOrVoiceover.needsUpdate);
     return allNeedUpdate ? 'ALL_NEED_UPDATE' : 'SOME_UP_TO_DATE';
   }
 
@@ -356,7 +357,7 @@ export class ExplorationStatesService {
     this.entityTranslationsService.markAllTranslationsAsNeedingUpdate(
       contentId
     );
-    this.entityVoiceoversService.markManualVoiceoverAsNeedingUpdate(contentId);
+    this.entityVoiceoversService.markAllVoiceoversAsNeedingUpdate(contentId);
   }
 
   removeTranslationAndVoiceover(contentId: string): void {
