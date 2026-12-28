@@ -112,11 +112,13 @@ class CleanupI18nKeysTests(unittest.TestCase):
     def test_invalid_locale_leaves_all_files_unchanged(self) -> None:
         (self.locale_dir / 'zz.json').write_text('{', encoding='utf-8')
         before = self.snapshot()
-        with contextlib.redirect_stdout(io.StringIO()), mock.patch(
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), mock.patch(
             'builtins.input'
         ) as confirm, self.assertRaises(json.JSONDecodeError):
             cleanup_i18n_keys.cleanup(self.locale_dir)
         confirm.assert_not_called()
+        self.assertEqual(output.getvalue(), '')
         self.assertEqual(self.snapshot(), before)
 
     def test_main_uses_the_repository_locale_directory(self) -> None:

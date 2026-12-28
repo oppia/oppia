@@ -40,29 +40,35 @@ def cleanup(locale_directory: pathlib.Path) -> None:
         json.loads(documentation_path.read_text(encoding='utf-8')))
     reference_keys = english_keys | documented_keys
 
+    single_references = (
+        (english_keys - documented_keys, english_path.name),
+        (documented_keys - english_keys, documentation_path.name),
+    )
+    messages: list[str] = []
     changes: dict[pathlib.Path, dict[str, str]] = {}
     for locale_path in sorted(locale_directory.glob('*.json')):
         if locale_path in (english_path, documentation_path):
             continue
         locale: dict[str, str] = json.loads(
             locale_path.read_text(encoding='utf-8'))
-        locale_keys = locale.keys()
-        remove_keys = locale_keys - reference_keys
-        for kept_keys, reference_file in (
-            (locale_keys & (english_keys - documented_keys), 'en.json'),
-            (locale_keys & (documented_keys - english_keys), 'qqq.json'),
-        ):
-            for key in sorted(kept_keys):
-                detail = f'{key} (present in {reference_file}).'
-                print(f'{locale_path.name}: Keeping {detail}')
-        if remove_keys:
-            removed_names = ', '.join(sorted(remove_keys))
-            print(f'{locale_path.name}: Remove {removed_names}')
-            changes[locale_path] = {
-                key: value for key, value in locale.items()
-                if key not in remove_keys
-            }
+        for keys, source in single_references:
+            messages.extend(
+                f'{locale_path.name}: Keeping {key} (present in {source}).'
+                for key in sorted(locale.keys() & keys)
+            )
 
+        remove_keys = locale.keys() - reference_keys
+        if not remove_keys:
+            continue
+        removed_names = ', '.join(sorted(remove_keys))
+        messages.append(f'{locale_path.name}: Remove {removed_names}')
+        changes[locale_path] = {
+            key: value for key, value in locale.items()
+            if key not in remove_keys
+        }
+
+    for message in messages:
+        print(message)
     if not changes:
         print('No locale keys to remove.')
         return
