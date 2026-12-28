@@ -49,6 +49,7 @@
 }
 
 @media screen and (max-width: 959px) {
+  .conversation-skin-oppia-avatar,
   .conversation-skin-user-avatar {
     display: none;
   }
