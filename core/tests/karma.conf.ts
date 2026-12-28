@@ -55,7 +55,6 @@ module.exports = function (config: InstanceType<typeof karma.Config>) {
       dir: path.join(__dirname, '../../../karma_coverage_reports'),
       subdir: '.',
       reporters: [{type: 'html'}, {type: 'lcovonly'}, {type: 'json'}],
-      fixWebpackSourcePaths: true,
     },
     autoWatch: true,
     browsers: ['CI_Chrome'],

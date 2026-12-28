@@ -1292,4 +1292,19 @@ describe('Certificate Assessment Offering backend api service', () => {
   it('should use the fallback message when no error message is present', () => {
     expect(getErrorMessage({error: {}})).toEqual('An unknown error occurred');
   });
+
+  it('should use the fallback message for an empty object', () => {
+    expect(getErrorMessage({})).toEqual('An unknown error occurred');
+  });
+
+  it('should use the fallback message when message is not a string', () => {
+    expect(getErrorMessage({message: 42})).toEqual('An unknown error occurred');
+    expect(getErrorMessage({error: {error: 42}})).toEqual(
+      'An unknown error occurred'
+    );
+  });
+
+  it('should use the fallback message for null', () => {
+    expect(getErrorMessage(null)).toEqual('An unknown error occurred');
+  });
 });

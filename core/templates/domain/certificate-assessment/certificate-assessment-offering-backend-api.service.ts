@@ -120,33 +120,71 @@ interface SubmitCertificateAssessmentBackendResponse {
   is_submitted: boolean;
 }
 
+interface StructuredBackendError {
+  error?: string;
+  error_type?: string;
+}
+
 interface ErrorResponse {
   error?: {
-    error?: string | {error?: string; error_type?: string};
+    error?: string | StructuredBackendError;
   };
   message?: string;
 }
 
-const isErrorResponse = <T>(value: T): value is T & ErrorResponse => {
+const ERROR_MESSAGE_FALLBACK = 'An unknown error occurred';
+
+const isObject = <T>(value: T): value is T & object => {
+  return typeof value === 'object' && value !== null;
+};
+
+const isStructuredBackendError = <T>(
+  value: T
+): value is T & StructuredBackendError => {
+  if (!isObject(value)) {
+    return false;
+  }
+  const errorType = Reflect.get(value, 'error_type');
+  const nestedError = Reflect.get(value, 'error');
   return (
-    typeof value === 'object' &&
-    value !== null &&
-    ('error' in value || 'message' in value)
+    (typeof nestedError === 'string' || typeof errorType === 'string') &&
+    (nestedError === undefined || typeof nestedError === 'string') &&
+    (errorType === undefined || typeof errorType === 'string')
+  );
+};
+
+const isErrorResponse = <T>(value: T): value is T & ErrorResponse => {
+  if (!isObject(value)) {
+    return false;
+  }
+  const error = Reflect.get(value, 'error');
+  const message = Reflect.get(value, 'message');
+  return (
+    (typeof error === 'object' && error !== null) || typeof message === 'string'
   );
 };
 
 export const getErrorMessage = <T>(
   errorResponse: T
-): string | {error?: string; error_type?: string} => {
+): string | StructuredBackendError => {
+  if (typeof errorResponse === 'string') {
+    return errorResponse;
+  }
   if (!isErrorResponse(errorResponse)) {
-    return String(errorResponse);
+    return ERROR_MESSAGE_FALLBACK;
   }
 
-  return (
-    errorResponse.error?.error ||
-    errorResponse.message ||
-    'An unknown error occurred'
-  );
+  const nestedError = errorResponse.error?.error;
+  if (
+    typeof nestedError === 'string' ||
+    isStructuredBackendError(nestedError)
+  ) {
+    return nestedError;
+  }
+  if (typeof errorResponse.message === 'string' && errorResponse.message) {
+    return errorResponse.message;
+  }
+  return ERROR_MESSAGE_FALLBACK;
 };
 
 @Injectable({
@@ -415,15 +453,12 @@ export class CertificateAssessmentOfferingBackendApiService {
       // Propagate a structured backend error (with error_type and
       // remaining_minutes) so the caller can translate it; otherwise fall
       // back to the usual error string.
-      if (isErrorResponse(errorResponse)) {
-        const backendError = errorResponse.error;
-        if (
-          backendError &&
-          typeof backendError === 'object' &&
-          'error_type' in backendError
-        ) {
-          throw backendError;
-        }
+      if (
+        isErrorResponse(errorResponse) &&
+        isStructuredBackendError(errorResponse.error) &&
+        typeof Reflect.get(errorResponse.error, 'error_type') === 'string'
+      ) {
+        throw errorResponse.error;
       }
       throw getErrorMessage(errorResponse);
     }
