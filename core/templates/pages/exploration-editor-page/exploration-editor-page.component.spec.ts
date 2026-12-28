@@ -1297,7 +1297,7 @@ describe('Exploration editor page component', () => {
       'should dismiss tutorial when dismissing welcome exploration' + ' modal',
       fakeAsync(() => {
         spyOn(component, 'startEditorTutorial').and.callThrough();
-        spyOn(ngbModal, 'open').and.callFake(
+        const modalOpenSpy = spyOn(ngbModal, 'open').and.callFake(
           () =>
             ({
               componentInstance: new MockNgbModalRef(),
@@ -1310,6 +1310,11 @@ describe('Exploration editor page component', () => {
 
         expect(registerDeclineTutorialModalEventSpy).toHaveBeenCalled();
         expect(component.startEditorTutorial).not.toHaveBeenCalled();
+
+        component.showWelcomeExplorationModal();
+        tick();
+
+        expect(modalOpenSpy).toHaveBeenCalledTimes(2);
       })
     );
 
