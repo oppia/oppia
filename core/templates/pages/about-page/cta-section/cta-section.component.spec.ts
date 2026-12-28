@@ -151,4 +151,14 @@ describe('CtaSectionComponent', () => {
       '/assets/images/about/testImageName15x.png 1.5x'
     );
   });
+
+  it('should toggle the open accordion panel', () => {
+    component.openAccordionPanelIndex = 1;
+
+    component.toggleAccordionPanel(0);
+    expect(component.openAccordionPanelIndex).toBe(0);
+
+    component.toggleAccordionPanel(0);
+    expect(component.openAccordionPanelIndex).toBeNull();
+  });
 });
