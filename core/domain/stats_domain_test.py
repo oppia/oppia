@@ -25,7 +25,6 @@ from core import feconf, utils
 from core.domain import (
     exp_domain,
     stats_domain,
-    stats_domain_errors,
     stats_services,
 )
 from core.platform import models
@@ -152,7 +151,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validate_with_int_exp_id(self) -> None:
         self.exploration_stats.exp_id = 10  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            stats_domain_errors.InvalidExpIdError,
+            stats_domain.InvalidExpIdError,
             ('Expected exp_id to be a string'),
         ):
             self.exploration_stats.validate()
@@ -163,7 +162,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validation_with_string_num_actual_starts(self) -> None:
         self.exploration_stats.num_actual_starts_v2 = '0'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            stats_domain_errors.InvalidStatsValueError,
+            stats_domain.InvalidStatsValueError,
             ('Expected num_actual_starts_v2 to be an int'),
         ):
             self.exploration_stats.validate()
@@ -174,7 +173,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validation_with_list_state_stats_mapping(self) -> None:
         self.exploration_stats.state_stats_mapping = []  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            stats_domain_errors.InvalidStateStatsMappingError,
+            stats_domain.InvalidStateStatsMappingError,
             ('Expected state_stats_mapping to be a dict'),
         ):
             self.exploration_stats.validate()
@@ -182,7 +181,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validation_with_negative_num_completions(self) -> None:
         self.exploration_stats.num_completions_v2 = -5
         with self.assertRaisesRegex(
-            stats_domain_errors.NegativeStatsValueError,
+            stats_domain.NegativeStatsValueError,
             ('%s cannot have negative values' % ('num_completions_v2')),
         ):
             self.exploration_stats.validate()
@@ -193,7 +192,7 @@ class ExplorationStatsTests(test_utils.GenericTestBase):
     def test_validate_exp_version(self) -> None:
         self.exploration_stats.exp_version = 'invalid_exp_version'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            stats_domain_errors.InvalidExpVersionError,
+            stats_domain.InvalidExpVersionError,
             ('Expected exp_version to be an int'),
         ):
             self.exploration_stats.validate()
@@ -483,7 +482,7 @@ class StateStatsTests(test_utils.GenericTestBase):
     ) -> None:
         self.state_stats.total_answers_count_v2 = '10'  # type: ignore[assignment]
         with self.assertRaisesRegex(
-            stats_domain_errors.InvalidStatsValueError,
+            stats_domain.InvalidStatsValueError,
             ('Expected total_answers_count_v2 to be an int'),
         ):
             self.state_stats.validate()
@@ -493,7 +492,7 @@ class StateStatsTests(test_utils.GenericTestBase):
     ) -> None:
         self.state_stats.total_answers_count_v2 = -5
         with self.assertRaisesRegex(
-            stats_domain_errors.NegativeStatsValueError,
+            stats_domain.NegativeStatsValueError,
             ('%s cannot have negative values' % ('total_answers_count_v2')),
         ):
             self.state_stats.validate()
@@ -3023,3 +3022,18 @@ class LearnerAnswerInfoTests(test_utils.GenericTestBase):
         self._assert_validation_error(
             self.learner_answer_info, 'Expected created_on to be a datetime'
         )
+
+
+class StatsDomainErrorsTests(test_utils.GenericTestBase):
+    """Tests statistics domain error inheritance."""
+
+    def test_stats_errors_are_validation_errors(self) -> None:
+        error_classes = [
+            stats_domain.InvalidExpIdError,
+            stats_domain.InvalidExpVersionError,
+            stats_domain.InvalidStatsValueError,
+            stats_domain.NegativeStatsValueError,
+            stats_domain.InvalidStateStatsMappingError,
+        ]
+        for error_class in error_classes:
+            self.assertTrue(issubclass(error_class, utils.ValidationError))

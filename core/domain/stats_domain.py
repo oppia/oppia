@@ -34,7 +34,6 @@ from core.domain import (  # pylint: disable=invalid-import-from
     exp_domain,
     interaction_registry,
     playthrough_issue_registry,
-    stats_domain_errors,
 )
 
 from typing import Any, Dict, Final, List, Literal, Optional, TypedDict, Union
@@ -75,6 +74,38 @@ MAX_ANSWER_DETAILS_BYTE_SIZE: Final = 10000
 IssuesCustomizationArgsDictType = Dict[
     str, Dict[str, Union[str, int, List[str]]]
 ]
+
+
+class InvalidExpIdError(utils.ValidationError):
+    """Raised when exploration stats have an exp_id that is not a string."""
+
+    pass
+
+
+class InvalidExpVersionError(utils.ValidationError):
+    """Raised when exploration stats have an exp_version that is not an int."""
+
+    pass
+
+
+class InvalidStatsValueError(utils.ValidationError):
+    """Raised when a stats counter is not an int."""
+
+    pass
+
+
+class NegativeStatsValueError(utils.ValidationError):
+    """Raised when a stats counter is negative."""
+
+    pass
+
+
+class InvalidStateStatsMappingError(utils.ValidationError):
+    """Raised when exploration stats have a state_stats_mapping that is not
+    a dict.
+    """
+
+    pass
 
 
 class SubmittedAnswerDict(TypedDict):
@@ -373,12 +404,12 @@ class ExplorationStats:
         ]
 
         if not isinstance(self.exp_id, str):
-            raise stats_domain_errors.InvalidExpIdError(
+            raise InvalidExpIdError(
                 'Expected exp_id to be a string, received %s' % (self.exp_id)
             )
 
         if not isinstance(self.exp_version, int):
-            raise stats_domain_errors.InvalidExpVersionError(
+            raise InvalidExpVersionError(
                 'Expected exp_version to be an int, received %s'
                 % (self.exp_version)
             )
@@ -386,17 +417,17 @@ class ExplorationStats:
         exploration_stats_dict = self.to_dict()
         for stat_property in exploration_stats_properties:
             if not isinstance(exploration_stats_dict[stat_property], int):
-                raise stats_domain_errors.InvalidStatsValueError(
+                raise InvalidStatsValueError(
                     'Expected %s to be an int, received %s'
                     % (stat_property, exploration_stats_dict[stat_property])
                 )
             if exploration_stats_dict[stat_property] < 0:
-                raise stats_domain_errors.NegativeStatsValueError(
+                raise NegativeStatsValueError(
                     '%s cannot have negative values' % (stat_property)
                 )
 
         if not isinstance(self.state_stats_mapping, dict):
-            raise stats_domain_errors.InvalidStateStatsMappingError(
+            raise InvalidStateStatsMappingError(
                 'Expected state_stats_mapping to be a dict, received %s'
                 % (self.state_stats_mapping)
             )
@@ -731,12 +762,12 @@ class StateStats:
 
         for stat_property in state_stats_properties:
             if not isinstance(state_stats_dict[stat_property], int):
-                raise stats_domain_errors.InvalidStatsValueError(
+                raise InvalidStatsValueError(
                     'Expected %s to be an int, received %s'
                     % (stat_property, state_stats_dict[stat_property])
                 )
             if state_stats_dict[stat_property] < 0:
-                raise stats_domain_errors.NegativeStatsValueError(
+                raise NegativeStatsValueError(
                     '%s cannot have negative values' % (stat_property)
                 )
 

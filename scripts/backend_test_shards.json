@@ -396,7 +396,6 @@
         "core.domain.feature_flag_domain_errors_test",
         "core.jobs.batch_jobs.datastore_audit.statistics_jobs_test",
         "core.jobs.types.statistics_validation_errors_test",
-        "core.domain.stats_domain_errors_test",
         "core.jobs.transforms.validation.blog_validation_test",
         "core.jobs.transforms.validation.skill_validation_test",
         "core.jobs.batch_jobs.user_validation_jobs_test",

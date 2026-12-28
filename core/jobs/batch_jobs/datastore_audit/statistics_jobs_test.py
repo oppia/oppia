@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime
 
+from core import feconf
 from core.domain import stats_domain
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import statistics_jobs
@@ -29,6 +30,7 @@ from core.jobs.types import (
     statistics_validation_errors,
 )
 from core.platform import models
+from core.tests import test_utils
 
 from typing import Dict, List, Optional, Type
 
@@ -41,6 +43,8 @@ if MYPY:  # pragma: no cover
 )
 
 EXP_ID = 'exp_id'
+INIT_STATE_NAME = feconf.DEFAULT_INIT_STATE_NAME
+END_STATE_NAME = test_utils.GenericTestBase.DEFAULT_END_STATE_NAME
 
 
 class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
@@ -68,8 +72,8 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
             category='Test',
             objective='Test objective',
             language_code='en',
-            init_state_name='Introduction',
-            states={'Introduction': {}, 'End': {}},
+            init_state_name=INIT_STATE_NAME,
+            states={INIT_STATE_NAME: {}, END_STATE_NAME: {}},
             states_schema_version=1,
             next_content_id_index=0,
             version=version,
@@ -96,7 +100,7 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
             ExplorationStatsModel. The new model.
         """
         if state_names is None:
-            state_names = ['Introduction', 'End']
+            state_names = [INIT_STATE_NAME, END_STATE_NAME]
         if state_stats is None:
             state_stats = stats_domain.StateStats.create_default().to_dict()
         return self.create_model(
@@ -140,7 +144,7 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
             [
                 self.create_exploration_model(version=3),
                 self.create_stats_model(
-                    exp_version=2, state_names=['Introduction', 'Old state']
+                    exp_version=2, state_names=[INIT_STATE_NAME, 'Old state']
                 ),
             ]
         )
@@ -151,7 +155,7 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
         self,
     ) -> None:
         model = self.create_stats_model(
-            state_names=['Introduction', 'Removed', 'Also removed']
+            state_names=[INIT_STATE_NAME, 'Removed', 'Also removed']
         )
         self.put_multi([self.create_exploration_model(), model])
         expected_info = (
@@ -220,7 +224,7 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
         state_stats = stats_domain.StateStats.create_default().to_dict()
         state_stats['total_hit_count_v2'] = -1
         model = self.create_stats_model(
-            state_names=['Introduction'], state_stats=state_stats
+            state_names=[INIT_STATE_NAME], state_stats=state_stats
         )
         self.put_multi([self.create_exploration_model(), model])
         expected_error = base_validation_errors.ModelDomainObjectValidateError(
