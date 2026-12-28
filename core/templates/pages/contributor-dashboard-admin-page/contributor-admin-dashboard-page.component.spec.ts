@@ -430,7 +430,10 @@ describe('Contributor dashboard Admin page', () => {
       // the 800px breakpoint, so the mobile layout is selected even though
       // the CSS viewport is wider than the media query breakpoint.
       getUserInfoSpy.and.returnValue(Promise.resolve(fullAccessUserInfo));
-      spyOnProperty($window.nativeWindow.screen, 'width').and.returnValue(700);
+      Object.defineProperty($window.nativeWindow.screen, 'width', {
+        get: () => 700,
+        configurable: true,
+      });
       spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
       fixture.detectChanges();
       tick();

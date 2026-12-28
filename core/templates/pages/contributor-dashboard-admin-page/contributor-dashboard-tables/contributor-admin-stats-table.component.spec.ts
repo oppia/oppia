@@ -860,6 +860,28 @@ describe('Contributor stats component', () => {
     expect(modalSpy).toHaveBeenCalledWith(CdAdminTranslationRoleEditorModal);
   }));
 
+  it('should apply the mobile layout class when the screen is narrow but the viewport is wide', () => {
+    // Screen width 700 and innerWidth 900 gives a minimum of 700, below
+    // the 800px breakpoint, so isMobileView() selects the mobile layout
+    // even though the CSS media query would not match a wider viewport.
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 700,
+      configurable: true,
+    });
+    spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
+
+    expect(component.isMobileView()).toBeTrue();
+
+    fixture.detectChanges();
+
+    const container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeTrue();
+  });
+
   describe('when displaying the stats table', () => {
     it('should return the translation submitter stats attributes correctly', fakeAsync(() => {
       expect(

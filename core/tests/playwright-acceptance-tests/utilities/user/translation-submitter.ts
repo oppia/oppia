@@ -153,7 +153,7 @@ export class TranslationSubmitter extends Contributor {
   ): Promise<Locator | null> {
     const translationOpportunitiesPreset = await this.isElementVisible(
       opportunityItemSelector,
-      visible,
+      true,
       opportunityListTimeoutMsecs
     );
 
