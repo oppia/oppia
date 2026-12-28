@@ -150,7 +150,6 @@ test.describe('Lesson Creator', function () {
 
   test('should view exploration statistics', async function () {
     await lessonCreator.navigateToExplorationEditor(explorationId);
-    await lessonCreator.dismissFeedbackPromptModal();
     await lessonCreator.navigateToStatsTab();
     await lessonCreator.expectNumberOfPassersToBe(1);
   });

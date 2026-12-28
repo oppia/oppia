@@ -294,7 +294,6 @@ export const INTERACTION_TABS_OF_INTERACTION_TYPE: Record<string, string> = {
 const addTitleBar = 'input#explorationTitle';
 const ROLES_SAVE_TIMEOUT_MSECS = 90000;
 
-const stayInEditorButtonSelector = '.e2e-test-stay-in-editor-button';
 const feedbackTabButton = '.e2e-test-feedback-tab';
 const mobileFeedbackTabButton = '.e2e-test-mobile-feedback-button button';
 const feedbackCardSelector = '.e2e-test-exploration-feedback-card';
@@ -1427,15 +1426,6 @@ export class ExplorationEditor extends BaseUser {
       directToCard,
       directToCardWhenStuck
     );
-  }
-
-  /**
-   * Function to dismiss the feedback prompt modal and stay in editor.
-   */
-  async dismissFeedbackPromptModal(): Promise<void> {
-    await this.expectElementToBeVisible(stayInEditorButtonSelector);
-    await this.clickOnElementWithSelector(stayInEditorButtonSelector);
-    await this.expectElementToBeVisible(stayInEditorButtonSelector, false);
   }
 
   /**
