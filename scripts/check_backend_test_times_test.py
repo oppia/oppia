@@ -19,6 +19,7 @@ from __future__ import annotations
 import builtins
 import json
 import os
+import re
 import tempfile
 
 from core.tests import test_utils
@@ -225,6 +226,29 @@ class CheckBackendTestTimesTests(test_utils.GenericTestBase):
             ):
                 check_backend_test_times.get_sorted_backend_test_times_from_reports()  # pylint: disable=line-too-long
         backend_test_time_reports_directory.cleanup()
+
+    def test_get_sorted_backend_test_times_from_reports_missing_directory(
+        self,
+    ) -> None:
+        with tempfile.TemporaryDirectory() as temp_dir:
+            missing_reports_directory = os.path.join(
+                temp_dir, 'missing_backend_test_time_reports'
+            )
+            backend_test_time_reports_swap = self.swap(
+                check_backend_test_times,
+                'BACKEND_TEST_TIME_REPORTS_DIRECTORY',
+                missing_reports_directory,
+            )
+            with backend_test_time_reports_swap:
+                with self.assertRaisesRegex(
+                    RuntimeError,
+                    re.escape(
+                        'No backend test time reports found in %s. Please run '
+                        'the backend tests before running this script.'
+                        % missing_reports_directory
+                    ),
+                ):
+                    check_backend_test_times.get_sorted_backend_test_times_from_reports()  # pylint: disable=line-too-long
 
     def test_get_sorted_backend_test_times_from_reports(self) -> None:
         with self.backend_test_time_reports_swap:

@@ -52,9 +52,13 @@ def get_sorted_backend_test_times_from_reports() -> Tuple[
     Raises:
         RuntimeError. No backend test time reports found in the directory.
     """
+    try:
+        report_entries = os.listdir(BACKEND_TEST_TIME_REPORTS_DIRECTORY)
+    except FileNotFoundError:
+        report_entries = []
     backend_test_time_report_files = [
         file
-        for file in os.listdir(BACKEND_TEST_TIME_REPORTS_DIRECTORY)
+        for file in report_entries
         if os.path.isfile(
             os.path.join(BACKEND_TEST_TIME_REPORTS_DIRECTORY, file)
         )
