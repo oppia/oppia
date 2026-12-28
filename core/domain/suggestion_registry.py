@@ -228,97 +228,94 @@ class BaseSuggestion:
                 object are invalid.
         """
         if self.suggestion_type not in feconf.SUGGESTION_TYPE_CHOICES:
-            raise suggestion_domain_errors.InvalidSuggestionTypeError(
-                'Expected suggestion_type to be among allowed choices, '
-                'received %s' % self.suggestion_type
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='suggestion_type',
+                expected='among allowed choices',
+                received=self.suggestion_type,
             )
 
         if self.target_type not in feconf.SUGGESTION_TARGET_TYPE_CHOICES:
-            raise suggestion_domain_errors.InvalidSuggestionTargetTypeError(
-                'Expected target_type to be among allowed choices, '
-                'received %s' % self.target_type
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='target_type',
+                expected='among allowed choices',
+                received=self.target_type,
             )
 
         if not isinstance(self.target_id, str):
-            raise suggestion_domain_errors.InvalidSuggestionTargetIdTypeError(
-                'Expected target_id to be a string, received %s'
-                % type(self.target_id)
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='target_id',
+                expected='a string',
+                received_type=type(self.target_id),
             )
 
         if self.target_id == '':
-            raise suggestion_domain_errors.InvalidSuggestionTargetIdError(
-                'Expected target_id to be non-empty, received empty string'
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='target_id',
+                expected='non-empty',
+                received='empty string',
             )
 
         if not isinstance(self.target_version_at_submission, int):
-            raise (
-                suggestion_domain_errors.InvalidSuggestionTargetVersionTypeError(
-                    'Expected target_version_at_submission to be an int, '
-                    'received %s' % type(self.target_version_at_submission)
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='target_version_at_submission',
+                expected='an int',
+                received_type=type(self.target_version_at_submission),
             )
 
         if self.status not in suggestion_models.STATUS_CHOICES:
             raise suggestion_domain_errors.InvalidSuggestionStatusError(
-                'Expected status to be among allowed choices, '
-                'received %s' % self.status
+                status=self.status
             )
 
         if not isinstance(self.author_id, str):
-            raise suggestion_domain_errors.InvalidSuggestionAuthorIdTypeError(
-                'Expected author_id to be a string, received %s'
-                % type(self.author_id)
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='author_id',
+                expected='a string',
+                received_type=type(self.author_id),
             )
 
         if not utils.is_user_id_valid(
             self.author_id, allow_pseudonymous_id=True
         ):
-            raise suggestion_domain_errors.InvalidSuggestionAuthorIdError(
-                'Expected author_id to be in a valid user ID format, '
-                'received %s' % self.author_id
+            raise suggestion_domain_errors.InvalidSuggestionUserIdError(
+                field_name='author_id', user_id=self.author_id
             )
 
         if self.final_reviewer_id is not None:
             if not isinstance(self.final_reviewer_id, str):
-                raise (
-                    suggestion_domain_errors.InvalidSuggestionFinalReviewerIdTypeError(
-                        'Expected final_reviewer_id to be a string, received %s'
-                        % type(self.final_reviewer_id)
-                    )
+                raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                    field_name='final_reviewer_id',
+                    expected='a string',
+                    received_type=type(self.final_reviewer_id),
                 )
             if not utils.is_user_id_valid(
                 self.final_reviewer_id,
                 allow_system_user_id=True,
                 allow_pseudonymous_id=True,
             ):
-                raise (
-                    suggestion_domain_errors.InvalidSuggestionFinalReviewerIdError(
-                        'Expected final_reviewer_id to be in a valid user ID '
-                        'format, received %s' % self.final_reviewer_id
-                    )
+                raise suggestion_domain_errors.InvalidSuggestionUserIdError(
+                    field_name='final_reviewer_id',
+                    user_id=self.final_reviewer_id,
                 )
 
         if not isinstance(self.score_category, str):
-            raise (
-                suggestion_domain_errors.InvalidSuggestionScoreCategoryTypeError(
-                    'Expected score_category to be a string, received %s'
-                    % type(self.score_category)
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='score_category',
+                expected='a string',
+                received_type=type(self.score_category),
             )
 
         if (
             suggestion_models.SCORE_CATEGORY_DELIMITER
             not in self.score_category
         ):
-            raise (
-                suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError(
-                    'Expected score_category to be of the form'
-                    ' score_type%sscore_sub_type, received %s'
-                    % (
-                        suggestion_models.SCORE_CATEGORY_DELIMITER,
-                        self.score_category,
-                    )
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='score_category',
+                expected=(
+                    'of the form score_type%sscore_sub_type'
+                    % suggestion_models.SCORE_CATEGORY_DELIMITER
+                ),
+                received=self.score_category,
             )
 
         if (
@@ -328,21 +325,20 @@ class BaseSuggestion:
                 )
             )
         ) != 2:
-            raise (
-                suggestion_domain_errors.InvalidSuggestionScoreCategoryFormatError(
-                    'Expected score_category to be of the form'
-                    ' score_type%sscore_sub_type, received %s'
-                    % (
-                        suggestion_models.SCORE_CATEGORY_DELIMITER,
-                        self.score_category,
-                    )
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='score_category',
+                expected=(
+                    'of the form score_type%sscore_sub_type'
+                    % suggestion_models.SCORE_CATEGORY_DELIMITER
+                ),
+                received=self.score_category,
             )
 
         if self.get_score_type() not in suggestion_models.SCORE_TYPE_CHOICES:
-            raise suggestion_domain_errors.InvalidSuggestionScoreTypeError(
-                'Expected the first part of score_category to be among allowed'
-                ' choices, received %s' % self.get_score_type()
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='the first part of score_category',
+                expected='among allowed choices',
+                received=self.get_score_type(),
             )
 
     def accept(self, commit_msg: str) -> None:
@@ -518,39 +514,38 @@ class SuggestionEditStateContent(BaseSuggestion):
         super().validate()
 
         if not isinstance(self.change_cmd, exp_domain.ExplorationChange):
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError(
-                'Expected change_cmd to be an ExplorationChange, received %s'
-                % type(self.change_cmd)
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='change_cmd',
+                expected='an ExplorationChange',
+                received_type=type(self.change_cmd),
             )
 
         if self.get_score_type() != suggestion_models.SCORE_TYPE_CONTENT:
-            raise suggestion_domain_errors.InvalidSuggestionScoreTypeError(
-                'Expected the first part of score_category to be %s '
-                ', received %s'
-                % (suggestion_models.SCORE_TYPE_CONTENT, self.get_score_type())
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='the first part of score_category',
+                expected=suggestion_models.SCORE_TYPE_CONTENT,
+                received=self.get_score_type(),
             )
 
         if self.change_cmd.cmd != exp_domain.CMD_EDIT_STATE_PROPERTY:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected cmd to be %s, received %s'
-                % (exp_domain.CMD_EDIT_STATE_PROPERTY, self.change_cmd.cmd)
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='cmd',
+                expected=exp_domain.CMD_EDIT_STATE_PROPERTY,
+                received=self.change_cmd.cmd,
             )
 
         if self.change_cmd.property_name != exp_domain.STATE_PROPERTY_CONTENT:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected property_name to be %s, received %s'
-                % (
-                    exp_domain.STATE_PROPERTY_CONTENT,
-                    self.change_cmd.property_name,
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='property_name',
+                expected=exp_domain.STATE_PROPERTY_CONTENT,
+                received=self.change_cmd.property_name,
             )
 
         # Suggestions of this type do not have an associated language code,
         # since they are not translation-related.
         if self.language_code is not None:
             raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
-                'Expected language_code to be None, received %s'
-                % (self.language_code)
+                expected='None', received=self.language_code
             )
 
     def pre_accept_validate(self) -> None:
@@ -561,8 +556,10 @@ class SuggestionEditStateContent(BaseSuggestion):
         states = exp_fetchers.get_exploration_by_id(self.target_id).states
         if self.change_cmd.state_name not in states:
             raise suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                'Expected %s to be a valid state name'
-                % self.change_cmd.state_name
+                detail=(
+                    'Expected %s to be a valid state name'
+                    % self.change_cmd.state_name
+                )
             )
 
     def _get_change_list_for_accepting_edit_state_content_suggestion(
@@ -629,22 +626,21 @@ class SuggestionEditStateContent(BaseSuggestion):
         """
         if self.change_cmd.cmd != change_cmd.cmd:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd cmd must be equal to %s'
-                % self.change_cmd.cmd
+                field_name='change_cmd cmd', expected=self.change_cmd.cmd
             )
         if self.change_cmd.property_name != change_cmd.property_name:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd property_name must be equal to %s'
-                % self.change_cmd.property_name
+                field_name='change_cmd property_name',
+                expected=self.change_cmd.property_name,
             )
         if self.change_cmd.state_name != change_cmd.state_name:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd state_name must be equal to %s'
-                % self.change_cmd.state_name
+                field_name='change_cmd state_name',
+                expected=self.change_cmd.state_name,
             )
         if self.change_cmd.new_value['html'] == change_cmd.new_value['html']:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new html must not match the old html'
+                detail='The new html must not match the old html'
             )
 
     def get_all_html_content_strings(self) -> List[str]:
@@ -741,22 +737,20 @@ class SuggestionTranslateContent(BaseSuggestion):
         super().validate()
 
         if not isinstance(self.change_cmd, exp_domain.ExplorationChange):
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError(
-                'Expected change_cmd to be an ExplorationChange, received %s'
-                % type(self.change_cmd)
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='change_cmd',
+                expected='an ExplorationChange',
+                received_type=type(self.change_cmd),
             )
         # The score sub_type needs to match the validation for exploration
         # category, i.e the second part of the score_category should match
         # the target exploration's category and we have a prod validation
         # for the same.
         if self.get_score_type() != suggestion_models.SCORE_TYPE_TRANSLATION:
-            raise suggestion_domain_errors.InvalidSuggestionScoreTypeError(
-                'Expected the first part of score_category to be %s '
-                ', received %s'
-                % (
-                    suggestion_models.SCORE_TYPE_TRANSLATION,
-                    self.get_score_type(),
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='the first part of score_category',
+                expected=suggestion_models.SCORE_TYPE_TRANSLATION,
+                received=self.get_score_type(),
             )
 
         # TODO(#12981): Write a one-off job to modify all existing translation
@@ -769,30 +763,29 @@ class SuggestionTranslateContent(BaseSuggestion):
             exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
         ]
         if self.change_cmd.cmd not in accepted_cmds:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected cmd to be %s, received %s'
-                % (exp_domain.CMD_ADD_WRITTEN_TRANSLATION, self.change_cmd.cmd)
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='cmd',
+                expected=exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                received=self.change_cmd.cmd,
             )
 
         if not utils.is_supported_audio_language_code(
             self.change_cmd.language_code
         ):
             raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
-                'Invalid language_code: %s' % self.change_cmd.language_code
+                received=self.change_cmd.language_code
             )
 
         if isinstance(self.change_cmd.translation_html, str):
             html_cleaner.validate_rte_tags(self.change_cmd.translation_html)
 
         if self.language_code is None:
-            raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
-                'language_code cannot be None'
-            )
+            raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError()
 
         if self.language_code != self.change_cmd.language_code:
-            raise suggestion_domain_errors.SuggestionLanguageCodeMismatchError(
-                'Expected language_code to be %s, received %s'
-                % (self.change_cmd.language_code, self.language_code)
+            raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
+                expected=self.change_cmd.language_code,
+                received=self.language_code,
             )
 
         # Length validation for metadata translations.
@@ -805,9 +798,7 @@ class SuggestionTranslateContent(BaseSuggestion):
             )
         ):
             raise suggestion_domain_errors.SuggestionTranslationLengthError(
-                'Translation exceeds the allowed character limit. The translation '
-                'for the above content must be %s characters or fewer.'
-                % feconf.EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT
+                limit=feconf.EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT
             )
 
         topic_metadata_limits = {
@@ -826,9 +817,7 @@ class SuggestionTranslateContent(BaseSuggestion):
             and len(self.change_cmd.translation_html) > limit
         ):
             raise suggestion_domain_errors.SuggestionTranslationLengthError(
-                'Translation exceeds the allowed character limit. The '
-                'translation for the above content must be %s characters '
-                'or fewer.' % limit
+                limit=limit
             )
 
     def pre_update_validate(
@@ -845,23 +834,24 @@ class SuggestionTranslateContent(BaseSuggestion):
         """
         if self.change_cmd.cmd != change_cmd.cmd:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd cmd must be equal to %s'
-                % self.change_cmd.cmd
+                field_name='change_cmd cmd', expected=self.change_cmd.cmd
             )
         if self.change_cmd.state_name != change_cmd.state_name:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd state_name must be equal to %s'
-                % self.change_cmd.state_name
+                field_name='change_cmd state_name',
+                expected=self.change_cmd.state_name,
             )
         if self.change_cmd.content_html != change_cmd.content_html:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd content_html must be equal to %s'
-                % self.change_cmd.content_html
+                field_name='change_cmd content_html',
+                expected=self.change_cmd.content_html,
             )
         if self.change_cmd.language_code != change_cmd.language_code:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The language code must be equal to %s'
-                % self.change_cmd.language_code
+                detail=(
+                    'The language code must be equal to %s'
+                    % self.change_cmd.language_code
+                )
             )
 
     def pre_accept_validate(self) -> None:
@@ -874,7 +864,7 @@ class SuggestionTranslateContent(BaseSuggestion):
         )
         if not isinstance(entity, translation_domain.BaseTranslatableObject):
             raise suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                'Expected entity to be a translatable object'
+                detail='Expected entity to be a translatable object'
             )
 
         translates_metadata = (
@@ -889,8 +879,10 @@ class SuggestionTranslateContent(BaseSuggestion):
             ):
                 raise (
                     suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                        'Expected %s to be a valid state name'
-                        % self.change_cmd.state_name
+                        detail=(
+                            'Expected %s to be a valid state name'
+                            % self.change_cmd.state_name
+                        )
                     )
                 )
 
@@ -911,7 +903,7 @@ class SuggestionTranslateContent(BaseSuggestion):
                 else 'Expected %s to be a valid content ID'
             )
             raise suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                msg % self.change_cmd.content_id
+                detail=msg % self.change_cmd.content_id
             )
 
     def accept(self, unused_commit_message: str) -> None:
@@ -1081,7 +1073,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         version of the current state dictionary.
 
         Raises:
-            InvalidSuggestionStateSchemaVersionError. The state_schema_version
+            InvalidSuggestionFieldValueError. The state_schema_version
                 of suggestion cannot be processed.
         """
         question_dict: question_domain.QuestionDict = (
@@ -1100,15 +1092,11 @@ class SuggestionAddQuestion(BaseSuggestion):
         if not (
             25 <= state_schema_version <= feconf.CURRENT_STATE_SCHEMA_VERSION
         ):
-            raise (
-                suggestion_domain_errors.InvalidSuggestionStateSchemaVersionError(
-                    'Expected state schema version to be in between 25 and %d, '
-                    'received %s.'
-                    % (
-                        feconf.CURRENT_STATE_SCHEMA_VERSION,
-                        state_schema_version,
-                    )
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='state schema version',
+                expected='in between 25 and %d'
+                % feconf.CURRENT_STATE_SCHEMA_VERSION,
+                received=state_schema_version,
             )
 
         while state_schema_version < feconf.CURRENT_STATE_SCHEMA_VERSION:
@@ -1134,39 +1122,39 @@ class SuggestionAddQuestion(BaseSuggestion):
         super().validate()
 
         if self.get_score_type() != suggestion_models.SCORE_TYPE_QUESTION:
-            raise suggestion_domain_errors.InvalidSuggestionScoreTypeError(
-                'Expected the first part of score_category to be "%s" '
-                ', received "%s"'
-                % (suggestion_models.SCORE_TYPE_QUESTION, self.get_score_type())
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='the first part of score_category',
+                expected='"%s"' % suggestion_models.SCORE_TYPE_QUESTION,
+                received='"%s"' % self.get_score_type(),
             )
         if not isinstance(
             self.change_cmd, question_domain.QuestionSuggestionChange
         ):
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdTypeError(
-                'Expected change_cmd to be an instance '
-                'of QuestionSuggestionChange'
+            raise suggestion_domain_errors.InvalidSuggestionFieldTypeError(
+                field_name='change_cmd',
+                expected='an instance of QuestionSuggestionChange',
             )
 
         if not self.change_cmd.cmd:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected change_cmd to contain cmd'
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='change_cmd', expected='contain cmd'
             )
 
         if (
             self.change_cmd.cmd
             != question_domain.CMD_CREATE_NEW_FULLY_SPECIFIED_QUESTION
         ):
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected cmd to be %s, obtained %s'
-                % (
-                    question_domain.CMD_CREATE_NEW_FULLY_SPECIFIED_QUESTION,
-                    self.change_cmd.cmd,
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='cmd',
+                expected=(
+                    question_domain.CMD_CREATE_NEW_FULLY_SPECIFIED_QUESTION
+                ),
+                received=self.change_cmd.cmd,
             )
 
         if not self.change_cmd.question_dict:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected change_cmd to contain question_dict'
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='change_cmd', expected='contain question_dict'
             )
 
         question_dict: question_domain.QuestionDict = (
@@ -1175,34 +1163,29 @@ class SuggestionAddQuestion(BaseSuggestion):
 
         if self.language_code != constants.DEFAULT_LANGUAGE_CODE:
             raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
-                'Expected language_code to be %s, received %s'
-                % (constants.DEFAULT_LANGUAGE_CODE, self.language_code)
+                expected=constants.DEFAULT_LANGUAGE_CODE,
+                received=self.language_code,
             )
 
         if self.language_code != question_dict['language_code']:
-            raise suggestion_domain_errors.SuggestionLanguageCodeMismatchError(
-                'Expected question language_code(%s) to be same as suggestion '
-                'language_code(%s)'
-                % (question_dict['language_code'], self.language_code)
+            raise suggestion_domain_errors.InvalidSuggestionLanguageCodeError(
+                question_language_code=question_dict['language_code'],
+                received=self.language_code,
             )
 
         if not self.change_cmd.skill_difficulty:
-            raise (
-                suggestion_domain_errors.InvalidSuggestionSkillDifficultyError(
-                    'Expected change_cmd to contain skill_difficulty'
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='change_cmd', expected='contain skill_difficulty'
             )
 
         skill_difficulties = list(
             constants.SKILL_DIFFICULTY_LABEL_TO_FLOAT.values()
         )
         if self._get_skill_difficulty() not in skill_difficulties:
-            raise (
-                suggestion_domain_errors.InvalidSuggestionSkillDifficultyError(
-                    'Expected change_cmd skill_difficulty'
-                    ' to be one of %s, found %s '
-                    % (skill_difficulties, self._get_skill_difficulty())
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='change_cmd skill_difficulty',
+                expected='one of %s' % skill_difficulties,
+                received=self._get_skill_difficulty(),
             )
 
         # Here we use MyPy ignore because here we are building Question
@@ -1233,15 +1216,10 @@ class SuggestionAddQuestion(BaseSuggestion):
         if question_state_data_schema_version != (
             feconf.CURRENT_STATE_SCHEMA_VERSION
         ):
-            raise (
-                suggestion_domain_errors.InvalidSuggestionStateSchemaVersionError(
-                    'Expected question state schema version to be %s, received '
-                    '%s'
-                    % (
-                        feconf.CURRENT_STATE_SCHEMA_VERSION,
-                        question_state_data_schema_version,
-                    )
-                )
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='question state schema version',
+                expected=str(feconf.CURRENT_STATE_SCHEMA_VERSION),
+                received=question_state_data_schema_version,
             )
         question.partial_validate()
 
@@ -1250,8 +1228,8 @@ class SuggestionAddQuestion(BaseSuggestion):
         before accepting the suggestion.
         """
         if self.change_cmd.skill_id is None:
-            raise suggestion_domain_errors.InvalidSuggestionChangeCmdError(
-                'Expected change_cmd to contain skill_id'
+            raise suggestion_domain_errors.InvalidSuggestionFieldValueError(
+                field_name='change_cmd', expected='contain skill_id'
             )
         self.validate()
 
@@ -1261,7 +1239,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         )
         if skill is None:
             raise suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                'The skill with the given id doesn\'t exist.'
+                detail='The skill with the given id doesn\'t exist.'
             )
 
     def accept(self, unused_commit_message: str) -> None:
@@ -1320,7 +1298,7 @@ class SuggestionAddQuestion(BaseSuggestion):
         )
         if skill is None:
             raise suggestion_domain_errors.SuggestionPreAcceptValidationError(
-                'The skill with the given id doesn\'t exist.'
+                detail='The skill with the given id doesn\'t exist.'
             )
         question_services.create_new_question_skill_link(
             self.author_id,
@@ -1351,21 +1329,22 @@ class SuggestionAddQuestion(BaseSuggestion):
         """
         if self.change_cmd.cmd != change_cmd.cmd:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd cmd must be equal to %s'
-                % self.change_cmd.cmd
+                field_name='change_cmd cmd', expected=self.change_cmd.cmd
             )
         if self.change_cmd.skill_id != change_cmd.skill_id:
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'The new change_cmd skill_id must be equal to %s'
-                % self.change_cmd.skill_id
+                field_name='change_cmd skill_id',
+                expected=self.change_cmd.skill_id,
             )
 
         if (
             self.change_cmd.skill_difficulty == change_cmd.skill_difficulty
         ) and (self.change_cmd.question_dict == change_cmd.question_dict):
             raise suggestion_domain_errors.SuggestionPreUpdateValidationError(
-                'At least one of the new skill_difficulty or question_dict '
-                'should be changed.'
+                detail=(
+                    'At least one of the new skill_difficulty or question_dict '
+                    'should be changed.'
+                )
             )
 
     def _get_skill_difficulty(self) -> float:

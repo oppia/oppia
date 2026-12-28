@@ -182,7 +182,11 @@ class GeneralSuggestionModelValidationJob(
             suggestion_models.STATUS_REJECTED,
         ) and (
             model.final_reviewer_id is None
-            or not model.final_reviewer_id.strip()
+            or not utils.is_user_id_valid(
+                model.final_reviewer_id,
+                allow_system_user_id=True,
+                allow_pseudonymous_id=True,
+            )
         ):
             yield suggestion_validation_errors.MissingFinalReviewerIdError(
                 model
@@ -284,16 +288,17 @@ class GeneralSuggestionModelValidationJob(
 
         with datastore_services.get_ndb_context():
             user_settings = user_models.UserSettingsModel.get_by_id(user_id)
-            if user_settings is not None and not user_settings.deleted:
-                return
-            # During wipeout, pre_delete_user() marks UserSettingsModel.deleted
-            # True while PendingDeletionRequestModel exists, and delete_user()
-            # handles a missing UserSettingsModel prior to pseudonymization.
+        if user_settings is not None and not user_settings.deleted:
+            return
+        # During wipeout, pre_delete_user() marks UserSettingsModel.deleted
+        # True while PendingDeletionRequestModel exists, and delete_user()
+        # handles a missing UserSettingsModel prior to pseudonymization.
+        with datastore_services.get_ndb_context():
             pending_deletion = (
                 user_models.PendingDeletionRequestModel.get_by_id(user_id)
             )
-            if pending_deletion is not None and not pending_deletion.deleted:
-                return
+        if pending_deletion is not None and not pending_deletion.deleted:
+            return
 
         yield base_validation_errors.ModelRelationshipError(
             id_property=id_property,
