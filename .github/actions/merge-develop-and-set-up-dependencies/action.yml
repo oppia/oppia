@@ -32,6 +32,17 @@ runs:
         echo "${{ steps.setup_python.outputs.python-version }}" > /home/runner/work/.pyversion
       shell: bash
 
+    - name: Set up uv
+      # Pin to the v10.4.2 commit SHA; keep uv version in sync with
+      # UV_VERSION in scripts/common.py.
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: '0.14.0'
+        enable-cache: true
+        cache-dependency-glob: |
+          requirements_dev.txt
+          requirements.txt
+
     - name: Install third-party Python dev dependencies
       uses: nick-fields/retry@v3
       with:
@@ -90,7 +101,7 @@ runs:
         # Note that we need to include install_python_dev_dependencies.py in
         # the cache key because it has the version numbers for pip, pip-tools
         # and setuptools. We include scripts/common.py because it has version
-        # numbers for tooling dependencies like Node, Yarn and Redis.
+        # numbers for tooling dependencies like Node, Yarn, Redis, and uv.
         key: ${{ runner.os }}-proddeps-${{ hashFiles('/home/runner/work/.pyversion', 'yarn.lock', 'requirements_dev.txt', 'requirements.txt', 'dependencies.json',  'scripts/install_python_dev_dependencies.py', 'scripts/common.py', 'scripts/linters/custom_eslint_checks/**') }}
         path: |
           /home/runner/work/oppia/oppia_tools

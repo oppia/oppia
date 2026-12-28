@@ -30,7 +30,12 @@ import sys
 import tempfile
 
 from core.tests import test_utils
-from scripts import common, install_python_prod_dependencies, scripts_test_utils
+from scripts import (
+    common,
+    install_python_dev_dependencies,
+    install_python_prod_dependencies,
+    scripts_test_utils,
+)
 
 from typing import Dict, List, Optional, Set, Tuple
 
@@ -136,6 +141,11 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
         )
         self.swap_Popen = self.swap(subprocess, 'Popen', mock_check_call)
         self.swap_run = self.swap(subprocess, 'run', mock_run)
+        self.swap_get_uv_executable = self.swap(
+            install_python_dev_dependencies,
+            'get_uv_executable',
+            lambda: 'uv',
+        )
 
         class MockErrorProcess:
             def __init__(self) -> None:
@@ -292,7 +302,8 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
         with self.swap_check_call, self.swap_Popen, swap_remove_dir:
             with self.swap_prepend_comment, swap_get_mismatches:
                 with swap_validate_metadata_directories, self.swap_run:
-                    install_python_prod_dependencies.main()
+                    with self.swap_get_uv_executable:
+                        install_python_prod_dependencies.main()
 
         self.assertEqual(removed_dirs, [common.THIRD_PARTY_PYTHON_LIBS_DIR])
 
@@ -310,15 +321,15 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
                     'requirements.txt',
                 ],
                 [
-                    'python',
-                    '-m',
+                    'uv',
                     'pip',
                     'install',
+                    '--python',
+                    sys.executable,
                     '--require-hashes',
                     '--no-deps',
                     '--target',
                     common.THIRD_PARTY_PYTHON_LIBS_DIR,
-                    '--no-dependencies',
                     '-r',
                     common.COMPILED_REQUIREMENTS_FILE_PATH,
                     '--upgrade',
@@ -477,7 +488,8 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
         with self.swap_check_call, self.swap_Popen, swap_remove_dir:
             with self.swap_prepend_comment, swap_get_mismatches:
                 with swap_validate_metadata_directories, self.swap_run:
-                    install_python_prod_dependencies.main()
+                    with self.swap_get_uv_executable:
+                        install_python_prod_dependencies.main()
 
         self.assertEqual(removed_dirs, [common.THIRD_PARTY_PYTHON_LIBS_DIR])
 
@@ -495,15 +507,15 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
                     'requirements.txt',
                 ],
                 [
-                    'python',
-                    '-m',
+                    'uv',
                     'pip',
                     'install',
+                    '--python',
+                    sys.executable,
                     '--require-hashes',
                     '--no-deps',
                     '--target',
                     common.THIRD_PARTY_PYTHON_LIBS_DIR,
-                    '--no-dependencies',
                     '-r',
                     common.COMPILED_REQUIREMENTS_FILE_PATH,
                     '--upgrade',

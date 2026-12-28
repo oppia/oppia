@@ -85,6 +85,10 @@ YARN_VERSION = '1.22.15'
 # 7. If any tests fail, DO NOT upgrade to this newer version of the redis cli.
 REDIS_CLI_VERSION = '6.2.4'
 
+# Pinned uv version. Keep in sync with astral-sh/setup-uv in
+# .github/actions/merge-develop-and-set-up-dependencies/action.yml.
+UV_VERSION = '0.14.0'
+
 RELEASE_BRANCH_NAME_PREFIX = 'release-'
 CURR_DIR = os.path.abspath(os.getcwd())
 OPPIA_TOOLS_DIR = os.path.join(CURR_DIR, os.pardir, 'oppia_tools')
@@ -122,6 +126,8 @@ REDIS_SERVER_PATH = os.path.join(
 REDIS_CLI_PATH = os.path.join(
     OPPIA_TOOLS_DIR, 'redis-cli-%s' % REDIS_CLI_VERSION, 'src', 'redis-cli'
 )
+UV_PATH = os.path.join(OPPIA_TOOLS_DIR, 'uv-%s' % UV_VERSION)
+UV_BIN_PATH = os.path.join(UV_PATH, 'bin', 'uv')
 # Directory for storing/fetching data related to the Cloud Datastore emulator.
 CLOUD_DATASTORE_EMULATOR_DATA_DIR = os.path.join(
     CURR_DIR, os.pardir, 'cloud_datastore_emulator_cache'

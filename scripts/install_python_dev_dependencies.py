@@ -21,8 +21,11 @@ from __future__ import annotations
 import argparse
 import difflib
 import os
+import shutil
 import subprocess
 import sys
+
+from scripts import common
 
 from typing import List, Optional
 
@@ -45,6 +48,22 @@ _PARSER.add_argument(
 )
 
 
+def _is_running_in_virtualenv() -> bool:
+    """Return whether the current Python process is in a virtual environment.
+
+    Returns:
+        bool. True if running inside a virtual environment, False otherwise.
+    """
+    # There are two signals that a virtual environment is active:
+    # * When sys.prefix != sys.base_prefix
+    # * When sys.real_prefix exists
+    # If either is true, we are in a virtual environment. We also check that
+    # sys.real_prefix is Truthy to make testing easier.
+    return sys.prefix != sys.base_prefix or bool(
+        hasattr(sys, 'real_prefix') and getattr(sys, 'real_prefix')
+    )
+
+
 def check_python_env_is_suitable() -> None:
     """Raise an error if we are not in a virtual environment or on CI.
 
@@ -59,17 +78,44 @@ def check_python_env_is_suitable() -> None:
         # GitHub Actions according to
         # https://docs.github.com/en/actions/learn-github-actions/environment-variables.
         return
-    # There are two signals that a virtual environment is active:
-    # * When sys.prefix != sys.base_prefix
-    # * When sys.real_prefix exists
-    # If either is true, we are in a virtual environment. We also check that
-    # sys.real_prefix is Truthy to make testing easier.
-    if sys.prefix == sys.base_prefix and not (
-        hasattr(sys, 'real_prefix') and getattr(sys, 'real_prefix')
-    ):
+    if not _is_running_in_virtualenv():
         raise AssertionError(
             'Oppia must be developed within a virtual environment.'
         )
+
+
+def get_uv_executable() -> str:
+    """Return the path to the pinned uv executable, installing it if missing.
+
+    On GitHub Actions CI, uv is expected to be pre-installed on PATH via
+    astral-sh/setup-uv. Locally (or if uv is not on PATH in CI), it is
+    installed into common.UV_PATH under oppia_tools so that it stays
+    version-pinned and isolated from the project's virtual environment.
+
+    Returns:
+        str. Path to the uv executable.
+    """
+    if 'GITHUB_ACTION' in os.environ:
+        ci_uv_path = shutil.which('uv')
+        if ci_uv_path is not None:
+            return ci_uv_path
+    if not os.path.isfile(common.UV_BIN_PATH):
+        os.makedirs(common.OPPIA_TOOLS_DIR, exist_ok=True)
+        subprocess.run(
+            [
+                sys.executable,
+                '-m',
+                'pip',
+                'install',
+                '--target',
+                common.UV_PATH,
+                '--upgrade',
+                f'uv=={common.UV_VERSION}',
+            ],
+            check=True,
+            encoding='utf-8',
+        )
+    return common.UV_BIN_PATH
 
 
 def install_installation_tools() -> None:
@@ -104,16 +150,27 @@ def install_installation_tools() -> None:
 
 def install_dev_dependencies() -> None:
     """Install dev dependencies from COMPILED_REQUIREMENTS_DEV_FILE_PATH."""
-    subprocess.run(
-        [
-            'pip-sync',
-            COMPILED_REQUIREMENTS_DEV_FILE_PATH,
-            '--pip-args',
-            '--require-hashes --no-deps',
-        ],
-        check=True,
-        encoding='utf-8',
-    )
+    uv_executable = get_uv_executable()
+    # Use `uv pip install` instead of `uv pip sync` because `uv pip sync`
+    # uninstalls packages not listed in requirements_dev.txt, including
+    # pip-tools (still needed for pip-compile) and setuptools (needed by
+    # scripts/build.py when running setup.py sdist).
+    cmd = [
+        uv_executable,
+        'pip',
+        'install',
+        '--python',
+        sys.executable,
+        '--require-hashes',
+        '--no-deps',
+        '-r',
+        COMPILED_REQUIREMENTS_DEV_FILE_PATH,
+    ]
+    if not _is_running_in_virtualenv():
+        # On CI, Python runs outside a virtual environment, so uv requires
+        # --system to modify the interpreter's site-packages.
+        cmd.append('--system')
+    subprocess.run(cmd, check=True, encoding='utf-8')
 
 
 def uninstall_dev_dependencies() -> None:

@@ -22,11 +22,12 @@ import builtins
 import contextlib
 import io
 import os
+import shutil
 import subprocess
 import sys
 
 from core.tests import test_utils
-from scripts import install_python_dev_dependencies
+from scripts import common, install_python_dev_dependencies
 
 from typing import Dict, Generator, List, Optional
 
@@ -161,11 +162,144 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
 
         self.assertEqual(installed_tools, expected_tools)
 
-    def test_install_dev_dependencies(self) -> None:
+    def test_get_uv_executable_uses_ci_uv_when_on_path(self) -> None:
+        environ_swap = self.swap(os, 'environ', {'GITHUB_ACTION': '1'})
+        which_swap = self.swap_with_checks(
+            shutil,
+            'which',
+            lambda _: '/usr/local/bin/uv',
+            expected_args=[('uv',)],
+        )
+        run_swap = self.swap_with_checks(
+            subprocess, 'run', lambda *_, **__: None, called=False
+        )
+
+        with environ_swap, which_swap, run_swap:
+            self.assertEqual(
+                install_python_dev_dependencies.get_uv_executable(),
+                '/usr/local/bin/uv',
+            )
+
+    def test_get_uv_executable_installs_on_ci_when_not_on_path(self) -> None:
+        environ_swap = self.swap(os, 'environ', {'GITHUB_ACTION': '1'})
+        which_swap = self.swap_with_checks(
+            shutil, 'which', lambda _: None, expected_args=[('uv',)]
+        )
+        isfile_swap = self.swap_with_checks(
+            os.path,
+            'isfile',
+            lambda _: False,
+            expected_args=[(common.UV_BIN_PATH,)],
+        )
+        makedirs_swap = self.swap_with_checks(
+            os,
+            'makedirs',
+            lambda *_, **__: None,
+            expected_args=[(common.OPPIA_TOOLS_DIR,)],
+            expected_kwargs=[{'exist_ok': True}],
+        )
+        run_swap = self.swap_with_checks(
+            subprocess,
+            'run',
+            lambda *_, **__: None,
+            expected_args=[
+                (
+                    [
+                        sys.executable,
+                        '-m',
+                        'pip',
+                        'install',
+                        '--target',
+                        common.UV_PATH,
+                        '--upgrade',
+                        f'uv=={common.UV_VERSION}',
+                    ],
+                ),
+            ],
+            expected_kwargs=[{'check': True, 'encoding': 'utf-8'}],
+        )
+
+        with environ_swap, which_swap, isfile_swap, makedirs_swap, run_swap:
+            self.assertEqual(
+                install_python_dev_dependencies.get_uv_executable(),
+                common.UV_BIN_PATH,
+            )
+
+    def test_get_uv_executable_returns_existing_local_binary(self) -> None:
+        environ_swap = self.swap(os, 'environ', {})
+        isfile_swap = self.swap_with_checks(
+            os.path,
+            'isfile',
+            lambda _: True,
+            expected_args=[(common.UV_BIN_PATH,)],
+        )
+        run_swap = self.swap_with_checks(
+            subprocess, 'run', lambda *_, **__: None, called=False
+        )
+
+        with environ_swap, isfile_swap, run_swap:
+            self.assertEqual(
+                install_python_dev_dependencies.get_uv_executable(),
+                common.UV_BIN_PATH,
+            )
+
+    def test_get_uv_executable_installs_locally_when_missing(self) -> None:
+        environ_swap = self.swap(os, 'environ', {})
+        isfile_swap = self.swap_with_checks(
+            os.path,
+            'isfile',
+            lambda _: False,
+            expected_args=[(common.UV_BIN_PATH,)],
+        )
+        makedirs_swap = self.swap_with_checks(
+            os,
+            'makedirs',
+            lambda *_, **__: None,
+            expected_args=[(common.OPPIA_TOOLS_DIR,)],
+            expected_kwargs=[{'exist_ok': True}],
+        )
+        run_swap = self.swap_with_checks(
+            subprocess,
+            'run',
+            lambda *_, **__: None,
+            expected_args=[
+                (
+                    [
+                        sys.executable,
+                        '-m',
+                        'pip',
+                        'install',
+                        '--target',
+                        common.UV_PATH,
+                        '--upgrade',
+                        f'uv=={common.UV_VERSION}',
+                    ],
+                ),
+            ],
+            expected_kwargs=[{'check': True, 'encoding': 'utf-8'}],
+        )
+
+        with environ_swap, isfile_swap, makedirs_swap, run_swap:
+            self.assertEqual(
+                install_python_dev_dependencies.get_uv_executable(),
+                common.UV_BIN_PATH,
+            )
+
+    def test_install_dev_dependencies_in_virtualenv(self) -> None:
 
         def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
             pass
 
+        uv_swap = self.swap_with_checks(
+            install_python_dev_dependencies,
+            'get_uv_executable',
+            lambda: common.UV_BIN_PATH,
+        )
+        venv_swap = self.swap_with_checks(
+            install_python_dev_dependencies,
+            '_is_running_in_virtualenv',
+            lambda: True,
+        )
         run_swap = self.swap_with_checks(
             subprocess,
             'run',
@@ -173,10 +307,15 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
             expected_args=[
                 (
                     [
-                        'pip-sync',
+                        common.UV_BIN_PATH,
+                        'pip',
+                        'install',
+                        '--python',
+                        sys.executable,
+                        '--require-hashes',
+                        '--no-deps',
+                        '-r',
                         'requirements_dev.txt',
-                        '--pip-args',
-                        '--require-hashes --no-deps',
                     ],
                 ),
             ],
@@ -185,7 +324,52 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
             ],
         )
 
-        with run_swap:
+        with uv_swap, venv_swap, run_swap:
+            install_python_dev_dependencies.install_dev_dependencies()
+
+    def test_install_dev_dependencies_outside_virtualenv_uses_system_flag(
+        self,
+    ) -> None:
+
+        def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
+            pass
+
+        uv_swap = self.swap_with_checks(
+            install_python_dev_dependencies,
+            'get_uv_executable',
+            lambda: '/usr/local/bin/uv',
+        )
+        venv_swap = self.swap_with_checks(
+            install_python_dev_dependencies,
+            '_is_running_in_virtualenv',
+            lambda: False,
+        )
+        run_swap = self.swap_with_checks(
+            subprocess,
+            'run',
+            mock_run,
+            expected_args=[
+                (
+                    [
+                        '/usr/local/bin/uv',
+                        'pip',
+                        'install',
+                        '--python',
+                        sys.executable,
+                        '--require-hashes',
+                        '--no-deps',
+                        '-r',
+                        'requirements_dev.txt',
+                        '--system',
+                    ],
+                ),
+            ],
+            expected_kwargs=[
+                {'check': True, 'encoding': 'utf-8'},
+            ],
+        )
+
+        with uv_swap, venv_swap, run_swap:
             install_python_dev_dependencies.install_dev_dependencies()
 
     def test_uninstall_dev_dependencies(self) -> None:
