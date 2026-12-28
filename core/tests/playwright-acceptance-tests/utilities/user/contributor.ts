@@ -174,12 +174,16 @@ export class Contributor extends ExplorationEditor {
   private async waitForOpportunityListToStabilize(): Promise<void> {
     let previousElementIds: string[] = [];
     let opportunityItemListChanged = true;
+    const stabilizationTimeout = Date.now() + 30000;
 
     // TODO(#23395): Currently, the opportunity list is refreshed after the
     // page is loaded. This causes the test to fail. We are using a workaround
     // for now, by waiting for the opportunity list to be loaded.
     // Once the issue is fixed, remove the following do-while loop.
     do {
+      if (Date.now() >= stabilizationTimeout) {
+        throw new Error('Timed out waiting for opportunity list to stabilize.');
+      }
       await this.page.waitForTimeout(200);
 
       let currentElementIds: string[];
@@ -239,7 +243,10 @@ export class Contributor extends ExplorationEditor {
 
         const {headingTitle, headingText, subheadingTitle, subheadingText} =
           await opportunityItemElement.evaluate(
-            (el: Element, selectors: {headingSel: string; subheadingSel: string}) => {
+            (
+              el: Element,
+              selectors: {headingSel: string; subheadingSel: string}
+            ) => {
               const headingEl = el.querySelector(selectors.headingSel);
               const subheadingEl = el.querySelector(selectors.subheadingSel);
               return {
@@ -265,9 +272,9 @@ export class Contributor extends ExplorationEditor {
           return opportunityItemElement;
         }
       } catch {
-        // The element may have detached during a list re-render; let the
-        // outer polling loop rescan the updated list.
-        return null;
+        // The element may have detached during a list re-render; skip it and
+        // continue scanning the remaining elements.
+        continue;
       }
     }
     return null;
