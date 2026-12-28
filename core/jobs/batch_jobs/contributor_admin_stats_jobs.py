@@ -56,7 +56,7 @@ datastore_services = models.Registry.import_datastore_services()
 
 class GenerateContributorAdminStatsJob(base_jobs.JobBase):
     """Job that populates model with stats used in contributor admin
-    dashboard
+    dashboard.
     """
 
     DATASTORE_UPDATES_ALLOWED = True
@@ -908,7 +908,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
 
 class AuditGenerateContributorAdminStatsJob(GenerateContributorAdminStatsJob):
-    """Audit Job for GenerateContributorAdminStatsJob"""
+    """Audit Job for GenerateContributorAdminStatsJob."""
 
     DATASTORE_UPDATES_ALLOWED = False
 
@@ -1338,7 +1338,8 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
 
 class ValidateTotalContributionStatsJob(base_jobs.JobBase):
     """Validation job for verifying total contribution stats without
-    per-element datastore calls."""
+    per-element datastore calls.
+    """
 
     DATASTORE_UPDATES_ALLOWED = False
 

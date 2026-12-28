@@ -197,7 +197,8 @@ class BlogHomepageDataHandlerTest(test_utils.GenericTestBase):
 
 class BlogPostDataHandlerTest(test_utils.GenericTestBase):
     """Checks that the data of the blog post and other data on
-    BlogPostPage is properly handled."""
+    BlogPostPage is properly handled.
+    """
 
     username = 'user'
     user_email = 'user@example.com'
@@ -450,7 +451,8 @@ class BlogPostDataHandlerTest(test_utils.GenericTestBase):
 
 class AuthorsPageHandlerTest(test_utils.GenericTestBase):
     """Checks that the author data and related blog summary cards are
-    properly handled."""
+    properly handled.
+    """
 
     username = 'user'
     user_email = 'user@example.com'

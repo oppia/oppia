@@ -63,7 +63,7 @@ if MYPY:  # pragma: no cover
 
 
 class ContributorDashboardTest(job_test_utils.JobTestBase):
-    """Setup for Contributor Admin Dashboard Jobs Tests"""
+    """Setup for Contributor Admin Dashboard Jobs Tests."""
 
     LANGUAGE_CODE: Final = 'es'
     CONTRIBUTOR_USER_ID: Final = 'uid_01234567890123456789012345678912'

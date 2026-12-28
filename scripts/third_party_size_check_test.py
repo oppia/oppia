@@ -26,7 +26,7 @@ from scripts import third_party_size_check
 
 
 class ThirdPartySizeCheckTests(test_utils.GenericTestBase):
-    """Unit tests for scripts/third_party_size_check.py"""
+    """Unit tests for scripts/third_party_size_check.py."""
 
     def setUp(self) -> None:
         super().setUp()

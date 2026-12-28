@@ -329,7 +329,7 @@ class TranslationOpportunityModel(base_models.BaseModel):
 
     There is only one instance of this model per entity (exploration, skill,
     topic, story, classroom). The ID of the instance is composed of:
-    entity_type.entity_id
+    entity_type.entity_id.
     """
 
     # The type of the entity (e.g., 'exploration', 'skill', etc.)

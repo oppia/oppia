@@ -116,7 +116,8 @@ class InternetConnectivityHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Handles the get request to the server from the
-    frontend to check for internet connection."""
+    frontend to check for internet connection.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

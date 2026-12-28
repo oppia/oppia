@@ -25,7 +25,7 @@ from typing import List
 
 
 class GaeSuiteTests(test_utils.GenericTestBase):
-    """Test the methods for creating test suites"""
+    """Test the methods for creating test suites."""
 
     def test_cannot_create_test_suites_with_invalid_test_target_format(
         self,

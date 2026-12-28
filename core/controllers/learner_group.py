@@ -1041,7 +1041,7 @@ class LearnerStoriesChaptersProgressHandler(
         LearnerStoriesChaptersProgressHandlerNormalizedRequestDict,
     ]
 ):
-    """Handles fetching progress of a user in all chapters of given stories"""
+    """Handles fetching progress of a user in all chapters of given stories."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
 

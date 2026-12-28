@@ -187,7 +187,8 @@ class CheckConversionOfStringToBool(test_utils.GenericTestBase):
 
 class CheckGetCorrespondingKeyForObjectMethod(test_utils.GenericTestBase):
     """Test class to check behaviour of get_corresponding_key_for_object
-    method."""
+    method.
+    """
 
     def test_get_new_arg_key_from_schema(self) -> None:
         """Test case to check behaviour of new arg key name."""

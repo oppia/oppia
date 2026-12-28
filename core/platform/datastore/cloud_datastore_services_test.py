@@ -410,7 +410,7 @@ class AwareDateTimePropertyTests(test_utils.GenericTestBase):
 
 
 class CloudDatastoreServicesTests(test_utils.GenericTestBase):
-    """Unit tests for the cloud_datastore_services.py"""
+    """Unit tests for the cloud_datastore_services.py."""
 
     THREE_WEEKS = datetime.timedelta(weeks=3)
 

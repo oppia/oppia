@@ -3031,7 +3031,8 @@ class GenerateDummyChaptersTest(test_utils.GenericTestBase):
 
 class GenerateDummyTranslationOpportunitiesTest(test_utils.GenericTestBase):
     """Checks the conditions for generation of dummy translation
-    opportunities."""
+    opportunities.
+    """
 
     def setUp(self) -> None:
         super().setUp()
@@ -4697,7 +4698,7 @@ class DataExtractionQueryHandlerTests(test_utils.GenericTestBase):
 
 
 class SendDummyMailTest(test_utils.GenericTestBase):
-    """ "Tests for sending test mails to admin."""
+    """Tests for sending test mails to admin."""
 
     def setUp(self) -> None:
         super().setUp()

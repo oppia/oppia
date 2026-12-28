@@ -4465,7 +4465,7 @@ class InequalityWithNoneCheckerTests(CheckerTestBase):
 
 
 class DisallowedFunctionsCheckerTests(CheckerTestBase):
-    """Unit tests for DisallowedFunctionsChecker"""
+    """Unit tests for DisallowedFunctionsChecker."""
 
     def setUp(self) -> None:
         super().setUp()

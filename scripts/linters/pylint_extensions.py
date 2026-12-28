@@ -2092,7 +2092,8 @@ class SingleSpaceAfterKeyWordChecker(checkers.BaseTokenChecker):
 
 class ImportStatusDict(TypedDict):
     """This dictionary which contains the variables
-    that tracks the module's import status."""
+    that tracks the module's import status.
+    """
 
     single_line_import: bool
     inside_multi_line_import_scope: bool
@@ -2101,7 +2102,8 @@ class ImportStatusDict(TypedDict):
 
 class TypeStatusDict(TypedDict):
     """The dict containing all the information about the exceptional
-    type that was passed to this method."""
+    type that was passed to this method.
+    """
 
     type_comment_pending: bool
     type_comment_line_num: int

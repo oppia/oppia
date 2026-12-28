@@ -375,7 +375,7 @@ def user_contribution_rights_model_relationships(
 # cannot subclass 'DoFn' (has type 'Any')), we added an ignore here.
 @validation_decorators.AuditsExisting(user_models.ExplorationUserDataModel)
 class ValidateDraftChangeListLastUpdated(beam.DoFn):  # type: ignore[misc]
-    """DoFn to validate the last_update of draft change list"""
+    """DoFn to validate the last_update of draft change list."""
 
     def process(
         self, input_model: user_models.ExplorationUserDataModel

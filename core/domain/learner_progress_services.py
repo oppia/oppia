@@ -74,7 +74,7 @@ datastore_services = models.Registry.import_datastore_services()
 
 
 class DisplayableStorySummaryDict(TypedDict):
-    """Type for the displayable story summary dictionary"""
+    """Type for the displayable story summary dictionary."""
 
     id: str
     title: str
@@ -93,7 +93,7 @@ class DisplayableStorySummaryDict(TypedDict):
 
 
 class DisplayableTopicSummaryDict(TypedDict):
-    """Type for the displayable topic summary dictionary"""
+    """Type for the displayable topic summary dictionary."""
 
     id: str
     name: str
@@ -115,7 +115,7 @@ class DisplayableTopicSummaryDict(TypedDict):
 
 
 class DisplayableCollectionSummaryDict(TypedDict):
-    """Type for the displayable collection summary dictionary"""
+    """Type for the displayable collection summary dictionary."""
 
     id: str
     title: str

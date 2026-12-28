@@ -185,7 +185,8 @@ class CategorizedAndUntriagedSkillsDataHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Provides information about categorized skills and untriaged skill
-    summaries for the exploration editor page's skill editor component."""
+    summaries for the exploration editor page's skill editor component.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

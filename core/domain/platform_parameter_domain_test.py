@@ -32,7 +32,7 @@ ServerMode = parameter_domain.ServerMode
 
 class DummyParamName(enum.Enum):
     """Test class to mock platform_parameter_list.
-    ALL_PLATFORM_PARAMS_LIST
+    ALL_PLATFORM_PARAMS_LIST.
     """
 
     PARAMETER_A = 'parameter_a'

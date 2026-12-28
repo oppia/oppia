@@ -2663,7 +2663,7 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
 
 
 class UserCheckpointProgressUpdateTests(test_utils.GenericTestBase):
-    """Tests whether user checkpoint progress is updated correctly"""
+    """Tests whether user checkpoint progress is updated correctly."""
 
     EXP_ID: Final = 'exp_id0'
 
@@ -5163,7 +5163,7 @@ class UserContributionReviewRightsTests(test_utils.GenericTestBase):
 
 
 class TranslationCoordinatorRightsTests(test_utils.GenericTestBase):
-    """Tests for handling translation coordinator rights"""
+    """Tests for handling translation coordinator rights."""
 
     def setUp(self) -> None:
         self.test_list: List[str] = []

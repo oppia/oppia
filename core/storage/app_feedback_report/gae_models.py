@@ -76,7 +76,7 @@ class ReportInfoDict(TypedDict):
 # The model field names that can be filtered / sorted for when maintainers
 # triage feedback reports.
 class FilterFieldNames(enum.Enum):
-    """Enum for the model field names that can be filtered"""
+    """Enum for the model field names that can be filtered."""
 
     PLATFORM = 'platform'
     REPORT_TYPE = 'report_type'

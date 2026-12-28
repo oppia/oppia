@@ -3236,7 +3236,8 @@ class NotifyReviewerInstantEmailTests(test_utils.EmailTestBase):
 
 class NotifyContributionAchievementEmailTests(test_utils.EmailTestBase):
     """Test that correct email is sent when notifying contributor
-    achievements."""
+    achievements.
+    """
 
     USERNAME: Final = 'user'
     USER_EMAIL: Final = 'user@example.com'

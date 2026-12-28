@@ -3710,7 +3710,8 @@ class UpdateBlogPostHandler(
     base.BaseHandler[UpdateBlogPostHandlerNormalizedPayloadDict, Dict[str, str]]
 ):
     """Handler for changing author ids and published on date in
-    blog posts."""
+    blog posts.
+    """
 
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
     HANDLER_ARGS_SCHEMAS = {
@@ -3852,7 +3853,8 @@ class VerifyStudyGuideModelsHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Handler to verify all study guide models have the correct
-    corresponding snapshot and commitlog models."""
+    corresponding snapshot and commitlog models.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

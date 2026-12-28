@@ -83,7 +83,7 @@ class MockServer:
 
 
 class RunPortserverTests(test_utils.GenericTestBase):
-    """Unit tests for scripts/run_portserver.py"""
+    """Unit tests for scripts/run_portserver.py."""
 
     def setUp(self) -> None:
         super().setUp()

@@ -156,7 +156,8 @@ class ExplorationStatsDict(TypedDict):
 
 class ExplorationStatsFrontendDict(TypedDict):
     """Dictionary representing the ExplorationStats object
-    for use in frontend."""
+    for use in frontend.
+    """
 
     exp_id: str
     exp_version: int
@@ -196,7 +197,8 @@ class LearnerAnswerInfoDict(TypedDict):
 
 class AggregatedStatsDict(TypedDict):
     """Dictionary representing aggregated_stats dict used to validate the
-    SessionStateStats domain object."""
+    SessionStateStats domain object.
+    """
 
     num_starts: int
     num_actual_starts: int

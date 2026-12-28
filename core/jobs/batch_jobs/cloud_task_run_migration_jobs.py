@@ -46,7 +46,8 @@ STALE_TASK_THRESHOLD_DAYS = 3
 
 class MarkStaleCloudTaskRunModelsAsFailedJob(base_jobs.JobBase):
     """One-off job to mark CloudTaskRunModel entries as PERMANENTLY_FAILED if they
-    have been stuck in the RUNNING or PENDING state for more than three days."""
+    have been stuck in the RUNNING or PENDING state for more than three days.
+    """
 
     DATASTORE_UPDATES_ALLOWED = True
 
@@ -165,7 +166,8 @@ class MarkStaleCloudTaskRunModelsAsFailedAuditJob(
     MarkStaleCloudTaskRunModelsAsFailedJob
 ):
     """Audit job to check for CloudTaskRunModel entries that have been stuck in the
-    RUNNING or PENDING state for more than three days and log their IDs."""
+    RUNNING or PENDING state for more than three days and log their IDs.
+    """
 
     DATASTORE_UPDATES_ALLOWED = False
 
@@ -299,6 +301,7 @@ class MarkStaleVoiceoverRegenerationJobModelsAsFailedAuditJob(
 ):
     """Audit job to check for content status in the VoiceoverRegenerationJobModel
     entries that have been stuck in the GENERATING state for more than three
-    days and log their IDs."""
+    days and log their IDs.
+    """
 
     DATASTORE_UPDATES_ALLOWED = False

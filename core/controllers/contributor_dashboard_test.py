@@ -1917,7 +1917,7 @@ class TranslatableTextHandlerTest(test_utils.GenericTestBase):
 
 
 class MachineTranslationStateTextsHandlerTests(test_utils.GenericTestBase):
-    """Tests for MachineTranslationStateTextsHandler"""
+    """Tests for MachineTranslationStateTextsHandler."""
 
     def setUp(self) -> None:
         super().setUp()

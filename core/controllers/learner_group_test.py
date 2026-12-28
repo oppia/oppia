@@ -986,7 +986,7 @@ class LearnerGroupLearnerSpecificProgressHandlerTests(
 
 
 class LearnerGroupSearchLearnerHandlerTests(test_utils.GenericTestBase):
-    """Tests searching a given user to invite to the learner group"""
+    """Tests searching a given user to invite to the learner group."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -1168,7 +1168,7 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
 class LearnerGroupLearnersInfoHandlerTests(test_utils.GenericTestBase):
     """Checks fetching info of joined and invited to join learners of a
-    learner group
+    learner group.
     """
 
     LEARNER_EMAIL: Final = 'some.learner@user.com'
@@ -1230,7 +1230,7 @@ class LearnerGroupLearnersInfoHandlerTests(test_utils.GenericTestBase):
 
 
 class LearnerGroupSyllabusHandlerTests(test_utils.GenericTestBase):
-    """Checks learner group syllabus being fetched correctly"""
+    """Checks learner group syllabus being fetched correctly."""
 
     LEARNER_ID: Final = 'learner_user_1'
     TOPIC_ID: Final = 'topic_id_1'

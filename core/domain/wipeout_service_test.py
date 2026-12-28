@@ -6391,7 +6391,8 @@ class WipeoutServiceDeletelLearnerGroupModelsTests(test_utils.GenericTestBase):
 
 class PendingUserDeletionTaskServiceTests(test_utils.GenericTestBase):
     """Provides testing for the delete users pending to be deleted taskqueue
-    service methods of wipeout service."""
+    service methods of wipeout service.
+    """
 
     USER_1_EMAIL: Final = 'a@example.com'
     USER_1_USERNAME: Final = 'a'

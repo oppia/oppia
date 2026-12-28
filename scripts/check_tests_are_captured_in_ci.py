@@ -44,7 +44,8 @@ PLAYWRIGHT_ACCEPTANCE_TEST_SPECS_DIRECTORY = os.path.join(
 class TestSuiteDict(TypedDict):
     """Dictionary representing a test suite. The framework field
     distinguishes between puppeteer and playwright acceptance tests during
-    their incremental migration."""
+    their incremental migration.
+    """
 
     name: str
     module: str

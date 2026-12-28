@@ -1161,7 +1161,7 @@ class EditCollectionDecoratorTests(test_utils.GenericTestBase):
 
 
 class ClassroomExistDecoratorTests(test_utils.GenericTestBase):
-    """Tests for does_classroom_exist decorator"""
+    """Tests for does_classroom_exist decorator."""
 
     class MockDataHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
