@@ -171,7 +171,7 @@ test.describe('Translation Reviewer', function () {
     await translationReviewer.filterContentByTopic('Fractions');
 
     // Translation of "States of Matter" should not be present.
-    await translationReviewer.expectOpportunityToBePresent(
+    await translationReviewer.expectOpportunityCardToBeVisible(
       'Chemical Reactions',
       'States of Matter',
       false
@@ -199,7 +199,7 @@ test.describe('Translation Reviewer', function () {
       true
     );
     // Translation in Akan should not be present.
-    await translationReviewer.expectOpportunityToBePresent(
+    await translationReviewer.expectOpportunityCardToBeVisible(
       'Trading Slices',
       'Fractions',
       false

@@ -254,6 +254,41 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
+   * Verifies, with automatic retries, whether an opportunity card is shown.
+   *
+   * Unlike expectOpportunityToBePresent, this keeps retrying until the list
+   * re-renders after a filter change, so it is safe right after filtering.
+   *
+   * @param {string} heading - The heading of the opportunity.
+   * @param {string} subheading - The subheading of the opportunity.
+   * @param {boolean} visible - Whether the opportunity should be shown.
+   */
+  async expectOpportunityCardToBeVisible(
+    heading: string,
+    subheading: string,
+    visible: boolean = true
+  ): Promise<void> {
+    const opportunityCards = this.page
+      .locator(opportunityItemSelector)
+      .filter({
+        has: this.page
+          .locator(opportunityItemHeadingSelector)
+          .filter({hasText: heading}),
+      })
+      .filter({
+        has: this.page
+          .locator(opportunitySubHeadingSelector)
+          .filter({hasText: subheading}),
+      });
+
+    if (visible) {
+      await expect(opportunityCards.first()).toBeVisible();
+    } else {
+      await expect(opportunityCards).toHaveCount(0);
+    }
+  }
+
+  /**
    * Navigates to the tab in the My Contributions tab.
    * @param {string} tabName - The name of the tab to navigate to.
    */
