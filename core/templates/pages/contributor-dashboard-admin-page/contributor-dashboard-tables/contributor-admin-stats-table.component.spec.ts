@@ -177,6 +177,9 @@ describe('Contributor stats component', () => {
 
   afterEach(() => {
     fixture.destroy();
+    // Remove the own 'width' accessor defined on screen in beforeEach so the
+    // original browser accessor is restored for other specs.
+    delete ($window.nativeWindow.screen as {width?: number}).width;
   });
 
   describe('when user navigates to contributor admin page on desktop', () => {

@@ -43,6 +43,8 @@ const translationSubmittedToastMessage = 'Submitted translation for review.';
 // the two is kept at the default 30 second selector timeout.
 const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
+// Timeout for waiting on the translation opportunity list to appear.
+const opportunityListTimeoutMsecs = 30000;
 
 export class TranslationSubmitter extends Contributor {
   /** Verifies the V2 submission confirmation toast. */
@@ -150,7 +152,9 @@ export class TranslationSubmitter extends Contributor {
     visible: boolean = true
   ): Promise<Locator | null> {
     const translationOpportunitiesPreset = await this.isElementVisible(
-      opportunityItemSelector
+      opportunityItemSelector,
+      visible,
+      opportunityListTimeoutMsecs
     );
 
     // Handle the case where the translation opportunity is not present.

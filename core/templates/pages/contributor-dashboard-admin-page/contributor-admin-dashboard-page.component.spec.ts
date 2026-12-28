@@ -213,6 +213,9 @@ describe('Contributor dashboard Admin page', () => {
 
   afterEach(() => {
     fixture.destroy();
+    // Remove the own 'width' accessor defined on screen in beforeEach so the
+    // original browser accessor is restored for other specs.
+    delete ($window.nativeWindow.screen as {width?: number}).width;
   });
 
   describe('when user is not logged in', () => {
@@ -421,6 +424,26 @@ describe('Contributor dashboard Admin page', () => {
         expect(queryStatsTable()).not.toBeNull();
       })
     );
+
+    it('should keep the mobile layout visible when the screen is narrow but the viewport is wide', fakeAsync(() => {
+      // Screen width 700 and innerWidth 900 gives a minimum of 700, below
+      // the 800px breakpoint, so the mobile layout is selected even though
+      // the CSS viewport is wider than the media query breakpoint.
+      getUserInfoSpy.and.returnValue(Promise.resolve(fullAccessUserInfo));
+      spyOnProperty($window.nativeWindow.screen, 'width').and.returnValue(700);
+      spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+
+      const mobileContent = fixture.debugElement.query(
+        By.css('.dashboard-content-mobile')
+      );
+      expect(mobileContent).not.toBeNull();
+      expect(getComputedStyle(mobileContent.nativeElement).display).toBe(
+        'flex'
+      );
+    }));
 
     it('should show both the editor and stats table to an admin coordinator', fakeAsync(() => {
       getUserInfoSpy.and.returnValue(
