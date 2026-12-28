@@ -17,7 +17,7 @@
  * These users include translation coordinators, and question coordinators.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 
@@ -101,7 +101,7 @@ export class ContributorAdmin extends BaseUser {
 
   /**
    * Adds a username in the username input modal and clicks on the add rights button.
-   * @param username The username to add.
+   * @param {string} username - The username to add.
    */
   async addUsernameInUsernameInputModal(username: string): Promise<void> {
     await this.expectElementToBeVisible(commonModalContainerSelector);
@@ -138,8 +138,7 @@ export class ContributorAdmin extends BaseUser {
       ? mobileLastDatePickerInputSelector
       : lastDatePickerInputSelector;
 
-    await this.clearAllTextFrom(dateInputSelector);
-    await this.typeInInputField(dateInputSelector, yesterdayDate);
+    await this.page.locator(dateInputSelector).fill(yesterdayDate);
     await this.page.keyboard.press('Enter');
     await this.expectElementValueToBe(dateInputSelector, yesterdayDate);
   }
@@ -149,23 +148,11 @@ export class ContributorAdmin extends BaseUser {
    * @param {number} number - The expected number of stats rows.
    */
   async expectNumberOfStatsRowsToBe(number: number): Promise<void> {
-    await this.page.waitForFunction(
-      ({
-        selector,
-        expectedCount,
-      }: {
-        selector: string;
-        expectedCount: number;
-      }) => {
-        const rows = document.querySelectorAll(selector);
-        return rows.length === expectedCount;
-      },
-      {selector: statsListItemSelector, expectedCount: number}
-    );
+    await expect(this.page.locator(statsListItemSelector)).toHaveCount(number);
   }
 
   /**
-   * Checks that the contributor stats table has rendered (i.e. stats loaded).
+   * Checks that the contributor stats table has rendered.
    */
   async expectStatsTableToBeVisible(): Promise<void> {
     await this.expectElementToBeVisible(statsTableSelector);
