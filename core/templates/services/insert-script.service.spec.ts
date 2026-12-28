@@ -38,6 +38,13 @@ class MockRendererFactory {
   }
 }
 
+const mockScriptCreation = (script: HTMLElement): void => {
+  const createElement = document.createElement.bind(document);
+  spyOn(document, 'createElement').and.callFake((tag: string) =>
+    tag.toLowerCase() === 'script' ? script : createElement(tag)
+  );
+};
+
 describe('InsertScriptService', () => {
   let insertScriptService: InsertScriptService;
   beforeEach(() => {
@@ -52,7 +59,7 @@ describe('InsertScriptService', () => {
 
   it('should not reload script if already loaded', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
         mockScriptElement.onload?.(new Event('load'));
@@ -73,7 +80,7 @@ describe('InsertScriptService', () => {
 
   it('should not create new script element if script is still loading', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     const appendChildSpy = spyOn(document.body, 'appendChild').and.callFake(
       node => {
         setTimeout(() => {
@@ -99,7 +106,7 @@ describe('InsertScriptService', () => {
   it('should handle script load error correctly', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
 
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
 
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
@@ -130,7 +137,7 @@ describe('InsertScriptService', () => {
 
   it('should return false for unknown scripts', () => {
     const mockScriptElement = document.createElement('script');
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => node);
     const result = insertScriptService.loadScript(KNOWN_SCRIPTS.UNKNOWN);
     expect(result).toBe(false);
@@ -139,7 +146,7 @@ describe('InsertScriptService', () => {
   it('should load TURNSTILE script correctly', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
 
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
         mockScriptElement.onload?.(new Event('load'));
@@ -163,7 +170,7 @@ describe('InsertScriptService', () => {
   it('should load MATHJAX script correctly', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
 
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
         mockScriptElement.onload?.(new Event('load'));
@@ -184,7 +191,7 @@ describe('InsertScriptService', () => {
   it('should load PENCILCODE script correctly', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
 
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
         mockScriptElement.onload?.(new Event('load'));
@@ -215,7 +222,7 @@ describe('InsertScriptService', () => {
 
   it('should insert script into html', (done: DoneFn) => {
     const mockScriptElement = document.createElement('script');
-    spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+    mockScriptCreation(mockScriptElement);
     spyOn(document.body, 'appendChild').and.callFake(node => {
       setTimeout(() => {
         mockScriptElement.onload?.(new Event('load'));

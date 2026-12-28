@@ -406,10 +406,17 @@ export class BaseUser {
   async signUpNewUser(username: string, email: string): Promise<void> {
     await this.signInWithEmail(email);
     await this.typeInInputField(usernameSelector, username);
+    await this.page.keyboard.press('Tab');
     await this.clickOnElementWithSelector(
       '.e2e-test-email-preferences-radio-no'
     );
     await this.clickOnElementWithSelector(termsCheckboxSelector);
+    await this.page.waitForFunction(
+      (selector: string) =>
+        (document.querySelector(selector) as HTMLInputElement | null)?.checked,
+      {},
+      termsCheckboxSelector
+    );
 
     await this.page.waitForSelector(
       'button.e2e-test-register-user:not([disabled])'
@@ -2492,6 +2499,31 @@ export class BaseUser {
       toastMessageSelector,
       expectedMessage
     );
+  }
+
+  /**
+   * Wait for the upload request to close the dialog or display its error.
+   * The save button is also disabled while the request is in progress.
+   */
+  async waitForAudioUploadResult(): Promise<string | null> {
+    await this.page.waitForFunction(() => {
+      const saveButton = document.querySelector(
+        '.e2e-test-save-uploaded-audio-button'
+      );
+      const error = document.querySelector('.e2e-test-upload-error-message');
+      return !saveButton || Boolean(error?.textContent?.trim());
+    });
+    const error = await this.page
+      .$eval(
+        '.e2e-test-upload-error-message',
+        element => element.textContent?.trim() || null
+      )
+      .catch(() => null);
+    if (!(await this.page.$('.e2e-test-save-uploaded-audio-button'))) {
+      await this.page.waitForSelector('ngb-modal-window', {hidden: true});
+      await this.page.waitForSelector('.modal-backdrop', {hidden: true});
+    }
+    return error;
   }
 
   /**

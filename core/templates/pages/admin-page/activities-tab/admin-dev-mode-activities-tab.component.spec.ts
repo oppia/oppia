@@ -440,12 +440,17 @@ describe('Admin dev mode activities tab', () => {
       let adminBackendSpy = spyOn(
         adminBackendApiService,
         'generateDummyExplorationsAsync'
-      ).and.returnValues(
-        Promise.resolve(),
-        Promise.reject('Internal Server Error')
-      );
+      ).and.callFake(() => {
+        if (adminBackendSpy.calls.count() === 1) {
+          return Promise.resolve();
+        }
+        return Promise.reject('Internal Server Error');
+      });
       spyOn(component.setStatusMessage, 'emit');
-      let finishTaskSpy = spyOn(adminTaskManagerService, 'finishTask');
+      let finishTaskSpy = spyOn(
+        adminTaskManagerService,
+        'finishTask'
+      ).and.callThrough();
 
       component.generateDummyExplorations();
       tick();

@@ -247,20 +247,51 @@ describe('Voiceover Submitter', function () {
 
     // Check voiceover is visible in the preview tab.
     await voiceoverSubmitter.navigateToPreviewTab();
-    await voiceoverSubmitter.expectAudioExpandButtonToBeVisible();
-    await voiceoverSubmitter.expandVoiceoverBar();
-    await voiceoverSubmitter.expectCurrentVoiceoverLanguageToBe(
-      'English (India)'
+    await voiceoverSubmitter.page.waitForSelector(
+      'oppia-new-conversation-skin, oppia-conversation-skin',
+      {visible: true}
     );
-    await voiceoverSubmitter.expectVoiceoverIsPlayable();
+    const newPlayer = await voiceoverSubmitter.page.$(
+      'oppia-new-conversation-skin'
+    );
+    if (newPlayer) {
+      const audioBar = '.oppia-new-audio-bar';
+      const playButton = `${audioBar} .audio-new-header-control-icons a`;
+      await voiceoverSubmitter.page.waitForSelector(playButton, {
+        visible: true,
+      });
+      await voiceoverSubmitter.clickOnElementWithSelector(playButton);
+      await voiceoverSubmitter.page.waitForSelector(
+        `${audioBar} .audio-new-header-control-icons .fa-pause`,
+        {visible: true}
+      );
+      await voiceoverSubmitter.clickOnElementWithSelector(playButton);
+    } else {
+      await voiceoverSubmitter.expectAudioExpandButtonToBeVisible();
+      await voiceoverSubmitter.expandVoiceoverBar();
+      await voiceoverSubmitter.expectCurrentVoiceoverLanguageToBe(
+        'English (India)'
+      );
+      await voiceoverSubmitter.expectVoiceoverIsPlayable();
+    }
 
     // Remove voiceover.
     await voiceoverSubmitter.navigateToTranslationsTab();
     await voiceoverSubmitter.deleteVoiceoverInCurrentCard();
     await voiceoverSubmitter.saveExplorationDraft();
     await voiceoverSubmitter.navigateToPreviewTab();
-    await voiceoverSubmitter.expandVoiceoverBar();
-    await voiceoverSubmitter.expectVoiceoverPlayButtonToBe('disabled');
+    await voiceoverSubmitter.page.waitForSelector(
+      'oppia-new-conversation-skin, oppia-conversation-skin',
+      {visible: true}
+    );
+    if (await voiceoverSubmitter.page.$('oppia-new-conversation-skin')) {
+      await voiceoverSubmitter.page.waitForSelector('.oppia-new-audio-bar', {
+        hidden: true,
+      });
+    } else {
+      await voiceoverSubmitter.expandVoiceoverBar();
+      await voiceoverSubmitter.expectVoiceoverPlayButtonToBe('disabled');
+    }
   }, 450000);
 
   it('should not be able to upload a non-audio file', async function () {

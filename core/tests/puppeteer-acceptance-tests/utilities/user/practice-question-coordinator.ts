@@ -28,6 +28,15 @@ const totalQuestionReviewersSelector = '.e2e-test-total-question-reviewers';
 
 export class QuestionCoordinator extends BaseUser {
   /**
+   * Wait for the rights editor opened after username validation.
+   */
+  async waitForQuestionRoleEditor(): Promise<void> {
+    await this.page.waitForSelector(questionRoleEditorModalSelector, {
+      visible: true,
+    });
+  }
+
+  /**
    * Clicks on the add reviewer or submitter button.
    * @param {'Submitter' | 'Reviewer'} right - The right to add.
    * @param {'add' | 'remove'} action - The action to perform.
@@ -48,13 +57,9 @@ export class QuestionCoordinator extends BaseUser {
         ? `${roleCheckboxSelector}${checkedCheckboxSelector}`
         : `${roleCheckboxSelector}${uncheckedCheckboxSelector}`;
 
-    // Get Question Role Editor Modal.
-    const questionRoleEditorModal = await this.getElementInParent(
-      questionRoleEditorModalSelector
-    );
-
-    const checkboxElement = await questionRoleEditorModal.$(
-      initialCheckboxStateSelector
+    const checkboxElement = await this.page.waitForSelector(
+      `${questionRoleEditorModalSelector} ${initialCheckboxStateSelector}`,
+      {visible: true}
     );
 
     if (!checkboxElement) {
@@ -65,7 +70,10 @@ export class QuestionCoordinator extends BaseUser {
 
     await checkboxElement.click();
 
-    await this.expectElementToBeVisible(requiredCheckboxStateSelector);
+    await this.page.waitForSelector(
+      `${questionRoleEditorModalSelector} ${requiredCheckboxStateSelector}`,
+      {visible: true}
+    );
   }
 
   /**
@@ -87,6 +95,8 @@ export class QuestionCoordinator extends BaseUser {
     await saveButton.click();
 
     await this.expectElementToBeVisible(questionRoleEditorModalSelector, false);
+    await this.page.waitForSelector('ngb-modal-window', {hidden: true});
+    await this.page.waitForSelector('.modal-backdrop', {hidden: true});
   }
 
   /**

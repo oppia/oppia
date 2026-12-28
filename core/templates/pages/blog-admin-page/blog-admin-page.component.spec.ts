@@ -110,6 +110,8 @@ describe('Blog Admin Page component ', () => {
   beforeEach(() => {
     blogAdminBackendApiService = TestBed.inject(BlogAdminBackendApiService);
     adminTaskManagerService = TestBed.inject(AdminTaskManagerService);
+    // Other admin specs can leave the static task state set.
+    adminTaskManagerService.finishTask();
     alertsService = TestBed.inject(AlertsService);
 
     startTaskSpy = spyOn(adminTaskManagerService, 'startTask');
@@ -206,8 +208,8 @@ describe('Blog Admin Page component ', () => {
       tick();
       component.formData.updateRole.newRole = 'BLOG_ADMIN';
       component.formData.updateRole.username = 'username';
-      spyOn(blogAdminBackendApiService, 'updateUserRoleAsync').and.returnValue(
-        Promise.reject('The user already has this role.')
+      spyOn(blogAdminBackendApiService, 'updateUserRoleAsync').and.callFake(
+        () => Promise.reject('The user already has this role.')
       );
       spyOn(adminTaskManagerService, 'isTaskRunning').and.returnValue(false);
       component.submitUpdateRoleForm(component.formData.updateRole);
@@ -298,13 +300,11 @@ describe('Blog Admin Page component ', () => {
       component.ngOnInit();
       tick();
       component.formData.removeEditorRole.username = 'username';
-      spyOn(
-        blogAdminBackendApiService,
-        'removeBlogEditorAsync'
-      ).and.returnValue(
-        Promise.reject({
-          error: {error: 'Internal Server Error.'},
-        })
+      spyOn(blogAdminBackendApiService, 'removeBlogEditorAsync').and.callFake(
+        () =>
+          Promise.reject({
+            error: {error: 'Internal Server Error.'},
+          })
       );
       spyOn(adminTaskManagerService, 'isTaskRunning').and.returnValue(false);
 
@@ -365,7 +365,7 @@ describe('Blog Admin Page component ', () => {
         spyOn(
           blogAdminBackendApiService,
           'savePlatformParametersAsync'
-        ).and.returnValue(Promise.reject('Internal Server Error.'));
+        ).and.callFake(() => Promise.reject('Internal Server Error.'));
 
         component.savePlatformParameters();
         tick();

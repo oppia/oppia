@@ -144,6 +144,7 @@ describe('ExplorationFooterComponent', () => {
   let windowDimensionsService: WindowDimensionsService;
   let mockResizeEventEmitter = new EventEmitter();
   let explorationSummaryBackendApiService: ExplorationSummaryBackendApiService;
+  let loadSummariesSpy: jasmine.Spy;
   let explorationEngineService: ExplorationEngineService;
   let editableExplorationBackendApiService: EditableExplorationBackendApiService;
   let playerPositionService: PlayerPositionService;
@@ -226,6 +227,12 @@ describe('ExplorationFooterComponent', () => {
     explorationSummaryBackendApiService = TestBed.inject(
       ExplorationSummaryBackendApiService
     );
+    // Initialization requests summaries. Avoid an HTTP request whose rejection
+    // can outlive the test that created the fixture.
+    loadSummariesSpy = spyOn(
+      explorationSummaryBackendApiService,
+      'loadPublicAndPrivateExplorationSummariesAsync'
+    ).and.resolveTo({summaries: []});
     editableExplorationBackendApiService = TestBed.inject(
       EditableExplorationBackendApiService
     );
@@ -277,10 +284,7 @@ describe('ExplorationFooterComponent', () => {
         pageContextService,
         'getQuestionPlayerIsManuallySet'
       ).and.returnValue(true);
-      spyOn(
-        explorationSummaryBackendApiService,
-        'loadPublicAndPrivateExplorationSummariesAsync'
-      ).and.resolveTo({
+      loadSummariesSpy.and.resolveTo({
         summaries: [
           {
             activity_type: 'exploration',
@@ -1407,10 +1411,7 @@ describe('ExplorationFooterComponent', () => {
         pageContextService,
         'getQuestionPlayerIsManuallySet'
       ).and.returnValue(false);
-      spyOn(
-        explorationSummaryBackendApiService,
-        'loadPublicAndPrivateExplorationSummariesAsync'
-      );
+      loadSummariesSpy.calls.reset();
 
       component.ngOnInit();
 

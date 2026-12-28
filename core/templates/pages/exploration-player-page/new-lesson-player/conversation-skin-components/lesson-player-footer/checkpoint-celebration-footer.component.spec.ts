@@ -22,10 +22,20 @@ import {
   fakeAsync,
   tick,
 } from '@angular/core/testing';
-import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {Component, Input} from '@angular/core';
 
 import {CheckpointCelebrationFooterComponent} from './checkpoint-celebration-footer.component';
 import {NewEndChapterConfettiComponent} from '../conversation-display-components/new-end-chapter-confetti.component';
+
+@Component({
+  selector: 'oppia-new-end-chapter-confetti',
+  template: '',
+})
+class MockConfettiComponent {
+  @Input() topOffset = '';
+
+  animateConfetti(): void {}
+}
 
 describe('CheckpointCelebrationFooterComponent', () => {
   let component: CheckpointCelebrationFooterComponent;
@@ -39,8 +49,10 @@ describe('CheckpointCelebrationFooterComponent', () => {
     );
 
     await TestBed.configureTestingModule({
-      declarations: [CheckpointCelebrationFooterComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      declarations: [
+        CheckpointCelebrationFooterComponent,
+        MockConfettiComponent,
+      ],
     }).compileComponents();
   });
 
@@ -53,12 +65,16 @@ describe('CheckpointCelebrationFooterComponent', () => {
     expect(component).toBeTruthy();
   });
 
-  it('should have confettiComponent ViewChild defined', () => {
-    component.confettiComponent = mockConfettiComponent;
+  it('should have confettiComponent ViewChild defined', fakeAsync(() => {
     fixture.detectChanges();
+    expect(component.confettiComponent instanceof MockConfettiComponent).toBe(
+      true
+    );
+    const animate = spyOn(component.confettiComponent, 'animateConfetti');
+    tick(0);
 
-    expect(component.confettiComponent).toBeDefined();
-  });
+    expect(animate).toHaveBeenCalled();
+  }));
 
   it('should call animateConfetti on confetti component after view init', fakeAsync(() => {
     component.confettiComponent = mockConfettiComponent;
