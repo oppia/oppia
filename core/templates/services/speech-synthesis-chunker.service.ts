@@ -224,7 +224,7 @@ export class SpeechSynthesisChunkerService {
       return parts.filter(Boolean).join(' ');
     };
 
-    const readArgument = (): string | null => {
+    const readArgument = (allowUnbracedNumber = false): string | null => {
       if (tokens[index] === '{') {
         index++;
         const group = readSequence('}');
@@ -237,8 +237,13 @@ export class SpeechSynthesisChunkerService {
         return null;
       }
       const token = tokens[index];
-      // An unbraced TeX argument consumes one token, not a whole number.
-      if (token.length > 1 && /^(?:[0-9]|\.[0-9])/.test(token)) {
+      // TeX commands and scripts consume one unbraced token. Trig functions
+      // are operators rather than TeX argument consumers, so allow numbers.
+      if (
+        !allowUnbracedNumber &&
+        token.length > 1 &&
+        /^(?:[0-9]|\.[0-9])/.test(token)
+      ) {
         return null;
       }
       return readToken();
@@ -293,7 +298,7 @@ export class SpeechSynthesisChunkerService {
         while (index < tokens.length && spokenSymbols[tokens[index]] === '') {
           index++;
         }
-        const argument = readArgument();
+        const argument = readArgument(true);
         if (!argument) {
           return null;
         }

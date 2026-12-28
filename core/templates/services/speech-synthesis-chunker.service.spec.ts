@@ -195,6 +195,31 @@ describe('Speech Synthesis Chunker Service', () => {
       expect(math.formatLatexToSpeakableText('\\sin\\,')).toEqual('\\sin\\,');
     });
 
+    it('should read full numeric arguments of trigonometric functions', () => {
+      const math = speechSynthesisChunkerService;
+      const cases: [string, string][] = [
+        ['\\sin 90', 'the sine of 90'],
+        ['\\sin{90}', 'the sine of 90'],
+        ['\\cos 0.5', 'the cosine of 0.5'],
+        ['\\cos{0.5}', 'the cosine of 0.5'],
+        ['\\tan 45', 'the tangent of 45'],
+        ['\\tan{45}', 'the tangent of 45'],
+        ['\\sin90', 'the sine of 90'],
+        ['\\cos .5', 'the cosine of .5'],
+        ['\\tan\\,45', 'the tangent of 45'],
+        ['\\sin 0', 'the sine of 0'],
+        ['\\cos 2', 'the cosine of 2'],
+        ['\\sin -90', 'the sine of minus 90'],
+        ['\\sin 90 + x^2', 'the sine of 90 plus x squared'],
+        ['\\sin 90 + \\sqrt12', '\\sin 90 + \\sqrt12'],
+        ['\\cos 0.5 + x^12', '\\cos 0.5 + x^12'],
+        ['\\tan 45 + x_12', '\\tan 45 + x_12'],
+      ];
+      cases.forEach(([latex, expected]) => {
+        expect(math.formatLatexToSpeakableText(latex)).toEqual(expected);
+      });
+    });
+
     it('should properly convert square roots in LaTeX to speakable text', () => {
       var latex1 = '\\\\sqrt{3}';
       var latex2 = '\\\\sqrt{xy}';
