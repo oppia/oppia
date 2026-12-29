@@ -297,4 +297,41 @@ describe('AppErrorHandler', () => {
     expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
     expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
   }));
+
+  it('should use the conversion fallback when toString throws a non-stringifiable object', fakeAsync(() => {
+    const getNonStringifiableFailure = (): object => Object.create(null);
+    const fallbackThrowingError = {
+      toString(): string {
+        throw getNonStringifiableFailure();
+      },
+    };
+
+    handler.handleError(fallbackThrowingError);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain(
+      'Failed to convert error to a string'
+    );
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith(
+      'Failed to convert error to a string'
+    );
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+    const forwardedError = superHandleErrorSpy.calls.mostRecent().args[0];
+    expect(forwardedError.message).toBe('Failed to convert error to a string');
+
+    tick(1);
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const nextRequest = httpTestingController.expectOne('/frontend_errors');
+    expect(nextRequest.request.body.error).toContain('Follow-up failure');
+    nextRequest.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
 });
