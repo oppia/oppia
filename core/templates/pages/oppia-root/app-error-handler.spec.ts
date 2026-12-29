@@ -1,0 +1,112 @@
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//      http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS-IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+/**
+ * @fileoverview Tests for AppErrorHandler.
+ */
+
+// The error handler provider requires HttpClient, so its spec injects it too.
+// eslint-disable-next-line oppia/disallow-httpclient
+import {HttpClient} from '@angular/common/http';
+import {
+  HttpTestingController,
+  HttpClientTestingModule,
+} from '@angular/common/http/testing';
+import {ErrorHandler} from '@angular/core';
+import {fakeAsync, TestBed, tick} from '@angular/core/testing';
+import {LoggerService} from 'services/contextual/logger.service';
+import {AppErrorHandler} from './app-error-handler';
+
+describe('AppErrorHandler', () => {
+  let handler: AppErrorHandler;
+  let httpTestingController: HttpTestingController;
+  let loggerService: LoggerService;
+  let superHandleErrorSpy: jasmine.Spy;
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule],
+      providers: [LoggerService],
+    });
+    httpTestingController = TestBed.inject(HttpTestingController);
+    loggerService = TestBed.inject(LoggerService);
+    handler = new AppErrorHandler(TestBed.inject(HttpClient), loggerService);
+    handler.MIN_TIME_BETWEEN_ERRORS_MSEC = 0;
+    spyOn(loggerService, 'error');
+    superHandleErrorSpy = spyOn(ErrorHandler.prototype, 'handleError');
+  });
+
+  afterEach(() => {
+    httpTestingController.verify();
+  });
+
+  it('should ignore expected Firebase error codes', () => {
+    const firebaseError = Object.assign(new Error('User disabled'), {
+      code: 'auth/user-disabled',
+    });
+
+    handler.handleError(firebaseError);
+
+    httpTestingController.expectNone('/frontend_errors');
+    expect(loggerService.error).not.toHaveBeenCalled();
+    expect(superHandleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it('should suppress unhandled rejection status code -1', () => {
+    handler.handleError(
+      new Error('Possibly unhandled rejection: {"status":-1}')
+    );
+
+    httpTestingController.expectNone('/frontend_errors');
+    expect(loggerService.error).not.toHaveBeenCalled();
+    expect(superHandleErrorSpy).not.toHaveBeenCalled();
+  });
+
+  it('should normalize null throws before logging and posting', fakeAsync(() => {
+    Reflect.apply(handler.handleError, handler, [null]);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('null');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('null');
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+    const forwardedError = superHandleErrorSpy.calls.mostRecent().args[0];
+    expect(forwardedError instanceof Error).toBe(true);
+    expect(Reflect.get(forwardedError, 'message')).toBe('null');
+  }));
+
+  it('should normalize throws without a message', fakeAsync(() => {
+    Reflect.apply(handler.handleError, handler, [{}]);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('[object Object]');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('[object Object]');
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+  }));
+
+  it('should normalize string throws before applying the rejection regex', () => {
+    Reflect.apply(handler.handleError, handler, [
+      'Possibly unhandled rejection: {"status":-1}',
+    ]);
+
+    httpTestingController.expectNone('/frontend_errors');
+    expect(loggerService.error).not.toHaveBeenCalled();
+    expect(superHandleErrorSpy).not.toHaveBeenCalled();
+  });
+});

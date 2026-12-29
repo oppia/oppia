@@ -1307,4 +1307,16 @@ describe('Certificate Assessment Offering backend api service', () => {
   it('should use the fallback message for null', () => {
     expect(getErrorMessage(null)).toEqual('An unknown error occurred');
   });
+
+  it('should fall back to message when nested error is an empty string', () => {
+    expect(
+      getErrorMessage({error: {error: ''}, message: 'HTTP 400 Bad Request'})
+    ).toEqual('HTTP 400 Bad Request');
+  });
+
+  it('should use the fallback when nested error is an empty string without message', () => {
+    expect(getErrorMessage({error: {error: ''}})).toEqual(
+      'An unknown error occurred'
+    );
+  });
 });

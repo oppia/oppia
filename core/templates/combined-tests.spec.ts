@@ -66,6 +66,11 @@ interface Context {
 declare const require: RequireContext;
 
 // First, initialize the Angular testing environment.
+// Preserve Angular 12 teardown behavior during migration because enabling
+// destroyAfterEach surfaces cross-spec state leakage in existing frontend
+// tests; fixing that cleanup is tracked separately.
+// TODO: Re-enable Angular 13 default destroyAfterEach teardown after fixing
+// specs that rely on shared TestBed/global state.
 getTestBed().initTestEnvironment(
   BrowserDynamicTestingModule,
   platformBrowserDynamicTesting(),

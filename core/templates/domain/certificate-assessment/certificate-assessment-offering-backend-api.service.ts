@@ -175,10 +175,10 @@ export const getErrorMessage = <T>(
   }
 
   const nestedError = errorResponse.error?.error;
-  if (
-    typeof nestedError === 'string' ||
-    isStructuredBackendError(nestedError)
-  ) {
+  if (typeof nestedError === 'string' && nestedError !== '') {
+    return nestedError;
+  }
+  if (isStructuredBackendError(nestedError)) {
     return nestedError;
   }
   if (typeof errorResponse.message === 'string' && errorResponse.message) {
