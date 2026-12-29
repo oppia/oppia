@@ -507,6 +507,9 @@ def main() -> None:
     # version once it is upgraded to 20.
     install_env = {
         **os.environ,
+        # Use the headers bundled with the Node version running Yarn so
+        # node-gyp can compile native dependencies without downloading them.
+        'npm_config_nodedir': common.LIGHTHOUSE_NODE_PATH,
         'PATH': os.pathsep.join(
             [
                 os.path.join(common.LIGHTHOUSE_NODE_PATH, 'bin'),

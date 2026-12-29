@@ -270,6 +270,9 @@ class InstallThirdPartyLibsTests(test_utils.GenericTestBase):
         yarn_install_env = self.all_envs[yarn_install_index]
         self.assertIsNotNone(yarn_install_env)
         assert yarn_install_env is not None
+        self.assertEqual(
+            yarn_install_env['npm_config_nodedir'], common.LIGHTHOUSE_NODE_PATH
+        )
         expected_node_20_bin_path = os.path.join(
             common.LIGHTHOUSE_NODE_PATH, 'bin'
         )
