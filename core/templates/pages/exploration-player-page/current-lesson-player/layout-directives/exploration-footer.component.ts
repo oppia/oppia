@@ -282,6 +282,9 @@ export class ExplorationFooterComponent {
       this.checkpointProgressService
         .getStoryNavigationUrlsAsync()
         .then(({nextLessonUrl, storyViewerUrl}) => {
+          if (!modalRef.componentInstance) {
+            return;
+          }
           modalRef.componentInstance.nextLessonUrl = nextLessonUrl;
           modalRef.componentInstance.storyViewerUrl = storyViewerUrl;
           modalRef.componentInstance.isLoadingStoryUrls = false;

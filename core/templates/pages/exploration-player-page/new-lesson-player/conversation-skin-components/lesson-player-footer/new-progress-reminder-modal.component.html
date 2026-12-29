@@ -43,11 +43,6 @@
        class="oppia-progress-reminder-link-button">
       {{ 'I18N_PROGRESS_REMINDER_GO_BACK' | translate }}
     </a>
-    <button *ngIf="!isLoadingStoryUrls && !nextLessonUrl && !storyViewerUrl"
-            class="resume-button"
-            (click)="cancel()">
-      {{ 'I18N_PROGRESS_REMINDER_RESUME_LESSON' | translate }}
-    </button>
     <button class="restart-button" (click)="confirm()">
       {{ 'I18N_PROGRESS_REMINDER_RESTART_FROM_BEGINNING' | translate }}
     </button>

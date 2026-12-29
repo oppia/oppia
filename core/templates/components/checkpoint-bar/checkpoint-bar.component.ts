@@ -264,7 +264,8 @@ export class CheckpointBarComponent implements OnInit {
 
     if (
       this.checkpointStatusArray[checkpointNumber] !==
-      CHECKPOINT_STATUS_COMPLETED
+        CHECKPOINT_STATUS_COMPLETED ||
+      cardIndex === undefined
     ) {
       return;
     } else {

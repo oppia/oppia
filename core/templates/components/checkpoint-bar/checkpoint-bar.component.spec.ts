@@ -480,6 +480,23 @@ describe('CheckpointBarComponent', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('should not set displayed card index when clicking completion marker', () => {
+    component.checkpointIndexes = [0, 10, 20, 30];
+    component.checkpointStatusArray = [
+      'completed',
+      'completed',
+      'completed',
+      'completed',
+      'completed',
+    ];
+
+    component.returnToCheckpointIfCompleted(4);
+
+    expect(
+      mockPlayerPositionService.setDisplayedCardIndex
+    ).not.toHaveBeenCalled();
+  });
+
   it('should not navigate when isReadOnly is true', () => {
     component.isReadOnly = true;
     component.checkpointIndexes = [0, 10, 20, 30];
