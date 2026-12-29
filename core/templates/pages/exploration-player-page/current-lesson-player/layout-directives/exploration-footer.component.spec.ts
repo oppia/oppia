@@ -1638,7 +1638,7 @@ describe('ExplorationFooterComponent', () => {
         storyViewerUrl: '/learn/math/topic/story/story',
       });
       tick();
-    }).not.toThrow();
+    }).not.toThrowError();
   }));
 
   it('should set completedCheckpointsCount in openInformationCardModal when exploration is completed', fakeAsync(() => {

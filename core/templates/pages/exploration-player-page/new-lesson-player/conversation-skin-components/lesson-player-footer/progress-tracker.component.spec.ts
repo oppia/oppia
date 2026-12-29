@@ -444,8 +444,12 @@ describe('ProgressTrackerComponent', () => {
       nextLessonUrl: string;
       storyViewerUrl: string;
     }) => void;
+    let modalComponentInstance: Partial<NewProgressReminderModalComponent> | null =
+      {};
     const modalRef = {
-      componentInstance: {} as Record<string, unknown> | null,
+      get componentInstance(): Partial<NewProgressReminderModalComponent> | null {
+        return modalComponentInstance;
+      },
       result: Promise.reject(),
     } as NgbModalRef;
     mockNgbModal.open.and.returnValue(modalRef);
@@ -460,14 +464,14 @@ describe('ProgressTrackerComponent', () => {
     component.completedCheckpointsCount = 3;
     component.openProgressReminderModal();
 
-    (modalRef as {componentInstance: unknown}).componentInstance = null;
+    modalComponentInstance = null;
     expect(() => {
       resolveStoryUrls({
         nextLessonUrl: '/explore/exp2',
         storyViewerUrl: '/learn/math/topic/story/story',
       });
       tick();
-    }).not.toThrow();
+    }).not.toThrowError();
   }));
 
   it('should not open progress reminder modal when checkpointCount is 1', () => {
