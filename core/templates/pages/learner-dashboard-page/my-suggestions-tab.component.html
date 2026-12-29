@@ -1,4 +1,5 @@
-<section class="oppia-my-suggestions-tab">
+<section [class.oppia-my-suggestions-tab-narrow]="windowIsNarrow"
+         class="oppia-my-suggestions-tab">
   <oppia-loading-message
                          *ngIf="isLoading"
                          [message]="'Loading'">
@@ -7,6 +8,7 @@
   <ng-container *ngIf="!isLoading">
     <div *ngIf="!selectedFeedbackId" class="oppia-my-suggestions-list-view">
       <oppia-feedback-filter-bar [config]="learnerFeedbackFilterConfig"
+                                 [windowIsNarrow]="windowIsNarrow"
                                  (filterChange)="onLearnerFeedbackFilterChange($event)">
       </oppia-feedback-filter-bar>
 
@@ -15,6 +17,7 @@
                             [feedbackSummaries]="getDisplayedLearnerFeedbackSummaries()"
                             [currentPage]="getLearnerFeedbackListCurrentPage()"
                             [moreFeedbackAvailable]="getLearnerFeedbackListMoreAvailable()"
+                            [windowIsNarrow]="windowIsNarrow"
                             (rowClick)="onLearnerFeedbackRowClick($event)"
                             (nextPage)="onLearnerFeedbackNextPage()"
                             (previousPage)="onLearnerFeedbackPreviousPage()">
