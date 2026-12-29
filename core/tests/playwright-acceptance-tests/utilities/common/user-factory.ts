@@ -266,10 +266,19 @@ export class UserFactory {
           );
           break;
         case ROLES.TRANSLATION_COORDINATOR:
+          if (
+            !Array.isArray(args) ||
+            args.length === 0 ||
+            !args.every(language => typeof language === 'string')
+          ) {
+            throw new Error(
+              'Language code(s) are required to assign the translation coordinator role.'
+            );
+          }
           await superAdminInstance.assignRoleToUser(
             user.username,
             ROLES.TRANSLATION_COORDINATOR,
-            args as string[]
+            args
           );
           break;
         case ROLES.VOICEOVER_SUBMITTER:

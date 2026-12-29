@@ -38,6 +38,10 @@ const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 const toastMessageSelector = '.e2e-test-toast-message';
 const translationSubmittedToastMessage = 'Submitted translation for review.';
 
+// Placeholder rendered while the translation opportunities list loads.
+const opportunityLoadingPlaceholderSelector =
+  '.e2e-test-opportunity-loading-placeholder';
+
 // Number of times a translate button click is attempted before giving up, and
 // how long each attempt waits for the translation modal to open. The product of
 // the two is kept at the default 30 second selector timeout.
@@ -115,6 +119,9 @@ export class TranslationSubmitter extends Contributor {
         state: 'visible',
         timeout: translateModalTimeoutMsecs,
       });
+      await expect(clickable).toBeEnabled({
+        timeout: translateModalTimeoutMsecs,
+      });
       await clickable.dispatchEvent('click');
 
       // Verify that the translation editor is opened.
@@ -180,6 +187,19 @@ export class TranslationSubmitter extends Contributor {
         ),
       })
       .first();
+
+    if (!visible) {
+      // Wait for any in-progress opportunity list load to finish so a
+      // still-loading list is not mistaken for an absent opportunity.
+      await this.page
+        .locator(opportunityLoadingPlaceholderSelector)
+        .first()
+        .waitFor({
+          state: 'hidden',
+          timeout: opportunityListTimeoutMsecs,
+        })
+        .catch(() => false);
+    }
 
     // Presence checks wait the full timeout for the opportunity to render,
     // while absence checks only need a short bounded wait.
