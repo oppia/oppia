@@ -21,6 +21,7 @@ from __future__ import annotations
 from core import utils
 from core.domain import stats_services
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
+from core.jobs.io import ndb_io
 from core.jobs.types import (
     base_validation_errors,
     job_run_result,
@@ -29,7 +30,8 @@ from core.jobs.types import (
 )
 from core.platform import models
 
-from typing import Callable, Iterator, List, Union
+import apache_beam as beam
+from typing import Callable, Dict, Iterator, List, Tuple, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -58,7 +60,6 @@ class ExplorationStatsModelValidationJob(
     ]:
         return [
             self.validate_model_id,
-            self.validate_exploration_reference,
         ]
 
     def validate_model_id(
@@ -82,66 +83,40 @@ class ExplorationStatsModelValidationJob(
                 model
             )
 
-    def validate_exploration_reference(
-        self, model: base_models.BaseModel
-    ) -> Iterator[
-        Union[
-            base_validation_errors.ModelRelationshipError,
-            statistics_validation_errors.ExpVersionTooHighError,
-            statistics_validation_errors.StateNamesNotInExplorationInfo,
-        ]
-    ]:
-        """Validates that the stats refer to an existing exploration and an
-        existing version of it. For stats of the exploration's current
-        version, also reports state names that the exploration does not
-        have. Older versions are not compared, since their states may have
-        changed legitimately since then.
+    def get_reference_validation_results(
+        self,
+    ) -> List[beam.PCollection[job_run_result.JobRunResult]]:
+        """Checks the stats against the explorations they refer to.
 
-        Args:
-            model: BaseModel. The model to validate.
+        The stats and exploration models are loaded with ndb_io.GetModels and
+        joined by exploration ID, because the datastore cannot be read from
+        inside a pipeline step.
 
-        Yields:
-            ModelRelationshipError. The error for a missing exploration.
-            ExpVersionTooHighError. The error for an exp_version newer than
-            the exploration's version.
-            StateNamesNotInExplorationInfo. Information about state names
-            that are not in the current version of the exploration.
+        Returns:
+            list(PCollection). The validation errors found.
         """
-        if not isinstance(model, STATS_MODEL):
-            return
-
-        exploration_model = exp_models.ExplorationModel.get(
-            model.exp_id, strict=False
+        stats_by_exp_id = (
+            self.pipeline
+            | 'Get ExplorationStatsModels'
+            >> ndb_io.GetModels(STATS_MODEL.get_all(include_deleted=False))
+            | 'Key stats by exploration ID'
+            >> beam.Map(lambda model: (model.exp_id, model))
         )
-        if exploration_model is None:
-            yield base_validation_errors.ModelRelationshipError(
-                id_property=model_property.ModelProperty(
-                    STATS_MODEL, STATS_MODEL.exp_id
-                ),
-                model=model,
-                target_kind='ExplorationModel',
-                target_id=model.exp_id,
+        explorations_by_id = (
+            self.pipeline
+            | 'Get ExplorationModels'
+            >> ndb_io.GetModels(
+                exp_models.ExplorationModel.get_all(include_deleted=False)
             )
-            return
-
-        if model.exp_version > exploration_model.version:
-            yield statistics_validation_errors.ExpVersionTooHighError(
-                model, exploration_model.version
-            )
-            return
-
-        if model.exp_version == exploration_model.version:
-            unknown_state_names = [
-                state_name
-                for state_name in model.state_stats_mapping
-                if state_name not in exploration_model.states
-            ]
-            if unknown_state_names:
-                yield (
-                    statistics_validation_errors.StateNamesNotInExplorationInfo(
-                        model, unknown_state_names
-                    )
-                )
+            | 'Key explorations by ID'
+            >> beam.Map(lambda model: (model.id, model))
+        )
+        return [
+            {'stats': stats_by_exp_id, 'explorations': explorations_by_id}
+            | 'Join stats with explorations' >> beam.CoGroupByKey()
+            | 'Validate exploration references'
+            >> beam.FlatMap(validate_exploration_references)
+        ]
 
     def validate_domain_object(
         self, model: base_models.BaseModel
@@ -176,3 +151,78 @@ class ExplorationStatsModelValidationJob(
         [base_models.BaseModel], Iterator[job_run_result.JobRunResult]
     ]:
         return self.validate_domain_object
+
+
+def validate_exploration_references(
+    exp_id_and_models: Tuple[
+        str,
+        Dict[
+            str,
+            List[
+                Union[
+                    stats_models.ExplorationStatsModel,
+                    exp_models.ExplorationModel,
+                ]
+            ],
+        ],
+    ],
+) -> Iterator[
+    Union[
+        base_validation_errors.ModelRelationshipError,
+        statistics_validation_errors.ExpVersionTooHighError,
+        statistics_validation_errors.StateNamesNotInExplorationInfo,
+    ]
+]:
+    """Validates that the stats of an exploration refer to an existing
+    exploration and an existing version of it. For stats of the exploration's
+    current version, also reports state names that the exploration does not
+    have. Older versions are not compared, since their states may have
+    changed legitimately since then.
+
+    Args:
+        exp_id_and_models: tuple(str, dict). The exploration ID, and a dict
+            with the stats models ('stats') and exploration models
+            ('explorations') that have that ID.
+
+    Yields:
+        ModelRelationshipError. The error for a missing exploration.
+        ExpVersionTooHighError. The error for an exp_version newer than the
+        exploration's version.
+        StateNamesNotInExplorationInfo. Information about state names that
+        are not in the current version of the exploration.
+    """
+    exp_id, models_by_kind = exp_id_and_models
+    explorations = models_by_kind['explorations']
+    exploration_model = explorations[0] if explorations else None
+    for model in models_by_kind['stats']:
+        assert isinstance(model, STATS_MODEL)
+        if exploration_model is None:
+            yield base_validation_errors.ModelRelationshipError(
+                id_property=model_property.ModelProperty(
+                    STATS_MODEL, STATS_MODEL.exp_id
+                ),
+                model=model,
+                target_kind='ExplorationModel',
+                target_id=exp_id,
+            )
+            continue
+
+        assert isinstance(exploration_model, exp_models.ExplorationModel)
+        if model.exp_version > exploration_model.version:
+            yield statistics_validation_errors.ExpVersionTooHighError(
+                model, exploration_model.version
+            )
+            continue
+
+        if model.exp_version == exploration_model.version:
+            unknown_state_names = [
+                state_name
+                for state_name in model.state_stats_mapping
+                if state_name not in exploration_model.states
+            ]
+            if unknown_state_names:
+                yield (
+                    statistics_validation_errors.StateNamesNotInExplorationInfo(
+                        model, unknown_state_names
+                    )
+                )
