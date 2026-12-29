@@ -1356,3 +1356,6 @@ describe('Story editor navbar component', () => {
       publishButton.click();
       expect(publishSpy).toHaveBeenCalled();
     });
+
+  });
+});
