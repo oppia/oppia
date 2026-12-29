@@ -227,6 +227,9 @@ export class StoryEditorNavbarComponent implements OnInit {
             if (currentGeneration === this.explorationValidationGeneration) {
               this.explorationValidationPending = false;
               this.explorationValidationFailed = true;
+              this.explorationValidationIssues.push(
+                'Exploration validation failed. Please try again.'
+              );
             }
           });
       }
