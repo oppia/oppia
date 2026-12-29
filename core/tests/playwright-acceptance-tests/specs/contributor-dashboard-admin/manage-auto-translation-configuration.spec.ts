@@ -13,8 +13,9 @@
 // limitations under the License.
 
 /**
- * @fileoverview Acceptance Test for managing auto-translation configurations
- * via the Contributor Dashboard Admin page.
+ * @fileoverview Acceptance test for the Contributor Dashboard Admin page:
+ * enabling automatic translation suggestions and managing translation
+ * provider mappings. Migrated from Puppeteer to Playwright.
  */
 
 import {test, expect} from '@playwright/test';
@@ -42,18 +43,12 @@ test.describe('Contributor Dashboard Admin - Translation Configuration', functio
     );
     await releaseCoordinator.enableFeatureFlag(autoTranslationFeatureFlagName);
 
+    // createNewSuperAdmin already assigns and verifies the translation
+    // admin role, so only the check is needed here.
     superAdmin = await UserFactory.createNewSuperAdmin(browser);
-
-    // The translation configuration tab is visible only to translation
-    // admins, so grant this role to the super admin for this spec instead of
-    // changing the shared factory behaviour for other suites.
     if (!superAdmin.username) {
       throw new Error('Super admin username is null.');
     }
-    await superAdmin.assignRoleToUser(
-      superAdmin.username,
-      testConstants.Roles.TRANSLATION_ADMIN
-    );
     await superAdmin.expectUserToHaveRole(
       superAdmin.username,
       testConstants.Roles.TRANSLATION_ADMIN
