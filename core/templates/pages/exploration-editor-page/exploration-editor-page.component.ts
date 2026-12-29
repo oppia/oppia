@@ -144,6 +144,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   currentVersion: number = 0;
   areExplorationWarningsVisible: boolean = false;
   isModalOpenable: boolean = true;
+  isDestroyed: boolean = false;
   modifyTranslationsFeatureFlagIsEnabled: boolean = false;
 
   constructor(
@@ -857,6 +858,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     this.isModalOpenable = false;
 
     const modalRef = this.ngbModal.open(FeedbackPromptModalComponent, {
+      ariaLabelledBy: 'feedback-prompt-modal-title',
       backdrop: 'static',
       keyboard: false,
       windowClass: 'oppia-confirm-or-cancel-modal',
@@ -876,7 +878,12 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   }
 
   maybeShowFeedbackPromptModal(): void {
-    if (!this.isModalOpenable || this.feedbackPromptModalHasBeenShown) {
+    if (
+      !this.isModalOpenable ||
+      this.feedbackPromptModalHasBeenShown ||
+      this.autosaveInfoModalsService.isModalOpen() ||
+      this.isDestroyed
+    ) {
       return;
     }
 
@@ -890,7 +897,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
           if (
             openFeedbackCount === 0 ||
             !this.isModalOpenable ||
-            this.feedbackPromptModalHasBeenShown
+            this.feedbackPromptModalHasBeenShown ||
+            this.autosaveInfoModalsService.isModalOpen() ||
+            this.isDestroyed
           ) {
             return;
           }
@@ -913,6 +922,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.isDestroyed = true;
     this.directiveSubscriptions.unsubscribe();
   }
 }

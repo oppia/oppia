@@ -151,6 +151,7 @@ describe('Exploration editor page component', () => {
   let mockEnterEditorForTheFirstTime: EventEmitter<void>;
   let registerAcceptTutorialModalEventSpy: jasmine.Spy;
   let registerDeclineTutorialModalEventSpy: jasmine.Spy;
+  let isAutosaveModalOpenSpy: jasmine.Spy;
   let focusManagerService: FocusManagerService;
   let explorationPermissionsBackendApiService: ExplorationPermissionsBackendApiService;
   let entityTranslationsService: EntityTranslationsService;
@@ -421,7 +422,10 @@ describe('Exploration editor page component', () => {
       (value: LostChange[] | ExplorationChange[]) => {}
     );
     spyOn(autosaveInfoModalsService, 'showLostChangesModal').and.stub();
-    spyOn(autosaveInfoModalsService, 'isModalOpen').and.returnValue(false);
+    isAutosaveModalOpenSpy = spyOn(
+      autosaveInfoModalsService,
+      'isModalOpen'
+    ).and.returnValue(false);
 
     fixture.detectChanges();
   });
@@ -1390,6 +1394,12 @@ describe('Exploration editor page component', () => {
       tick();
 
       expect(ngbModal.open).toHaveBeenCalled();
+      expect(ngbModal.open).toHaveBeenCalledWith(
+        FeedbackPromptModalComponent,
+        jasmine.objectContaining({
+          ariaLabelledBy: 'feedback-prompt-modal-title',
+        })
+      );
       expect(rs.navigateToFeedbackTab).toHaveBeenCalled();
       expect(component.isModalOpenable).toBe(true);
       expect(component.feedbackPromptModalHasBeenShown).toBe(true);
@@ -1540,6 +1550,25 @@ describe('Exploration editor page component', () => {
       expect(
         feedbackBackendApiService.fetchLessonFeedbackStatusCountsAsync
       ).not.toHaveBeenCalled();
+
+      // Case 3: Autosave modal is already open.
+      component.feedbackPromptModalHasBeenShown = false;
+      component.isModalOpenable = true;
+      isAutosaveModalOpenSpy.and.returnValue(true);
+      component.maybeShowFeedbackPromptModal();
+      expect(ngbModal.open).not.toHaveBeenCalled();
+      expect(
+        feedbackBackendApiService.fetchLessonFeedbackStatusCountsAsync
+      ).not.toHaveBeenCalled();
+      isAutosaveModalOpenSpy.and.returnValue(false);
+
+      // Case 4: Component is already destroyed.
+      component.ngOnDestroy();
+      component.maybeShowFeedbackPromptModal();
+      expect(ngbModal.open).not.toHaveBeenCalled();
+      expect(
+        feedbackBackendApiService.fetchLessonFeedbackStatusCountsAsync
+      ).not.toHaveBeenCalled();
     });
 
     it('should not open feedback prompt modal if modal becomes not openable during fetch', fakeAsync(() => {
@@ -1615,6 +1644,84 @@ describe('Exploration editor page component', () => {
       component.maybeShowFeedbackPromptModal();
       // Simulate modal already marked shown while fetch was in flight.
       component.feedbackPromptModalHasBeenShown = true;
+      tick();
+
+      expect(ngbModal.open).not.toHaveBeenCalled();
+    }));
+
+    it('should not open feedback prompt modal if autosave modal opens during fetch', fakeAsync(() => {
+      mockPlatformFeatureService.status.ExplorationEditorNewCreatorFeedbackTab.isEnabled =
+        true;
+      const mockFeedbackStatusCounts: FeedbackStatusCountsBackendResponse = {
+        lesson_feedback_counts: {
+          open: 2,
+          fixed: 0,
+          compliment: 0,
+          not_actionable: 0,
+          transferred_to_github: 0,
+          total: 2,
+        },
+        platform_report_counts: {
+          open: 0,
+          fixed: 0,
+          compliment: 0,
+          not_actionable: 0,
+          transferred_to_github: 0,
+          total: 0,
+        },
+      };
+
+      spyOn(
+        feedbackBackendApiService,
+        'fetchLessonFeedbackStatusCountsAsync'
+      ).and.returnValue(Promise.resolve(mockFeedbackStatusCounts));
+      spyOn(ngbModal, 'open');
+
+      component.feedbackPromptModalHasBeenShown = false;
+      component.isModalOpenable = true;
+
+      component.maybeShowFeedbackPromptModal();
+      // Simulate autosave modal opening while fetch was in flight.
+      isAutosaveModalOpenSpy.and.returnValue(true);
+      tick();
+
+      expect(ngbModal.open).not.toHaveBeenCalled();
+    }));
+
+    it('should not open feedback prompt modal if component is destroyed during fetch', fakeAsync(() => {
+      mockPlatformFeatureService.status.ExplorationEditorNewCreatorFeedbackTab.isEnabled =
+        true;
+      const mockFeedbackStatusCounts: FeedbackStatusCountsBackendResponse = {
+        lesson_feedback_counts: {
+          open: 2,
+          fixed: 0,
+          compliment: 0,
+          not_actionable: 0,
+          transferred_to_github: 0,
+          total: 2,
+        },
+        platform_report_counts: {
+          open: 0,
+          fixed: 0,
+          compliment: 0,
+          not_actionable: 0,
+          transferred_to_github: 0,
+          total: 0,
+        },
+      };
+
+      spyOn(
+        feedbackBackendApiService,
+        'fetchLessonFeedbackStatusCountsAsync'
+      ).and.returnValue(Promise.resolve(mockFeedbackStatusCounts));
+      spyOn(ngbModal, 'open');
+
+      component.feedbackPromptModalHasBeenShown = false;
+      component.isModalOpenable = true;
+
+      component.maybeShowFeedbackPromptModal();
+      // Simulate navigating away from the editor while fetch was in flight.
+      component.ngOnDestroy();
       tick();
 
       expect(ngbModal.open).not.toHaveBeenCalled();
