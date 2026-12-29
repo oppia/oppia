@@ -174,8 +174,6 @@ const topicEditorUrlFragmentField =
   '.e2e-test-topic-url-fragment-field .e2e-test-url-fragment-field';
 const updateTopicWebFragmentField = '.e2e-test-topic-page-title-fragment-field';
 const updateTopicDescriptionField = '.e2e-test-topic-description-field';
-const discardChangesInMobileNavSelector =
-  '.e2e-test-mobile-discard-changes-direct';
 const mobileNavbarDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
 const topicPreviewTab = '.e2e-test-topic-preview-tab';
