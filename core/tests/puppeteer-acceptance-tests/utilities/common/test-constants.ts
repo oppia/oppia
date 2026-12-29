@@ -162,6 +162,7 @@ export default {
     RELEASE_COORDINATOR: 'release coordinator',
     COLLECTION_EDITOR: 'collection editor',
     TRANSLATION_REVIEWER: 'translation reviewer',
+    TRANSLATION_SUBMITTER: 'translation submitter',
     VOICEOVER_SUBMITTER: 'voiceover submitter',
     TECH_TEAM_LEAD: 'tech team lead',
   } as const,
@@ -204,10 +205,6 @@ export default {
     VoiceoverEnglishIndia: path.resolve(
       __dirname,
       '../../data/audio/voiceover_english_india_15secs.mp3'
-    ),
-    VoiceoverEnglishIndiaOver5Min: path.resolve(
-      __dirname,
-      '../../data/audio/voiceover_en_in_over5m.mp3'
     ),
   },
   SocialsShare: {
