@@ -619,6 +619,24 @@ def _is_branded_email_layout_enabled(recipient_id: str) -> bool:
     )
 
 
+def _convert_cleaned_html_to_plaintext(cleaned_html: str) -> str:
+    """Converts cleaned HTML to plain text, keeping the line breaks and
+    marking list items with dashes.
+
+    Args:
+        cleaned_html: str. The HTML, cleaned by html_cleaner.clean().
+
+    Returns:
+        str. The plain text.
+    """
+    return html_cleaner.strip_html_tags(
+        cleaned_html.replace('<br/>', '\n')
+        .replace('<br>', '\n')
+        .replace('<li>', '<li>- ')
+        .replace('</p><p>', '</p>\n<p>')
+    )
+
+
 def _send_email(
     recipient_id: str,
     sender_id: str,
@@ -697,13 +715,9 @@ def _send_email(
         )
         return
 
-    raw_plaintext_body = (
-        cleaned_html_body.replace('<br/>', '\n')
-        .replace('<br>', '\n')
-        .replace('<li>', '<li>- ')
-        .replace('</p><p>', '</p>\n<p>')
+    cleaned_plaintext_body = _convert_cleaned_html_to_plaintext(
+        cleaned_html_body
     )
-    cleaned_plaintext_body = html_cleaner.strip_html_tags(raw_plaintext_body)
 
     if email_models.SentEmailModel.check_duplicate_message(
         recipient_id, email_subject, cleaned_plaintext_body
@@ -731,7 +745,7 @@ def _send_email(
                 return
             plaintext_to_send = '%s\n\n%s' % (
                 cleaned_plaintext_body,
-                html_cleaner.strip_html_tags(cleaned_html_footer),
+                _convert_cleaned_html_to_plaintext(cleaned_html_footer),
             )
 
         oppia_site_url = platform_parameter_services.get_platform_parameter_value(

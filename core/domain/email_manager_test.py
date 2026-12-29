@@ -10184,16 +10184,25 @@ class BrandedEmailLayoutTests(test_utils.EmailTestBase):
         )
 
     @test_utils.set_platform_parameters(
-        [
-            (param_list.ParamName.EMAIL_FOOTER, '<script>alert(1)</script>'),
-            (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
-            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
-            (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
-            (
-                param_list.ParamName.SIGNUP_EMAIL_BODY_CONTENT,
-                'Signup email body.',
-            ),
-        ]
+        PLATFORM_PARAMETERS
+        + [(param_list.ParamName.EMAIL_FOOTER, 'First line.<br>Second line.')]
+    )
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_plaintext_email_keeps_line_breaks_in_footer(self) -> None:
+        email_manager.send_post_signup_email(self.new_user_id)
+
+        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(
+            messages[0].body,
+            'Hi newuser,\n\nSignup email body.\n\nFirst line.\nSecond line.',
+        )
+
+    @test_utils.set_platform_parameters(
+        PLATFORM_PARAMETERS
+        + [(param_list.ParamName.EMAIL_FOOTER, '<script>alert(1)</script>')]
     )
     @test_utils.enable_feature_flags(
         [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
