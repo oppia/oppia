@@ -489,9 +489,9 @@ const newsletterSubscriptionThanksMessage =
   '.e2e-test-thanks-subscribe-message';
 const watchAVideoButtonInThanksForSubscribe =
   '.e2e-test-thanks-for-subscribe-watch-video-btn';
-const watchAVideoUrl = 'https://youtu.be/OConyxG7HaM';
 const readOurBlogButtonInThanksForSubscribe =
   '.e2e-test-thanks-for-subscribe-read-blog-btn';
+const watchAVideoUrl = 'https://youtu.be/OConyxG7HaM';
 const readBlogUrl = testConstants.URLs.ReadBlogLink;
 
 // Selectors for the blog page.
