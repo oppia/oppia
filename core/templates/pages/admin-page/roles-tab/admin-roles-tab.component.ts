@@ -116,13 +116,21 @@ export class AdminRolesTabComponent implements OnInit {
             this.coordinatedLanguageIds = [];
           }
           this.userRoles.splice(roleIndex, 1);
-          if (this.roleRemovalRequestId === requestId) {
+          if (
+            this.roleRemovalRequestId === requestId &&
+            this.roleCurrentlyBeingUpdatedInBackend === roleToRemove
+          ) {
             this.roleCurrentlyBeingUpdatedInBackend = null;
           }
-          this.setStatusMessage.emit('');
+          if (this.roleRemovalRequestId === requestId) {
+            this.setStatusMessage.emit('');
+          }
         },
         errorResponse => {
-          if (this.roleRemovalRequestId === requestId) {
+          if (
+            this.roleRemovalRequestId === requestId &&
+            this.roleCurrentlyBeingUpdatedInBackend === roleToRemove
+          ) {
             this.roleCurrentlyBeingUpdatedInBackend = null;
           }
           this.setStatusMessage.emit(

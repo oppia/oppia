@@ -460,6 +460,83 @@ describe('Admin roles tab component ', function () {
         expect(component.setStatusMessage.emit).toHaveBeenCalledWith('');
       })
     );
+
+    it('should not clear a newer removal error when an earlier removal succeeds', fakeAsync(() => {
+      const errorMessage =
+        'The user does not have the specified role. Please refresh the page and try again.';
+      let resolveFirst!: () => void;
+      let rejectSecond!: (reason: string) => void;
+      const firstPromise = new Promise<void>(resolve => {
+        resolveFirst = resolve;
+      });
+      const secondPromise = new Promise<void>((_, reject) => {
+        rejectSecond = reject;
+      });
+      const emitSpy = spyOn(component.setStatusMessage, 'emit');
+      (
+        adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+      ).and.returnValues(firstPromise, secondPromise);
+      component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+
+      component.removeRole('MODERATOR');
+      component.removeRole('TOPIC_MANAGER');
+
+      rejectSecond(errorMessage);
+      tick();
+
+      expect(emitSpy).toHaveBeenCalledWith(errorMessage);
+
+      resolveFirst();
+      tick();
+
+      expect(emitSpy).not.toHaveBeenCalledWith('');
+    }));
+
+    it(
+      'should preserve pending role addition indicator when an earlier' +
+        ' removal fails',
+      fakeAsync(() => {
+        const errorMessage =
+          'The user does not have the specified role. Please refresh the page and try again.';
+        let rejectRemoval!: (reason: string) => void;
+        let resolveAddition!: () => void;
+        const removalPromise = new Promise<void>((_, reject) => {
+          rejectRemoval = reject;
+        });
+        const additionPromise = new Promise<void>(resolve => {
+          resolveAddition = resolve;
+        });
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValue(removalPromise);
+        spyOn(adminBackendApiService, 'addUserRoleAsync').and.returnValue(
+          additionPromise
+        );
+        component.userRoles = ['MODERATOR'];
+
+        component.removeRole('MODERATOR');
+        component.addNewRole('RELEASE_COORDINATOR');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'RELEASE_COORDINATOR'
+        );
+
+        rejectRemoval(errorMessage);
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          errorMessage
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'RELEASE_COORDINATOR'
+        );
+
+        resolveAddition();
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+      })
+    );
   });
 
   describe('on calling addNewRole', function () {
