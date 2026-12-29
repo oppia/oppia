@@ -406,7 +406,7 @@
                 *ngIf="!isStoryPublished()"
                 class="story-nav-dropdown-option e2e-test-mobile-publish-button"
                 (click)="publishStory()"
-                [disabled]="isStorySaveable() || getTotalWarningsCount() > 0">
+                [disabled]="isStorySaveable() || getTotalWarningsCount() > 0 || explorationValidationPending || explorationValidationFailed">
           <i class="fas fa-pen navbar-tab-icon"></i>
           <span>Publish Story</span>
         </button>
