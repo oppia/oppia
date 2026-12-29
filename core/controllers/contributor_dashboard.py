@@ -1319,28 +1319,44 @@ class UserContributionRightsDataHandler(
             contribution_rights = user_services.get_user_contribution_rights(
                 self.user_id
             )
+        can_review_translation_for_language_codes = (
+            contribution_rights.can_review_translation_for_language_codes
+            if contribution_rights
+            else []
+        )
+        can_submit_translation_for_language_codes = (
+            contribution_rights.can_submit_translation_for_language_codes
+            if contribution_rights
+            else []
+        )
+        can_review_voiceover_for_language_codes = (
+            contribution_rights.can_review_voiceover_for_language_codes
+            if contribution_rights
+            else []
+        )
+        can_review_questions = (
+            contribution_rights.can_review_questions
+            if contribution_rights
+            else False
+        )
+        can_suggest_questions = (
+            contribution_rights.can_submit_questions
+            if contribution_rights
+            else False
+        )
         self.render_json(
             {
                 'can_review_translation_for_language_codes': (
-                    contribution_rights.can_review_translation_for_language_codes
-                    if contribution_rights
-                    else []
+                    can_review_translation_for_language_codes
+                ),
+                'can_submit_translation_for_language_codes': (
+                    can_submit_translation_for_language_codes
                 ),
                 'can_review_voiceover_for_language_codes': (
-                    contribution_rights.can_review_voiceover_for_language_codes
-                    if contribution_rights
-                    else []
+                    can_review_voiceover_for_language_codes
                 ),
-                'can_review_questions': (
-                    contribution_rights.can_review_questions
-                    if contribution_rights
-                    else False
-                ),
-                'can_suggest_questions': (
-                    contribution_rights.can_submit_questions
-                    if contribution_rights
-                    else False
-                ),
+                'can_review_questions': can_review_questions,
+                'can_suggest_questions': can_suggest_questions,
             }
         )
 
@@ -1859,7 +1875,7 @@ def _get_client_side_stats(
         # and MyPy is unable to infer on which TypedDict 'topic_name' key
         # is added. So, due to this MyPy throws an error. Thus, to avoid
         # the error, we use ignore here.
-        stats_dict['topic_name'] = topic_name_by_topic_id.get(  # type: ignore[typeddict-item]
+        stats_dict['topic_name'] = topic_name_by_topic_id.get(  # type: ignore[typeddict-unknown-key]
             stats_dict['topic_id'], 'UNKNOWN'
         )
         # Here we use MyPy ignore because MyPy doesn't allow key deletion
