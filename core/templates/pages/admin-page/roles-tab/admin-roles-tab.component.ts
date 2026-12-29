@@ -117,8 +117,10 @@ export class AdminRolesTabComponent implements OnInit {
           this.roleCurrentlyBeingUpdatedInBackend = null;
         },
         errorResponse => {
-          this.roleCurrentlyBeingUpdatedInBackend = null;
-          this.addWarning(errorResponse);
+          if (this.roleCurrentlyBeingUpdatedInBackend === roleToRemove) {
+            this.roleCurrentlyBeingUpdatedInBackend = null;
+          }
+          this.setStatusMessage.emit(errorResponse);
         }
       );
   }
