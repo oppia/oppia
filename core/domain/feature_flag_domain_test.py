@@ -110,9 +110,7 @@ class FeatureFlagSpecTests(test_utils.GenericTestBase):
         )
         self.assertIsNone(feature_flag_spec.developer_notes)
 
-        feature_flag_spec_with_notes_dict: (
-            feature_flag_domain.FeatureFlagSpecDict
-        ) = {
+        feature_flag_spec_with_notes_dict: feature_flag_domain.FeatureFlagSpecDict = {
             'description': 'for test',
             'feature_stage': feature_flag_domain.FeatureStages.DEV.value,
             'developer_notes': 'developer notes',

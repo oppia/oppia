@@ -391,7 +391,7 @@ FEATURE_FLAG_NAME_TO_SPEC: Dict[str, feature_flag_domain.FeatureFlagSpec] = {
         )
     ),
     FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES.value: (
-        (
+        feature_flag_domain.FeatureFlagSpec(
             'This flag enables topic name and description translation '
             'opportunities on the contributor dashboard.',
             feature_flag_domain.ServerMode.DEV,
