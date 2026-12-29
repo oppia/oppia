@@ -35,9 +35,7 @@ if MYPY:  # pragma: no cover
 (config_models,) = models.Registry.import_models([models.Names.CONFIG])
 
 ParamName = platform_parameter_list.ParamName
-PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT = (
-    platform_parameter_list.PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT
-)
+PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT = platform_parameter_list.PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT
 
 
 class Registry:
