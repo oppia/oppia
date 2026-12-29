@@ -89,7 +89,10 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
     const mostRecentlyReachedCheckpointIndex =
       this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    this.completedCheckpointsCount = Math.max(
+      0,
+      mostRecentlyReachedCheckpointIndex - 1
+    );
 
     if (this.completedCheckpointsCount === 0) {
       this.conversationFlowService.onShowProgressModal.emit();

@@ -203,7 +203,10 @@ export class ExplorationFooterComponent {
     const mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    this.completedCheckpointsCount = Math.max(
+      0,
+      mostRecentlyReachedCheckpointIndex - 1
+    );
 
     if (this.completedCheckpointsCount === 0) {
       this.conversationFlowService.onShowProgressModal.emit();
@@ -288,7 +291,10 @@ export class ExplorationFooterComponent {
     let mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    this.completedCheckpointsCount = Math.max(
+      0,
+      mostRecentlyReachedCheckpointIndex - 1
+    );
 
     let displayedCardIndex = this.playerPositionService.getDisplayedCardIndex();
     if (displayedCardIndex > 0) {

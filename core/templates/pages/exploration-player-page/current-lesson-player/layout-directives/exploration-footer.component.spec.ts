@@ -439,6 +439,22 @@ describe('ExplorationFooterComponent', () => {
     expect(component.openProgressReminderModal).toHaveBeenCalled();
   });
 
+  it(
+    'should clamp completed checkpoints to 0 and skip progress reminder modal' +
+      ' when no checkpoint was reached',
+    () => {
+      spyOn(component, 'getMostRecentlyReachedCheckpointIndex').and.returnValue(
+        0
+      );
+      spyOn(component, 'openProgressReminderModal');
+
+      component.showProgressReminderModal();
+
+      expect(component.completedCheckpointsCount).toEqual(0);
+      expect(component.openProgressReminderModal).not.toHaveBeenCalled();
+    }
+  );
+
   it('should fetch exploration info first if not present', fakeAsync(() => {
     spyOn(component, 'getMostRecentlyReachedCheckpointIndex').and.returnValue(
       3

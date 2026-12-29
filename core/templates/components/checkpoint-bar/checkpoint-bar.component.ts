@@ -177,7 +177,10 @@ export class CheckpointBarComponent implements OnInit {
     if (!this.expEnded) {
       const mostRecentlyReachedCheckpointIndex =
         this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex();
-      this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+      this.completedCheckpointsCount = Math.max(
+        0,
+        mostRecentlyReachedCheckpointIndex - 1
+      );
 
       let displayedCardIndex =
         this.playerPositionService.getDisplayedCardIndex();
