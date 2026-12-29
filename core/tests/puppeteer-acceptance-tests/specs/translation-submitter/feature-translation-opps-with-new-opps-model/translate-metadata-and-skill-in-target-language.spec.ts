@@ -99,7 +99,9 @@ describe('Translation Submitter', function () {
   beforeAll(async function () {
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
-      'translator@example.com'
+      'translator@example.com',
+      [ROLES.TRANSLATION_SUBMITTER],
+      'hi'
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
