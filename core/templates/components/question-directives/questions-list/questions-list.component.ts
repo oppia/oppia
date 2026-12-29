@@ -93,6 +93,7 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
   difficulty!: number;
   difficultyCardIsShown!: boolean;
   editorIsOpen!: boolean;
+  isLoadingPage: boolean = false;
   isSkillDifficultyChanged!: boolean;
   linkedSkillsWithDifficulty!: SkillDifficulty[];
   misconceptionIdsForSelectedSkill!: number[];
@@ -475,13 +476,29 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
   }
 
   goToNextPage(): void {
+    if (this.isLoadingPage) {
+      return;
+    }
+    this.isLoadingPage = true;
     this.questionsListService.incrementPageNumber();
     this.questionsListService
       .getQuestionSummariesAsync(this.selectedSkillId, true, false)
-      .then(() => this.getQuestionSummariesForOneSkill());
+      .then(
+        () => {
+          this.getQuestionSummariesForOneSkill();
+          this.isLoadingPage = false;
+        },
+        () => {
+          this.questionsListService.decrementPageNumber();
+          this.isLoadingPage = false;
+        }
+      );
   }
 
   goToPreviousPage(): void {
+    if (this.isLoadingPage) {
+      return;
+    }
     this.questionsListService.decrementPageNumber();
     this.getQuestionSummariesForOneSkill();
   }

@@ -94,10 +94,10 @@
       </div>
       <div class="page-navigation-arrows" *ngIf="questionSummariesForOneSkill.length > 0">
         <i class="fas fa-arrow-left md-18"
-           *ngIf="getCurrentPageNumber() !== 0"
+           *ngIf="getCurrentPageNumber() !== 0 && !isLoadingPage"
            (click)="goToPreviousPage()">
         </i> Page {{getCurrentPageNumber() + 1}}
-        <i class="fas fa-arrow-right md-18" *ngIf="!isLastPage()" (click)="goToNextPage()"></i>
+        <i class="fas fa-arrow-right md-18" *ngIf="!isLastPage() && !isLoadingPage" (click)="goToNextPage()"></i>
       </div>
     </div>
   </mat-card>

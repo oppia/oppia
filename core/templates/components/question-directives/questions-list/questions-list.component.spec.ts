@@ -560,6 +560,62 @@ describe('Questions List Component', () => {
   });
 
   it(
+    'should ignore rapid pagination clicks while the next page is still' +
+      ' loading',
+    done => {
+      component.selectedSkillId = 'skillId1';
+      let resolveFetch!: () => void;
+      const pendingFetch = new Promise<void>(resolve => {
+        resolveFetch = resolve;
+      });
+      spyOn(questionsListService, 'incrementPageNumber');
+      spyOn(questionsListService, 'decrementPageNumber');
+      spyOn(questionsListService, 'getQuestionSummariesAsync').and.returnValue(
+        pendingFetch
+      );
+      spyOn(questionsListService, 'getCachedQuestionSummaries');
+
+      component.goToNextPage();
+      component.goToNextPage();
+      component.goToPreviousPage();
+
+      expect(component.isLoadingPage).toBeTrue();
+      expect(questionsListService.incrementPageNumber).toHaveBeenCalledTimes(1);
+      expect(
+        questionsListService.getQuestionSummariesAsync
+      ).toHaveBeenCalledTimes(1);
+      expect(questionsListService.decrementPageNumber).not.toHaveBeenCalled();
+
+      resolveFetch();
+      setTimeout(() => {
+        expect(component.isLoadingPage).toBeFalse();
+        expect(
+          questionsListService.getCachedQuestionSummaries
+        ).toHaveBeenCalled();
+        done();
+      });
+    }
+  );
+
+  it('should revert page number if fetching the next page fails', done => {
+    component.selectedSkillId = 'skillId1';
+    spyOn(questionsListService, 'incrementPageNumber');
+    spyOn(questionsListService, 'decrementPageNumber');
+    spyOn(questionsListService, 'getQuestionSummariesAsync').and.rejectWith(
+      new Error('Network error')
+    );
+
+    component.goToNextPage();
+
+    setTimeout(() => {
+      expect(questionsListService.incrementPageNumber).toHaveBeenCalledTimes(1);
+      expect(questionsListService.decrementPageNumber).toHaveBeenCalledTimes(1);
+      expect(component.isLoadingPage).toBeFalse();
+      done();
+    });
+  });
+
+  it(
     'should check if warning is to be shown for unaddressed skill' +
       ' misconceptions',
     () => {
