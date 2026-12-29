@@ -76,11 +76,16 @@ describe('OnScreenKeyboard', function () {
     fixture.nativeElement.querySelector(`button[aria-label="${ariaLabel}"]`);
 
   const pressShiftTab = (target: HTMLElement): void => {
-    ['Shift', 'Tab'].forEach(key =>
-      target.dispatchEvent(
-        new KeyboardEvent('keydown', {key, shiftKey: true, bubbles: true})
-      )
-    );
+    ['Shift', 'Tab'].forEach(key => {
+      const event = new KeyboardEvent('keydown', {
+        key,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      expect(event.defaultPrevented).toBeFalse();
+    });
     fixture.detectChanges();
     ['Tab', 'Shift'].forEach(key =>
       target.dispatchEvent(new KeyboardEvent('keyup', {key, bubbles: true}))
