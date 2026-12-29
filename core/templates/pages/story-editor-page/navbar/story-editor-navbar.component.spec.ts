@@ -1268,6 +1268,77 @@ describe('Story editor navbar component', () => {
       expect(publishSpy).toHaveBeenCalled();
     }));
 
+        it('should mark exploration validation as failed when the current request rejects', fakeAsync(() => {
+          let rejectValidation!: (error: Error) => void;
+          const validationPromise = new Promise<string[]>((_, reject) => {
+            rejectValidation = reject;
+          });
+
+      const validateSpy =
+        editableStoryBackendApiService.validateExplorationsAsync as jasmine.Spy;
+      validateSpy.and.returnValue(validationPromise);
+
+      component.forceValidateExplorations = true;
+      storyEditorStateService.onStoryInitialized.emit();
+
+      expect(component.explorationValidationPending).toBe(true);
+      expect(component.explorationValidationFailed).toBe(false);
+
+      rejectValidation(new Error('Validation failed'));
+      tick();
+
+      expect(component.explorationValidationPending).toBe(false);
+      expect(component.explorationValidationFailed).toBe(true);
+    }));
+
+    it('should ignore stale exploration validation rejections', fakeAsync(() => {
+      let rejectStaleValidation!: (error: Error) => void;
+      let resolveCurrentValidation!: (issues: string[]) => void;
+      const staleValidationPromise = new Promise<string[]>(
+        (_, reject) => {
+          rejectStaleValidation = reject;
+        }
+      );
+      const currentValidationPromise = new Promise<string[]>(resolve => {
+        resolveCurrentValidation = resolve;
+      });
+
+      const validateSpy =
+        editableStoryBackendApiService.validateExplorationsAsync as jasmine.Spy;
+
+      let callCount = 0;
+      validateSpy.and.callFake(() => {
+        callCount++;
+        return callCount === 1
+          ? staleValidationPromise
+          : currentValidationPromise;
+      });
+
+      component.forceValidateExplorations = true;
+      storyEditorStateService.onStoryInitialized.emit();
+
+      expect(component.explorationValidationPending).toBe(true);
+
+      component.forceValidateExplorations = true;
+      storyEditorStateService.onStoryInitialized.emit();
+
+      expect(component.explorationValidationPending).toBe(true);
+      expect(component.explorationValidationFailed).toBe(false);
+
+      rejectStaleValidation(new Error('Stale validation failed'));
+      tick();
+
+      expect(component.explorationValidationPending).toBe(true);
+      expect(component.explorationValidationFailed).toBe(false);
+      expect(component.explorationValidationIssues).toEqual([]);
+
+      resolveCurrentValidation([]);
+      tick();
+
+      expect(component.explorationValidationPending).toBe(false);
+      expect(component.explorationValidationFailed).toBe(false);
+    }));
+    
     it('should enable mobile Publish Story button and allow publishing when valid and saved', () => {
       spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
       spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
@@ -1285,5 +1356,3 @@ describe('Story editor navbar component', () => {
       publishButton.click();
       expect(publishSpy).toHaveBeenCalled();
     });
-  });
-});
