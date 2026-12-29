@@ -86,11 +86,9 @@ class MockRouter {
 class MockUserService {
   loggedIn = false;
   username: string | null = null;
-
   isLoggedIn(): boolean {
     return this.loggedIn;
   }
-
   getUserInfoAsync = jasmine.createSpy('getUserInfoAsync').and.callFake(() =>
     Promise.resolve({
       isLoggedIn: () => this.loggedIn,
