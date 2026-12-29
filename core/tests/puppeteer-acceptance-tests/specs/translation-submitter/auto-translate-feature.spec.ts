@@ -27,12 +27,14 @@ import {
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {TopicManager} from '../../utilities/user/topic-manager';
 import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
+import {TranslationAdmin} from '../../utilities/user/translation-admin';
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 
 const ROLES = testConstants.Roles;
 
 describe('Auto-Translate Feature', function () {
   let translationSubmitter: TranslationSubmitter & Contributor & LoggedInUser;
+  let translationAdmin: TranslationAdmin & LoggedInUser;
   let curriculumAdm: CurriculumAdmin & ExplorationEditor & TopicManager;
   let releaseCoordinator: ReleaseCoordinator;
 
@@ -41,6 +43,15 @@ describe('Auto-Translate Feature', function () {
       'autotranslator',
       'autotranslator@example.com'
     );
+    translationAdmin = await UserFactory.createNewUser(
+      'translationAdmAuto',
+      'translationAdmAuto@example.com',
+      [ROLES.TRANSLATION_ADMIN]
+    );
+
+    await translationAdmin.navigateToContributorDashboardAdminPage();
+    await translationAdmin.addTranslationSubmitRights('autotranslator', 'hi');
+
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdmAuto',
       'curriculumAdmAuto@example.com',
@@ -96,10 +107,18 @@ describe('Auto-Translate Feature', function () {
     );
     await translationSubmitter.selectLanguageFilter('हिन्दी (Hindi)');
 
-    // Mock the backend API for generate translation.
+    // Availability and generation use the same URL with different methods.
     await translationSubmitter.page.setRequestInterception(true);
     translationSubmitter.page.on('request', request => {
-      if (request.url().includes('/generate-translation')) {
+      const isTranslationRequest =
+        new URL(request.url()).pathname === '/generate-translation';
+      if (isTranslationRequest && request.method() === 'GET') {
+        request.respond({
+          status: 200,
+          contentType: 'application/json',
+          body: JSON.stringify({language_codes: ['hi']}),
+        });
+      } else if (isTranslationRequest && request.method() === 'POST') {
         request.respond({
           status: 200,
           contentType: 'application/json',
