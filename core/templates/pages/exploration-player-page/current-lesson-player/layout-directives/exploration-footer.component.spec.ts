@@ -586,8 +586,10 @@ describe('ExplorationFooterComponent', () => {
       completedCheckpointsCount: 0,
       explorationTitle: '',
     };
-    modalRef.result = Promise.reject();
-    spyOn(ngbModal, 'open').and.returnValue(modalRef);
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      modalRef.result = Promise.reject();
+      return modalRef;
+    });
     spyOn(
       editableExplorationBackendApiService,
       'resetExplorationProgressAsync'
@@ -1625,5 +1627,39 @@ describe('ExplorationFooterComponent', () => {
     tick();
 
     expect(component.completedCheckpointsCount).toBe(3);
+  }));
+  it('should not load exploration summaries when exploration id is empty', () => {
+    spyOn(pageContextService, 'getExplorationId').and.returnValue('');
+    spyOn(pageContextService, 'isInQuestionPlayerMode').and.returnValue(false);
+    spyOn(
+      explorationSummaryBackendApiService,
+      'loadPublicAndPrivateExplorationSummariesAsync'
+    );
+
+    component.ngOnInit();
+
+    expect(
+      explorationSummaryBackendApiService.loadPublicAndPrivateExplorationSummariesAsync
+    ).not.toHaveBeenCalled();
+  });
+
+  it('should log error if loading exploration summaries fails', fakeAsync(() => {
+    spyOn(pageContextService, 'getExplorationId').and.returnValue('exp1');
+    spyOn(pageContextService, 'isInQuestionPlayerMode').and.returnValue(true);
+    spyOn(pageContextService, 'getQuestionPlayerIsManuallySet').and.returnValue(
+      true
+    );
+    spyOn(
+      explorationSummaryBackendApiService,
+      'loadPublicAndPrivateExplorationSummariesAsync'
+    ).and.callFake(() => Promise.reject([null]));
+    spyOn(loggerService, 'error');
+
+    component.ngOnInit();
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith(
+      'Failed to load exploration summaries for exploration exp1'
+    );
   }));
 });

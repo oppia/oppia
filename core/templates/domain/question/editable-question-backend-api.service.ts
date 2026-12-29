@@ -23,9 +23,8 @@ import {HttpClient} from '@angular/common/http';
 import {QuestionBackendDict, Question} from 'domain/question/question.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {QuestionDomainConstants} from 'domain/question/question-domain.constants';
-import {SkillBackendDict} from 'domain/skill/skill.model';
+import {Skill, SkillBackendDict} from 'domain/skill/skill.model';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
-import cloneDeep from 'lodash/cloneDeep';
 
 export interface CreateQuestionResponse {
   questionId: string;
@@ -54,7 +53,7 @@ export interface QuestionBackendResponse {
 }
 export interface FetchQuestionResponse {
   questionObject: Question;
-  associated_skill_dicts: SkillBackendDict[];
+  associatedSkills: Skill[];
 }
 export interface ImageData {
   filename: string;
@@ -131,10 +130,12 @@ export class EditableQuestionBackendApiService {
             let questionObject = Question.createFromBackendDict(
               response.question_dict
             );
-            let skillDicts = cloneDeep(response.associated_skill_dicts);
+            let associatedSkills = response.associated_skill_dicts.map(
+              skillDict => Skill.createFromBackendDict(skillDict)
+            );
             successCallback({
               questionObject: questionObject,
-              associated_skill_dicts: skillDicts,
+              associatedSkills: associatedSkills,
             });
           },
           errorResponse => {
