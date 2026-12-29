@@ -570,7 +570,7 @@ describe('Exploration editor page component', () => {
     it('should keep the preview available if improvements fail to load', fakeAsync(() => {
       flushMicrotasks();
       spyOn(as, 'addWarning');
-      eis.initAsync.and.returnValue(
+      eis.initAsync.and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
       spyOn(component, 'getActiveTabName').and.returnValue('preview');
@@ -593,13 +593,14 @@ describe('Exploration editor page component', () => {
 
     it('should leave the improvements tab disabled when its check fails', fakeAsync(() => {
       flushMicrotasks();
-      spyOn(eis, 'isImprovementsTabEnabledAsync').and.returnValue(
+      spyOn(eis, 'isImprovementsTabEnabledAsync').and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
 
       component.ngOnInit();
       flushMicrotasks();
 
+      expect(eis.isImprovementsTabEnabledAsync).toHaveBeenCalled();
       expect(component.improvementsTabIsEnabled).toBe(false);
       discardPeriodicTasks();
     }));
@@ -863,9 +864,12 @@ describe('Exploration editor page component', () => {
     }));
 
     it('should handle dismissing the help modal', fakeAsync(() => {
-      spyOn(ngbModal, 'open').and.returnValue({
-        result: Promise.reject(),
-      } as NgbModalRef);
+      spyOn(ngbModal, 'open').and.callFake(
+        () =>
+          ({
+            result: Promise.reject(),
+          }) as NgbModalRef
+      );
 
       component.showUserHelpModal();
       tick();
@@ -1298,16 +1302,24 @@ describe('Exploration editor page component', () => {
       'should dismiss tutorial when dismissing welcome exploration' + ' modal',
       fakeAsync(() => {
         spyOn(component, 'startEditorTutorial').and.callThrough();
-        spyOn(ngbModal, 'open').and.returnValue({
-          componentInstance: new MockNgbModalRef(),
-          result: Promise.reject(explorationId),
-        } as NgbModalRef);
+        const modalOpenSpy = spyOn(ngbModal, 'open').and.callFake(
+          () =>
+            ({
+              componentInstance: new MockNgbModalRef(),
+              result: Promise.reject(explorationId),
+            }) as NgbModalRef
+        );
 
         component.showWelcomeExplorationModal();
         tick();
 
         expect(registerDeclineTutorialModalEventSpy).toHaveBeenCalled();
         expect(component.startEditorTutorial).not.toHaveBeenCalled();
+
+        component.showWelcomeExplorationModal();
+        tick();
+
+        expect(modalOpenSpy).toHaveBeenCalledTimes(2);
       })
     );
 
