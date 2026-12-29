@@ -18,7 +18,7 @@
  * modal item advancement.
  */
 
-import {expect, test} from '@playwright/test';
+import {expect, Page, test} from '@playwright/test';
 import {
   Contributor,
   opportunityItemSelector,
@@ -26,14 +26,40 @@ import {
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {TranslationSubmitter} from '../../utilities/user/translation-submitter';
 
+/**
+ * Captures visible opportunity row text synchronously without retrying.
+ * @param {Page} page - The Playwright page instance.
+ * @returns {Promise<string[]>} Visible opportunity row texts.
+ */
+interface Gate {
+  promise: Promise<void>;
+  release: () => void;
+}
+
+const createGate = (): Gate => {
+  let release: () => void = () => {};
+  const promise = new Promise<void>(resolve => {
+    release = resolve;
+  });
+  return {promise, release};
+};
+
+const captureVisibleOpportunityRows = async (page: Page): Promise<string[]> => {
+  return await page.evaluate((selector: string) => {
+    return Array.from(document.querySelectorAll(selector))
+      .filter(el => {
+        const htmlEl = el as HTMLElement;
+        return !htmlEl.hidden && getComputedStyle(htmlEl).display !== 'none';
+      })
+      .map(el => el.textContent?.trim() ?? '');
+  }, opportunityItemSelector);
+};
+
 test.describe('CodeRabbit review fixes regression tests', () => {
   test('filterContentByTopic waits for delayed opportunities request even while placeholder stays hidden and old rows remain in DOM', async ({
     page,
   }) => {
-    let releaseOpportunitiesResponse!: () => void;
-    const opportunitiesResponseGate = new Promise<void>(resolve => {
-      releaseOpportunitiesResponse = resolve;
-    });
+    const opportunitiesGate = createGate();
     let requestIntercepted = false;
 
     await page.route('http://oppia.test/contributor-dashboard', async route => {
@@ -104,7 +130,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
       'http://oppia.test/opportunitiessummaryhandler/translation*',
       async route => {
         requestIntercepted = true;
-        await opportunitiesResponseGate;
+        await opportunitiesGate.promise;
         await route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
@@ -118,38 +144,39 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     const contributor = new Contributor(page);
     let filterSettled = false;
-    const filterPromise = contributor
-      .filterContentByTopic('Fractions')
-      .then(() => {
+    let filterPromise: Promise<void> | null = null;
+
+    try {
+      filterPromise = contributor.filterContentByTopic('Fractions').then(() => {
         filterSettled = true;
       });
 
-    // Wait until the opportunities request is in flight, then wait longer than
-    // the 200ms stabilization sample interval to prove request tracking holds it.
-    await expect.poll(() => requestIntercepted).toBe(true);
-    await page.waitForTimeout(600);
-    expect(filterSettled).toBe(false);
+      // Wait until the opportunities request is in flight, then wait longer than
+      // the 200ms stabilization sample interval to prove request tracking holds it.
+      await expect.poll(() => requestIntercepted).toBe(true);
+      await page.waitForTimeout(600);
+      expect(filterSettled).toBe(false);
 
-    releaseOpportunitiesResponse();
-    await filterPromise;
-    expect(filterSettled).toBe(true);
+      opportunitiesGate.release();
+      await filterPromise;
+      expect(filterSettled).toBe(true);
 
-    const visibleItems = page.locator(opportunityItemSelector);
-    await expect(visibleItems).toHaveCount(1);
-    await expect(visibleItems.first()).toHaveText('Fractions Opp');
+      // Capture visible rows immediately at helper completion without retrying.
+      const renderedRows = await captureVisibleOpportunityRows(page);
+      expect(renderedRows).toEqual(['Fractions Opp']);
+    } finally {
+      opportunitiesGate.release();
+      if (filterPromise) {
+        await filterPromise.catch(() => {});
+      }
+    }
   });
 
   test('filterContentByTopic waits for sequential gettranslatabletopicnames lookup then opportunities reload', async ({
     page,
   }) => {
-    let releaseLookupResponse!: () => void;
-    const lookupResponseGate = new Promise<void>(resolve => {
-      releaseLookupResponse = resolve;
-    });
-    let releaseOpportunitiesResponse!: () => void;
-    const opportunitiesResponseGate = new Promise<void>(resolve => {
-      releaseOpportunitiesResponse = resolve;
-    });
+    const lookupGate = createGate();
+    const opportunitiesGate = createGate();
 
     let lookupIntercepted = false;
     let opportunitiesIntercepted = false;
@@ -227,7 +254,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
       'http://oppia.test/gettranslatabletopicnames',
       async route => {
         lookupIntercepted = true;
-        await lookupResponseGate;
+        await lookupGate.promise;
         await route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
@@ -241,7 +268,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
       'http://oppia.test/opportunitiessummaryhandler/translation*',
       async route => {
         opportunitiesIntercepted = true;
-        await opportunitiesResponseGate;
+        await opportunitiesGate.promise;
         await route.fulfill({
           contentType: 'application/json',
           body: JSON.stringify({
@@ -255,32 +282,39 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     const contributor = new Contributor(page);
     let filterSettled = false;
-    const filterPromise = contributor
-      .filterContentByTopic('Fractions')
-      .then(() => {
+    let filterPromise: Promise<void> | null = null;
+
+    try {
+      filterPromise = contributor.filterContentByTopic('Fractions').then(() => {
         filterSettled = true;
       });
 
-    // Stage 1: Lookup is pending while old rows remain visible and placeholder
-    // stays hidden; filterContentByTopic must not return early.
-    await expect.poll(() => lookupIntercepted).toBe(true);
-    await page.waitForTimeout(600);
-    expect(filterSettled).toBe(false);
+      // Stage 1: Lookup is pending while old rows remain visible and placeholder
+      // stays hidden; filterContentByTopic must not return early.
+      await expect.poll(() => lookupIntercepted).toBe(true);
+      await page.waitForTimeout(600);
+      expect(filterSettled).toBe(false);
 
-    // Release Stage 1 and verify Stage 2 starts and still holds the helper.
-    releaseLookupResponse();
-    await expect.poll(() => opportunitiesIntercepted).toBe(true);
-    await page.waitForTimeout(600);
-    expect(filterSettled).toBe(false);
+      // Release Stage 1 and verify Stage 2 starts and still holds the helper.
+      lookupGate.release();
+      await expect.poll(() => opportunitiesIntercepted).toBe(true);
+      await page.waitForTimeout(600);
+      expect(filterSettled).toBe(false);
 
-    // Release Stage 2 and verify the new topic list is rendered.
-    releaseOpportunitiesResponse();
-    await filterPromise;
-    expect(filterSettled).toBe(true);
+      // Release Stage 2 and verify the new topic list is rendered immediately.
+      opportunitiesGate.release();
+      await filterPromise;
+      expect(filterSettled).toBe(true);
 
-    const visibleItems = page.locator(opportunityItemSelector);
-    await expect(visibleItems).toHaveCount(1);
-    await expect(visibleItems.first()).toHaveText('Fractions Opp');
+      const renderedRows = await captureVisibleOpportunityRows(page);
+      expect(renderedRows).toEqual(['Fractions Opp']);
+    } finally {
+      lookupGate.release();
+      opportunitiesGate.release();
+      if (filterPromise) {
+        await filterPromise.catch(() => {});
+      }
+    }
   });
 
   test('updateCardContentWithConceptCard selects exact skillName when multiple skills exist', async ({
@@ -494,52 +528,67 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     const submitter = new TranslationSubmitter(page);
     let saveSettled = false;
-    const savePromise = submitter
-      .saveTranslationAndMoveToNextItem()
-      .then(result => {
-        saveSettled = true;
-        return result;
+    let savePromise: Promise<boolean> | null = null;
+
+    try {
+      savePromise = submitter
+        .saveTranslationAndMoveToNextItem()
+        .then(result => {
+          saveSettled = true;
+          return result;
+        });
+
+      await expect.poll(() => postCompleted).toBe(true);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              typeof (
+                window as Window & {
+                  __releaseTransition?: (() => void) | null;
+                }
+              ).__releaseTransition === 'function'
+          )
+        )
+        .toBe(true);
+      await page.waitForTimeout(200);
+      expect(saveSettled).toBe(false);
+
+      await page.evaluate(() => {
+        (
+          window as Window & {__releaseTransition?: (() => void) | null}
+        ).__releaseTransition?.();
       });
 
-    await expect.poll(() => postCompleted).toBe(true);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            typeof (
-              window as Window & {
-                __releaseTransition?: (() => void) | null;
-              }
-            ).__releaseTransition === 'function'
-        )
-      )
-      .toBe(true);
-    await page.waitForTimeout(200);
-    expect(saveSettled).toBe(false);
+      const hasMore = await savePromise;
+      expect(hasMore).toBe(true);
 
-    await page.evaluate(() => {
-      (
-        window as Window & {__releaseTransition?: (() => void) | null}
-      ).__releaseTransition?.();
-    });
-
-    const hasMore = await savePromise;
-    expect(hasMore).toBe(true);
-
-    const captured = await page.evaluate(() => ({
-      sourceText:
-        document
-          .querySelector('.oppia-text-to-translate-container')
-          ?.textContent?.trim() ?? '',
-      instructionText:
-        document
-          .querySelector('.oppia-translatable-text-section strong')
-          ?.textContent?.trim() ?? '',
-    }));
-    expect(captured.sourceText).toBe('Learn dividing a birthday cake');
-    expect(captured.instructionText).toBe(
-      'Please translate the given objective in Hindi:'
-    );
+      const captured = await page.evaluate(() => ({
+        sourceText:
+          document
+            .querySelector('.oppia-text-to-translate-container')
+            ?.textContent?.trim() ?? '',
+        instructionText:
+          document
+            .querySelector('.oppia-translatable-text-section strong')
+            ?.textContent?.trim() ?? '',
+      }));
+      expect(captured.sourceText).toBe('Learn dividing a birthday cake');
+      expect(captured.instructionText).toBe(
+        'Please translate the given objective in Hindi:'
+      );
+    } finally {
+      await page
+        .evaluate(() => {
+          (
+            window as Window & {__releaseTransition?: (() => void) | null}
+          ).__releaseTransition?.();
+        })
+        .catch(() => {});
+      if (savePromise) {
+        await savePromise.catch(() => {});
+      }
+    }
   });
 
   test('saveTranslationAndMoveToNextItem waits for gated data-translation-index increment when attribute is present', async ({
@@ -597,44 +646,153 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     const submitter = new TranslationSubmitter(page);
     let saveSettled = false;
-    const savePromise = submitter
-      .saveTranslationAndMoveToNextItem()
-      .then(result => {
-        saveSettled = true;
-        return result;
+    let savePromise: Promise<boolean> | null = null;
+
+    try {
+      savePromise = submitter
+        .saveTranslationAndMoveToNextItem()
+        .then(result => {
+          saveSettled = true;
+          return result;
+        });
+
+      await expect.poll(() => postCompleted).toBe(true);
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              typeof (
+                window as Window & {
+                  __releaseTransition?: (() => void) | null;
+                }
+              ).__releaseTransition === 'function'
+          )
+        )
+        .toBe(true);
+      await page.waitForTimeout(200);
+      expect(saveSettled).toBe(false);
+
+      await page.evaluate(() => {
+        (
+          window as Window & {__releaseTransition?: (() => void) | null}
+        ).__releaseTransition?.();
       });
 
-    await expect.poll(() => postCompleted).toBe(true);
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            typeof (
-              window as Window & {
-                __releaseTransition?: (() => void) | null;
-              }
-            ).__releaseTransition === 'function'
-        )
-      )
-      .toBe(true);
-    await page.waitForTimeout(200);
-    expect(saveSettled).toBe(false);
+      const hasMore = await savePromise;
+      expect(hasMore).toBe(true);
 
-    await page.evaluate(() => {
-      (
-        window as Window & {__releaseTransition?: (() => void) | null}
-      ).__releaseTransition?.();
-    });
+      // Capture the translation index immediately upon resolution without retrying.
+      const capturedIndex = await page.evaluate(() =>
+        document
+          .querySelector('.oppia-text-to-translate-container')
+          ?.getAttribute('data-translation-index')
+      );
+      expect(capturedIndex).toBe('1');
+    } finally {
+      await page
+        .evaluate(() => {
+          (
+            window as Window & {__releaseTransition?: (() => void) | null}
+          ).__releaseTransition?.();
+        })
+        .catch(() => {});
+      if (savePromise) {
+        await savePromise.catch(() => {});
+      }
+    }
+  });
 
-    const hasMore = await savePromise;
-    expect(hasMore).toBe(true);
+  test('gated test cleanup releases gate and settles helper promise when intermediate assertion fails', async ({
+    page,
+  }) => {
+    const opportunitiesGate = createGate();
+    let requestIntercepted = false;
+    let gateReleasedInFinally = false;
+    let helperSettledInFinally = false;
 
-    // Capture the translation index immediately upon resolution without retrying.
-    const capturedIndex = await page.evaluate(() =>
-      document
-        .querySelector('.oppia-text-to-translate-container')
-        ?.getAttribute('data-translation-index')
+    await page.route(
+      'http://oppia.test/contributor-dashboard-cleanup',
+      async route => {
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `
+            <!DOCTYPE html>
+            <html>
+              <body>
+                <div class="e2e-test-topic-selector">
+                  <span class="e2e-test-topic-selector-selected">All</span>
+                </div>
+                <div class="e2e-test-topic-dropdown" hidden>
+                  <div class="e2e-test-topic-selector-option" data-topic="Fractions">
+                    <span class="e2e-test-topic-name">Fractions</span>
+                  </div>
+                </div>
+                <div class="e2e-test-opportunity-loading-placeholder" hidden>
+                  Loading...
+                </div>
+                <div id="opportunities-list">
+                  <div class="e2e-test-opportunity-list-item">Old Topic Opp</div>
+                </div>
+                <script>
+                  document.querySelector('.e2e-test-topic-selector').addEventListener('click', () => {
+                    document.querySelector('.e2e-test-topic-dropdown').hidden = false;
+                  });
+                  document.querySelector('.e2e-test-topic-selector-option').addEventListener('click', async () => {
+                    document.querySelector('.e2e-test-topic-selector-selected').textContent = 'Fractions';
+                    document.querySelector('.e2e-test-topic-dropdown').hidden = true;
+                    const res = await fetch('http://oppia.test/opportunitiessummaryhandler/translation?topic_id=Fractions');
+                    const data = await res.json();
+                    document.getElementById('opportunities-list').innerHTML = data.opportunities
+                      .map(title => '<div class="e2e-test-opportunity-list-item">' + title + '</div>')
+                      .join('');
+                  });
+                </script>
+              </body>
+            </html>
+          `,
+        });
+      }
     );
-    expect(capturedIndex).toBe('1');
+
+    await page.route(
+      'http://oppia.test/opportunitiessummaryhandler/translation*',
+      async route => {
+        requestIntercepted = true;
+        await opportunitiesGate.promise;
+        await route.fulfill({
+          contentType: 'application/json',
+          body: JSON.stringify({opportunities: ['Fractions Opp']}),
+        });
+      }
+    );
+
+    await page.goto('http://oppia.test/contributor-dashboard-cleanup');
+
+    const contributor = new Contributor(page);
+    let filterPromise: Promise<void> | null = null;
+    let caughtError: Error | null = null;
+
+    try {
+      try {
+        filterPromise = contributor.filterContentByTopic('Fractions');
+        await expect.poll(() => requestIntercepted).toBe(true);
+        throw new Error('Intentional intermediate assertion failure.');
+      } finally {
+        opportunitiesGate.release();
+        gateReleasedInFinally = true;
+        if (filterPromise) {
+          await filterPromise.catch(() => {});
+          helperSettledInFinally = true;
+        }
+      }
+    } catch (error) {
+      caughtError = error as Error;
+    }
+
+    expect(gateReleasedInFinally).toBe(true);
+    expect(helperSettledInFinally).toBe(true);
+    expect(caughtError?.message).toBe(
+      'Intentional intermediate assertion failure.'
+    );
   });
 });
