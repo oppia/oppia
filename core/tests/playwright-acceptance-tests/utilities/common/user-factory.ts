@@ -27,6 +27,10 @@ import {LoggedOutUser, LoggedOutUserFactory} from '../user/logged-out-user';
 import {LoggedInUser, LoggedInUserFactory} from '../user/logged-in-user';
 import {VoiceoverAdmin, VoiceoverAdminFactory} from '../user/voiceover-admin';
 import {
+  VoiceoverSubmitter,
+  VoiceoverSubmitterFactory,
+} from '../user/voiceover-submitter';
+import {
   ExplorationEditor,
   ExplorationEditorFactory,
 } from '../user/exploration-editor';
@@ -81,6 +85,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
+  [ROLES.VOICEOVER_SUBMITTER]: VoiceoverSubmitterFactory,
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
   [ROLES.TRANSLATION_COORDINATOR]: TranslationCoordinatorFactory,
@@ -114,6 +119,7 @@ type BasicRolesUser = LoggedOutUser &
   ExplorationEditor &
   CurriculumAdmin &
   TopicManager &
+  VoiceoverSubmitter &
   Contributor &
   ContributorAdmin &
   PracticeQuestionSubmitter &
@@ -266,6 +272,17 @@ export class UserFactory {
             args as string[]
           );
           break;
+        case ROLES.VOICEOVER_SUBMITTER:
+          if (typeof args !== 'string') {
+            throw new Error(
+              'Exploration ID is required to assign a voiceover submitter.'
+            );
+          }
+          await superAdminInstance.addVoiceoverArtistToExplorationWithID(
+            args,
+            user.username
+          );
+          break;
         case ROLES.TRANSLATION_REVIEWER: {
           const languageCodes =
             typeof args === 'string' ? [args] : (args as string[] | undefined);
@@ -353,6 +370,7 @@ export class UserFactory {
       ExplorationEditorFactory(page),
       CurriculumAdminFactory(page),
       TopicManagerFactory(page),
+      VoiceoverSubmitterFactory(page),
       ContributorFactory(page),
       ContributorAdminFactory(page),
       PracticeQuestionSubmitterFactory(page),
@@ -437,6 +455,16 @@ export class UserFactory {
       TranslationAdminFactory(user.page),
     ]);
 
+    // The super admin must also have the voiceover-admin role because
+    // assigning a voiceover submitter to an exploration is role-gated.
+    await superAdminInstance.assignRoleToUser(
+      superAdminInstance.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
+    await superAdminInstance.expectUserToHaveRole(
+      superAdminInstance.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
     await superAdminInstance.assignRoleToUser(
       'superAdm',
       ROLES.TRANSLATION_ADMIN
