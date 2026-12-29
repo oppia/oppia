@@ -66,4 +66,25 @@ describe('End chapter confetti component', function () {
     expect(component.confettiIsShown).toBe(true);
     expect(component.endChapterCelebratoryAudio.play).toHaveBeenCalled();
   });
+
+  it('should hide the stage only when reduced motion is preferred', () => {
+    fixture.detectChanges();
+    const rules = Array.from(document.styleSheets).flatMap(sheet =>
+      Array.from(sheet.cssRules)
+    );
+    const hidesStage = (rule: CSSRule): boolean =>
+      rule instanceof CSSStyleRule &&
+      rule.selectorText.startsWith('.stage') &&
+      rule.style.display === 'none';
+
+    expect(
+      rules.some(
+        rule =>
+          rule instanceof CSSMediaRule &&
+          rule.conditionText.includes('prefers-reduced-motion: reduce') &&
+          Array.from(rule.cssRules).some(hidesStage)
+      )
+    ).toBeTrue();
+    expect(rules.some(hidesStage)).toBeFalse();
+  });
 });

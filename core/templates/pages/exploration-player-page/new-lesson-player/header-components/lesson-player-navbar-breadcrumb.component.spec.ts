@@ -152,6 +152,9 @@ describe('Lesson player navbar breadcrumb component', () => {
       ).toHaveBeenCalledWith('classroom1');
       expect(capitalizePipe.transform).toHaveBeenCalledWith('math classroom');
       expect(componentInstance.classroomName).toBe('Math Classroom');
+      expect(componentInstance.topicNameTranslationKey).toBe(
+        'I18N_TOPIC_topic1_TITLE'
+      );
     }));
 
     it('should keep the breadcrumb hidden when the topic fetch fails', fakeAsync(() => {
@@ -291,6 +294,23 @@ describe('Lesson player navbar breadcrumb component', () => {
   });
 
   describe('template', () => {
+    const renderNames = (translatedKeys: string[]): string[] => {
+      const service = TestBed.inject(I18nLanguageCodeService);
+      spyOn(service, 'isCurrentLanguageEnglish').and.returnValue(false);
+      spyOn(service, 'isHackyTranslationAvailable').and.callFake(key =>
+        translatedKeys.includes(key)
+      );
+      componentInstance.isLinkedToTopic = true;
+      componentInstance.classroomName = 'Math Classroom';
+      componentInstance.topicName = 'Topic Name 1';
+      componentInstance.classroomNameTranslationKey = 'CLASSROOM_KEY';
+      componentInstance.topicNameTranslationKey = 'TOPIC_KEY';
+      fixture.detectChanges();
+      return Array.from<HTMLElement>(
+        fixture.nativeElement.querySelectorAll('a')
+      ).map(link => link.textContent?.trim() ?? '');
+    };
+
     beforeEach(() => {
       spyOn(urlService, 'getTopicUrlFragmentFromLearnerUrl').and.throwError(
         'Invalid topic URL fragment'
@@ -298,6 +318,20 @@ describe('Lesson player navbar breadcrumb component', () => {
       // The first change detection runs ngOnInit, which leaves the component
       // unlinked and therefore not ready to be shown.
       fixture.detectChanges();
+    });
+
+    it('should show translated names when available', () => {
+      expect(renderNames(['CLASSROOM_KEY', 'TOPIC_KEY'])).toEqual([
+        'CLASSROOM_KEY',
+        'TOPIC_KEY',
+      ]);
+    });
+
+    it('should fall back to the raw name of an untranslated topic', () => {
+      expect(renderNames(['CLASSROOM_KEY'])).toEqual([
+        'CLASSROOM_KEY',
+        'Topic Name 1',
+      ]);
     });
 
     it('should not render the breadcrumb while it is not ready', () => {

@@ -227,13 +227,16 @@ describe('Flag lesson modal', () => {
   });
 
   it('should close modal when close icon button is clicked', () => {
+    TestBed.overrideProvider(MatBottomSheetRef, {useValue: null});
     createComponent();
-    spyOn(component, 'closeModal');
+    const ngbActiveModal = TestBed.inject(NgbActiveModal);
+    spyOn(ngbActiveModal, 'dismiss');
+    spyOn(component, 'closeModal').and.callThrough();
     fixture.detectChanges();
 
     const closeButton = fixture.nativeElement.querySelector('.close-modal-btn');
     closeButton.click();
 
-    expect(component.closeModal).toHaveBeenCalled();
+    expect(ngbActiveModal.dismiss).toHaveBeenCalledWith('cancel');
   });
 });

@@ -5,6 +5,7 @@
     <div class="lesson-player-sidebar-top">
       <button class="player-sidebar-toggle e2e-test-player-sidebar-toggle"
               (click)="toggleSidebar()"
+              [attr.aria-expanded]="sidebarIsExpanded"
               [class.expanded]="sidebarIsExpanded">
         <div [class.expanded-sidebar-label]="sidebarIsExpanded">
           <i class="fa fa-lg"

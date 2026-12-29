@@ -259,14 +259,14 @@ describe('LessonFeedbackModalComponent', () => {
     });
 
     it('should close modal when close icon button is clicked', () => {
-      spyOn(component, 'closeModal');
+      spyOn(component, 'closeModal').and.callThrough();
       fixture.detectChanges();
 
       const closeButton =
         fixture.debugElement.nativeElement.querySelector('.close-modal-btn');
       closeButton.click();
 
-      expect(component.closeModal).toHaveBeenCalled();
+      expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
     });
   });
 

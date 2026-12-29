@@ -20,41 +20,50 @@
  */
 
 import {Injectable} from '@angular/core';
+import {ReadOnlyTopic} from 'domain/topic_viewer/read-only-topic.model';
 import {TopicViewerBackendApiService} from 'domain/topic_viewer/topic-viewer-backend-api.service';
 
 @Injectable({
   providedIn: 'root',
 })
 export class PlayerTopicNameService {
-  // Maps a classroom/topic pair to the in-flight or settled request for the
-  // topic name, so that concurrent callers share a single backend request.
-  private topicNamePromises: Map<string, Promise<string>> = new Map();
+  // Maps a classroom/topic pair to the in-flight or settled topic request,
+  // so that concurrent callers share a single backend request.
+  private topicPromises: Map<string, Promise<ReadOnlyTopic>> = new Map();
 
   constructor(
     private topicViewerBackendApiService: TopicViewerBackendApiService
   ) {}
 
-  async getTopicNameAsync(
+  async getTopicAsync(
     topicUrlFragment: string,
     classroomUrlFragment: string
-  ): Promise<string> {
+  ): Promise<ReadOnlyTopic> {
     const cacheKey = `${classroomUrlFragment}:${topicUrlFragment}`;
-    const cachedPromise = this.topicNamePromises.get(cacheKey);
+    const cachedPromise = this.topicPromises.get(cacheKey);
     if (cachedPromise) {
       return cachedPromise;
     }
 
-    const topicNamePromise = this.topicViewerBackendApiService
+    const topicPromise = this.topicViewerBackendApiService
       .fetchTopicDataAsync(topicUrlFragment, classroomUrlFragment)
-      .then(
-        readOnlyTopic => readOnlyTopic.getTopicName(),
-        error => {
-          // Do not cache failures, so that a later call can retry.
-          this.topicNamePromises.delete(cacheKey);
-          throw error;
-        }
-      );
-    this.topicNamePromises.set(cacheKey, topicNamePromise);
-    return topicNamePromise;
+      .catch(error => {
+        // Do not cache failures, so that a later call can retry.
+        this.topicPromises.delete(cacheKey);
+        throw error;
+      });
+    this.topicPromises.set(cacheKey, topicPromise);
+    return topicPromise;
+  }
+
+  async getTopicNameAsync(
+    topicUrlFragment: string,
+    classroomUrlFragment: string
+  ): Promise<string> {
+    const topic = await this.getTopicAsync(
+      topicUrlFragment,
+      classroomUrlFragment
+    );
+    return topic.getTopicName();
   }
 }

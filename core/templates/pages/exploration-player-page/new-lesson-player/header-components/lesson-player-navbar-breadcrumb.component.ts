@@ -22,7 +22,11 @@ import {UrlService} from 'services/contextual/url.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {CapitalizePipe} from 'filters/string-utility-filters/capitalize.pipe';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
-import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {
+  I18nLanguageCodeService,
+  TranslationKeyType,
+} from 'services/i18n-language-code.service';
+import {ReadOnlyTopic} from 'domain/topic_viewer/read-only-topic.model';
 
 @Component({
   selector: 'oppia-lesson-player-navbar-breadcrumb',
@@ -32,6 +36,8 @@ import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
   topicName: string = '';
   classroomName: string = '';
+  topicNameTranslationKey: string = '';
+  classroomNameTranslationKey: string = '';
   classroomUrlFragment: string = '';
   topicUrlFragment: string = '';
   isLinkedToTopic: boolean = false;
@@ -60,10 +66,15 @@ export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
     // The topic name request is shared with the player header, so the topic
     // data is fetched from the backend only once.
     this.playerTopicNameService
-      .getTopicNameAsync(this.topicUrlFragment, this.classroomUrlFragment)
+      .getTopicAsync(this.topicUrlFragment, this.classroomUrlFragment)
       .then(
-        (topicName: string) => {
-          this.topicName = topicName;
+        (topic: ReadOnlyTopic) => {
+          this.topicName = topic.getTopicName();
+          this.topicNameTranslationKey =
+            this.i18nLanguageCodeService.getTopicTranslationKey(
+              topic.getTopicId(),
+              TranslationKeyType.TITLE
+            );
         },
         () => {
           this.loggerService.error(
@@ -77,6 +88,10 @@ export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
       .fetchClassroomDataAsync(this.classroomUrlFragment)
       .then(
         classroomData => {
+          this.classroomNameTranslationKey =
+            this.i18nLanguageCodeService.getClassroomTranslationKeys(
+              classroomData.getName()
+            ).name;
           this.classroomName = this.capitalizePipe.transform(
             classroomData.getName()
           );
@@ -117,6 +132,14 @@ export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
 
   isLanguageRTL(): boolean {
     return this.i18nLanguageCodeService.isCurrentLanguageRTL();
+  }
+
+  isTranslationDisplayed(translationKey: string): boolean {
+    return (
+      this.i18nLanguageCodeService.isHackyTranslationAvailable(
+        translationKey
+      ) && !this.i18nLanguageCodeService.isCurrentLanguageEnglish()
+    );
   }
 
   getClassroomUrl(): string {

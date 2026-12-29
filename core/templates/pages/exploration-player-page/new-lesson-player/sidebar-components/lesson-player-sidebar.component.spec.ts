@@ -447,4 +447,26 @@ describe('LessonPlayerSidebarComponent', () => {
     expect(showModalSpy).not.toHaveBeenCalled();
     expect(removeItemSpy).not.toHaveBeenCalled();
   });
+
+  it('should expose the sidebar state on the toggle button', () => {
+    spyOn(pageContextService, 'getExplorationId').and.returnValue('expId');
+    spyOn(urlService, 'getExplorationVersionFromUrl').and.returnValue(1);
+    spyOn(urlService, 'getPidFromUrl').and.returnValue('');
+    spyOn(
+      readOnlyExplorationBackendApiService,
+      'fetchExplorationAsync'
+    ).and.returnValue(new Promise<FetchExplorationBackendResponse>(() => {}));
+    fixture.detectChanges();
+    const button = fixture.nativeElement.querySelector(
+      '.e2e-test-player-sidebar-toggle'
+    );
+
+    component.sidebarIsExpanded = false;
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+
+    component.sidebarIsExpanded = true;
+    fixture.detectChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('true');
+  });
 });

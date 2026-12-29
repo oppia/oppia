@@ -19,6 +19,7 @@
 import {NO_ERRORS_SCHEMA, ChangeDetectorRef} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {TranslateModule} from '@ngx-translate/core';
+import {TextInputRulesService} from './text-input-rules.service';
 import {InteractionAnswer, TextInputAnswer} from 'interactions/answer-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {CurrentInteractionService} from 'pages/exploration-player-page/services/current-interaction.service';
@@ -296,6 +297,26 @@ describe('InteractiveTextInputComponent', () => {
     expect(currentInteractionService.onSubmit).not.toHaveBeenCalled();
     expect(component.errorMessageI18nKey).toEqual(
       'I18N_INTERACTIONS_INPUT_NO_RESPONSE'
+    );
+  });
+
+  it('should submit a corrected answer after a whitespace error', () => {
+    const changeDetectorRef =
+      fixture.debugElement.injector.get(ChangeDetectorRef);
+    spyOn(changeDetectorRef.constructor.prototype, 'detectChanges');
+    spyOn(currentInteractionService, 'onSubmit');
+    spyOn(currentInteractionService, 'showNoResponseError').and.returnValue(
+      true
+    );
+    component.submitAnswer('   ');
+
+    component.updateAnswer('answer');
+    expect(component.errorMessageI18nKey).toEqual('');
+    component.submitAnswer(component.answer);
+
+    expect(currentInteractionService.onSubmit).toHaveBeenCalledOnceWith(
+      'answer',
+      TestBed.inject(TextInputRulesService)
     );
   });
 });
