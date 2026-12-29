@@ -160,6 +160,30 @@ describe('NewInputResponsePairComponent', () => {
     );
   });
 
+  it(
+    'should make feedback accessible to screen readers and keyboard users',
+    () => {
+      component.data = {
+        learnerInput: 'incorrect answer',
+        oppiaResponse: 'Try again.',
+        isHint: false,
+      };
+      component.feedbackIsEnabled = true;
+
+      fixture.detectChanges();
+
+      const feedbackContainer = fixture.debugElement.query(
+        By.css('.conversation-skin-oppia-feedback-container')
+      );
+      expect(feedbackContainer.nativeElement.getAttribute('aria-live')).toBe(
+        'polite'
+      );
+      expect(feedbackContainer.nativeElement.getAttribute('tabindex')).toBe(
+        '0'
+      );
+    }
+  );
+
   it('should check if input response contains video rte element', () => {
     component.data = {
       learnerInput: '',

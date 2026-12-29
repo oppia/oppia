@@ -47,7 +47,9 @@
   <img class="conversation-skin-oppia-avatar rounded-circle" [src]="oppiaAvatarImageUrl" alt="">
 
   <div class="conversation-skin-oppia-feedback-container"
-        *ngIf="feedbackIsEnabled">
+        *ngIf="feedbackIsEnabled"
+        aria-live="polite"
+        tabindex="0">
     <ng-container *ngIf="data.oppiaResponse; else loadingFeedback">
       <div [attr.dir]="'auto'">
         <oppia-rte-output-display [@fadeInOut] [rteString]="data.oppiaResponse" [class]="'oppia-rte-viewer conversation-skin-oppia-feedback-content ' + (bottomSection ? 'e2e-test-conversation-feedback-latest' : '')"
