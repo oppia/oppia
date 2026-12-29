@@ -318,6 +318,11 @@ def save_csrf_secret(csrf_secret: auth_domain.CsrfSecret) -> None:
     auth_models.CsrfSecretModel(
         id=csrf_secret.csrf_secret_id, **csrf_secret.to_dict()
     ).put()
+    caching_services.delete_multi(
+        caching_services.CACHE_NAMESPACE_DEFAULT,
+        None,
+        [csrf_secret.csrf_secret_id],
+    )
 
 
 def get_csrf_secret_value() -> str:

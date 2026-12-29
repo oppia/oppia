@@ -444,12 +444,17 @@ class AuthServicesTests(test_utils.GenericTestBase):
         )
 
     def test_save_csrf_secret(self) -> None:
+        old_secret = auth_services.get_csrf_secret_value()
         new_secret = base64.urlsafe_b64encode(os.urandom(20)).decode('ascii')
+        self.assertNotEqual(old_secret, new_secret)
+
         csrf_secret = auth_domain.CsrfSecret(
             auth_services.CSRF_SECRET_INSTANCE_ID, new_secret
         )
         auth_services.save_csrf_secret(csrf_secret)
+
         saved_model = auth_models.CsrfSecretModel.get(
             auth_services.CSRF_SECRET_INSTANCE_ID
         )
         self.assertEqual(saved_model.oppia_csrf_secret, new_secret)
+        self.assertEqual(auth_services.get_csrf_secret_value(), new_secret)
