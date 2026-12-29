@@ -1343,6 +1343,53 @@ describe('Topic Editor Navbar', () => {
       expect(unpublishSpy).not.toHaveBeenCalled();
     });
 
+    it('should disable mobile Unpublish Topic button when unsaved changes and validation warnings exist', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: true,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      componentInstance.validationIssues = ['Topic url fragment is not valid.'];
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      const unpublishSpy = spyOn(componentInstance, 'unpublishTopic');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-unpublish-topic-button'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(true);
+
+      unpublishButton.click();
+      expect(unpublishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should enable mobile Unpublish Topic button when there are no pending changes', () => {
+      componentInstance.topicRights = TopicRights.createFromBackendDict({
+        published: true,
+        can_publish_topic: true,
+        can_edit_topic: true,
+        can_edit_question: true,
+      });
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const unpublishSpy = spyOn(componentInstance, 'unpublishTopic');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-unpublish-topic-button'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(false);
+
+      unpublishButton.click();
+      expect(unpublishSpy).toHaveBeenCalled();
+    });
+
     it('should enable mobile Publish Topic button and allow publishing when valid and saved', () => {
       componentInstance.topicRights = TopicRights.createFromBackendDict({
         published: false,

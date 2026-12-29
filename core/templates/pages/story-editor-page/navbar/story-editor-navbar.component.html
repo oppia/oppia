@@ -365,6 +365,10 @@
             <hr class="oppia-editor-warnings-separator">
             {{ issue }}
           </div>
+          <div *ngFor="let issue of explorationValidationIssues">
+            <hr class="oppia-editor-warnings-separator">
+            {{ issue }}
+          </div>
           <div *ngFor="let issue of prepublishValidationIssues">
             <hr class="oppia-editor-warnings-separator">
             {{ issue }}
@@ -410,7 +414,7 @@
                 class="story-nav-dropdown-option e2e-test-mobile-publish-button"
                 (click)="unpublishStory()"
                 *ngIf="isStoryPublished()"
-                [disabled]="isStorySaveable()">
+                [disabled]="getChangeListLength() > 0">
           <i class="fas fa-pen navbar-tab-icon"></i>
           <span>Unpublish Story</span>
         </button>

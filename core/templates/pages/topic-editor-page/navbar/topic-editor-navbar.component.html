@@ -144,7 +144,7 @@
                   (click)="unpublishTopic()"
                   *ngIf="topicRights.isPublished() && topicRights.canPublishTopic()"
                   class="e2e-test-mobile-unpublish-topic-button"
-                  [disabled]="topicIsSaveable">
+                  [disabled]="changeListLength > 0">
             <i class="fas fa-pen"></i>
             <span>Unpublish Topic</span>
           </button>

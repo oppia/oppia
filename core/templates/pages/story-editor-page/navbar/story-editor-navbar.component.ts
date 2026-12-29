@@ -75,6 +75,7 @@ export class StoryEditorNavbarComponent implements OnInit {
   PREVIEW = 'Preview';
   directiveSubscriptions = new Subscription();
   explorationValidationIssues: string[] = [];
+  private explorationValidationGeneration = 0;
 
   isSerialChapterFeatureFlagEnabled(): boolean {
     return this.platformFeatureService.status
@@ -142,6 +143,7 @@ export class StoryEditorNavbarComponent implements OnInit {
   }
 
   discardChanges(): void {
+    this.explorationValidationGeneration++;
     this.undoRedoService.clearChanges();
     this.storyEditorStateService.loadStory(this.story.getId());
     this._validateStory();
@@ -191,6 +193,8 @@ export class StoryEditorNavbarComponent implements OnInit {
       this.storyEditorStateService.areAnyExpIdsChanged() ||
       this.forceValidateExplorations
     ) {
+      this.explorationValidationGeneration++;
+      const currentGeneration = this.explorationValidationGeneration;
       this.explorationValidationIssues = [];
       for (let i = 0; i < nodes.length; i++) {
         let explorationId = nodes[i].getExplorationId();
@@ -207,8 +211,10 @@ export class StoryEditorNavbarComponent implements OnInit {
         this.editableStoryBackendApiService
           .validateExplorationsAsync(this.story.getId(), explorationIds)
           .then(validationIssues => {
-            this.explorationValidationIssues =
-              this.explorationValidationIssues.concat(validationIssues);
+            if (currentGeneration === this.explorationValidationGeneration) {
+              this.explorationValidationIssues =
+                this.explorationValidationIssues.concat(validationIssues);
+            }
           });
       }
     }

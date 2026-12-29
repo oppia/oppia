@@ -1114,6 +1114,17 @@ describe('Story editor navbar component', () => {
 
       publishButton.click();
       expect(publishSpy).not.toHaveBeenCalled();
+      component.toggleWarningText();
+      fixture.detectChanges();
+
+      const warningBox = fixture.nativeElement.querySelector(
+        '.warning-box'
+      ) as HTMLElement;
+
+      expect(warningBox).not.toBeNull();
+      expect(warningBox.textContent).toContain(
+        "Some chapters don't have exploration IDs provided."
+      );
     });
 
     it('should disable mobile Publish Story button when prepublishValidationIssues exist and block clicks', () => {
@@ -1172,6 +1183,90 @@ describe('Story editor navbar component', () => {
       unpublishButton.click();
       expect(unpublishSpy).not.toHaveBeenCalled();
     });
+
+    it('should disable mobile Unpublish Story button when unsaved changes and validation warnings exist', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(true);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
+      component.validationIssues = ['Story title should not be empty'];
+      const unpublishSpy = spyOn(component, 'unpublishStory');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(true);
+
+      unpublishButton.click();
+      expect(unpublishSpy).not.toHaveBeenCalled();
+    });
+
+    it('should enable mobile Unpublish Story button when there are no pending changes', () => {
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(true);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      const unpublishSpy = spyOn(component, 'unpublishStory');
+
+      fixture.detectChanges();
+
+      const unpublishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option'
+      ) as HTMLButtonElement;
+      expect(unpublishButton.tagName).toBe('BUTTON');
+      expect(unpublishButton.type).toBe('button');
+      expect(unpublishButton.disabled).toBe(false);
+
+      unpublishButton.click();
+      expect(unpublishSpy).toHaveBeenCalled();
+    });
+
+    it('should ignore stale exploration validation responses after discarding changes', fakeAsync(() => {
+      let resolveStaleValidation!: (issues: string[]) => void;
+      const staleValidationPromise = new Promise<string[]>(resolve => {
+        resolveStaleValidation = resolve;
+      });
+      const validateSpy =
+        editableStoryBackendApiService.validateExplorationsAsync as jasmine.Spy;
+      let callCount = 0;
+      validateSpy.and.callFake(() => {
+        callCount++;
+        if (callCount === 1) {
+          return staleValidationPromise;
+        }
+        return Promise.resolve([]);
+      });
+
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(storyEditorStateService, 'loadStory').and.returnValue();
+      const changeCountSpy = spyOn(
+        undoRedoService,
+        'getChangeCount'
+      ).and.returnValue(1);
+
+      component.forceValidateExplorations = true;
+      (component as unknown as {_validateStory: () => void})._validateStory();
+
+      changeCountSpy.and.returnValue(0);
+      component.discardChanges();
+      tick();
+
+      resolveStaleValidation(['Exploration validation error from stale edit']);
+      tick();
+
+      expect(component.explorationValidationIssues).toEqual([]);
+
+      const publishSpy = spyOn(component, 'publishStory');
+      fixture.detectChanges();
+
+      const publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      expect(publishButton.disabled).toBe(false);
+
+      publishButton.click();
+      expect(publishSpy).toHaveBeenCalled();
+    }));
 
     it('should enable mobile Publish Story button and allow publishing when valid and saved', () => {
       spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
