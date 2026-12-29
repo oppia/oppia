@@ -136,8 +136,6 @@ const submitResponseToInteractionInput = 'oppia-interaction-display input';
 const submitResponseToInteractionTextArea =
   'oppia-interaction-display textarea';
 
-const previousConversationToggleSelector = '.e2e-test-previous-responses-text';
-const formErrorContainer = '.e2e-test-form-error-container';
 const checkpointModalSelector = '.lesson-info-tooltip-add-ons';
 const closeLessonInfoTooltipSelector = '.e2e-test-close-lesson-info-tooltip';
 const progressRemainderModalSelector = '.oppia-progress-reminder-modal';
@@ -519,6 +517,22 @@ const blogCardTagContainerSelector = '.blog-card-tag-container';
 const blogShareButtonSelector = '.share-blog-post-button';
 const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalBodySelector = '.e2e-test-modal-body';
+
+// Get Started page.
+const getStartedUrl = testConstants.URLs.GetStarted;
+const welcomeToOppiaUrl = testConstants.URLs.WelcomeToOppia;
+const electromagnetismUrl = testConstants.URLs.Electromagnetism;
+const programmingWithCarlaUrl = testConstants.URLs.ProgrammingWithCarla;
+const creatingAnExplorationUrl = testConstants.URLs.CreatingAnExploration;
+const embeddingAnExplorationUrl = testConstants.URLs.EmbeddingAnExploration;
+// The "create one here" link points to Google's sign-up entry point, which
+// redirects to testConstants.URLs.ExternalLink.GoogleSignUp.
+const googleSignUpLinkUrl = 'https://accounts.google.com/SignUp';
+const getStartedPageHeading = '.e2e-test-get-started-page';
+const getStartedPageLink = (text: string): string =>
+  `.oppia-get-started a:text-is("${text}")`;
 
 // Contact Us selectors and URLs.
 const navbarGetInvolvedTabContactUsButton =
@@ -758,76 +772,6 @@ export class LoggedOutUser extends BaseUser {
 
     await this.clickAndWaitForNavigation(startHereButtonSelector, true);
     await this.expectElementToBeVisible(startHereButtonSelector, false);
-  }
-
-  /**
-   * Click on the submit answer button.
-   */
-  async clickOnSubmitAnswerButton(): Promise<void> {
-    const feedbackSelector = '.e2e-test-conversation-feedback-latest';
-
-    await this.expectElementToBeClickable(submitAnswerButton);
-
-    // Get current status of old and latest responses to use it later.
-    // Handle cases where elements might not exist.
-    const initialPreviousResponses = await this.page
-      .$eval(
-        previousConversationToggleSelector,
-        element => element?.textContent?.trim() || null
-      )
-      .catch(() => null);
-
-    const initialLatestResponse = await this.page
-      .$eval(feedbackSelector, element => element?.textContent?.trim() || null)
-      .catch(() => null);
-
-    // Wait for 1s to ensure the selected answer is updated in Angular component.
-    await this.page.waitForTimeout(1000);
-    // Click on Submit Answer button.
-    await this.clickOnElementWithSelector(submitAnswerButton);
-
-    // Wait for either element to change content.
-    await this.page.waitForFunction(
-      ({
-        submitButtonSelector,
-        formErrorContainer,
-        selector1,
-        value1,
-        selector2,
-        value2,
-      }: {
-        submitButtonSelector: string;
-        formErrorContainer: string;
-        selector1: string;
-        value1: string | null;
-        selector2: string;
-        value2: string | null;
-      }) => {
-        const submitButton = document.querySelector(submitButtonSelector);
-        const element1 = document.querySelector(selector1);
-        const element2 = document.querySelector(selector2);
-
-        const currentValue1 = element1?.textContent?.trim() || null;
-        const currentValue2 = element2?.textContent?.trim() || null;
-
-        return (
-          (submitButton as HTMLButtonElement)?.disabled ||
-          document.querySelector(formErrorContainer)?.textContent?.trim() !==
-            null ||
-          currentValue1 !== value1 ||
-          currentValue2 !== value2
-        );
-      },
-      {
-        submitButtonSelector: submitAnswerButton,
-        formErrorContainer,
-        selector1: previousConversationToggleSelector,
-        value1: initialPreviousResponses,
-        selector2: feedbackSelector,
-        value2: initialLatestResponse,
-      },
-      {timeout: 10000}
-    );
   }
 
   /**
@@ -1422,6 +1366,16 @@ export class LoggedOutUser extends BaseUser {
         `Expected ${n} hint models, but found ${actualNumberOfHintModels.length}`
       );
     }
+  }
+
+  async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
+    await this.expectElementToBeVisible(commonModalTitleSelector);
+
+    await this.expectTextContentToBe(commonModalTitleSelector, 'Hint');
+    await this.expectTextContentToContain(
+      commonModalBodySelector,
+      expectedHint
+    );
   }
 
   /**
@@ -2685,6 +2639,104 @@ export class LoggedOutUser extends BaseUser {
   ): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.navigateToSplashPage(expectedURL);
+  }
+
+  /**
+   * Navigates to the Get Started page.
+   */
+  async navigateToGetStartedPage(): Promise<void> {
+    await this.goto(getStartedUrl);
+    await this.expectElementToBeVisible(getStartedPageHeading);
+  }
+
+  /**
+   * Checks that the link with the given text on the Get Started page points
+   * to the expected URL. The link is not opened, since it leads to an
+   * external site.
+   * @param {string} linkText - The text of the link.
+   * @param {string} expectedUrl - The expected href of the link.
+   */
+  private async expectGetStartedPageLinkToHaveHref(
+    linkText: string,
+    expectedUrl: string
+  ): Promise<void> {
+    await this.expectLinkToHaveHref(getStartedPageLink(linkText), expectedUrl);
+  }
+
+  /**
+   * Checks that the "create one here" link on the Get Started page points to the Google account sign-up page.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectCreateOneHereLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'create one here',
+      googleSignUpLinkUrl
+    );
+  }
+
+  /**
+   * Checks that the "Welcome to Oppia" link on the Get Started page points to the "Welcome to Oppia" exploration.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectWelcomeToOppiaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Welcome to Oppia',
+      welcomeToOppiaUrl
+    );
+  }
+
+  /**
+   * Checks that the "Get Electrified!" link on the Get Started page points to the "Get Electrified!" collection.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectGetElectrifiedLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Get Electrified!',
+      electromagnetismUrl
+    );
+  }
+
+  /**
+   * Checks that the "Programming with Carla" link on the Get Started page points to the "Programming with Carla" collection.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectProgrammingWithCarlaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Programming with Carla',
+      programmingWithCarlaUrl
+    );
+  }
+
+  /**
+   * Checks that the "in our user documentation" link on the Get Started page points to the "Creating an Exploration" user documentation.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectInOurUserDocumentationLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'in our user documentation',
+      creatingAnExplorationUrl
+    );
+  }
+
+  /**
+   * Checks that the "embed it in your own web page" link on the Get Started page points to the "Embedding an Exploration" user documentation.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectEmbedItInYourOwnWebPageLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'embed it in your own web page',
+      embeddingAnExplorationUrl
+    );
+  }
+
+  /**
+   * Clicks the "discover more ways to get involved" link on the Get Started
+   * page and checks that it opens the Contact page.
+   */
+  async clickDiscoverMoreWaysToGetInvolvedLinkOnGetStartedPage(): Promise<void> {
+    const link = getStartedPageLink('discover more ways to get involved');
+    await this.expectElementToBeVisible(link);
+    await this.clickButtonToNavigateToNewPage(link, contactUrl);
   }
 
   /**
