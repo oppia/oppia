@@ -2671,7 +2671,21 @@ describe('New Conversation skin component', () => {
       ).and.returnValue([createExplorationSummary('1')]);
       spyOn(componentInstance, 'getIsInStoryMode').and.returnValue(isStory);
       if (isCollection) {
-        componentInstance.collectionSummary = {} as CollectionSummary;
+        componentInstance.collectionSummary = new CollectionSummary(
+          'category',
+          false,
+          1000,
+          'collectionId',
+          1000,
+          'en',
+          'objective',
+          'public',
+          'bg_color',
+          'icon_url',
+          'title',
+          0,
+          0
+        );
       }
       spyOn(componentInstance, 'canWindowShowTwoCards').and.returnValue(true);
       spyOn(
@@ -2702,8 +2716,10 @@ describe('New Conversation skin component', () => {
   });
 
   describe('isSubmitButtonShown', () => {
+    let getAnswerIsBeingProcessedSpy: jasmine.Spy;
+
     beforeEach(() => {
-      spyOn(
+      getAnswerIsBeingProcessedSpy = spyOn(
         conversationFlowService,
         'getAnswerIsBeingProcessed'
       ).and.returnValue(false);
@@ -2739,9 +2755,7 @@ describe('New Conversation skin component', () => {
     });
 
     it('should hide Submit while an answer is being processed', () => {
-      (
-        conversationFlowService.getAnswerIsBeingProcessed as jasmine.Spy
-      ).and.returnValue(true);
+      getAnswerIsBeingProcessedSpy.and.returnValue(true);
       spyOn(componentInstance, 'getDisplayedCard').and.returnValue(
         displayedCard
       );

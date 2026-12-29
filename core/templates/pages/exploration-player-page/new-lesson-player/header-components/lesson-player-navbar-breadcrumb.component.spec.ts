@@ -25,10 +25,7 @@ import {
   flushMicrotasks,
   waitForAsync,
 } from '@angular/core/testing';
-import {
-  ReadOnlyTopicBackendDict,
-  ReadOnlyTopic,
-} from '../../../../domain/topic_viewer/read-only-topic.model';
+import {ReadOnlyTopic} from '../../../../domain/topic_viewer/read-only-topic.model';
 import {TopicViewerBackendApiService} from '../../../../domain/topic_viewer/topic-viewer-backend-api.service';
 import {UrlService} from '../../../../services/contextual/url.service';
 import {LoggerService} from '../../../../services/contextual/logger.service';
@@ -60,6 +57,7 @@ describe('Lesson player navbar breadcrumb component', () => {
   let topicViewerBackendApiService: TopicViewerBackendApiService;
   let classroomBackendApiService: ClassroomBackendApiService;
   let capitalizePipe: CapitalizePipe;
+  let fetchTopicDataAsyncSpy: jasmine.Spy;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -88,7 +86,10 @@ describe('Lesson player navbar breadcrumb component', () => {
     classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
     capitalizePipe = TestBed.inject(CapitalizePipe);
 
-    spyOn(topicViewerBackendApiService, 'fetchTopicDataAsync').and.resolveTo(
+    fetchTopicDataAsyncSpy = spyOn(
+      topicViewerBackendApiService,
+      'fetchTopicDataAsync'
+    ).and.resolveTo(
       ReadOnlyTopic.createFromBackendDict({
         subtopics: [],
         skill_descriptions: {},
@@ -103,7 +104,7 @@ describe('Lesson player navbar breadcrumb component', () => {
         meta_tag_content: 'content',
         page_title_fragment_for_web: 'title',
         classroom_name: 'math',
-      } as ReadOnlyTopicBackendDict)
+      })
     );
   });
 
@@ -161,9 +162,7 @@ describe('Lesson player navbar breadcrumb component', () => {
         urlService,
         'getClassroomUrlFragmentFromLearnerUrl'
       ).and.returnValue('classroom1');
-      (
-        topicViewerBackendApiService.fetchTopicDataAsync as jasmine.Spy
-      ).and.returnValue(Promise.reject(new Error('404')));
+      fetchTopicDataAsyncSpy.and.returnValue(Promise.reject(new Error('404')));
       spyOn(loggerService, 'error');
 
       componentInstance.ngOnInit();

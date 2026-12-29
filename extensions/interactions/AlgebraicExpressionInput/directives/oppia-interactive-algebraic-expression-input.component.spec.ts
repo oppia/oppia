@@ -214,7 +214,7 @@ describe('AlgebraicExpressionInputInteractive', () => {
         currentInteractionService,
         'registerCurrentInteraction'
       ).and.callFake((submitFn, validateFn) => {
-        validityFn = validateFn as () => boolean;
+        validityFn = validateFn;
       });
       component.ngOnInit();
     });

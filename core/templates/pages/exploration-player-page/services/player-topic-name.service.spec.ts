@@ -18,10 +18,7 @@
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {TestBed} from '@angular/core/testing';
-import {
-  ReadOnlyTopic,
-  ReadOnlyTopicBackendDict,
-} from 'domain/topic_viewer/read-only-topic.model';
+import {ReadOnlyTopic} from 'domain/topic_viewer/read-only-topic.model';
 import {TopicViewerBackendApiService} from 'domain/topic_viewer/topic-viewer-backend-api.service';
 import {PlayerTopicNameService} from './player-topic-name.service';
 
@@ -45,7 +42,7 @@ describe('PlayerTopicNameService', () => {
       meta_tag_content: 'content',
       page_title_fragment_for_web: 'title',
       classroom_name: 'math',
-    } as ReadOnlyTopicBackendDict);
+    });
 
   beforeEach(() => {
     TestBed.configureTestingModule({
