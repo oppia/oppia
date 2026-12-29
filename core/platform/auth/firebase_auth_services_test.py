@@ -1638,6 +1638,13 @@ class GenericAssociationTests(FirebaseAuthServicesTestBase):
                 auth_domain.AuthIdUserIdPair('aid', 'uid')
             )
 
+        stored_model = auth_models.UserAuthDetailsModel.get_multi(
+            ['uid'], include_deleted=True
+        )[0]
+        assert stored_model is not None
+        self.assertTrue(stored_model.deleted)
+        self.assertIsNone(stored_model.firebase_auth_id)
+
         # No partial mappings should be saved.
         self.assertIsNone(
             firebase_auth_services.get_user_id_from_auth_id('aid')
@@ -1660,6 +1667,13 @@ class GenericAssociationTests(FirebaseAuthServicesTestBase):
                     auth_domain.AuthIdUserIdPair('aid2', 'uid2'),
                 ]
             )
+
+        stored_model = auth_models.UserAuthDetailsModel.get_multi(
+            ['uid1'], include_deleted=True
+        )[0]
+        assert stored_model is not None
+        self.assertTrue(stored_model.deleted)
+        self.assertIsNone(stored_model.firebase_auth_id)
 
         # No partial mappings should be saved for either pair.
         self.assertIsNone(
