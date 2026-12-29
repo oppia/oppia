@@ -496,12 +496,16 @@ test.describe('CodeRabbit review fixes regression tests', () => {
                 <span>Save and translate another</span>
               </button>
               <script>
-                window.__releaseTransition = null;
+                window.__transitionGate = (() => {
+                  let release;
+                  const promise = new Promise(resolve => {
+                    release = resolve;
+                  });
+                  return {promise, release};
+                })();
                 document.querySelector('.e2e-test-save-button').addEventListener('click', async () => {
                   await fetch('http://oppia.test/suggestionhandler/', {method: 'POST'});
-                  await new Promise(resolve => {
-                    window.__releaseTransition = resolve;
-                  });
+                  await window.__transitionGate.promise;
                   document.querySelector('.oppia-translatable-text-section strong').textContent =
                     'Please translate the given objective in Hindi:';
                   const wrapper = document.getElementById('source-wrapper');
@@ -530,6 +534,10 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     let saveSettled = false;
     let savePromise: Promise<boolean> | null = null;
 
+    type FallbackTransitionWindow = Window & {
+      __transitionGate?: {release: () => void};
+    };
+
     try {
       savePromise = submitter
         .saveTranslationAndMoveToNextItem()
@@ -539,25 +547,11 @@ test.describe('CodeRabbit review fixes regression tests', () => {
         });
 
       await expect.poll(() => postCompleted).toBe(true);
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              typeof (
-                window as Window & {
-                  __releaseTransition?: (() => void) | null;
-                }
-              ).__releaseTransition === 'function'
-          )
-        )
-        .toBe(true);
       await page.waitForTimeout(200);
       expect(saveSettled).toBe(false);
 
       await page.evaluate(() => {
-        (
-          window as Window & {__releaseTransition?: (() => void) | null}
-        ).__releaseTransition?.();
+        (window as FallbackTransitionWindow).__transitionGate?.release();
       });
 
       const hasMore = await savePromise;
@@ -580,9 +574,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     } finally {
       await page
         .evaluate(() => {
-          (
-            window as Window & {__releaseTransition?: (() => void) | null}
-          ).__releaseTransition?.();
+          (window as FallbackTransitionWindow).__transitionGate?.release();
         })
         .catch(() => {});
       if (savePromise) {
@@ -615,18 +607,21 @@ test.describe('CodeRabbit review fixes regression tests', () => {
                   <span>Save and translate another</span>
                 </button>
                 <script>
-                  window.__releaseTextUpdate = null;
-                  window.__releaseIndexUpdate = null;
+                  const createPageGate = () => {
+                    let release;
+                    const promise = new Promise(resolve => {
+                      release = resolve;
+                    });
+                    return {promise, release};
+                  };
+                  window.__textUpdateGate = createPageGate();
+                  window.__indexUpdateGate = createPageGate();
                   document.querySelector('.e2e-test-save-button').addEventListener('click', async () => {
                     await fetch('http://oppia.test/suggestionhandler/', {method: 'POST'});
-                    await new Promise(resolve => {
-                      window.__releaseTextUpdate = resolve;
-                    });
+                    await window.__textUpdateGate.promise;
                     const container = document.querySelector('.oppia-text-to-translate-container');
                     container.textContent = 'Learn dividing a birthday cake';
-                    await new Promise(resolve => {
-                      window.__releaseIndexUpdate = resolve;
-                    });
+                    await window.__indexUpdateGate.promise;
                     container.setAttribute('data-translation-index', '1');
                   });
                 </script>
@@ -653,8 +648,8 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     let savePromise: Promise<boolean> | null = null;
 
     type IndexedTransitionWindow = Window & {
-      __releaseTextUpdate?: (() => void) | null;
-      __releaseIndexUpdate?: (() => void) | null;
+      __textUpdateGate?: {release: () => void};
+      __indexUpdateGate?: {release: () => void};
     };
 
     try {
@@ -666,30 +661,34 @@ test.describe('CodeRabbit review fixes regression tests', () => {
         });
 
       await expect.poll(() => postCompleted).toBe(true);
-      await expect
-        .poll(() =>
-          page.evaluate(
-            () =>
-              typeof (window as IndexedTransitionWindow).__releaseTextUpdate ===
-              'function'
-          )
-        )
-        .toBe(true);
       expect(saveSettled).toBe(false);
 
       // Gate 1: Update source text while keeping data-translation-index at "0".
       await page.evaluate(() => {
-        (window as IndexedTransitionWindow).__releaseTextUpdate?.();
+        (window as IndexedTransitionWindow).__textUpdateGate?.release();
       });
       await expect
         .poll(() =>
-          page.evaluate(
-            () =>
-              typeof (window as IndexedTransitionWindow)
-                .__releaseIndexUpdate === 'function'
-          )
+          page.evaluate(() => {
+            const container = document.querySelector(
+              '.oppia-text-to-translate-container'
+            );
+            return container?.textContent?.trim() ?? '';
+          })
         )
-        .toBe(true);
+        .toBe('Learn dividing a birthday cake');
+
+      // Allow multiple animation frames and a short macrotask turn so any
+      // text-only waitForFunction/toHaveText observer would settle and fail here.
+      await page.evaluate(
+        () =>
+          new Promise<void>(resolve =>
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => setTimeout(resolve, 150))
+            )
+          )
+      );
+
       const midState = await page.evaluate(() => {
         const container = document.querySelector(
           '.oppia-text-to-translate-container'
@@ -705,7 +704,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
       // Gate 2: Increment data-translation-index to "1" and confirm completion.
       await page.evaluate(() => {
-        (window as IndexedTransitionWindow).__releaseIndexUpdate?.();
+        (window as IndexedTransitionWindow).__indexUpdateGate?.release();
       });
 
       const hasMore = await savePromise;
@@ -722,14 +721,118 @@ test.describe('CodeRabbit review fixes regression tests', () => {
       await page
         .evaluate(() => {
           const win = window as IndexedTransitionWindow;
-          win.__releaseTextUpdate?.();
-          win.__releaseIndexUpdate?.();
+          win.__textUpdateGate?.release();
+          win.__indexUpdateGate?.release();
         })
         .catch(() => {});
       if (savePromise) {
         await savePromise.catch(() => {});
       }
     }
+  });
+
+  test('pre-initialized translation gates clean up cleanly when an assertion fails before delayed POST completes', async ({
+    page,
+  }) => {
+    const postGate = createGate();
+    let postIntercepted = false;
+    let gatesReleasedInFinally = false;
+    let helperSettledInFinally = false;
+
+    await page.route(
+      'http://oppia.test/translation-modal-cleanup-pre-post',
+      async route => {
+        await route.fulfill({
+          contentType: 'text/html',
+          body: `
+            <!DOCTYPE html>
+            <html>
+              <body>
+                <div class="e2e-test-translate-text-header-container">Header</div>
+                <div class="oppia-translatable-text-section">
+                  <strong>Please translate the given title in Hindi:</strong>
+                  <a class="e2e-test-skip-translation-button">Skip</a>
+                </div>
+                <div class="oppia-text-to-translate-container" data-translation-index="0">Fair Shares</div>
+                <button class="e2e-test-save-button">
+                  <span>Save and translate another</span>
+                </button>
+                <script>
+                  const createPageGate = () => {
+                    let release;
+                    const promise = new Promise(resolve => {
+                      release = resolve;
+                    });
+                    return {promise, release};
+                  };
+                  window.__textUpdateGate = createPageGate();
+                  window.__indexUpdateGate = createPageGate();
+                  document.querySelector('.e2e-test-save-button').addEventListener('click', async () => {
+                    await fetch('http://oppia.test/suggestionhandler/', {method: 'POST'});
+                    await window.__textUpdateGate.promise;
+                    const container = document.querySelector('.oppia-text-to-translate-container');
+                    container.textContent = 'Learn dividing a birthday cake';
+                    await window.__indexUpdateGate.promise;
+                    container.setAttribute('data-translation-index', '1');
+                  });
+                </script>
+              </body>
+            </html>
+          `,
+        });
+      }
+    );
+
+    await page.route('http://oppia.test/suggestionhandler/', async route => {
+      postIntercepted = true;
+      await postGate.promise;
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({}),
+      });
+    });
+
+    await page.goto('http://oppia.test/translation-modal-cleanup-pre-post');
+
+    const submitter = new TranslationSubmitter(page);
+    let savePromise: Promise<boolean> | null = null;
+    let caughtError: Error | null = null;
+
+    type PrePostWindow = Window & {
+      __textUpdateGate?: {release: () => void};
+      __indexUpdateGate?: {release: () => void};
+    };
+
+    try {
+      try {
+        savePromise = submitter.saveTranslationAndMoveToNextItem();
+        await expect.poll(() => postIntercepted).toBe(true);
+        throw new Error('Intentional failure before delayed POST completes.');
+      } finally {
+        postGate.release();
+        await page
+          .evaluate(() => {
+            const win = window as PrePostWindow;
+            win.__textUpdateGate?.release();
+            win.__indexUpdateGate?.release();
+          })
+          .catch(() => {});
+        gatesReleasedInFinally = true;
+        if (savePromise) {
+          await savePromise.catch(() => {});
+          helperSettledInFinally = true;
+        }
+      }
+    } catch (error) {
+      caughtError = error as Error;
+    }
+
+    expect(gatesReleasedInFinally).toBe(true);
+    expect(helperSettledInFinally).toBe(true);
+    expect(caughtError?.message).toBe(
+      'Intentional failure before delayed POST completes.'
+    );
   });
 
   test('gated test cleanup releases gate and settles helper promise when intermediate assertion fails', async ({
