@@ -2215,9 +2215,7 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
             'get_translation_suggestions_in_review_by_entity_ids',
             lambda *_: [None],
         )
-        count_function = (
-            opportunity_services.build_entity_id_to_translation_suggestion_in_review_count
-        )
+        count_function = opportunity_services.build_entity_id_to_translation_suggestion_in_review_count
         with suggestions_swap:
             counts = count_function(['exp_1'], 'hi')
         self.assertEqual(dict(counts), {})

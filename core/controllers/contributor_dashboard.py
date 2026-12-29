@@ -517,10 +517,8 @@ class ReviewableOpportunitiesHandler(
                 ordered_exp_opp_summaries[item.id] = item
 
         if language and ordered_exp_opp_summaries:
-            exp_id_to_in_review_count = (
-                opportunity_services.build_entity_id_to_translation_suggestion_in_review_count(
-                    list(ordered_exp_opp_summaries.keys()), language
-                )
+            exp_id_to_in_review_count = opportunity_services.build_entity_id_to_translation_suggestion_in_review_count(
+                list(ordered_exp_opp_summaries.keys()), language
             )
             for exp_id, opp_summary in ordered_exp_opp_summaries.items():
                 if exp_id in exp_id_to_in_review_count:
