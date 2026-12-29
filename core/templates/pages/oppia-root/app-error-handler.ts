@@ -30,10 +30,22 @@ const isObject = <T>(value: T): value is T & object => {
 };
 
 const isErrorLike = <T>(value: T): value is T & Error => {
+  const tag = Object.prototype.toString.call(value);
   return (
     value instanceof Error ||
-    Object.prototype.toString.call(value) === '[object DOMException]'
+    tag === '[object Error]' ||
+    tag === '[object DOMException]'
   );
+};
+
+const getErrorMessageText = <T>(value: T): string => {
+  if (isObject(value)) {
+    const message = Reflect.get(value, 'message');
+    if (typeof message === 'string') {
+      return message;
+    }
+  }
+  return String(value);
 };
 
 export class AppErrorHandler extends ErrorHandler {
@@ -107,10 +119,7 @@ export class AppErrorHandler extends ErrorHandler {
       }
     }
 
-    const errorMessage =
-      typeof normalizedError.message === 'string'
-        ? normalizedError.message
-        : String(error);
+    const errorMessage = getErrorMessageText(error);
 
     // Suppress unhandled rejection errors status code -1, because -1 is the
     // status code for aborted requests.

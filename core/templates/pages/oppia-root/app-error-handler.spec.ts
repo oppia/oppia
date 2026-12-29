@@ -141,4 +141,69 @@ describe('AppErrorHandler', () => {
     expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
     expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
   }));
+
+  it('should preserve identity and stack of an Error from another realm', fakeAsync(() => {
+    const iframe = document.createElement('iframe');
+    document.body.appendChild(iframe);
+    const iframeWindow = iframe.contentWindow;
+    if (!iframeWindow) {
+      throw new Error('Failed to create iframe window');
+    }
+    const iframeGlobal = iframeWindow as Window & typeof globalThis;
+    const crossRealmError = new iframeGlobal.Error('Cross-realm failure');
+
+    expect(crossRealmError instanceof Error).toBe(false);
+    expect(Object.prototype.toString.call(crossRealmError)).toBe(
+      '[object Error]'
+    );
+
+    try {
+      handler.handleError(crossRealmError);
+
+      const request = httpTestingController.expectOne('/frontend_errors');
+      expect(request.request.body.error).toContain('Cross-realm failure');
+      request.flush({});
+      tick();
+
+      expect(loggerService.error).toHaveBeenCalledWith('Cross-realm failure');
+      expect(superHandleErrorSpy).toHaveBeenCalled();
+      const forwardedError = superHandleErrorSpy.calls.mostRecent().args[0];
+      expect(forwardedError).toBe(crossRealmError);
+      expect(forwardedError.stack).toBe(crossRealmError.stack);
+    } finally {
+      iframe.remove();
+    }
+  }));
+
+  it('should suppress aborted rejection messages on object-shaped errors', fakeAsync(() => {
+    handler.handleError({
+      message: 'Possibly unhandled rejection: {"status":-1}',
+    });
+
+    httpTestingController.expectNone('/frontend_errors');
+    expect(loggerService.error).not.toHaveBeenCalled();
+    expect(superHandleErrorSpy).not.toHaveBeenCalled();
+
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('Follow-up failure');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
+
+  it('should log and post a string message from an object-shaped error', fakeAsync(() => {
+    handler.handleError({message: 'boom'});
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('boom');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('boom');
+  }));
 });
