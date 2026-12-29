@@ -40,6 +40,7 @@ import {MatBottomSheet} from '@angular/material/bottom-sheet';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
+import {AlertsService} from 'services/alerts.service';
 
 require('interactions/interactionsRequires.ts');
 
@@ -69,7 +70,8 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
     private lazyCssLoaderService: LazyCssLoaderService,
     private ngbModal: NgbModal,
     private bottomSheet: MatBottomSheet,
-    private windowDimensionsService: WindowDimensionsService
+    private windowDimensionsService: WindowDimensionsService,
+    private alertsService: AlertsService
   ) {}
 
   ngOnInit(): void {
@@ -86,47 +88,52 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
 
     this.readOnlyExplorationBackendApiService
       .fetchExplorationAsync(explorationId, null)
-      .then((response: FetchExplorationBackendResponse) => {
-        this.explorationTitle = response.exploration.title;
-        // The onLangChange event is initially fired before the exploration is
-        // loaded. Hence the first setpageTitle() call needs to made
-        // manually, and the onLangChange subscription is added after
-        // the exploration is fetch from the backend.
-        this.setPageTitle();
-        this.entityVoiceoversService.init(
-          explorationId,
-          'exploration',
-          response.version,
-          response.exploration.language_code
-        );
+      .then(
+        (response: FetchExplorationBackendResponse) => {
+          this.explorationTitle = response.exploration.title;
+          // The onLangChange event is initially fired before the exploration is
+          // loaded. Hence the first setpageTitle() call needs to made
+          // manually, and the onLangChange subscription is added after
+          // the exploration is fetch from the backend.
+          this.setPageTitle();
+          this.entityVoiceoversService.init(
+            explorationId,
+            'exploration',
+            response.version,
+            response.exploration.language_code
+          );
 
-        this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
-          this.voiceoversAreLoaded = true;
-        });
-        this.subscribeToOnLangChange();
-        this.metaTagCustomizationService.addOrReplaceMetaTags([
-          {
-            propertyType: 'itemprop',
-            propertyValue: 'name',
-            content: response.exploration.title,
-          },
-          {
-            propertyType: 'itemprop',
-            propertyValue: 'description',
-            content: response.exploration.objective,
-          },
-          {
-            propertyType: 'property',
-            propertyValue: 'og:title',
-            content: response.exploration.title,
-          },
-          {
-            propertyType: 'property',
-            propertyValue: 'og:description',
-            content: response.exploration.objective,
-          },
-        ]);
-      })
+          this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
+            this.voiceoversAreLoaded = true;
+          });
+          this.subscribeToOnLangChange();
+          this.metaTagCustomizationService.addOrReplaceMetaTags([
+            {
+              propertyType: 'itemprop',
+              propertyValue: 'name',
+              content: response.exploration.title,
+            },
+            {
+              propertyType: 'itemprop',
+              propertyValue: 'description',
+              content: response.exploration.objective,
+            },
+            {
+              propertyType: 'property',
+              propertyValue: 'og:title',
+              content: response.exploration.title,
+            },
+            {
+              propertyType: 'property',
+              propertyValue: 'og:description',
+              content: response.exploration.objective,
+            },
+          ]);
+        },
+        () => {
+          this.alertsService.addWarning('Failed to load the exploration.');
+        }
+      )
       .finally(() => {
         this.isLoadingExploration = false;
       });

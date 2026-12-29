@@ -47,6 +47,7 @@ import {CookieService} from 'ngx-cookie';
 import {TranslateCacheService} from 'ngx-translate-cache';
 import {Subscription} from 'rxjs';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
+import {AlertsService} from 'services/alerts.service';
 import {Interaction} from 'domain/exploration/interaction.model';
 import {InputResponsePair, StateCard} from 'domain/state_card/state-card.model';
 
@@ -281,6 +282,40 @@ describe('New Lesson Player Page', () => {
     expect(componentInstance.explorationIsUnpublished).toBe(false);
     expect(componentInstance.pageIsIframed).toBe(false);
     expect(componentInstance.voiceoversAreLoaded).toBe(true);
+  }));
+
+  it('should show a warning if the exploration cannot be loaded', fakeAsync(() => {
+    const alertsService = TestBed.inject(AlertsService);
+    spyOn(pageContextService, 'getExplorationId').and.returnValue('exp_id');
+    spyOn(
+      readOnlyExplorationBackendApiService,
+      'fetchExplorationAsync'
+    ).and.returnValue(
+      Promise.reject(
+        'Http failure response for /explorehandler/init/exp_id: ' +
+          '500 Internal Server Error'
+      )
+    );
+    spyOn(
+      explorationPermissionsBackendApiService,
+      'getPermissionsAsync'
+    ).and.returnValue(Promise.resolve(createPermissionsResponse(false)));
+    spyOn(entityVoiceoversService, 'fetchEntityVoiceovers');
+    spyOn(componentInstance, 'setPageTitle');
+    spyOn(alertsService, 'addWarning');
+
+    componentInstance.ngOnInit();
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to load the exploration.'
+    );
+    expect(componentInstance.setPageTitle).not.toHaveBeenCalled();
+    expect(
+      entityVoiceoversService.fetchEntityVoiceovers
+    ).not.toHaveBeenCalled();
+    expect(componentInstance.voiceoversAreLoaded).toBe(false);
+    expect(componentInstance.isLoadingExploration).toBe(false);
   }));
 
   it('should set explorationIsUnpublished to true when canPublish is true', fakeAsync(() => {

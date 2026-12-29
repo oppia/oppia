@@ -43,6 +43,7 @@ import {PlayerTranscriptService} from '../services/player-transcript.service';
 import {I18nService} from 'i18n/i18n.service';
 import {MobileMenuService} from 'pages/exploration-player-page/services/mobile-menu.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
+import {AlertsService} from 'services/alerts.service';
 
 require('interactions/interactionsRequires.ts');
 
@@ -76,7 +77,8 @@ export class NewLessonPlayerPageComponent implements OnDestroy {
     private contentTranslationLanguageService: ContentTranslationLanguageService,
     private playerTranscriptService: PlayerTranscriptService,
     private contentTranslationManagerService: ContentTranslationManagerService,
-    private lazyCssLoaderService: LazyCssLoaderService
+    private lazyCssLoaderService: LazyCssLoaderService,
+    private alertsService: AlertsService
   ) {}
 
   ngOnInit(): void {
@@ -84,49 +86,54 @@ export class NewLessonPlayerPageComponent implements OnDestroy {
     let explorationId = this.pageContextService.getExplorationId();
     this.readOnlyExplorationBackendApiService
       .fetchExplorationAsync(explorationId, null)
-      .then((response: FetchExplorationBackendResponse) => {
-        this.explorationTitle = response.exploration.title;
-        // The onLangChange event is initially fired before the exploration is
-        // loaded. Hence the first setpageTitle() call needs to made
-        // manually, and the onLangChange subscription is added after
-        // the exploration is fetch from the backend.
-        this.setPageTitle();
-        const currentSiteLanugage =
-          this.i18nLanguageCodeService.getCurrentI18nLanguageCode();
-        this.entityVoiceoversService.init(
-          explorationId,
-          'exploration',
-          response.version,
-          currentSiteLanugage
-        );
+      .then(
+        (response: FetchExplorationBackendResponse) => {
+          this.explorationTitle = response.exploration.title;
+          // The onLangChange event is initially fired before the exploration is
+          // loaded. Hence the first setpageTitle() call needs to made
+          // manually, and the onLangChange subscription is added after
+          // the exploration is fetch from the backend.
+          this.setPageTitle();
+          const currentSiteLanugage =
+            this.i18nLanguageCodeService.getCurrentI18nLanguageCode();
+          this.entityVoiceoversService.init(
+            explorationId,
+            'exploration',
+            response.version,
+            currentSiteLanugage
+          );
 
-        this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
-          this.voiceoversAreLoaded = true;
-        });
-        this.subscribeToOnLangChange();
-        this.metaTagCustomizationService.addOrReplaceMetaTags([
-          {
-            propertyType: 'itemprop',
-            propertyValue: 'name',
-            content: response.exploration.title,
-          },
-          {
-            propertyType: 'itemprop',
-            propertyValue: 'description',
-            content: response.exploration.objective,
-          },
-          {
-            propertyType: 'property',
-            propertyValue: 'og:title',
-            content: response.exploration.title,
-          },
-          {
-            propertyType: 'property',
-            propertyValue: 'og:description',
-            content: response.exploration.objective,
-          },
-        ]);
-      })
+          this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
+            this.voiceoversAreLoaded = true;
+          });
+          this.subscribeToOnLangChange();
+          this.metaTagCustomizationService.addOrReplaceMetaTags([
+            {
+              propertyType: 'itemprop',
+              propertyValue: 'name',
+              content: response.exploration.title,
+            },
+            {
+              propertyType: 'itemprop',
+              propertyValue: 'description',
+              content: response.exploration.objective,
+            },
+            {
+              propertyType: 'property',
+              propertyValue: 'og:title',
+              content: response.exploration.title,
+            },
+            {
+              propertyType: 'property',
+              propertyValue: 'og:description',
+              content: response.exploration.objective,
+            },
+          ]);
+        },
+        () => {
+          this.alertsService.addWarning('Failed to load the exploration.');
+        }
+      )
       .finally(() => {
         this.isLoadingExploration = false;
       });
