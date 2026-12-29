@@ -83,6 +83,12 @@ export class CheckpointBarComponent implements OnInit {
         this.updateLessonProgressBar();
       })
     );
+
+    this.directiveSubscriptions.add(
+      this.playerPositionService.onLoadedMostRecentCheckpoint.subscribe(() => {
+        this.updateLessonProgressBar();
+      })
+    );
   }
 
   getCompletedProgressBarWidth(): number {
@@ -90,6 +96,15 @@ export class CheckpointBarComponent implements OnInit {
     const displayedCardIndex =
       this.playerPositionService.getDisplayedCardIndex();
     const segmentWidth = 100 / this.checkpointCount;
+
+    if (
+      this.checkpointProgressService.getIsExplorationCompleted() &&
+      this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex() ===
+        this.checkpointCount &&
+      this.checkpointCount > 1
+    ) {
+      return 100;
+    }
 
     if (displayedCardIndex === checkpointIndexes[0]) {
       return 0; // No progress needed; it's the first checkpoint.
@@ -177,16 +192,26 @@ export class CheckpointBarComponent implements OnInit {
     if (!this.expEnded) {
       const mostRecentlyReachedCheckpointIndex =
         this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex();
-      this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+      const isLessonCompleted =
+        this.checkpointProgressService.getIsExplorationCompleted() &&
+        mostRecentlyReachedCheckpointIndex === this.checkpointCount &&
+        this.checkpointCount > 1;
 
-      let displayedCardIndex =
-        this.playerPositionService.getDisplayedCardIndex();
-      if (displayedCardIndex > 0) {
-        if (stateCard.isTerminal()) {
-          this.checkpointStatusArray[this.checkpointCount] =
-            CHECKPOINT_STATUS_COMPLETED;
-          this.completedCheckpointsCount += 1;
-          this.expEnded = true;
+      if (isLessonCompleted) {
+        this.completedCheckpointsCount = this.checkpointCount;
+        this.expEnded = true;
+      } else {
+        this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+
+        let displayedCardIndex =
+          this.playerPositionService.getDisplayedCardIndex();
+        if (displayedCardIndex > 0) {
+          if (stateCard.isTerminal()) {
+            this.checkpointStatusArray[this.checkpointCount] =
+              CHECKPOINT_STATUS_COMPLETED;
+            this.completedCheckpointsCount += 1;
+            this.expEnded = true;
+          }
         }
       }
     }
@@ -215,12 +240,12 @@ export class CheckpointBarComponent implements OnInit {
       this.checkpointStatusArray[i] = CHECKPOINT_STATUS_INCOMPLETE;
     }
 
-    if (!stateCard.isTerminal()) {
-      this.checkpointStatusArray[this.checkpointCount] =
-        CHECKPOINT_STATUS_INCOMPLETE;
-    } else {
+    if (stateCard.isTerminal() || this.expEnded) {
       this.checkpointStatusArray[this.checkpointCount] =
         CHECKPOINT_STATUS_COMPLETED;
+    } else {
+      this.checkpointStatusArray[this.checkpointCount] =
+        CHECKPOINT_STATUS_INCOMPLETE;
     }
   }
 

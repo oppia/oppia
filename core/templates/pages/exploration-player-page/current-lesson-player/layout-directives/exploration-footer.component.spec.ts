@@ -1628,6 +1628,39 @@ describe('ExplorationFooterComponent', () => {
 
     expect(component.completedCheckpointsCount).toBe(3);
   }));
+
+  it('should cap completedCheckpointsCount at checkpointCount when on terminal card after completed revisit', fakeAsync(() => {
+    const checkpointProgressService = TestBed.inject(CheckpointProgressService);
+    const ngbModal = TestBed.inject(NgbModal);
+    spyOn(
+      checkpointProgressService,
+      'getIsExplorationCompleted'
+    ).and.returnValue(true);
+    spyOn(component, 'getMostRecentlyReachedCheckpointIndex').and.returnValue(
+      3
+    );
+    spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(2);
+    spyOn(explorationEngineService, 'getState').and.returnValue({
+      name: 'End',
+    } as never);
+    spyOn(explorationEngineService, 'getStateCardByName').and.returnValue({
+      isTerminal: () => true,
+    } as never);
+    component.checkpointCount = 3;
+    const modalRef = jasmine.createSpyObj('NgbModalRef', [
+      'componentInstance',
+      'result',
+    ]);
+    modalRef.componentInstance = MockNgbModalRef;
+    modalRef.result = Promise.resolve();
+    spyOn(ngbModal, 'open').and.returnValue(modalRef);
+
+    component.openInformationCardModal();
+    tick();
+
+    expect(component.completedCheckpointsCount).toBe(3);
+    expect(modalRef.componentInstance.completedCheckpointsCount).toBe(3);
+  }));
   it('should not load exploration summaries when exploration id is empty', () => {
     spyOn(pageContextService, 'getExplorationId').and.returnValue('');
     spyOn(pageContextService, 'isInQuestionPlayerMode').and.returnValue(false);

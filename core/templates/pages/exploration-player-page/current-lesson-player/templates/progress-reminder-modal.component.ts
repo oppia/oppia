@@ -41,6 +41,7 @@ export class ProgressReminderModalComponent extends ConfirmOrCancelModal {
   isLessonCompleted: boolean = false;
   nextLessonUrl: string = '';
   storyViewerUrl: string = '';
+  isLoadingStoryUrls: boolean = false;
 
   constructor(
     private ngbActiveModal: NgbActiveModal,

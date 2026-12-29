@@ -261,6 +261,12 @@ export class ExplorationFooterComponent {
         this.completedCheckpointsCount += 1;
       }
     }
+    if (this.checkpointCount > 0) {
+      this.completedCheckpointsCount = Math.min(
+        this.completedCheckpointsCount,
+        this.checkpointCount
+      );
+    }
 
     const isLessonCompleted =
       this.completedCheckpointsCount === this.checkpointCount;
@@ -272,11 +278,13 @@ export class ExplorationFooterComponent {
       ? this.expInfo.title
       : '';
     if (isLessonCompleted) {
+      modalRef.componentInstance.isLoadingStoryUrls = true;
       this.checkpointProgressService
         .getStoryNavigationUrlsAsync()
         .then(({nextLessonUrl, storyViewerUrl}) => {
           modalRef.componentInstance.nextLessonUrl = nextLessonUrl;
           modalRef.componentInstance.storyViewerUrl = storyViewerUrl;
+          modalRef.componentInstance.isLoadingStoryUrls = false;
         });
     }
 
@@ -325,6 +333,12 @@ export class ExplorationFooterComponent {
       if (stateCard.isTerminal()) {
         this.completedCheckpointsCount += 1;
       }
+    }
+    if (this.checkpointCount > 0) {
+      this.completedCheckpointsCount = Math.min(
+        this.completedCheckpointsCount,
+        this.checkpointCount
+      );
     }
 
     if (this.completedCheckpointsCount === this.checkpointCount) {

@@ -26,6 +26,8 @@ import {TopicViewerDomainConstants} from 'domain/topic_viewer/topic-viewer-domai
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {UrlService} from 'services/contextual/url.service';
+import {PlatformFeatureService} from 'services/platform-feature.service';
+import constants from 'assets/constants';
 import {ExplorationEngineService} from './exploration-engine.service';
 import {PlayerTranscriptService} from './player-transcript.service';
 
@@ -42,7 +44,8 @@ export class CheckpointProgressService {
     private explorationEngineService: ExplorationEngineService,
     private urlService: UrlService,
     private urlInterpolationService: UrlInterpolationService,
-    private storyViewerBackendApiService: StoryViewerBackendApiService
+    private storyViewerBackendApiService: StoryViewerBackendApiService,
+    private platformFeatureService: PlatformFeatureService
   ) {}
 
   getCheckpointStates(): number[] {
@@ -176,7 +179,12 @@ export class CheckpointProgressService {
         ) {
           const nextNode = storyData.nodes[i + 1];
           const nextExpId = nextNode.explorationSummary.id;
-          if (nextExpId) {
+          const isNextNodeComingSoon =
+            this.platformFeatureService.status.SerialChapterLaunchLearnerView
+              .isEnabled &&
+            nextNode.getStatus() ===
+              constants.STORY_NODE_STATUS_READY_TO_PUBLISH;
+          if (nextExpId && !isNextNodeComingSoon) {
             let url = '/explore/' + nextExpId;
             url = this.urlService.addField(
               url,

@@ -121,6 +121,12 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
         this.completedCheckpointsCount += 1;
       }
     }
+    if (this.checkpointCount > 0) {
+      this.completedCheckpointsCount = Math.min(
+        this.completedCheckpointsCount,
+        this.checkpointCount
+      );
+    }
 
     const isLessonCompleted =
       this.completedCheckpointsCount === this.checkpointCount;
@@ -130,11 +136,13 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
     modalRef.componentInstance.isLessonCompleted = isLessonCompleted;
     modalRef.componentInstance.explorationTitle = this.explorationTitle;
     if (isLessonCompleted) {
+      modalRef.componentInstance.isLoadingStoryUrls = true;
       this.checkpointProgressService
         .getStoryNavigationUrlsAsync()
         .then(({nextLessonUrl, storyViewerUrl}) => {
           modalRef.componentInstance.nextLessonUrl = nextLessonUrl;
           modalRef.componentInstance.storyViewerUrl = storyViewerUrl;
+          modalRef.componentInstance.isLoadingStoryUrls = false;
         });
     }
 
