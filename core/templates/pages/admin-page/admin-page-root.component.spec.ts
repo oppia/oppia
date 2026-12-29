@@ -18,8 +18,8 @@
 
 import {CUSTOM_ELEMENTS_SCHEMA, EventEmitter} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {TranslateModule, TranslateService} from '@ngx-translate/core';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {TranslateService} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
@@ -36,9 +36,9 @@ describe('AdminPageRootComponent', () => {
   let fixture: ComponentFixture<AdminPageRootComponent>;
   let component: AdminPageRootComponent;
 
-  beforeEach(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
+      imports: [HttpClientTestingModule],
       declarations: [AdminPageRootComponent],
       providers: [
         PageHeadService,
@@ -49,7 +49,9 @@ describe('AdminPageRootComponent', () => {
       ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
+  }));
 
+  beforeEach(() => {
     fixture = TestBed.createComponent(AdminPageRootComponent);
     component = fixture.componentInstance;
   });
