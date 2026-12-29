@@ -18,6 +18,9 @@
 
 from __future__ import annotations
 
+import base64
+import os
+
 from core.constants import constants
 from core.domain import (
     auth_domain,
@@ -425,3 +428,28 @@ class AuthServicesTests(test_utils.GenericTestBase):
         self.assertEqual(
             expected_csrf_secret.oppia_csrf_secret, actual_csrf_secret_value
         )
+
+    def test_get_csrf_secret_from_model(self) -> None:
+        csrf_secret_model = auth_models.CsrfSecretModel.get(
+            auth_services.CSRF_SECRET_INSTANCE_ID
+        )
+        csrf_secret = auth_services.get_csrf_secret_from_model(
+            csrf_secret_model
+        )
+        self.assertEqual(
+            csrf_secret.csrf_secret_id, auth_services.CSRF_SECRET_INSTANCE_ID
+        )
+        self.assertEqual(
+            csrf_secret.oppia_csrf_secret, csrf_secret_model.oppia_csrf_secret
+        )
+
+    def test_save_csrf_secret(self) -> None:
+        new_secret = base64.urlsafe_b64encode(os.urandom(20)).decode('ascii')
+        csrf_secret = auth_domain.CsrfSecret(
+            auth_services.CSRF_SECRET_INSTANCE_ID, new_secret
+        )
+        auth_services.save_csrf_secret(csrf_secret)
+        saved_model = auth_models.CsrfSecretModel.get(
+            auth_services.CSRF_SECRET_INSTANCE_ID
+        )
+        self.assertEqual(saved_model.oppia_csrf_secret, new_secret)
