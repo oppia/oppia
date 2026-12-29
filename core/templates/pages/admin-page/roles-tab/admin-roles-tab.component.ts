@@ -120,7 +120,9 @@ export class AdminRolesTabComponent implements OnInit {
           if (this.roleCurrentlyBeingUpdatedInBackend === roleToRemove) {
             this.roleCurrentlyBeingUpdatedInBackend = null;
           }
-          this.setStatusMessage.emit(errorResponse);
+          this.setStatusMessage.emit(
+            errorResponse || 'Error communicating with server.'
+          );
         }
       );
   }

@@ -385,6 +385,33 @@ describe('Admin roles tab component ', function () {
         expect(component.userRoles).toEqual(['MODERATOR']);
       })
     );
+
+    it(
+      'should emit fallback status message when removal fails without a' +
+        ' message and allow retry',
+      fakeAsync(() => {
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValues(Promise.reject(undefined), Promise.resolve());
+        component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+
+        component.removeRole('MODERATOR');
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          'Error communicating with server.'
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual(['MODERATOR', 'TOPIC_MANAGER']);
+
+        component.removeRole('MODERATOR');
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual(['TOPIC_MANAGER']);
+      })
+    );
   });
 
   describe('on calling addNewRole', function () {
