@@ -7,8 +7,8 @@
   </i>
   <a class="oppia-lesson-player-navbar-breadcrumb-text"
      [href]="getClassroomUrl()">
-    <bdi *ngIf="!isTranslationDisplayed(classroomNameTranslationKey)">{{ classroomName }}</bdi>
-    <bdi *ngIf="isTranslationDisplayed(classroomNameTranslationKey)">
+    <bdi *ngIf="!i18nLanguageCodeService.isHackyTranslationDisplayed(classroomNameTranslationKey)">{{ classroomName }}</bdi>
+    <bdi *ngIf="i18nLanguageCodeService.isHackyTranslationDisplayed(classroomNameTranslationKey)">
       {{ classroomNameTranslationKey | translate }}
     </bdi>
   </a>
@@ -18,8 +18,8 @@
   </i>
   <a class="oppia-lesson-player-navbar-breadcrumb-text"
      [href]="getTopicUrl()">
-    <bdi *ngIf="!isTranslationDisplayed(topicNameTranslationKey)">{{ topicName }}</bdi>
-    <bdi *ngIf="isTranslationDisplayed(topicNameTranslationKey)">
+    <bdi *ngIf="!i18nLanguageCodeService.isHackyTranslationDisplayed(topicNameTranslationKey)">{{ topicName }}</bdi>
+    <bdi *ngIf="i18nLanguageCodeService.isHackyTranslationDisplayed(topicNameTranslationKey)">
       {{ topicNameTranslationKey | translate }}
     </bdi>
   </a>

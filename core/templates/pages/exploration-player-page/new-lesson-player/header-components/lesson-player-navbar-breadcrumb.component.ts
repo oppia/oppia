@@ -48,7 +48,7 @@ export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
     private capitalizePipe: CapitalizePipe,
     private classroomBackendApiService: ClassroomBackendApiService,
     private playerTopicNameService: PlayerTopicNameService,
-    private i18nLanguageCodeService: I18nLanguageCodeService
+    public i18nLanguageCodeService: I18nLanguageCodeService
   ) {}
 
   ngOnInit(): void {
@@ -132,14 +132,6 @@ export class LessonPlayerNavbarBreadcrumbComponent implements OnInit {
 
   isLanguageRTL(): boolean {
     return this.i18nLanguageCodeService.isCurrentLanguageRTL();
-  }
-
-  isTranslationDisplayed(translationKey: string): boolean {
-    return (
-      this.i18nLanguageCodeService.isHackyTranslationAvailable(
-        translationKey
-      ) && !this.i18nLanguageCodeService.isCurrentLanguageEnglish()
-    );
   }
 
   getClassroomUrl(): string {
