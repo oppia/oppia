@@ -1245,7 +1245,7 @@ describe('Story editor navbar component', () => {
       ).and.returnValue(1);
 
       component.forceValidateExplorations = true;
-      (component as unknown as {_validateStory: () => void})._validateStory();
+      storyEditorStateService.onStoryInitialized.emit();
 
       changeCountSpy.and.returnValue(0);
       component.discardChanges();
