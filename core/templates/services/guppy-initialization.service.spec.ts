@@ -272,6 +272,10 @@ describe('GuppyInitializationService', () => {
     let helpPanel: HTMLElement;
 
     beforeEach(() => {
+      // Tests in other files can leave a modal open, which leaves this class on
+      // the shared page body.
+      document.body.classList.remove('modal-open');
+
       editorContainer = document.createElement('div');
       const editor = document.createElement('div');
       editor.classList.add('guppy-div-learner', 'guppy_inactive');
