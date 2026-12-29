@@ -43,7 +43,10 @@
       </div>
     </mat-card>
   </div>
-  <div class="oppia-exp-graph-modal-icon-container e2e-test-mobile-graph-resize-button" (click)="openStateGraphModal()">
-    <i class="fa fa-expand-arrows-alt"></i>
-  </div>
+  <button type="button"
+          class="oppia-exp-graph-modal-icon-container e2e-test-mobile-graph-resize-button"
+          (click)="openStateGraphModal()"
+          aria-label="Expand exploration overview">
+    <i class="fa fa-expand-arrows-alt" aria-hidden="true"></i>
+  </button>
 </div>

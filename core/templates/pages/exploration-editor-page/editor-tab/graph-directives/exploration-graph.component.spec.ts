@@ -126,6 +126,25 @@ describe('Exploration Graph Component', () => {
     expect(component.isEditable()).toBe(false);
   });
 
+  it('should show an accessible mobile button that opens state graph modal', () => {
+    spyOn(component, 'openStateGraphModal');
+    fixture.detectChanges();
+
+    const button = fixture.nativeElement.querySelector(
+      '.e2e-test-mobile-graph-resize-button'
+    );
+
+    expect(button.tagName).toBe('BUTTON');
+    expect(button.getAttribute('aria-label')).toBe(
+      'Expand exploration overview'
+    );
+    expect(button.querySelector('i').getAttribute('aria-hidden')).toBe('true');
+
+    button.click();
+
+    expect(component.openStateGraphModal).toHaveBeenCalledTimes(1);
+  });
+
   it('should delete state when closing state graph modal', fakeAsync(() => {
     spyOn(ngbModal, 'open').and.returnValue({
       componentInstance: {
