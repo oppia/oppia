@@ -53,7 +53,7 @@
                alt="Publish Changes">
             </i>
             <span class="oppia-save-publish-button-label e2e-test-publish-changes-message">Publish Changes</span>
-            <span class="d-none d-md-block oppia-num-changes-count-text" *ngIf="getChangeListLength()">({{ getChangeListLength() }})</span>
+            <span class="d-none d-md-block" *ngIf="getChangeListLength()">({{ getChangeListLength() }})</span>
           </span>
         </span>
         <span *ngIf="saveIsInProcess">

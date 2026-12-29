@@ -111,6 +111,10 @@
   font-size: 20px;
 }
 
+.oppia-small-screen-page-title {
+  display: none;
+}
+
 .navbar-icons {
   display: flex;
   margin-bottom: 0;
@@ -162,6 +166,9 @@
 @media screen and (max-width: 1000px) {
   .navbar-text {
     display: none;
+  }
+  .oppia-small-screen-page-title {
+    display: block;
   }
   .navbar-icons {
     margin: 0 auto;

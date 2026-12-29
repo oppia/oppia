@@ -2,7 +2,7 @@
   <span class="e2e-test-state-name-container">
     <span *ngIf="editabilityService.isEditable()">
       <span *ngIf="!isStateNameEditorShown()" (click)="openStateNameEditor()" class="oppia-editable-section">
-        <strong tabindex="0" [attr.aria-label]="'State name: ' + activeStateName" class="oppia-state-name-text e2e-test-state-name-text">{{activeStateName}}</strong>
+        <h2 tabindex="0" [attr.aria-label]="'State name: ' + activeStateName" class="oppia-state-name-heading oppia-state-name-text e2e-test-state-name-text">{{activeStateName}}</h2>
         <button *ngIf="editabilityService.isEditable()" class="fas fa-pen oppia-editor-edit-icon oppia-autofocus"
                 (keydown.enter)="openStateNameEditor()"
                 aria-label="Edit State Name"
@@ -19,7 +19,7 @@
     </span>
 
     <span *ngIf="!editabilityService.isEditable()">
-      <strong>{{activeStateName}}</strong>
+      <h2 class="oppia-state-name-heading">{{activeStateName}}</h2>
     </span>
   </span>
 </div>
