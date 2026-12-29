@@ -55,8 +55,8 @@ jobs:
       - name: Check that all acceptance test files are captured in core/tests/ci-test-suite-configs
 
         run: python -m scripts.check_tests_are_captured_in_ci
-      - name: Run Puppeteer acceptance utility tests
-        run: npx jest --config core/tests/puppeteer-acceptance-tests/jest.config.js --runTestsByPath core/tests/puppeteer-acceptance-tests/utilities/common/to-error.spec.ts
+      - name: Run Puppeteer utility and webpack config tests
+        run: npx jest --config core/tests/puppeteer-acceptance-tests/jest.config.js --runTestsByPath core/tests/puppeteer-acceptance-tests/utilities/common/to-error.spec.ts core/tests/puppeteer-acceptance-tests/utilities/common/webpack-config.spec.ts
       - name: Report failure if failed on oppia/oppia develop branch
         if: ${{ failure() && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
         uses: ./.github/actions/send-webhook-notification
