@@ -819,14 +819,14 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                         content_plain_text = html_cleaner.strip_html_tags(item)
                         word_count += len(content_plain_text.split())
 
-                    translation_contribution_stats_dict = {
+                    translation_stats_dict = {
                         'suggestion_status': suggestion.status,
                         'edited_by_reviewer': suggestion.edited_by_reviewer,
                         'word_count': word_count,
                         'last_updated_date': (suggestion.last_updated.date()),
                         'created_on_date': (suggestion.created_on.date()),
                     }
-                    yield (key, result.Ok(translation_contribution_stats_dict))
+                    yield (key, result.Ok(translation_stats_dict))
                 except Exception as e:
                     yield (
                         key,
@@ -1238,7 +1238,7 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         """
         language_code, contributor_user_id, topic_id = entity_id.split('.')
         with datastore_services.get_ndb_context():
-            translation_contributions_stats_model = suggestion_models.TranslationContributionStatsModel(
+            translation_contribution_stats_model = suggestion_models.TranslationContributionStatsModel(
                 id=entity_id,
                 language_code=language_code,
                 contributor_user_id=contributor_user_id,
@@ -1266,8 +1266,8 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
                 ),
                 contribution_dates=sorted(translation.contribution_dates),
             )
-            translation_contributions_stats_model.update_timestamps()
-            return translation_contributions_stats_model
+            translation_contribution_stats_model.update_timestamps()
+            return translation_contribution_stats_model
 
     @staticmethod
     def _generate_translation_review_model(
@@ -1282,12 +1282,12 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         Returns:
             TranslationReviewStatsModel. The created model.
         """
-        language_code, contributor_user_id, topic_id = entity_id.split('.')
+        language_code, reviewer_user_id, topic_id = entity_id.split('.')
         with datastore_services.get_ndb_context():
             translation_review_stats_model = suggestion_models.TranslationReviewStatsModel(
                 id=entity_id,
                 language_code=language_code,
-                reviewer_user_id=contributor_user_id,
+                reviewer_user_id=reviewer_user_id,
                 topic_id=topic_id,
                 reviewed_translations_count=(
                     translation.reviewed_translations_count
@@ -1359,12 +1359,12 @@ class GenerateContributionStatsJob(base_jobs.JobBase):
         Returns:
             QuestionReviewStatsModel. The created model.
         """
-        contributor_user_id, topic_id = entity_id.split('.')
+        reviewer_user_id, topic_id = entity_id.split('.')
         with datastore_services.get_ndb_context():
             question_review_stats_model = (
                 suggestion_models.QuestionReviewStatsModel(
                     id=entity_id,
-                    reviewer_user_id=contributor_user_id,
+                    reviewer_user_id=reviewer_user_id,
                     topic_id=topic_id,
                     reviewed_questions_count=(
                         question.reviewed_questions_count
