@@ -579,6 +579,17 @@ export class Contributor extends ExplorationEditor {
    * before it has settled.
    */
   private async waitForOpportunityListToStabilize(): Promise<void> {
+    const isPlaceholderHidden = async (): Promise<boolean> => {
+      return await this.page.evaluate((selector: string) => {
+        const placeholder = document.querySelector(selector);
+        return (
+          placeholder === null ||
+          (placeholder as HTMLElement).hidden ||
+          getComputedStyle(placeholder).display === 'none'
+        );
+      }, opportunityLoadingPlaceholderSelector);
+    };
+
     await this.page.waitForFunction(
       (selector: string) => {
         const placeholder = document.querySelector(selector);
@@ -604,11 +615,24 @@ export class Contributor extends ExplorationEditor {
     do {
       await this.page.waitForTimeout(200);
 
+      if (!(await isPlaceholderHidden())) {
+        previousElementIds = [];
+        opportunityItemListChanged = true;
+        continue;
+      }
+
       const currentElementIds = await this.page.evaluate((selector: string) => {
         const elements = document.querySelectorAll(selector);
-        return Array.from(elements).map((el, index) => {
-          return el.textContent?.trim() || `element-${index}`;
-        });
+        return Array.from(elements)
+          .filter(el => {
+            const htmlEl = el as HTMLElement;
+            return (
+              !htmlEl.hidden && getComputedStyle(htmlEl).display !== 'none'
+            );
+          })
+          .map((el, index) => {
+            return el.textContent?.trim() || `element-${index}`;
+          });
       }, opportunityItemSelector);
 
       opportunityItemListChanged =
@@ -654,9 +678,45 @@ export class Contributor extends ExplorationEditor {
       throw new Error(`Option ${topicName} not found.`);
     }
 
-    await optionElement.click();
+    // Track any opportunities fetch triggered by selecting an uncached topic
+    // so we do not return while a delayed reload is still in flight.
+    const inFlightRequests = new Set<object>();
+    const isOpportunitiesRequest = (url: string): boolean =>
+      url.includes('/opportunitiessummaryhandler/') ||
+      url.includes('/getreviewableopportunities');
+    const onRequest = (request: {url: () => string}): void => {
+      if (isOpportunitiesRequest(request.url())) {
+        inFlightRequests.add(request);
+      }
+    };
+    const onRequestFinished = (request: {url: () => string}): void => {
+      inFlightRequests.delete(request);
+    };
 
-    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+    this.page.on('request', onRequest);
+    this.page.on('requestfinished', onRequestFinished);
+    this.page.on('requestfailed', onRequestFinished);
+
+    try {
+      await optionElement.click();
+
+      await this.expectTextContentToBe(selectedTopicSelector, topicName);
+
+      const requestDeadline = Date.now() + 30000;
+      while (inFlightRequests.size > 0 && Date.now() < requestDeadline) {
+        await this.page.waitForTimeout(50);
+      }
+      if (inFlightRequests.size > 0) {
+        throw new Error(
+          `Timed out waiting for opportunities reload after selecting topic "${topicName}".`
+        );
+      }
+    } finally {
+      this.page.off('request', onRequest);
+      this.page.off('requestfinished', onRequestFinished);
+      this.page.off('requestfailed', onRequestFinished);
+    }
+
     await this.waitForOpportunityListToStabilize();
   }
 

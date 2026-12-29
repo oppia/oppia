@@ -284,13 +284,54 @@ export class TranslationSubmitter extends BaseUser {
       skipLinkProbeTimeoutMsecs
     );
 
+    const translationIndexAttribute = 'data-translation-index';
+    const indexedSourceContainer = this.page.locator(
+      `${textToTranslateContainerSelector}[${translationIndexAttribute}]`
+    );
+    let previousIndex: number | null = null;
+    if ((await indexedSourceContainer.count()) > 0) {
+      const currentIndexAttr = await indexedSourceContainer.getAttribute(
+        translationIndexAttribute
+      );
+      if (currentIndexAttr === null || !/^\d+$/.test(currentIndexAttr)) {
+        throw new Error(
+          `Expected a numeric translation index, got "${currentIndexAttr}".`
+        );
+      }
+      previousIndex = Number(currentIndexAttr);
+    }
+
+    const textToTranslate = this.page
+      .locator(textToTranslateContainerSelector)
+      .first();
+    const previousSourceHandle =
+      previousIndex === null ? await textToTranslate.elementHandle() : null;
+    const previousSourceText =
+      previousIndex === null
+        ? (await textToTranslate.textContent())?.trim() ?? ''
+        : '';
+    const instructionLocator = this.page
+      .locator('.oppia-translatable-text-section strong')
+      .first();
+    const previousInstructionText =
+      previousIndex === null && (await instructionLocator.count()) > 0
+        ? (await instructionLocator.textContent())?.trim() ?? ''
+        : '';
+
+    const editorLocator = this.page
+      .locator('.e2e-test-state-translation-editor schema-based-editor')
+      .first();
+    const previousEditorHandle =
+      previousIndex === null && (await editorLocator.count()) > 0
+        ? await editorLocator.elementHandle()
+        : null;
+
     await this.expectTextContentToBe(
       `${saveTranslationButtonSelector} span:not([hidden])`,
       moreItemsRemain ? 'Save and translate another' : 'Save and close'
     );
-    // Wait for the translation submission POST to complete so we know the
-    // upload finished and Angular has transitioned to the next item or closed
-    // the modal, without relying on source-text comparison.
+    // Wait for the translation submission POST to complete, then verify
+    // Angular has actually advanced the modal to the next item (or closed it).
     const suggestionResponsePromise = this.page.waitForResponse(
       response =>
         response.url().includes('/suggestionhandler/') &&
@@ -308,11 +349,69 @@ export class TranslationSubmitter extends BaseUser {
     }
 
     if (!moreItemsRemain) {
+      if (previousSourceHandle) {
+        await previousSourceHandle.dispose();
+      }
+      if (previousEditorHandle) {
+        await previousEditorHandle.dispose();
+      }
       await this.expectElementToBeVisible(
         translateTextModalHeaderContainerSelector,
         false
       );
       return false;
+    }
+
+    if (previousIndex !== null) {
+      await expect(indexedSourceContainer).toHaveAttribute(
+        translationIndexAttribute,
+        String(previousIndex + 1)
+      );
+    } else {
+      if (previousEditorHandle) {
+        await this.page.waitForFunction(
+          (el: Element) => !el.isConnected,
+          previousEditorHandle
+        );
+        await previousEditorHandle.dispose();
+      }
+      if (previousSourceHandle) {
+        await this.page.waitForFunction(
+          ({
+            el,
+            containerSelector,
+            prevSourceText,
+            prevInstructionText,
+          }: {
+            el: Element;
+            containerSelector: string;
+            prevSourceText: string;
+            prevInstructionText: string;
+          }) => {
+            if (!el.isConnected) {
+              return true;
+            }
+            const currentContainer = document.querySelector(containerSelector);
+            const currentSourceText =
+              currentContainer?.textContent?.trim() ?? '';
+            const currentInstructionText =
+              document
+                .querySelector('.oppia-translatable-text-section strong')
+                ?.textContent?.trim() ?? '';
+            return (
+              currentSourceText !== prevSourceText ||
+              currentInstructionText !== prevInstructionText
+            );
+          },
+          {
+            el: previousSourceHandle,
+            containerSelector: textToTranslateContainerSelector,
+            prevSourceText: previousSourceText,
+            prevInstructionText: previousInstructionText,
+          }
+        );
+        await previousSourceHandle.dispose();
+      }
     }
 
     await this.expectElementToBeVisible(textToTranslateContainerSelector);

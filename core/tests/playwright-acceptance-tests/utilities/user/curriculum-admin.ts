@@ -650,14 +650,15 @@ export class CurriculumAdmin extends TopicManager {
     category: string = 'Mathematics',
     tag?: string,
     cardContent: string = 'A birthday cake is cut into equal pieces.',
-    linkConceptCard: boolean = false
+    linkConceptCard: boolean = false,
+    skillName?: string
   ): Promise<string> {
     const editor = new ExplorationEditor(this.page);
     await editor.navigateToCreatorDashboardPage();
     await editor.navigateToExplorationEditorFromCreatorDashboard();
     await editor.dismissWelcomeModal(false);
     if (linkConceptCard) {
-      await editor.updateCardContentWithConceptCard(cardContent);
+      await editor.updateCardContentWithConceptCard(cardContent, skillName);
     } else {
       await editor.updateCardContent(cardContent);
     }
@@ -718,7 +719,8 @@ export class CurriculumAdmin extends TopicManager {
       options.explorationTag,
       options.explorationCardContent ??
         'A birthday cake is cut into equal pieces.',
-      options.linkConceptCard ?? false
+      options.linkConceptCard ?? false,
+      options.skillName
     );
 
     await this.createAndPublishStoryWithChapter(
