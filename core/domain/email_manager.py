@@ -23,12 +23,14 @@ import logging
 import pathlib
 import tempfile
 
-from core import feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     change_domain,
     classroom_config_services,
+    email_layout,
     email_services,
+    feature_flag_services,
     general_feedback_domain,
     html_cleaner,
     platform_parameter_list,
@@ -192,7 +194,6 @@ CONTRIBUTOR_DASHBOARD_REVIEWER_NOTIFICATION_EMAIL_DATA: Dict[str, str] = {
         '<br><br>'
         'Thanks again, and happy reviewing!<br>'
         '- The Oppia Contributor Dashboard Team'
-        '<br><br>%s'
     ),
     'email_subject': 'Contributor Dashboard Reviewer Opportunities',
 }
@@ -603,6 +604,21 @@ def get_rendered_email_footer() -> str:
     )
 
 
+def _is_branded_email_layout_enabled(recipient_id: str) -> bool:
+    """Checks if the branded email layout is enabled for the given recipient.
+
+    Args:
+        recipient_id: str. The user ID of the recipient.
+
+    Returns:
+        bool. Whether the branded email layout is enabled for the recipient.
+    """
+    return feature_flag_services.is_feature_flag_enabled(
+        feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT.value,
+        recipient_id,
+    )
+
+
 def _send_email(
     recipient_id: str,
     sender_id: str,
@@ -615,6 +631,8 @@ def _send_email(
     sender_name: Optional[str] = None,
     recipient_email: Optional[str] = None,
     attachments: Optional[List[Dict[str, str]]] = None,
+    apply_layout: bool = True,
+    include_footer: bool = True,
 ) -> None:
     """Sends an email to the given recipient.
 
@@ -644,6 +662,12 @@ def _send_email(
         attachments: list(dict)|None. Optional argument. A list of
             dictionaries, where each dictionary includes the keys `filename`
             and `path` with their corresponding values.
+        apply_layout: bool. Whether to send the email in the branded layout,
+            which includes the email footer by default. This should be False
+            only for staff-facing emails.
+        include_footer: bool. Whether to include the email footer in the
+            branded layout. This should be False only for the account deleted
+            email, since that user cannot change their email preferences.
     """
 
     if sender_name is None:
@@ -691,6 +715,37 @@ def _send_email(
         )
         return
 
+    html_to_send = cleaned_html_body
+    plaintext_to_send = cleaned_plaintext_body
+    if apply_layout and _is_branded_email_layout_enabled(recipient_id):
+        cleaned_html_footer = ''
+        if include_footer:
+            email_footer = get_rendered_email_footer()
+            cleaned_html_footer = html_cleaner.clean(email_footer)
+            if cleaned_html_footer != email_footer:
+                logging.error(
+                    'Original email HTML footer does not match cleaned HTML '
+                    'footer:\nOriginal:\n%s\n\nCleaned:\n%s\n'
+                    % (email_footer, cleaned_html_footer)
+                )
+                return
+            plaintext_to_send = '%s\n\n%s' % (
+                cleaned_plaintext_body,
+                html_cleaner.strip_html_tags(cleaned_html_footer),
+            )
+
+        oppia_site_url = platform_parameter_services.get_platform_parameter_value(
+            platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
+        )
+        assert isinstance(oppia_site_url, str)
+
+        html_to_send = email_layout.wrap_in_branded_layout(
+            email_subject,
+            cleaned_html_body,
+            cleaned_html_footer,
+            oppia_site_url,
+        )
+
     @transaction_services.run_in_transaction_wrapper
     def _send_email_transactional() -> None:
         """Sends the email to a single recipient."""
@@ -701,8 +756,8 @@ def _send_email(
                 sender_name_email,
                 recipient_email_address,
                 email_subject,
-                cleaned_plaintext_body,
-                cleaned_html_body,
+                plaintext_to_send,
+                html_to_send,
                 cc_emails=cc_emails,
                 bcc_admin=bcc_admin,
                 attachments=attachments,
@@ -718,8 +773,8 @@ def _send_email(
                 'sender_email': sender_name_email,
                 'recipient_id': recipient_email_address,
                 'subject': email_subject,
-                'html_body': cleaned_html_body,
-                'text_body': cleaned_plaintext_body,
+                'html_body': html_to_send,
+                'text_body': plaintext_to_send,
             }
 
             taskqueue_services.enqueue_task(
@@ -874,12 +929,12 @@ def send_post_signup_email(
             return
 
     recipient_username = user_services.get_username(user_id)
-    email_footer = get_rendered_email_footer()
-    email_body = 'Hi %s,<br><br>%s<br><br>%s' % (
+    email_body = 'Hi %s,<br><br>%s' % (
         recipient_username,
         email_body_content,
-        email_footer,
     )
+    if not _is_branded_email_layout_enabled(user_id):
+        email_body += '<br><br>%s' % get_rendered_email_footer()
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(
             platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -959,13 +1014,13 @@ def send_moderator_action_email(
     # called.
     assert callable(email_signoff_html_fn)
     email_signoff_html = email_signoff_html_fn(sender_username)
-    email_footer = get_rendered_email_footer()
-    full_email_content = '%s<br><br>%s<br><br>%s<br><br>%s' % (
+    full_email_content = '%s<br><br>%s<br><br>%s' % (
         email_salutation_html,
         email_body,
         email_signoff_html,
-        email_footer,
     )
+    if not _is_branded_email_layout_enabled(recipient_id):
+        full_email_content += '<br><br>%s' % get_rendered_email_footer()
     system_email_address = (
         platform_parameter_services.get_platform_parameter_value(
             platform_parameter_list.ParamName.SYSTEM_EMAIL_ADDRESS.value
@@ -1034,7 +1089,6 @@ def send_role_notification_email(
         '<br>'
         'Best wishes,<br>'
         'The Oppia Team<br>'
-        '<br>%s'
     )
 
     # Return from here is sending editor role email is disabled.
@@ -1054,7 +1108,6 @@ def send_role_notification_email(
     rights_html = EDITOR_ROLE_EMAIL_RIGHTS_FOR_ROLE[role_description]
 
     email_subject = email_subject_template % exploration_title
-    email_footer = get_rendered_email_footer()
     email_body = email_body_template % (
         recipient_username,
         inviter_username,
@@ -1063,8 +1116,9 @@ def send_role_notification_email(
         exploration_title,
         rights_html,
         exploration_id,
-        email_footer,
     )
+    if not _is_branded_email_layout_enabled(recipient_id):
+        email_body += '<br>%s' % get_rendered_email_footer()
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(
             platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -1114,7 +1168,6 @@ def send_emails_to_subscribers(
         '<br>'
         'Best wishes,<br>'
         '- The Oppia Team<br>'
-        '<br>%s'
     )
 
     recipient_list = subscription_services.get_all_subscribers_of_creator(
@@ -1134,14 +1187,14 @@ def send_emails_to_subscribers(
     assert isinstance(noreply_email_address, str)
     for index, username in enumerate(recipients_usernames):
         if recipients_preferences[index].can_receive_subscription_email:
-            email_footer = get_rendered_email_footer()
             email_body = email_body_template % (
                 username,
                 creator_name,
                 exploration_id,
                 exploration_title,
-                email_footer,
             )
+            if not _is_branded_email_layout_enabled(recipient_list[index]):
+                email_body += '<br>%s' % get_rendered_email_footer()
             _send_email(
                 recipient_list[index],
                 feconf.SYSTEM_COMMITTER_ID,
@@ -1543,6 +1596,7 @@ def send_feedback_submission_email(
         email_body,
         system_email_address,
         recipient_email=recipient_email,
+        apply_layout=False,
     )
 
 
@@ -1671,7 +1725,6 @@ def send_feedback_message_email(
         '<br>'
         'Best wishes,<br>'
         'The Oppia Team<br>'
-        '<br>%s'
     )
 
     if not feedback_messages:
@@ -1695,15 +1748,14 @@ def send_feedback_message_email(
         (count_messages, 's') if count_messages > 1 else ('a', '')
     )
 
-    email_footer = get_rendered_email_footer()
-
     email_body = email_body_template % (
         recipient_username,
         count_messages if count_messages > 1 else 'a',
         's' if count_messages > 1 else '',
         messages_html,
-        email_footer,
     )
+    if not _is_branded_email_layout_enabled(recipient_id):
+        email_body += '<br>%s' % get_rendered_email_footer()
 
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(
@@ -1797,14 +1849,12 @@ def send_suggestion_email(
         '<br>'
         'Thanks!<br>'
         '- The Oppia Team<br>'
-        '<br>%s'
     )
 
     author_username = user_services.get_username(author_id)
     can_users_receive_email = can_users_receive_thread_email(
         recipient_list, exploration_id, True
     )
-    email_footer = get_rendered_email_footer()
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(
             platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -1821,8 +1871,9 @@ def send_suggestion_email(
                 exploration_id,
                 exploration_title,
                 exploration_id,
-                email_footer,
             )
+            if not _is_branded_email_layout_enabled(recipient_id):
+                email_body += '<br>%s' % get_rendered_email_footer()
             _send_email(
                 recipient_id,
                 feconf.SYSTEM_COMMITTER_ID,
@@ -1868,7 +1919,6 @@ def send_instant_feedback_message_email(
         'participant in this thread.)<br><br>'
         'Best wishes,<br>'
         'The Oppia team<br>'
-        '<br>%s'
     )
 
     sender_username = user_services.get_username(sender_id)
@@ -1876,7 +1926,6 @@ def send_instant_feedback_message_email(
     recipient_preferences = user_services.get_email_preferences(recipient_id)
 
     if recipient_preferences.can_receive_feedback_message_email:
-        email_footer = get_rendered_email_footer()
         email_body = email_body_template % (
             recipient_username,
             thread_title,
@@ -1884,8 +1933,9 @@ def send_instant_feedback_message_email(
             exploration_title,
             sender_username,
             message,
-            email_footer,
         )
+        if not _is_branded_email_layout_enabled(recipient_id):
+            email_body += '<br>%s' % get_rendered_email_footer()
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(
                 platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -1965,6 +2015,7 @@ def send_flag_exploration_email(
             email_subject,
             email_body,
             noreply_email_address,
+            apply_layout=False,
         )
 
 
@@ -2002,7 +2053,6 @@ def send_mail_to_onboard_new_reviewers(
         'suggestions by others.<br><br>'
         'Again, thank you for your contributions to the Oppia community!<br>'
         '- The Oppia Team<br>'
-        '<br>%s'
     )
 
     recipient_username = user_services.get_username(recipient_id)
@@ -2012,13 +2062,13 @@ def send_mail_to_onboard_new_reviewers(
 
     # Send email only if recipient wants to receive.
     if can_user_receive_email:
-        email_footer = get_rendered_email_footer()
         email_body = email_body_template % (
             recipient_username,
             category,
             category,
-            email_footer,
         )
+        if not _is_branded_email_layout_enabled(recipient_id):
+            email_body += '<br>%s' % get_rendered_email_footer()
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(
                 platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -2063,7 +2113,6 @@ def send_mail_to_notify_users_to_review(
         'to view the list of suggestions that need a review.<br><br>'
         'Thank you for helping improve Oppia\'s lessons!'
         '- The Oppia Team<br>'
-        '<br>%s'
     )
 
     recipient_username = user_services.get_username(recipient_id)
@@ -2073,12 +2122,12 @@ def send_mail_to_notify_users_to_review(
 
     # Send email only if recipient wants to receive.
     if can_user_receive_email:
-        email_footer = get_rendered_email_footer()
         email_body = email_body_template % (
             recipient_username,
             category,
-            email_footer,
         )
+        if not _is_branded_email_layout_enabled(recipient_id):
+            email_body += '<br>%s' % get_rendered_email_footer()
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(
                 platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -2334,6 +2383,7 @@ def _send_suggestions_waiting_too_long_email(
             email_body,
             noreply_email_address,
             recipient_email=admin_emails[index],
+            apply_layout=False,
         )
 
 
@@ -2618,6 +2668,7 @@ def _send_reviews_needed_email_to_admins(
             email_body,
             noreply_email_address,
             recipient_email=admin_emails[index],
+            apply_layout=False,
         )
 
 
@@ -2685,7 +2736,6 @@ def send_mail_to_notify_contributor_dashboard_reviewers(
         )
     )
 
-    email_footer = get_rendered_email_footer()
     noreply_email_address = (
         platform_parameter_services.get_platform_parameter_value(
             platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
@@ -2728,8 +2778,9 @@ def send_mail_to_notify_contributor_dashboard_reviewers(
             oppia_site_url,
             feconf.CONTRIBUTOR_DASHBOARD_URL,
             ''.join(suggestion_descriptions),
-            email_footer,
         )
+        if not _is_branded_email_layout_enabled(reviewer_id):
+            email_body += '<br><br>%s' % get_rendered_email_footer()
 
         _send_email(
             reviewer_id,
@@ -2931,6 +2982,7 @@ def send_reminder_mail_to_notify_curriculum_admins(
                 email_body,
                 noreply_email_address,
                 sender_name=system_email_name,
+                apply_layout=False,
             )
 
 
@@ -3006,6 +3058,7 @@ def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
             email_body,
             noreply_email_address,
             sender_name=system_email_name,
+            apply_layout=False,
         )
 
 
@@ -3044,6 +3097,7 @@ def send_account_deleted_email(user_id: str, user_email: str) -> None:
         noreply_email_address,
         bcc_admin=True,
         recipient_email=user_email,
+        include_footer=False,
     )
 
 
@@ -3493,6 +3547,7 @@ def send_emails_to_voiceover_admins(
         email_body,
         str(system_email_address),
         recipient_email=VOICEOVER_ADMIN_GOOGLE_GROUP,
+        apply_layout=False,
     )
 
 
@@ -3570,6 +3625,7 @@ def send_emails_to_voiceover_tech_leads(
         recipient_email=VOICEOVER_TECH_LEADS_GOOGLE_GROUP,
         cc_emails=[VOICEOVER_ADMIN_GOOGLE_GROUP],
         attachments=filename_to_path,
+        apply_layout=False,
     )
 
     _delete_voiceover_error_attachments(filename_to_path)

@@ -110,6 +110,7 @@ class FeatureNames(enum.Enum):
     ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES = (
         'enable_topic_metadata_translation_opportunities'
     )
+    ENABLE_BRANDED_EMAIL_LAYOUT = 'enable_branded_email_layout'
 
 
 # Names of feature objects defined in FeatureNames should be added
@@ -154,6 +155,7 @@ TEST_FEATURES_LIST: List[FeatureNames] = [
     FeatureNames.REDESIGNED_TOPIC_VIEWER_PAGE,
     FeatureNames.EXPLORATION_EDITOR_NEW_CREATOR_FEEDBACK_TAB,
     FeatureNames.TECHNICAL_FEEDBACK_DASHBOARD_ENABLED,
+    FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT,
 ]
 
 # Names of features in prod stage, the corresponding feature flag instances must
@@ -381,6 +383,13 @@ FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE = {
             'This flag enables topic name and description translation '
             'opportunities on the contributor dashboard.',
             feature_flag_domain.ServerMode.DEV,
+        )
+    ),
+    FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT.value: (
+        (
+            'This flag enables the Oppia branded layout for user-facing '
+            'emails. Staff-facing emails do not change.',
+            feature_flag_domain.ServerMode.TEST,
         )
     ),
 }

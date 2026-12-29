@@ -51,6 +51,7 @@ export enum FeatureNames {
   StoryEditorArcs = 'story_editor_arcs',
   EnableDropdownPagination = 'enable_dropdown_pagination',
   EnableTopicMetadataTranslationOpportunities = 'enable_topic_metadata_translation_opportunities',
+  EnableBrandedEmailLayout = 'enable_branded_email_layout',
 }
 
 export interface FeatureStatusSummaryBackendDict {
