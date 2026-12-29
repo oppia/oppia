@@ -48,6 +48,13 @@ const opportunityListTimeoutMsecs = 30000;
 // Shorter timeout used when asserting that the opportunity list is absent.
 const opportunityListAbsentTimeoutMsecs = 5000;
 
+/**
+ * Escapes a string for use inside a double-quoted CSS attribute selector.
+ * @param value - The string to escape.
+ */
+const escapeCssAttributeSelector = (value: string): string =>
+  value.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+
 export class TranslationSubmitter extends Contributor {
   /** Verifies the V2 submission confirmation toast. */
   async expectTranslationSubmittedToast(): Promise<void> {
@@ -153,16 +160,36 @@ export class TranslationSubmitter extends Contributor {
     subheading: string,
     visible: boolean = true
   ): Promise<Locator | null> {
-    // Presence checks wait the full timeout for the list to render, while
-    // absence checks only need a short bounded wait.
+    // Wait for the requested opportunity itself rather than any row in the
+    // list, so a stale row from the previous filter cannot satisfy the wait
+    // while the filtered results are still loading. The title attributes
+    // always hold the full heading and subheading even when the visible text
+    // is truncated, so they are matched instead of the text content.
+    const translationOpportunity = this.page
+      .locator(opportunityItemSelector)
+      .filter({
+        has: this.page.locator(
+          `${opportunityItemHeadingSelector}` +
+            `[title="${escapeCssAttributeSelector(heading)}"]`
+        ),
+      })
+      .filter({
+        has: this.page.locator(
+          `${opportunitySubHeadingSelector}` +
+            `[title*="${escapeCssAttributeSelector(subheading)}"]`
+        ),
+      })
+      .first();
+
+    // Presence checks wait the full timeout for the opportunity to render,
+    // while absence checks only need a short bounded wait.
     const listWaitTimeoutMsecs = visible
       ? opportunityListTimeoutMsecs
       : opportunityListAbsentTimeoutMsecs;
-    const translationOpportunitiesPreset = await this.isElementVisible(
-      opportunityItemSelector,
-      true,
-      listWaitTimeoutMsecs
-    );
+    const translationOpportunitiesPreset = await translationOpportunity
+      .waitFor({state: 'visible', timeout: listWaitTimeoutMsecs})
+      .then(() => true)
+      .catch(() => false);
 
     // Handle the case where the translation opportunity is not present.
     if (!translationOpportunitiesPreset) {
@@ -210,7 +237,7 @@ export class TranslationSubmitter extends Contributor {
             `Failure: Translation opportunity for ${heading} in ${subheadingTitle || subheadingText} was found.`
           );
         }
-        return opportunityItem;
+        return translationOpportunity;
       }
     }
 
