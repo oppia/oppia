@@ -998,6 +998,46 @@ describe('TopNavigationBarComponent', () => {
       expect(profileDropdown.isOpen()).toBeTrue();
     });
 
+    it('should keep the profile menu open while Tab moves between its items', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLinks: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '.profile-dropdown .dropdown-item'
+        )
+      );
+      expect(profileLinks.length).toBeGreaterThan(1);
+      profileLinks[0].dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, bubbles: true})
+      );
+
+      profileLinks[0].dispatchEvent(
+        new FocusEvent('focusout', {relatedTarget: profileLinks[1]})
+      );
+
+      expect(profileDropdown.isOpen()).toBeTrue();
+    });
+
+    it('should close the profile menu when Tab moves focus out of it', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLinks: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '.profile-dropdown .dropdown-item'
+        )
+      );
+      const lastLink = profileLinks[profileLinks.length - 1];
+      lastLink.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, bubbles: true})
+      );
+
+      lastLink.dispatchEvent(
+        new FocusEvent('focusout', {relatedTarget: document.body})
+      );
+
+      expect(profileDropdown.isOpen()).toBeFalse();
+    });
+
     it('should open and close the profile menu once per click', () => {
       profileMenuToggle.click();
       expect(profileDropdown.isOpen()).toBeTrue();
