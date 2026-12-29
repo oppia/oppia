@@ -201,6 +201,9 @@ class SuggestionHandler(
         Raises:
             InvalidInputException. The suggestion type is 'edit_state_content',
                 as content suggestion submissions are no longer supported.
+            InvalidInputException. The translation language code is not a string.
+            UnauthorizedUserException. The user cannot submit translations in
+                the requested language.
         """
         assert self.user_id is not None
         assert self.normalized_payload is not None
@@ -209,6 +212,22 @@ class SuggestionHandler(
             raise self.InvalidInputException(
                 'Content suggestion submissions are no longer supported.'
             )
+
+        if suggestion_type == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT:
+            language_code = self.normalized_payload['change_cmd'].get(
+                'language_code'
+            )
+            if not isinstance(language_code, str):
+                raise self.InvalidInputException(
+                    'The translation language code must be a string.'
+                )
+            if not user_services.can_submit_translation_suggestions(
+                self.user_id, language_code=language_code
+            ):
+                raise self.UnauthorizedUserException(
+                    'You do not have permission to submit translations '
+                    'for this language.'
+                )
 
         suggestion = suggestion_services.create_suggestion(
             suggestion_type,
@@ -698,9 +717,7 @@ class SuggestionsProviderHandler(
     """Provides suggestions for a user and given suggestion type."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
-    URL_PATH_ARGS_SCHEMAS: (
-        SuggestionsProviderHandlerUrlPathArgsSchemaDictType
-    ) = {}
+    URL_PATH_ARGS_SCHEMAS: SuggestionsProviderHandlerUrlPathArgsSchemaDictType = {}
     HANDLER_ARGS_SCHEMAS: SuggestionsProviderHandlerArgsSchemaDictType = {}
 
     def _require_valid_suggestion_and_target_types(
@@ -836,7 +853,7 @@ class ReviewableSuggestionsHandlerNormalizedRequestDict(TypedDict):
     offset: int
     sort_key: str
     entity_id: Optional[str]
-    topic_name: Optional[str]
+    topic_id: Optional[str]
 
 
 class ReviewableSuggestionsHandler(
@@ -885,7 +902,7 @@ class ReviewableSuggestionsHandler(
                 'schema': {'type': 'basestring'},
                 'default_value': None,
             },
-            'topic_name': {
+            'topic_id': {
                 'schema': {'type': 'basestring'},
                 'default_value': None,
             },
@@ -893,21 +910,28 @@ class ReviewableSuggestionsHandler(
     }
 
     def _get_skill_ids_for_topic(
-        self, topic_name: Optional[str]
+        self, topic_id: Optional[str]
     ) -> Optional[List[str]]:
         """Gets all skill ids for the provided topic.
 
-        Returns None to indicate that no filtering is needed.
+        Args:
+            topic_id: str|None. The ID of the topic whose skill IDs should be
+                returned. If None or empty, no topic filtering is needed.
+
+        Returns:
+            list(str)|None. The IDs of all the skills in the topic, or None to
+            indicate that no filtering is needed.
+
+        Raises:
+            InvalidInputException. The supplied topic ID does not correspond
+                to an existing topic.
         """
-        if (
-            topic_name is None
-            or topic_name == constants.TOPIC_SENTINEL_NAME_ALL
-        ):
+        if not topic_id:
             return None
-        topic = topic_fetchers.get_topic_by_name(topic_name)
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
         if topic is None:
             raise self.InvalidInputException(
-                f'The topic \'{topic_name}\' is not valid'
+                f'The topic ID \'{topic_id}\' is not valid'
             )
         return topic.get_all_skill_ids()
 
@@ -982,8 +1006,8 @@ class ReviewableSuggestionsHandler(
                 raise self.InvalidInputException(
                     'Limit must be provided for question suggestions.'
                 )
-            topic_name = self.normalized_request.get('topic_name')
-            skill_ids = self._get_skill_ids_for_topic(topic_name)
+            topic_id = self.normalized_request.get('topic_id')
+            skill_ids = self._get_skill_ids_for_topic(topic_id)
 
             suggestions, next_offset = (
                 suggestion_services.get_reviewable_question_suggestions_by_offset(

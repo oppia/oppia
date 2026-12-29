@@ -151,7 +151,6 @@ class ImprovementsTestBase(test_utils.GenericTestBase):
 
 
 class ExplorationImprovementsHandlerTests(ImprovementsTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -342,6 +341,26 @@ class ExplorationImprovementsHandlerTests(ImprovementsTestBase):
                 csrf_token=self.get_new_csrf_token(),
                 expected_status_int=400,
             )
+
+    def test_post_with_invalid_status_returns_400_error(self) -> None:
+        with self.login_context(self.OWNER_EMAIL):
+            response = self.post_json(
+                self.get_url(),
+                {
+                    'task_entries': [
+                        {
+                            'entity_version': 1,
+                            'task_type': 'high_bounce_rate',
+                            'target_id': 'Introduction',
+                            'issue_description': 'issue description',
+                            'status': 'invalid_status',
+                        }
+                    ]
+                },
+                csrf_token=self.get_new_csrf_token(),
+                expected_status_int=400,
+            )
+        self.assertIn('Invalid status', response['error'])
 
     def test_post_with_missing_target_id_returns_401_error(self) -> None:
         with self.login_context(self.OWNER_EMAIL):
@@ -647,7 +666,6 @@ class ExplorationImprovementsHandlerTests(ImprovementsTestBase):
 
 
 class ExplorationImprovementsHistoryHandlerTests(ImprovementsTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
@@ -785,7 +803,6 @@ class ExplorationImprovementsHistoryHandlerTests(ImprovementsTestBase):
 
 
 class ExplorationImprovementsConfigHandlerTests(test_utils.GenericTestBase):
-
     EXP_ID: Final = 'eid'
 
     def setUp(self) -> None:

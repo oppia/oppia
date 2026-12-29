@@ -59,12 +59,5 @@ import {BackgroundBannerModule} from 'components/common-layout-directives/common
     CollectionPlayerPageComponent,
     CollectionPlayerPageRootComponent,
   ],
-  entryComponents: [
-    CollectionFooterComponent,
-    CollectionLocalNavComponent,
-    CollectionNodeListComponent,
-    CollectionNavbarComponent,
-    CollectionPlayerPageComponent,
-  ],
 })
 export class CollectionPlayerPageModule {}

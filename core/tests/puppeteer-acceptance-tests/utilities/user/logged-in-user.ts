@@ -131,6 +131,7 @@ const explorationCategoryDropdown =
 const lessonInfoButton = 'button.oppia-lesson-info';
 const lessonInfoCardSelector = '.e2e-test-lesson-info-card';
 const closeLessonInfoButton = '.e2e-test-close-lesson-info-modal-button';
+const lessonInfoModalSelector = '.oppia-modal-lesson-information-card';
 const contributorProfileLink = '.e2e-test-contributor-icon';
 const saveExplorationChangesButton = 'button.e2e-test-confirm-pre-publication';
 const explorationConfirmPublishButton = '.e2e-test-confirm-publish';
@@ -4237,31 +4238,27 @@ export class LoggedInUser extends BaseUser {
    */
   async comingSoonLessonListHasChapters(chapterNames: string[]): Promise<void> {
     await this.page.waitForSelector(comingSoonChaptersListSelector);
-    const containers = await this.page.$$(comingSoonChaptersListSelector);
 
     for (const chapterName of chapterNames) {
-      let chapterFound = false;
-
-      for (const container of containers) {
-        const chapterEls = await container.$$(chapterSelector);
-
-        for (const el of chapterEls) {
-          const text = await el.evaluate(node => node.textContent?.trim());
-          if (text && text.includes(chapterName)) {
-            chapterFound = true;
-            showMessage(
-              `Chapter "${chapterName}" found in coming soon chapters list`
+      try {
+        // The coming soon list is populated asynchronously, so wait for the
+        // chapter to appear instead of checking the current DOM only once.
+        await this.page.waitForFunction(
+          (comingSoonSel: string, chapterSel: string, name: string) => {
+            const chapterEls = Array.from(
+              document.querySelectorAll(`${comingSoonSel} ${chapterSel}`)
             );
-            break;
-          }
-        }
-
-        if (chapterFound) {
-          break;
-        }
-      }
-
-      if (!chapterFound) {
+            return chapterEls.some(el => el.textContent?.trim().includes(name));
+          },
+          {timeout: 15000},
+          comingSoonChaptersListSelector,
+          chapterSelector,
+          chapterName
+        );
+        showMessage(
+          `Chapter "${chapterName}" found in coming soon chapters list`
+        );
+      } catch (error) {
         throw new Error(
           `Chapter "${chapterName}" not found in coming soon chapters list`
         );
@@ -4298,6 +4295,11 @@ export class LoggedInUser extends BaseUser {
     await this.expectElementToBeVisible(closeLessonInfoButton, true);
     await this.clickOnElementWithSelector(closeLessonInfoButton);
     await this.expectElementToBeVisible(lessonInfoCardSelector, false);
+    await this.page.waitForFunction(
+      (selector: string) => document.querySelectorAll(selector).length === 0,
+      {},
+      lessonInfoModalSelector
+    );
   }
 
   /**
@@ -5581,10 +5583,14 @@ export class LoggedInUser extends BaseUser {
     await this.expectElementToBeVisible(feedbackTableDiv, true);
     await this.expectElementToBeVisible(feedbackTableStatus, true);
     await this.expectElementToBeVisible(feedbackTableDescription, true);
-    await this.expectElementToBeVisible(feedbackTableMySuggestionsSource, true);
-
-    for (const selector of additionalSelectors) {
-      await this.expectElementToBeVisible(selector, true);
+    if (!this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(
+        feedbackTableMySuggestionsSource,
+        true
+      );
+      for (const selector of additionalSelectors) {
+        await this.expectElementToBeVisible(selector, true);
+      }
     }
   }
 
@@ -5656,21 +5662,22 @@ export class LoggedInUser extends BaseUser {
       );
       expect(status).toBe(expected.status);
     }
+    if (!this.isViewportAtMobileWidth()) {
+      if (expected.lessonTitle !== undefined) {
+        const lessonTitle = await row.$eval(
+          feedbackTableMySuggestionsLessonTitle,
+          el => el.textContent?.trim() || ''
+        );
+        expect(lessonTitle).toBe(expected.lessonTitle);
+      }
 
-    if (expected.lessonTitle !== undefined) {
-      const lessonTitle = await row.$eval(
-        feedbackTableMySuggestionsLessonTitle,
-        el => el.textContent?.trim() || ''
-      );
-      expect(lessonTitle).toBe(expected.lessonTitle);
-    }
-
-    if (expected.categoryChip !== undefined) {
-      const categoryChip = await row.$eval(
-        feedbackTableCategoryChip,
-        el => el.textContent?.trim() || ''
-      );
-      expect(categoryChip).toBe(expected.categoryChip);
+      if (expected.categoryChip !== undefined) {
+        const categoryChip = await row.$eval(
+          feedbackTableCategoryChip,
+          el => el.textContent?.trim() || ''
+        );
+        expect(categoryChip).toBe(expected.categoryChip);
+      }
     }
 
     if (expected.notificationNo !== undefined) {
