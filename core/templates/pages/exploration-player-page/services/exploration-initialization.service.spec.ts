@@ -42,6 +42,7 @@ import {
 import {CurrentEngineService} from './current-engine.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {AlertsService} from 'services/alerts.service';
 
 describe('ExplorationInitializationService', () => {
   let service: ExplorationInitializationService;
@@ -58,6 +59,7 @@ describe('ExplorationInitializationService', () => {
   let urlService: UrlService;
   let explorationModeService: ExplorationModeService;
   let entityTranslationsService: EntityTranslationsService;
+  let alertsService: AlertsService;
   const explorationFeatures: ExplorationFeatures = {
     explorationIsCurated: false,
     alwaysAskLearnersForAnswerDetails: false,
@@ -168,6 +170,7 @@ describe('ExplorationInitializationService', () => {
       ReadOnlyExplorationBackendApiService
     ) as jasmine.SpyObj<ReadOnlyExplorationBackendApiService>;
     entityTranslationsService = TestBed.inject(EntityTranslationsService);
+    alertsService = TestBed.inject(AlertsService);
     entityTranslationsService.languageCodeToLatestEntityTranslations = {};
   });
 
@@ -408,5 +411,55 @@ describe('ExplorationInitializationService', () => {
       [],
       callback
     );
+  }));
+
+  it('should show a warning if the exploration cannot be loaded in the player', fakeAsync(() => {
+    pageContextService.isInExplorationEditorPage.and.returnValue(false);
+    pageContextService.getExplorationId.and.returnValue('exp123');
+    pageContextService.getExplorationVersion.and.returnValue(null);
+    spyOn(
+      readOnlyExplorationBackendApiService,
+      'loadLatestExplorationAsync'
+    ).and.returnValue(
+      Promise.reject(
+        'Http failure response for /explorehandler/init/exp123: ' +
+          '500 Internal Server Error'
+      )
+    );
+    featuresBackendApi.fetchExplorationFeaturesAsync.and.returnValue(
+      Promise.resolve(explorationFeatures)
+    );
+    spyOn(alertsService, 'addWarning');
+
+    service.initializePlayer(jasmine.createSpy('callback'));
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to load the exploration.'
+    );
+    expect(explorationFeaturesService.init).not.toHaveBeenCalled();
+    expect(explorationEngineService.init).not.toHaveBeenCalled();
+  }));
+
+  it('should show a warning if the exploration cannot be loaded in the preview player', fakeAsync(() => {
+    pageContextService.isInExplorationEditorPage.and.returnValue(true);
+    pageContextService.getExplorationId.and.returnValue('exp123');
+    editableBackendApi.fetchApplyDraftExplorationAsync.and.returnValue(
+      Promise.reject('Error loading exploration.')
+    );
+    featuresBackendApi.fetchExplorationFeaturesAsync.and.returnValue(
+      Promise.resolve(explorationFeatures)
+    );
+    spyOn(alertsService, 'addWarning');
+
+    service.initializePlayer(jasmine.createSpy('callback'));
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to load the exploration.'
+    );
+    expect(explorationFeaturesService.init).not.toHaveBeenCalled();
+    expect(explorationEngineService.init).not.toHaveBeenCalled();
+    expect(numberAttemptsService.reset).not.toHaveBeenCalled();
   }));
 });
