@@ -206,4 +206,62 @@ describe('AppErrorHandler', () => {
 
     expect(loggerService.error).toHaveBeenCalledWith('boom');
   }));
+
+  it('should report failures from null-prototype objects', fakeAsync(() => {
+    const nullProtoError = Object.create(null);
+
+    handler.handleError(nullProtoError);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain(
+      'Cannot convert object to primitive value'
+    );
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalled();
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+
+    tick(1);
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const nextRequest = httpTestingController.expectOne('/frontend_errors');
+    expect(nextRequest.request.body.error).toContain('Follow-up failure');
+    nextRequest.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
+
+  it('should report objects whose toString throws', fakeAsync(() => {
+    const throwingToStringError = {
+      toString(): string {
+        throw new Error('toString failed');
+      },
+    };
+
+    handler.handleError(throwingToStringError);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('toString failed');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('toString failed');
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+
+    tick(1);
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const nextRequest = httpTestingController.expectOne('/frontend_errors');
+    expect(nextRequest.request.body.error).toContain('Follow-up failure');
+    nextRequest.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
 });

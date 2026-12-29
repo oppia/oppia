@@ -119,7 +119,12 @@ export class AppErrorHandler extends ErrorHandler {
       }
     }
 
-    const errorMessage = getErrorMessageText(error);
+    let errorMessage: string;
+    try {
+      errorMessage = getErrorMessageText(error);
+    } catch {
+      errorMessage = normalizedError.message;
+    }
 
     // Suppress unhandled rejection errors status code -1, because -1 is the
     // status code for aborted requests.
