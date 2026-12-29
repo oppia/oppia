@@ -198,6 +198,8 @@ export class StoryEditorNavbarComponent implements OnInit {
       this.explorationValidationGeneration++;
       const currentGeneration = this.explorationValidationGeneration;
       this.explorationValidationIssues = [];
+      this.explorationValidationPending = false;
+      this.explorationValidationFailed = false;
       for (let i = 0; i < nodes.length; i++) {
         let explorationId = nodes[i].getExplorationId();
         if (explorationId !== null) {
@@ -210,12 +212,21 @@ export class StoryEditorNavbarComponent implements OnInit {
       }
       this.forceValidateExplorations = false;
       if (explorationIds.length > 0) {
+        this.explorationValidationPending = true;
         this.editableStoryBackendApiService
           .validateExplorationsAsync(this.story.getId(), explorationIds)
           .then(validationIssues => {
             if (currentGeneration === this.explorationValidationGeneration) {
+              this.explorationValidationPending = false;
+              this.explorationValidationFailed = false;
               this.explorationValidationIssues =
                 this.explorationValidationIssues.concat(validationIssues);
+            }
+          })
+          .catch(() => {
+            if (currentGeneration === this.explorationValidationGeneration) {
+              this.explorationValidationPending = false;
+              this.explorationValidationFailed = true;
             }
           });
       }
