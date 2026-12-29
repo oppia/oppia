@@ -264,4 +264,37 @@ describe('AppErrorHandler', () => {
     expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
     expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
   }));
+
+  it('should report objects whose toString throws a primitive', fakeAsync(() => {
+    const getPrimitiveFailure = (): string => 'toString primitive failure';
+    const primitiveThrowingError = {
+      toString(): string {
+        throw getPrimitiveFailure();
+      },
+    };
+
+    handler.handleError(primitiveThrowingError);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('toString primitive failure');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith(
+      'toString primitive failure'
+    );
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+
+    tick(1);
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const nextRequest = httpTestingController.expectOne('/frontend_errors');
+    expect(nextRequest.request.body.error).toContain('Follow-up failure');
+    nextRequest.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
 });

@@ -25,6 +25,8 @@ import {HttpClient} from '@angular/common/http';
 import {ErrorHandler} from '@angular/core';
 import {LoggerService} from 'services/contextual/logger.service';
 
+const ERROR_CONVERSION_FALLBACK = 'Failed to convert error to a string';
+
 const isObject = <T>(value: T): value is T & object => {
   return typeof value === 'object' && value !== null;
 };
@@ -46,6 +48,14 @@ const getErrorMessageText = <T>(value: T): string => {
     }
   }
   return String(value);
+};
+
+const safeStringify = <T>(value: T): string => {
+  try {
+    return String(value);
+  } catch {
+    return ERROR_CONVERSION_FALLBACK;
+  }
 };
 
 export class AppErrorHandler extends ErrorHandler {
@@ -115,7 +125,7 @@ export class AppErrorHandler extends ErrorHandler {
         normalizedError =
           errorInstance instanceof Error
             ? errorInstance
-            : new Error(String(error));
+            : new Error(safeStringify(errorInstance));
       }
     }
 
