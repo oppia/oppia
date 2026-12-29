@@ -1267,30 +1267,92 @@ describe('Story editor navbar component', () => {
       publishButton.click();
       expect(publishSpy).toHaveBeenCalled();
     }));
-
-        it('should mark exploration validation as failed when the current request rejects', fakeAsync(() => {
-          let rejectValidation!: (error: Error) => void;
-          const validationPromise = new Promise<string[]>((_, reject) => {
-            rejectValidation = reject;
-          });
-
+    it('should disable mobile Publish Story button after validation fails and enable it after successful retry', fakeAsync(() => {
+      let rejectValidation!: (error: Error) => void;
+      let resolveRetry!: (issues: string[]) => void;
+      const failedValidationPromise = new Promise<string[]>((_, reject) => {
+        rejectValidation = reject;
+      });
+      const retryValidationPromise = new Promise<string[]>(resolve => {
+        resolveRetry = resolve;
+      });
       const validateSpy =
         editableStoryBackendApiService.validateExplorationsAsync as jasmine.Spy;
-      validateSpy.and.returnValue(validationPromise);
-
+      let callCount = 0;
+      validateSpy.and.callFake(() => {
+        callCount++;
+        return callCount === 1
+          ? failedValidationPromise
+          : retryValidationPromise;
+      });
+      
+      spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
+      spyOn(undoRedoService, 'getChangeCount').and.returnValue(0);
+      
+      const publishSpy = spyOn(component, 'publishStory');
+      
       component.forceValidateExplorations = true;
       storyEditorStateService.onStoryInitialized.emit();
-
+      
       expect(component.explorationValidationPending).toBe(true);
-      expect(component.explorationValidationFailed).toBe(false);
-
+      
+      fixture.detectChanges();
+      
+      let publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      
+      expect(publishButton.disabled).toBe(true);
       rejectValidation(new Error('Validation failed'));
+      
       tick();
-
+      fixture.detectChanges();
+      
       expect(component.explorationValidationPending).toBe(false);
       expect(component.explorationValidationFailed).toBe(true);
+      
+      component.toggleWarningText();
+      fixture.detectChanges();
+      
+      const warningBox = fixture.nativeElement.querySelector(
+        '.warning-box'
+      ) as HTMLElement;
+      
+      expect(warningBox).not.toBeNull();
+      expect(warningBox.textContent).toContain(
+        'Exploration validation failed. Please try again.'
+      );
+      publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      
+      expect(publishButton.disabled).toBe(true);
+      publishButton.click();
+      expect(publishSpy).not.toHaveBeenCalled();
+      
+      component.forceValidateExplorations = true;
+      storyEditorStateService.onStoryInitialized.emit();
+      
+      expect(component.explorationValidationPending).toBe(true);
+      
+      resolveRetry([]);
+      tick();
+      fixture.detectChanges();
+      
+      expect(component.explorationValidationPending).toBe(false);
+      expect(component.explorationValidationFailed).toBe(false);
+      expect(component.explorationValidationIssues).toEqual([]);
+      
+      publishButton = fixture.nativeElement.querySelector(
+        'button.story-nav-dropdown-option.e2e-test-mobile-publish-button'
+      ) as HTMLButtonElement;
+      
+      expect(publishButton.disabled).toBe(false);
+      
+      publishButton.click();
+      expect(publishSpy).toHaveBeenCalled();
     }));
-
+    
     it('should ignore stale exploration validation rejections', fakeAsync(() => {
       let rejectStaleValidation!: (error: Error) => void;
       let resolveCurrentValidation!: (issues: string[]) => void;
