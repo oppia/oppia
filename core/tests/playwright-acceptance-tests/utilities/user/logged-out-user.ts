@@ -662,9 +662,23 @@ export class LoggedOutUser extends BaseUser {
     await this.clickOnElementWithSelector(languageOption);
     await languageAppliedPromise;
 
-    const newDirection = await this.page.evaluate(
-      () => localStorage.getItem('direction') || 'ltr'
+    // Read the new direction with a navigation-safe wait: when the
+    // direction changes, the app reloads itself, and a one-shot
+    // page.evaluate can fail with an execution-context-destroyed
+    // error during that navigation. waitForFunction keeps polling
+    // in the new document after the reload.
+        const expectedDirection = ['ar', 'prs', 'he', 'fa', 'ps', 'ur'].includes(
+      langCode.split('-')[0]
+    )
+      ? 'rtl'
+      : 'ltr';
+    await this.page.waitForFunction(
+      (direction: string) =>
+        (localStorage.getItem('direction') || 'ltr') === direction,
+      expectedDirection,
+      {timeout: 10000}
     );
+    const newDirection = expectedDirection;
     if (newDirection !== initialDirection) {
       // The app reloads itself when the direction changes.
       await loadPromise;
@@ -673,7 +687,6 @@ export class LoggedOutUser extends BaseUser {
       // language change.
       await this.reloadPage();
     }
-
     await this.page.waitForFunction(
       ({code, direction}: {code: string; direction: string}) =>
         document.documentElement.lang === code &&
