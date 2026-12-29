@@ -5442,6 +5442,7 @@ export class LoggedOutUser extends BaseUser {
     await newTab.close();
   }
 }
+
 export const LoggedOutUserFactory = (page: Page): LoggedOutUser => {
   return new LoggedOutUser(page);
 };
