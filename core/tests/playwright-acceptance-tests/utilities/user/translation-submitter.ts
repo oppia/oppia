@@ -38,6 +38,9 @@ const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 const toastMessageSelector = '.e2e-test-toast-message';
 const translationSubmittedToastMessage = 'Submitted translation for review.';
 
+// Container rendered whenever the opportunities list component is mounted.
+const opportunitiesListContainerSelector = '.oppia-opportunities-list';
+
 // Placeholder rendered while the translation opportunities list loads.
 const opportunityLoadingPlaceholderSelector =
   '.e2e-test-opportunity-loading-placeholder';
@@ -189,16 +192,23 @@ export class TranslationSubmitter extends Contributor {
       .first();
 
     if (!visible) {
-      // Wait for any in-progress opportunity list load to finish so a
-      // still-loading list is not mistaken for an absent opportunity.
+      // Wait for the opportunities list to mount and for any in-progress
+      // load to finish so an unmounted or still-loading list is not
+      // mistaken for an absent opportunity.
+      await this.page
+        .locator(opportunitiesListContainerSelector)
+        .first()
+        .waitFor({
+          state: 'visible',
+          timeout: opportunityListTimeoutMsecs,
+        });
       await this.page
         .locator(opportunityLoadingPlaceholderSelector)
         .first()
         .waitFor({
           state: 'hidden',
           timeout: opportunityListTimeoutMsecs,
-        })
-        .catch(() => false);
+        });
     }
 
     // Presence checks wait the full timeout for the opportunity to render,
