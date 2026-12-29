@@ -29,6 +29,13 @@ const isObject = <T>(value: T): value is T & object => {
   return typeof value === 'object' && value !== null;
 };
 
+const isErrorLike = <T>(value: T): value is T & Error => {
+  return (
+    value instanceof Error ||
+    Object.prototype.toString.call(value) === '[object DOMException]'
+  );
+};
+
 export class AppErrorHandler extends ErrorHandler {
   // AngularFire throws duplicate errors because it uses setTimeout() to manage
   // promises internally. Errors thrown from those setTimeout() calls are not
@@ -76,17 +83,14 @@ export class AppErrorHandler extends ErrorHandler {
     );
   }
 
-  handleError(error: unknown): void {
+  handleError<T>(error: T): void {
     if (this.hasExpectedFirebaseCode(error)) {
       return;
     }
 
     let normalizedError: Error;
-    if (
-      error instanceof Error ||
-      Object.prototype.toString.call(error) === '[object DOMException]'
-    ) {
-      normalizedError = error as Error;
+    if (isErrorLike(error)) {
+      normalizedError = error;
     } else {
       // The error passed to this handler in some cases does not provide
       // a meaningful stack trace of the exception. Different browsers set

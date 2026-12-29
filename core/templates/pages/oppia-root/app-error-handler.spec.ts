@@ -109,4 +109,36 @@ describe('AppErrorHandler', () => {
     expect(loggerService.error).not.toHaveBeenCalled();
     expect(superHandleErrorSpy).not.toHaveBeenCalled();
   });
+
+  it('should preserve DOMException identity', fakeAsync(() => {
+    const domException = new DOMException(
+      'The operation was aborted.',
+      'AbortError'
+    );
+
+    handler.handleError(domException);
+
+    const request = httpTestingController.expectOne('/frontend_errors');
+    expect(request.request.body.error).toContain('The operation was aborted.');
+    request.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith(
+      'The operation was aborted.'
+    );
+    expect(superHandleErrorSpy).toHaveBeenCalled();
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(domException);
+
+    tick(1);
+    const nextError = new Error('Follow-up failure');
+    handler.handleError(nextError);
+
+    const nextRequest = httpTestingController.expectOne('/frontend_errors');
+    expect(nextRequest.request.body.error).toContain('Follow-up failure');
+    nextRequest.flush({});
+    tick();
+
+    expect(loggerService.error).toHaveBeenCalledWith('Follow-up failure');
+    expect(superHandleErrorSpy.calls.mostRecent().args[0]).toBe(nextError);
+  }));
 });
