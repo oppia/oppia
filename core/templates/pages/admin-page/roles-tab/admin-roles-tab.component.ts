@@ -58,6 +58,7 @@ export class AdminRolesTabComponent implements OnInit {
   // spinner next to the role which is currently being updated in the backend.
   // RoleCurrentlyBeingUpdatedInBackend is null when no role is being updated.
   roleCurrentlyBeingUpdatedInBackend: string | null = null;
+  private roleRemovalRequestId = 0;
   bannedStatusChangeInProgress = false;
   userIsBanned = false;
   roleIsCurrentlyBeingEdited = false;
@@ -101,6 +102,7 @@ export class AdminRolesTabComponent implements OnInit {
 
   removeRole(roleToRemove: string): void {
     this.roleCurrentlyBeingUpdatedInBackend = roleToRemove;
+    const requestId = ++this.roleRemovalRequestId;
 
     var roleIndex = this.userRoles.indexOf(roleToRemove);
     this.adminBackendApiService
@@ -114,10 +116,13 @@ export class AdminRolesTabComponent implements OnInit {
             this.coordinatedLanguageIds = [];
           }
           this.userRoles.splice(roleIndex, 1);
-          this.roleCurrentlyBeingUpdatedInBackend = null;
+          if (this.roleRemovalRequestId === requestId) {
+            this.roleCurrentlyBeingUpdatedInBackend = null;
+          }
+          this.setStatusMessage.emit('');
         },
         errorResponse => {
-          if (this.roleCurrentlyBeingUpdatedInBackend === roleToRemove) {
+          if (this.roleRemovalRequestId === requestId) {
             this.roleCurrentlyBeingUpdatedInBackend = null;
           }
           this.setStatusMessage.emit(

@@ -408,8 +408,56 @@ describe('Admin roles tab component ', function () {
         component.removeRole('MODERATOR');
         tick();
 
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith('');
         expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
         expect(component.userRoles).toEqual(['TOPIC_MANAGER']);
+      })
+    );
+
+    it(
+      'should preserve loading indicator when an earlier removal of the' +
+        ' same role for another user fails',
+      fakeAsync(() => {
+        const errorMessage =
+          'The user does not have the specified role. Please refresh the page and try again.';
+        let rejectFirst!: (reason: string) => void;
+        let resolveSecond!: () => void;
+        const firstPromise = new Promise<void>((_, reject) => {
+          rejectFirst = reject;
+        });
+        const secondPromise = new Promise<void>(resolve => {
+          resolveSecond = resolve;
+        });
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValues(firstPromise, secondPromise);
+
+        component.username = 'userA';
+        component.userRoles = ['MODERATOR'];
+        component.removeRole('MODERATOR');
+
+        component.clearEditor();
+        component.username = 'userB';
+        component.userRoles = ['MODERATOR'];
+        component.removeRole('MODERATOR');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+
+        rejectFirst(errorMessage);
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          errorMessage
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+        expect(component.userRoles).toEqual(['MODERATOR']);
+
+        resolveSecond();
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual([]);
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith('');
       })
     );
   });
