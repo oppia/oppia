@@ -438,4 +438,23 @@ describe('ProgressTrackerComponent', () => {
       '/learn/math/topic/story/story'
     );
   }));
+
+  it('should not open progress reminder modal when checkpointCount is 1', () => {
+    spyOn(component, 'openProgressReminderModal');
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+    component.checkpointCount = 1;
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      1
+    );
+    mockCheckpointProgressService.getIsExplorationCompleted.and.returnValue(
+      true
+    );
+
+    component.showProgressReminderModal();
+
+    expect(component.openProgressReminderModal).not.toHaveBeenCalled();
+    expect(
+      mockConversationFlowService.onShowProgressModal.emit
+    ).toHaveBeenCalled();
+  });
 });

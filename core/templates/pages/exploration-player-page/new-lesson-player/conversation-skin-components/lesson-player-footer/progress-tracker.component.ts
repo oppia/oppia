@@ -90,7 +90,8 @@ export class ProgressTrackerComponent implements OnInit, OnDestroy {
       this.checkpointProgressService.getMostRecentlyReachedCheckpointIndex();
     const isLessonCompleted =
       this.checkpointProgressService.getIsExplorationCompleted() &&
-      mostRecentlyReachedCheckpointIndex === this.checkpointCount;
+      mostRecentlyReachedCheckpointIndex === this.checkpointCount &&
+      this.checkpointCount > 1;
 
     this.completedCheckpointsCount = isLessonCompleted
       ? this.checkpointCount
