@@ -44,6 +44,7 @@
   background: #fff;
   border: 1px solid #d0d7de;
   border-radius: 4px;
+  cursor: pointer;
   display: flex;
   justify-content: center;
   padding: 2px;
@@ -59,7 +60,7 @@
   transition: all 200ms;
 }
 
-.oppia-editable-section .oppia-editor-profile-edit-icon:focus,
+.oppia-editable-section .oppia-editor-edit-btn:focus .oppia-editor-profile-edit-icon,
 .oppia-editable-section:hover .oppia-editor-profile-edit-icon {
   opacity: 0.8;
 }
