@@ -76,6 +76,8 @@ export class StoryEditorNavbarComponent implements OnInit {
   directiveSubscriptions = new Subscription();
   explorationValidationIssues: string[] = [];
   private explorationValidationGeneration = 0;
+  explorationValidationPending: boolean = false;
+  explorationValidationFailed: boolean = false;
 
   isSerialChapterFeatureFlagEnabled(): boolean {
     return this.platformFeatureService.status
