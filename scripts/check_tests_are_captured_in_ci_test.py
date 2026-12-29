@@ -61,7 +61,8 @@ class CheckTestsAreCapturedInCiTest(test_utils.GenericTestBase):
         for suite in ACCEPTANCE_TEST_SUITES:
             suite_file = os.path.join(self.temp_directory.name, suite['module'])
             os.makedirs(os.path.dirname(suite_file), exist_ok=True)
-            os.mknod(suite_file)
+            with open(suite_file, 'w', encoding='utf-8'):
+                pass
         self.ci_test_suite_configs_directory = os.path.join(
             self.temp_directory.name, 'ci-test-suite-configs'
         )
@@ -176,7 +177,8 @@ class CheckTestsAreCapturedInCiTest(test_utils.GenericTestBase):
             'acceptance_suite4.spec.ts',
         )
         os.makedirs(os.path.dirname(playwright_suite_file), exist_ok=True)
-        os.mknod(playwright_suite_file)
+        with open(playwright_suite_file, 'w', encoding='utf-8'):
+            pass
 
         def mock_get_cwd() -> str:
             return self.temp_directory.name
