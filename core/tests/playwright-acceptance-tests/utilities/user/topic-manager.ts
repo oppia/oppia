@@ -2111,11 +2111,10 @@ export class TopicManager extends BaseUser {
           if (!element) {
             return false;
           }
-          return (
-            // Check if the element value is 'Save Changes'. If it is, then
-            // there are no changes to be saved and we treat it as disabled.
-            !(element.textContent?.trim() === 'Save Changes') === enabled
-          );
+          // The count span is hidden when no changes are pending.
+          const countSpan = element.lastElementChild as HTMLElement | null;
+          const hasPendingChanges = countSpan !== null && !countSpan.hidden;
+          return hasPendingChanges === enabled;
         },
         {
           selector: mobileSaveTopicButton,
