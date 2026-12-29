@@ -342,11 +342,9 @@ class SkillServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(skill_summaries[0].misconception_count, 1)
 
     def test_commit_log_entry(self) -> None:
-        skill_commit_log_entry = (
-            skill_models.SkillCommitLogEntryModel.get_commit(self.SKILL_ID, 1)
+        skill_commit_log_entry = skill_fetchers.get_skill_commit_log_entry(
+            self.SKILL_ID, 1
         )
-        # Ruling out the possibility of None for mypy type checking.
-        assert skill_commit_log_entry is not None
         self.assertEqual(skill_commit_log_entry.commit_type, 'create')
         self.assertEqual(skill_commit_log_entry.skill_id, self.SKILL_ID)
         self.assertEqual(skill_commit_log_entry.user_id, self.USER_ID)

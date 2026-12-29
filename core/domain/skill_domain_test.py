@@ -1519,6 +1519,243 @@ class CategorizedSkillsTests(test_utils.GenericTestBase):
             )
 
 
+class SkillCommitLogEntryTests(test_utils.GenericTestBase):
+    """Tests for the SkillCommitLogEntry domain object."""
+
+    SKILL_ID: Final = 'skill_id_123'
+    USER_ID: Final = 'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
+    CREATED_ON: Final = datetime.datetime(
+        2026, 1, 1, tzinfo=datetime.timezone.utc
+    )
+    LAST_UPDATED: Final = datetime.datetime(
+        2026, 1, 2, tzinfo=datetime.timezone.utc
+    )
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.commit_log_entry = skill_domain.SkillCommitLogEntry(
+            self.SKILL_ID,
+            self.USER_ID,
+            feconf.COMMIT_TYPE_CREATE,
+            'New skill created.',
+            [{'cmd': skill_domain.CMD_CREATE_NEW}],
+            1,
+            constants.ACTIVITY_STATUS_PUBLIC,
+            False,
+            False,
+            self.CREATED_ON,
+            self.LAST_UPDATED,
+        )
+
+    def test_to_dict(self) -> None:
+        self.assertEqual(
+            self.commit_log_entry.to_dict(),
+            {
+                'skill_id': self.SKILL_ID,
+                'user_id': self.USER_ID,
+                'commit_type': feconf.COMMIT_TYPE_CREATE,
+                'commit_message': 'New skill created.',
+                'commit_cmds': [{'cmd': skill_domain.CMD_CREATE_NEW}],
+                'version': 1,
+                'post_commit_status': constants.ACTIVITY_STATUS_PUBLIC,
+                'post_commit_community_owned': False,
+                'post_commit_is_private': False,
+                'created_on': self.CREATED_ON,
+                'last_updated': self.LAST_UPDATED,
+            },
+        )
+
+    def test_valid_commit_log_entry_passes_validation(self) -> None:
+        self.commit_log_entry.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_string_skill_id_fails_validation(self) -> None:
+        self.commit_log_entry.skill_id = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry, 'Skill id should be a string.'
+        )
+
+    def test_skill_id_with_wrong_length_fails_validation(self) -> None:
+        self.commit_log_entry.skill_id = 'abc'
+        self._assert_validation_error(
+            self.commit_log_entry, 'Invalid skill id.'
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_string_user_id_fails_validation(self) -> None:
+        self.commit_log_entry.user_id = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected user_id to be a valid user ID, received 123',
+        )
+
+    def test_invalid_user_id_fails_validation(self) -> None:
+        self.commit_log_entry.user_id = 'invalid_user_id'
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected user_id to be a valid user ID, received invalid_user_id',
+        )
+
+    def test_system_user_id_passes_validation(self) -> None:
+        self.commit_log_entry.user_id = feconf.SYSTEM_COMMITTER_ID
+        self.commit_log_entry.validate()
+
+    def test_pseudonymous_user_id_passes_validation(self) -> None:
+        self.commit_log_entry.user_id = self.PSEUDONYMOUS_ID
+        self.commit_log_entry.validate()
+
+    def test_revert_commit_type_fails_validation(self) -> None:
+        self.commit_log_entry.commit_type = feconf.COMMIT_TYPE_REVERT
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected commit_type to be one of .*, received revert',
+        )
+
+    def test_none_commit_message_passes_validation(self) -> None:
+        self.commit_log_entry.commit_message = None
+        self.commit_log_entry.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_string_commit_message_fails_validation(self) -> None:
+        self.commit_log_entry.commit_message = 123  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected commit_message to be a string or None, received 123',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_list_commit_cmds_fails_validation(self) -> None:
+        self.commit_log_entry.commit_cmds = {}  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected commit_cmds to be a list, received {}',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_dict_commit_cmd_fails_validation(self) -> None:
+        self.commit_log_entry.commit_cmds = ['cmd']  # type: ignore[list-item]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected each commit command to be a dict, received cmd',
+        )
+
+    def test_unknown_commit_cmd_fails_validation(self) -> None:
+        self.commit_log_entry.commit_cmds = [{'cmd': 'invalid_cmd'}]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Commit command .* is not valid: '
+            'Command invalid_cmd is not allowed',
+        )
+
+    def test_empty_commit_cmd_passes_validation(self) -> None:
+        self.commit_log_entry.commit_cmds = [{}]
+        self.commit_log_entry.validate()
+
+    def test_delete_commit_passes_validation(self) -> None:
+        self.commit_log_entry.commit_type = feconf.COMMIT_TYPE_DELETE
+        self.commit_log_entry.commit_cmds = [{'cmd': feconf.CMD_DELETE_COMMIT}]
+        self.commit_log_entry.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_int_version_fails_validation(self) -> None:
+        self.commit_log_entry.version = '1'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry, 'Expected version to be an int, received 1'
+        )
+
+    def test_bool_version_fails_validation(self) -> None:
+        self.commit_log_entry.version = True
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected version to be an int, received True',
+        )
+
+    def test_non_positive_version_fails_validation(self) -> None:
+        self.commit_log_entry.version = 0
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected version to be greater than 0, received 0',
+        )
+
+    def test_private_post_commit_status_fails_validation(self) -> None:
+        self.commit_log_entry.post_commit_status = (
+            constants.ACTIVITY_STATUS_PRIVATE
+        )
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected post_commit_status to be public, received private',
+        )
+
+    def test_community_owned_commit_fails_validation(self) -> None:
+        self.commit_log_entry.post_commit_community_owned = True
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected post_commit_community_owned to be False, received True',
+        )
+
+    def test_private_commit_fails_validation(self) -> None:
+        self.commit_log_entry.post_commit_is_private = True
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected post_commit_is_private to be False, received True',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_datetime_created_on_fails_validation(self) -> None:
+        self.commit_log_entry.created_on = 'today'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected created_on to be a datetime, received today',
+        )
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_non_datetime_last_updated_fails_validation(self) -> None:
+        self.commit_log_entry.last_updated = 'today'  # type: ignore[assignment]
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected last_updated to be a datetime, received today',
+        )
+
+    def test_naive_created_on_fails_validation(self) -> None:
+        self.commit_log_entry.created_on = datetime.datetime(2026, 1, 1)
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected created_on to be a timezone-aware datetime',
+        )
+
+    def test_naive_last_updated_fails_validation(self) -> None:
+        self.commit_log_entry.last_updated = datetime.datetime(2026, 1, 2)
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected last_updated to be a timezone-aware datetime',
+        )
+
+    def test_last_updated_before_created_on_fails_validation(self) -> None:
+        self.commit_log_entry.last_updated = datetime.datetime(
+            2025, 12, 31, tzinfo=datetime.timezone.utc
+        )
+        self._assert_validation_error(
+            self.commit_log_entry,
+            'Expected last_updated .* to not be earlier than created_on .*',
+        )
+
+
 class ShortSkillSummaryTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()

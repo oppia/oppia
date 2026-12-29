@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 from core import feconf
+from core.constants import constants
 from core.domain import (
     skill_domain,
     skill_fetchers,
@@ -33,9 +34,11 @@ from typing import Final
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import skill_models
+    from mypy_imports import base_models, skill_models
 
-(skill_models,) = models.Registry.import_models([models.Names.SKILL])
+(base_models, skill_models) = models.Registry.import_models(
+    [models.Names.BASE_MODEL, models.Names.SKILL]
+)
 
 
 class SkillFetchersUnitTests(test_utils.GenericTestBase):
@@ -473,3 +476,77 @@ class SkillFetchersUnitTests(test_utils.GenericTestBase):
             results[0].rubric_schema_version,
             feconf.CURRENT_RUBRIC_SCHEMA_VERSION,
         )
+
+    def test_get_skill_commit_log_entry_from_model(self) -> None:
+        commit_log_entry_model = skill_models.SkillCommitLogEntryModel.get(
+            'skill-%s-1' % self.skill_id
+        )
+
+        commit_log_entry = skill_fetchers.get_skill_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
+
+        self.assertEqual(
+            commit_log_entry.to_dict(),
+            {
+                'skill_id': self.skill_id,
+                'user_id': self.USER_ID,
+                'commit_type': feconf.COMMIT_TYPE_CREATE,
+                'commit_message': 'New skill created.',
+                'commit_cmds': [{'cmd': skill_domain.CMD_CREATE_NEW}],
+                'version': 1,
+                'post_commit_status': constants.ACTIVITY_STATUS_PUBLIC,
+                'post_commit_community_owned': False,
+                'post_commit_is_private': False,
+                'created_on': commit_log_entry_model.created_on,
+                'last_updated': commit_log_entry_model.last_updated,
+            },
+        )
+
+    def test_commit_log_entries_of_real_commits_pass_validation(self) -> None:
+        skill_id = skill_services.get_new_skill_id()
+        self.save_new_skill(skill_id, self.user_id_admin)
+        skill_services.update_skill(
+            self.user_id_admin,
+            skill_id,
+            [
+                skill_domain.SkillChange(
+                    {
+                        'cmd': skill_domain.CMD_UPDATE_SKILL_PROPERTY,
+                        'property_name': (
+                            skill_domain.SKILL_PROPERTY_DESCRIPTION
+                        ),
+                        'old_value': 'description',
+                        'new_value': 'New description',
+                    }
+                )
+            ],
+            'Changed the description.',
+        )
+        # The model is deleted directly because skill_services.delete_skill()
+        # uses SkillModel.delete_multi(), which does not add an entry to the
+        # commit log.
+        skill_models.SkillModel.get(skill_id).delete(
+            self.user_id_admin, 'Deleted the skill.'
+        )
+
+        for version, commit_type in [
+            (1, feconf.COMMIT_TYPE_CREATE),
+            (2, feconf.COMMIT_TYPE_EDIT),
+            (3, feconf.COMMIT_TYPE_DELETE),
+        ]:
+            commit_log_entry = skill_fetchers.get_skill_commit_log_entry(
+                skill_id, version
+            )
+            self.assertEqual(commit_log_entry.skill_id, skill_id)
+            self.assertEqual(commit_log_entry.version, version)
+            self.assertEqual(commit_log_entry.commit_type, commit_type)
+            commit_log_entry.validate()
+
+    def test_get_missing_skill_commit_log_entry_raises_error(self) -> None:
+        with self.assertRaisesRegex(
+            base_models.BaseModel.EntityNotFoundError,
+            'Entity for class SkillCommitLogEntryModel with id '
+            'skill-%s-2 not found' % self.skill_id,
+        ):
+            skill_fetchers.get_skill_commit_log_entry(self.skill_id, 2)

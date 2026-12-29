@@ -354,3 +354,55 @@ def get_multiple_skills_by_ids_and_version(
         get_skill_from_model(skill_model) if skill_model is not None else None
         for skill_model in skill_model_list
     ]
+
+
+def get_skill_commit_log_entry_from_model(
+    commit_log_entry_model: skill_models.SkillCommitLogEntryModel,
+) -> skill_domain.SkillCommitLogEntry:
+    """Returns a SkillCommitLogEntry domain object given a commit log entry
+    model loaded from the datastore.
+
+    Args:
+        commit_log_entry_model: SkillCommitLogEntryModel. The commit log entry
+            model loaded from the datastore.
+
+    Returns:
+        SkillCommitLogEntry. The domain object corresponding to the given
+        commit log entry model.
+    """
+    return skill_domain.SkillCommitLogEntry(
+        commit_log_entry_model.skill_id,
+        commit_log_entry_model.user_id,
+        commit_log_entry_model.commit_type,
+        commit_log_entry_model.commit_message,
+        commit_log_entry_model.commit_cmds,
+        commit_log_entry_model.version,
+        commit_log_entry_model.post_commit_status,
+        commit_log_entry_model.post_commit_community_owned,
+        commit_log_entry_model.post_commit_is_private,
+        commit_log_entry_model.created_on,
+        commit_log_entry_model.last_updated,
+    )
+
+
+def get_skill_commit_log_entry(
+    skill_id: str, version: int
+) -> skill_domain.SkillCommitLogEntry:
+    """Returns the commit log entry for the given version of a skill.
+
+    Args:
+        skill_id: str. The ID of the skill.
+        version: int. The version of the skill after the commit.
+
+    Returns:
+        SkillCommitLogEntry. The commit log entry for the given version of the
+        skill.
+
+    Raises:
+        EntityNotFoundError. No commit log entry exists for the given skill ID
+            and version.
+    """
+    commit_log_entry_model = skill_models.SkillCommitLogEntryModel.get(
+        skill_models.SkillCommitLogEntryModel.get_instance_id(skill_id, version)
+    )
+    return get_skill_commit_log_entry_from_model(commit_log_entry_model)
