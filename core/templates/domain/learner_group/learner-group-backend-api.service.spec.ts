@@ -461,4 +461,38 @@ describe('Learner Group Backend API Service', () => {
     expect(successHandler).toHaveBeenCalledWith(true);
     expect(failHandler).not.toHaveBeenCalled();
   }));
+
+  it('should send false values as booleans', fakeAsync(() => {
+    learnerGroupBackendApiService.updateLearnerGroupInviteAsync(
+      'groupId',
+      'learner1',
+      false,
+      false
+    );
+    const inviteReq = httpTestingController.expectOne(
+      '/learner_group_learner_invitation_handler/groupId'
+    );
+    expect(inviteReq.request.body).toEqual({
+      learner_username: 'learner1',
+      is_invitation_accepted: false,
+      progress_sharing_permission: false,
+    });
+    inviteReq.flush({});
+
+    const successHandler = jasmine.createSpy('success');
+    learnerGroupBackendApiService
+      .updateProgressSharingPermissionAsync('groupId', false)
+      .then(successHandler);
+    const permissionReq = httpTestingController.expectOne(
+      '/learner_group_progress_sharing_permission_handler/groupId'
+    );
+    expect(permissionReq.request.body).toEqual({
+      progress_sharing_permission: false,
+    });
+    permissionReq.flush({progress_sharing_permission: false});
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith(false);
+  }));
 });
