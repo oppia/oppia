@@ -2078,16 +2078,27 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Clicks the Save Draft button inside the Save Draft modal and waits for
-   * the confirmation toast to appear and disappear.
+   * Clicks the Save Draft button inside the Save Draft modal and waits for the
+   * save request to complete and the modal to close.
    */
   async clickOnSaveDraftButtonInSaveDraftModal(): Promise<void> {
     const saveModalButton = this.page.locator(saveDraftButton);
     await expect(saveModalButton).toBeVisible();
     await expect(saveModalButton).toBeEnabled();
+    const saveResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/createhandler/data/') &&
+        response.request().method() === 'PUT'
+    );
     await saveModalButton.click();
-    await this.expectElementToBeVisible(toastMessage);
-    await this.expectElementToBeVisible(toastMessage, false);
+    const saveResponse = await saveResponsePromise;
+    if (!saveResponse.ok()) {
+      throw new Error(
+        `Saving the exploration failed with status ${saveResponse.status()}.`
+      );
+    }
+    await this.expectElementToBeVisible(saveDraftButton, false);
+    await this.waitForNetworkIdle();
   }
 
   /**
