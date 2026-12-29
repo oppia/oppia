@@ -178,7 +178,7 @@ const discardChangesInMobileNavSelector =
   '.e2e-test-mobile-discard-changes-direct';
 const mobileNavbarDropdown =
   'div.navbar-mobile-options .e2e-test-mobile-navbar-dropdown';
-const topicPreviewTab = '.e2e-test-topic-preview-button';
+const topicPreviewTab = '.e2e-test-topic-preview-tab';
 const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
 const topicPreviewContainerSelector = '.e2e-test-topic-preview-container';
 const topicPreviewTitleSelector = '.e2e-test-preview-topic-title';
@@ -248,7 +248,6 @@ const studyGuideSectionHeadingEditor =
 const studyGuideSectionContentEditor =
   '.e2e-test-study-guide-section-content-rich-text-editor';
 const firstSubtopicTile = '.e2e-test-subtopic';
-const topicEditorPreviewTab = '.e2e-test-topic-preview-tab';
 const subtopicPreviewContainer = '.oppia-subtopic-viewer-container';
 const subtopicPreviewTitle = `${subtopicPreviewContainer} .content-title`;
 const subtopicPreviewSection = (sectionIndex: number): string =>
@@ -2111,23 +2110,23 @@ export class TopicManager extends BaseUser {
       await this.page.waitForFunction(
         ({selector, enabled}: {selector: string; enabled: boolean}) => {
           const element = document.querySelector(selector);
+          if (!element) {
+            return false;
+          }
           return (
             // Check if the element value is 'Save Changes'. If it is, then
             // there are no changes to be saved and we treat it as disabled.
-            !(element?.textContent?.trim() === 'Save Changes') === enabled
+            !(element.textContent?.trim() === 'Save Changes') === enabled
           );
         },
         {
-          selector: discardChangesInMobileNavSelector,
+          selector: mobileSaveTopicButton,
           enabled: status === 'enabled',
         }
       );
       await this.clickOnElementWithSelector(mobileOptionsSelector);
 
-      await this.expectElementToBeVisible(
-        discardChangesInMobileNavSelector,
-        false
-      );
+      await this.expectElementToBeVisible(mobileSaveTopicButton, false);
     } else {
       await this.expectElementToBeVisible(saveTopicButton);
       if (status === 'enabled') {
@@ -2149,8 +2148,8 @@ export class TopicManager extends BaseUser {
       await this.clickOnElementWithSelector(mobileNavbarDropdown);
       await this.clickOnElementWithSelector(topicMobilePreviewTab);
     } else {
-      await this.expectElementToBeVisible(topicEditorPreviewTab);
-      await this.clickOnElementWithSelector(topicEditorPreviewTab);
+      await this.expectElementToBeVisible(topicPreviewTab);
+      await this.clickOnElementWithSelector(topicPreviewTab);
     }
 
     await this.expectElementToBeVisible(topicPreviewContainerSelector);

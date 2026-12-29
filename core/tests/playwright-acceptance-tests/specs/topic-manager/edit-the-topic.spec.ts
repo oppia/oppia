@@ -36,7 +36,7 @@ test.describe('Topic Manager', function () {
   let curriculumAdmin: CurriculumAdmin & TopicManager & ExplorationEditor;
 
   test.beforeAll(async function ({browser}) {
-    test.setTimeout(900000);
+    test.setTimeout(600000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
@@ -105,13 +105,10 @@ test.describe('Topic Manager', function () {
       'arithmetic-new'
     );
     await topicManager.saveTopicDraft(
-      'AO 101',
+      undefined,
       'Moved Arithmetic Operations to AO 101'
     );
-    // On mobile, saveTopicDraft navigates via openTopicEditor.
-    if (!topicManager.isViewportAtMobileWidth()) {
-      await topicManager.expectToastMessage('Changes Saved.');
-    }
+    await topicManager.expectToastMessage('Changes Saved.');
 
     // Enable practice tab.
     await curriculumAdmin.createQuestionsForSkill('Addition', 10);
@@ -123,10 +120,8 @@ test.describe('Topic Manager', function () {
     );
 
     // Check topic preview.
-    await topicManager.saveTopicDraft('AO 101', 'Enabled practice tab.');
-    if (!topicManager.isViewportAtMobileWidth()) {
-      await topicManager.expectToastMessage('Changes Saved.');
-    }
+    await topicManager.saveTopicDraft(undefined, 'Enabled practice tab.');
+    await topicManager.expectToastMessage('Changes Saved.');
 
     if (process.env.MOBILE === 'true') {
       // TODO(#20665): Resolve the issue of inconsistent topic preview
