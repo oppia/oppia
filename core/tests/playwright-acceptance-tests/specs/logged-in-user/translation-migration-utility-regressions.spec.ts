@@ -615,15 +615,19 @@ test.describe('CodeRabbit review fixes regression tests', () => {
                   <span>Save and translate another</span>
                 </button>
                 <script>
-                  window.__releaseTransition = null;
+                  window.__releaseTextUpdate = null;
+                  window.__releaseIndexUpdate = null;
                   document.querySelector('.e2e-test-save-button').addEventListener('click', async () => {
                     await fetch('http://oppia.test/suggestionhandler/', {method: 'POST'});
                     await new Promise(resolve => {
-                      window.__releaseTransition = resolve;
+                      window.__releaseTextUpdate = resolve;
                     });
                     const container = document.querySelector('.oppia-text-to-translate-container');
-                    container.setAttribute('data-translation-index', '1');
                     container.textContent = 'Learn dividing a birthday cake';
+                    await new Promise(resolve => {
+                      window.__releaseIndexUpdate = resolve;
+                    });
+                    container.setAttribute('data-translation-index', '1');
                   });
                 </script>
               </body>
@@ -648,6 +652,11 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     let saveSettled = false;
     let savePromise: Promise<boolean> | null = null;
 
+    type IndexedTransitionWindow = Window & {
+      __releaseTextUpdate?: (() => void) | null;
+      __releaseIndexUpdate?: (() => void) | null;
+    };
+
     try {
       savePromise = submitter
         .saveTranslationAndMoveToNextItem()
@@ -661,21 +670,42 @@ test.describe('CodeRabbit review fixes regression tests', () => {
         .poll(() =>
           page.evaluate(
             () =>
-              typeof (
-                window as Window & {
-                  __releaseTransition?: (() => void) | null;
-                }
-              ).__releaseTransition === 'function'
+              typeof (window as IndexedTransitionWindow).__releaseTextUpdate ===
+              'function'
           )
         )
         .toBe(true);
-      await page.waitForTimeout(200);
       expect(saveSettled).toBe(false);
 
+      // Gate 1: Update source text while keeping data-translation-index at "0".
       await page.evaluate(() => {
-        (
-          window as Window & {__releaseTransition?: (() => void) | null}
-        ).__releaseTransition?.();
+        (window as IndexedTransitionWindow).__releaseTextUpdate?.();
+      });
+      await expect
+        .poll(() =>
+          page.evaluate(
+            () =>
+              typeof (window as IndexedTransitionWindow)
+                .__releaseIndexUpdate === 'function'
+          )
+        )
+        .toBe(true);
+      const midState = await page.evaluate(() => {
+        const container = document.querySelector(
+          '.oppia-text-to-translate-container'
+        );
+        return {
+          text: container?.textContent?.trim() ?? '',
+          index: container?.getAttribute('data-translation-index'),
+        };
+      });
+      expect(midState.text).toBe('Learn dividing a birthday cake');
+      expect(midState.index).toBe('0');
+      expect(saveSettled).toBe(false);
+
+      // Gate 2: Increment data-translation-index to "1" and confirm completion.
+      await page.evaluate(() => {
+        (window as IndexedTransitionWindow).__releaseIndexUpdate?.();
       });
 
       const hasMore = await savePromise;
@@ -691,9 +721,9 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     } finally {
       await page
         .evaluate(() => {
-          (
-            window as Window & {__releaseTransition?: (() => void) | null}
-          ).__releaseTransition?.();
+          const win = window as IndexedTransitionWindow;
+          win.__releaseTextUpdate?.();
+          win.__releaseIndexUpdate?.();
         })
         .catch(() => {});
       if (savePromise) {
