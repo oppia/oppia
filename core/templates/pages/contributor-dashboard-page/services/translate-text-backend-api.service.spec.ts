@@ -174,6 +174,54 @@ describe('TranslateTextBackendApiService', () => {
     }));
   });
 
+  describe('getAutomaticTranslationLanguagesAsync', () => {
+    it('should GET the available language codes', fakeAsync(() => {
+      const successHandler = jasmine.createSpy('success');
+      translateTextBackendApiService
+        .getAutomaticTranslationLanguagesAsync()
+        .then(successHandler);
+
+      const req = httpTestingController.expectOne('/generate-translation');
+      expect(req.request.method).toBe('GET');
+      req.flush({language_codes: ['hi', 'es']});
+      flushMicrotasks();
+      expect(successHandler).toHaveBeenCalledOnceWith(['hi', 'es']);
+    }));
+
+    it('should return an empty list when no languages are available', fakeAsync(() => {
+      const successHandler = jasmine.createSpy('success');
+      translateTextBackendApiService
+        .getAutomaticTranslationLanguagesAsync()
+        .then(successHandler);
+
+      httpTestingController.expectOne('/generate-translation').flush({
+        language_codes: [],
+      });
+      flushMicrotasks();
+      expect(successHandler).toHaveBeenCalledOnceWith([]);
+    }));
+
+    it('should propagate HTTP failures', fakeAsync(() => {
+      const successHandler = jasmine.createSpy('success');
+      const failureHandler = jasmine.createSpy('failure');
+      translateTextBackendApiService
+        .getAutomaticTranslationLanguagesAsync()
+        .then(successHandler, failureHandler);
+
+      httpTestingController
+        .expectOne('/generate-translation')
+        .flush(
+          {error: 'Unauthorized'},
+          {status: 401, statusText: 'Unauthorized'}
+        );
+      flushMicrotasks();
+      expect(successHandler).not.toHaveBeenCalled();
+      expect(failureHandler).toHaveBeenCalledOnceWith(
+        jasmine.objectContaining({status: 401})
+      );
+    }));
+  });
+
   describe('getMachineTranslationAsync', () => {
     let successHandler: jasmine.Spy<jasmine.Func>;
     let failHandler: jasmine.Spy<jasmine.Func>;
