@@ -77,8 +77,7 @@ import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-tr
 import {LanguageCodeToEntityTranslations} from '../../services/entity-translations.services';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LostChange} from 'domain/exploration/lost-change.model';
-import {ExplorationChange} from
-  'domain/exploration/exploration-draft.model';
+import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {
   createEditableExplorationFromBackendDict,
   EditableExplorationBackendDict,
@@ -161,109 +160,113 @@ describe('Exploration editor page component', () => {
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
+  // Tests change fields of explorationData (for example, version), and
+  // Karma runs the tests in a random order. A fresh copy is built before
+  // each test so that one test's changes cannot leak into another.
   let explorationData: EditableExplorationBackendResponse;
-  const explorationDataBackendDict: EditableExplorationBackendDict = {
-    exploration_id: 'exp1',
-    exploration_is_linked_to_story: true,
-    states: {
-      Introduction: {
-        param_changes: [],
-        content: {
-          html: '',
-        },
-        unresolved_answers: {},
-        interaction: {
-          customization_args: {},
-          answer_groups: [],
-          default_outcome: {
-            param_changes: [],
-            dest: 'Final',
-            dest_if_really_stuck: null,
-            feedback: {
-              content_id: 'content_1',
-              html: '',
-            },
+  const createExplorationDataBackendDict =
+    (): EditableExplorationBackendDict => ({
+      exploration_id: 'exp1',
+      exploration_is_linked_to_story: true,
+      states: {
+        Introduction: {
+          param_changes: [],
+          content: {
+            html: '',
           },
-          confirmed_unclassified_answers: [],
-          id: null,
-          hints: [],
+          unresolved_answers: {},
+          interaction: {
+            customization_args: {},
+            answer_groups: [],
+            default_outcome: {
+              param_changes: [],
+              dest: 'Final',
+              dest_if_really_stuck: null,
+              feedback: {
+                content_id: 'content_1',
+                html: '',
+              },
+            },
+            confirmed_unclassified_answers: [],
+            id: null,
+            hints: [],
+          },
+        },
+        Final: {
+          param_changes: [],
+          content: {
+            html: '',
+            audio_translations: {},
+          },
+          unresolved_answers: {},
+          interaction: {
+            customization_args: {},
+            answer_groups: [],
+            default_outcome: {
+              param_changes: [],
+              dest: 'Final',
+              dest_if_really_stuck: null,
+              feedback: {
+                html: '',
+                audio_translations: {},
+              },
+            },
+            confirmed_unclassified_answers: [],
+            id: null,
+            hints: [],
+          },
         },
       },
-      Final: {
-        param_changes: [],
-        content: {
-          html: '',
-          audio_translations: {},
-        },
-        unresolved_answers: {},
-        interaction: {
-          customization_args: {},
-          answer_groups: [],
-          default_outcome: {
-            param_changes: [],
-            dest: 'Final',
-            dest_if_really_stuck: null,
-            feedback: {
-              html: '',
-              audio_translations: {},
-            },
-          },
-          confirmed_unclassified_answers: [],
-          id: null,
-          hints: [],
-        },
-      },
-    },
-    title: 'Exploration Title',
-    category: 'Exploration Category',
-    objective: 'Exploration Objective',
-    language_code: 'en',
-    exploration_metadata: {
       title: 'Exploration Title',
       category: 'Exploration Category',
       objective: 'Exploration Objective',
       language_code: 'en',
-      tags: [],
-      blurb: '',
-      author_notes: '',
-      states_schema_version: 50,
+      exploration_metadata: {
+        title: 'Exploration Title',
+        category: 'Exploration Category',
+        objective: 'Exploration Objective',
+        language_code: 'en',
+        tags: [],
+        blurb: '',
+        author_notes: '',
+        states_schema_version: 50,
+        init_state_name: 'Introduction',
+        param_specs: {},
+        param_changes: [],
+        auto_tts_enabled: false,
+        edits_allowed: true,
+      },
       init_state_name: 'Introduction',
+      tags: [],
       param_specs: {},
       param_changes: [],
       auto_tts_enabled: false,
       edits_allowed: true,
-    },
-    init_state_name: 'Introduction',
-    tags: [],
-    param_specs: {},
-    param_changes: [],
-    auto_tts_enabled: false,
-    edits_allowed: true,
-    user: {},
-    version: 1,
-    draft_change_list_id: 3,
-    next_content_id_index: 1,
-    rights: {
-      owner_names: [],
-      editor_names: [],
-      voice_artist_names: [],
-      viewer_names: [],
-      status: 'private',
-      cloned_from: null,
-      community_owned: false,
-      viewable_if_private: true,
-    },
-    email_preferences: {
-      mute_feedback_notifications: false,
-      mute_suggestion_notifications: false,
-    },
-    draft_changes: [{}, {}, {}],
-    is_version_of_draft_valid: false,
-    show_state_editor_tutorial_on_load: true,
-    show_state_translation_tutorial_on_load: true,
-    displayable_language_codes: [],
-    preferred_language_codes: [],
-  };
+      user: {},
+      version: 1,
+      draft_change_list_id: 3,
+      next_content_id_index: 1,
+      rights: {
+        owner_names: [],
+        editor_names: [],
+        voice_artist_names: [],
+        viewer_names: [],
+        status: 'private',
+        cloned_from: null,
+        community_owned: false,
+        viewable_if_private: true,
+      },
+      email_preferences: {
+        mute_feedback_notifications: false,
+        mute_suggestion_notifications: false,
+      },
+      draft_changes: [{}, {}, {}],
+      is_version_of_draft_valid: false,
+      show_state_editor_tutorial_on_load: true,
+      show_state_translation_tutorial_on_load: true,
+      displayable_language_codes: [],
+      preferred_language_codes: [],
+    });
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -382,7 +385,7 @@ describe('Exploration editor page component', () => {
 
   beforeEach(() => {
     explorationData = createEditableExplorationFromBackendDict(
-      explorationDataBackendDict,
+      createExplorationDataBackendDict(),
       TestBed.inject(LoggerService),
       TestBed.inject(UrlInterpolationService)
     );
@@ -611,7 +614,7 @@ describe('Exploration editor page component', () => {
     it('should keep the preview available if improvements fail to load', fakeAsync(() => {
       flushMicrotasks();
       spyOn(as, 'addWarning');
-      eis.initAsync.and.returnValue(
+      eis.initAsync.and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
       spyOn(component, 'getActiveTabName').and.returnValue('preview');
@@ -634,13 +637,14 @@ describe('Exploration editor page component', () => {
 
     it('should leave the improvements tab disabled when its check fails', fakeAsync(() => {
       flushMicrotasks();
-      spyOn(eis, 'isImprovementsTabEnabledAsync').and.returnValue(
+      spyOn(eis, 'isImprovementsTabEnabledAsync').and.callFake(() =>
         Promise.reject(new Error('Improvements unavailable.'))
       );
 
       component.ngOnInit();
       flushMicrotasks();
 
+      expect(eis.isImprovementsTabEnabledAsync).toHaveBeenCalled();
       expect(component.improvementsTabIsEnabled).toBe(false);
       discardPeriodicTasks();
     }));
@@ -904,9 +908,12 @@ describe('Exploration editor page component', () => {
     }));
 
     it('should handle dismissing the help modal', fakeAsync(() => {
-      spyOn(ngbModal, 'open').and.returnValue({
-        result: Promise.reject(),
-      } as NgbModalRef);
+      spyOn(ngbModal, 'open').and.callFake(
+        () =>
+          ({
+            result: Promise.reject(),
+          }) as NgbModalRef
+      );
 
       component.showUserHelpModal();
       tick();
@@ -1339,16 +1346,24 @@ describe('Exploration editor page component', () => {
       'should dismiss tutorial when dismissing welcome exploration' + ' modal',
       fakeAsync(() => {
         spyOn(component, 'startEditorTutorial').and.callThrough();
-        spyOn(ngbModal, 'open').and.returnValue({
-          componentInstance: new MockNgbModalRef(),
-          result: Promise.reject(explorationId),
-        } as NgbModalRef);
+        const modalOpenSpy = spyOn(ngbModal, 'open').and.callFake(
+          () =>
+            ({
+              componentInstance: new MockNgbModalRef(),
+              result: Promise.reject(explorationId),
+            }) as NgbModalRef
+        );
 
         component.showWelcomeExplorationModal();
         tick();
 
         expect(registerDeclineTutorialModalEventSpy).toHaveBeenCalled();
         expect(component.startEditorTutorial).not.toHaveBeenCalled();
+
+        component.showWelcomeExplorationModal();
+        tick();
+
+        expect(modalOpenSpy).toHaveBeenCalledTimes(2);
       })
     );
 

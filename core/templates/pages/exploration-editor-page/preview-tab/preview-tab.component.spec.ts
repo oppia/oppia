@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for previewTab.
  */
 
-// @ts-nocheck
-
 import {
   ComponentFixture,
   fakeAsync,
@@ -28,6 +26,8 @@ import {
   waitForAsync,
   discardPeriodicTasks,
 } from '@angular/core/testing';
+import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
+import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {ParamChange} from 'domain/exploration/param-change.model';
 import {State} from 'domain/state/state.model';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
@@ -468,7 +468,7 @@ describe('Preview Tab Component', () => {
       duration_secs: 12.0,
     };
 
-    let changeDicts = [
+    let changeDicts: ExplorationChange[] = [
       {
         cmd: 'update_voiceovers',
         language_accent_code: 'en-US',
