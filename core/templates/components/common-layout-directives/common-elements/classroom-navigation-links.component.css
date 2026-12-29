@@ -15,11 +15,14 @@
 
 .classroom-item {
   align-items: start;
+  color: inherit;
+  cursor: pointer;
   display: flex;
   flex-direction: row;
   height: 70px;
   justify-content: space-between;
   padding-right: 25px;
+  text-decoration: none;
   width: 260px;
 }
 
@@ -102,7 +105,7 @@
   text-decoration: none;
 }
 
-.classroom-item .classroom-text-container .classroom-name:hover,
+.classroom-item:hover .classroom-text-container .classroom-name,
 .multiple-classroom-nav-links .multiple-classrooms-intro a:hover {
   border-bottom: 1px solid #333;
   transition: 50ms;

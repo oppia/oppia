@@ -245,4 +245,29 @@ describe('ClassroomNavigationLinksComponent', () => {
     const countLength = component.getClassroomCount();
     expect(countLength).toBe(dummyClassroomSummaries.length);
   });
+
+  it(
+    'should render each classroom card as a single clickable link',
+    fakeAsync(() => {
+      classroomBackendApiService.getAllClassroomsSummaryAsync.and.returnValue(
+        Promise.resolve(dummyClassroomSummaries)
+      );
+      assetsBackendApiService.getThumbnailUrlForPreview.and.returnValue(
+        '/thumbnail/thumbnail.svg'
+      );
+
+      fixture.detectChanges();
+      tick();
+      fixture.detectChanges();
+
+      const cardLinks: NodeListOf<HTMLAnchorElement> =
+        fixture.nativeElement.querySelectorAll('a.classroom-item');
+      expect(cardLinks.length).toBe(3);
+      expect(cardLinks[0].getAttribute('href')).toBe('/learn/history');
+      expect(
+        cardLinks[0].querySelector('.classroom-intro-text')
+      ).not.toBeNull();
+      expect(cardLinks[0].querySelector('.classroom-thumbnail')).not.toBeNull();
+    })
+  );
 });
