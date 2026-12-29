@@ -1604,6 +1604,43 @@ describe('ExplorationFooterComponent', () => {
     );
   }));
 
+  it('should not throw when modal closes before story URLs resolve', fakeAsync(() => {
+    const checkpointProgressService = TestBed.inject(CheckpointProgressService);
+    const ngbModal = TestBed.inject(NgbModal);
+    let resolveStoryUrls!: (urls: {
+      nextLessonUrl: string;
+      storyViewerUrl: string;
+    }) => void;
+    spyOn(
+      checkpointProgressService,
+      'getStoryNavigationUrlsAsync'
+    ).and.returnValue(
+      new Promise(resolve => {
+        resolveStoryUrls = resolve;
+      })
+    );
+    const modalRef = jasmine.createSpyObj('NgbModalRef', [
+      'componentInstance',
+      'result',
+    ]);
+    modalRef.componentInstance = {};
+    modalRef.result = Promise.reject();
+    spyOn(ngbModal, 'open').and.returnValue(modalRef);
+
+    component.checkpointCount = 3;
+    component.completedCheckpointsCount = 3;
+    component.openProgressReminderModal();
+
+    modalRef.componentInstance = null;
+    expect(() => {
+      resolveStoryUrls({
+        nextLessonUrl: '/explore/exp2',
+        storyViewerUrl: '/learn/math/topic/story/story',
+      });
+      tick();
+    }).not.toThrow();
+  }));
+
   it('should set completedCheckpointsCount in openInformationCardModal when exploration is completed', fakeAsync(() => {
     const checkpointProgressService = TestBed.inject(CheckpointProgressService);
     const ngbModal = TestBed.inject(NgbModal);
