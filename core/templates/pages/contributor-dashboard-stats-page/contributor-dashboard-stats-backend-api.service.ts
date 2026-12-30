@@ -23,6 +23,7 @@ export interface ChapterStatBackendDict {
   chapter_title: string;
   content_count: number;
   submitted_count: number;
+  pending_review_count: number;
   reviewed_count: number;
   submission_percentage: number;
   review_percentage: number;
@@ -34,6 +35,7 @@ export interface ChapterStat {
   chapterTitle: string;
   contentCount: number;
   submittedCount: number;
+  pendingReviewCount: number;
   reviewedCount: number;
   submissionPercentage: number;
   reviewPercentage: number;
@@ -46,6 +48,7 @@ export interface TranslationTopicLanguageStatBackendDict {
   language_name: string;
   translated_cards_count: number;
   submitted_cards_count: number;
+  pending_review_count: number;
   total_cards_count: number;
   completed_chapters_count: number;
   in_progress_chapters_count: number;
@@ -62,6 +65,7 @@ export interface TranslationTopicLanguageStat {
   languageName: string;
   translatedCardsCount: number;
   submittedCardsCount: number;
+  pendingReviewCount: number;
   totalCardsCount: number;
   completedChaptersCount: number;
   inProgressChaptersCount: number;
@@ -78,6 +82,7 @@ export interface SkillStatBackendDict {
   skill_description: string;
   submitted_questions_count: number;
   reviewed_questions_count: number;
+  pending_review_count: number;
   target_questions_count: number;
   submission_percentage: number;
   review_percentage: number;
@@ -90,6 +95,7 @@ export interface SkillStat {
   skillDescription: string;
   submittedQuestionsCount: number;
   reviewedQuestionsCount: number;
+  pendingReviewCount: number;
   targetQuestionsCount: number;
   submissionPercentage: number;
   reviewPercentage: number;
@@ -100,7 +106,10 @@ export interface SkillStat {
 export interface QuestionTopicStatBackendDict {
   total_skills_count: number;
   total_questions_submitted: number;
+  capped_questions_submitted: number;
+  capped_questions_reviewed: number;
   total_questions_reviewed: number;
+  pending_review_count: number;
   target_questions_count: number;
   skills_with_sufficient_questions_count: number;
   completed_skills_count: number;
@@ -115,7 +124,10 @@ export interface QuestionTopicStatBackendDict {
 export interface QuestionTopicStat {
   totalSkillsCount: number;
   totalQuestionsSubmitted: number;
+  cappedQuestionsSubmitted: number;
+  cappedQuestionsReviewed: number;
   totalQuestionsReviewed: number;
+  pendingReviewCount: number;
   targetQuestionsCount: number;
   skillsWithSufficientQuestionsCount: number;
   completedSkillsCount: number;
@@ -199,6 +211,7 @@ export class ContributorDashboardStatsBackendApiService {
       chapterTitle: backendDict.chapter_title,
       contentCount: backendDict.content_count,
       submittedCount: backendDict.submitted_count,
+      pendingReviewCount: backendDict.pending_review_count,
       reviewedCount: backendDict.reviewed_count,
       submissionPercentage: backendDict.submission_percentage,
       reviewPercentage: backendDict.review_percentage,
@@ -215,6 +228,7 @@ export class ContributorDashboardStatsBackendApiService {
       languageName: backendDict.language_name,
       translatedCardsCount: backendDict.translated_cards_count,
       submittedCardsCount: backendDict.submitted_cards_count,
+      pendingReviewCount: backendDict.pending_review_count,
       totalCardsCount: backendDict.total_cards_count,
       completedChaptersCount: backendDict.completed_chapters_count,
       inProgressChaptersCount: backendDict.in_progress_chapters_count,
@@ -235,6 +249,7 @@ export class ContributorDashboardStatsBackendApiService {
       skillDescription: backendDict.skill_description,
       submittedQuestionsCount: backendDict.submitted_questions_count,
       reviewedQuestionsCount: backendDict.reviewed_questions_count,
+      pendingReviewCount: backendDict.pending_review_count,
       targetQuestionsCount: backendDict.target_questions_count,
       submissionPercentage: backendDict.submission_percentage,
       reviewPercentage: backendDict.review_percentage,
@@ -249,7 +264,10 @@ export class ContributorDashboardStatsBackendApiService {
     return {
       totalSkillsCount: backendDict.total_skills_count,
       totalQuestionsSubmitted: backendDict.total_questions_submitted,
+      cappedQuestionsSubmitted: backendDict.capped_questions_submitted,
+      cappedQuestionsReviewed: backendDict.capped_questions_reviewed,
       totalQuestionsReviewed: backendDict.total_questions_reviewed,
+      pendingReviewCount: backendDict.pending_review_count,
       targetQuestionsCount: backendDict.target_questions_count,
       skillsWithSufficientQuestionsCount:
         backendDict.skills_with_sufficient_questions_count,

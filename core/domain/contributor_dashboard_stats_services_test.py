@@ -26,6 +26,7 @@ from core.domain import contributor_dashboard_stats_services, topic_domain
 from core.storage.base_model import gae_models as base_models
 from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
+from core.storage.question import gae_models as question_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 from core.tests import test_utils
@@ -231,6 +232,34 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             community_owned=False,
         ).put()
 
+    def test_summary_counts_unique_questions(self) -> None:
+        questions = [
+            question_models.QuestionModel(
+                id='question_1',
+                question_state_data={},
+                question_state_data_schema_version=feconf.CURRENT_STATE_SCHEMA_VERSION,
+                language_code='en',
+                linked_skill_ids=['skill_1', 'skill_2'],
+            ),
+            question_models.QuestionModel(
+                id='question_2',
+                question_state_data={},
+                question_state_data_schema_version=feconf.CURRENT_STATE_SCHEMA_VERSION,
+                language_code='en',
+                linked_skill_ids=['skill_1'],
+            ),
+            question_models.QuestionModel(
+                id='unrelated_question',
+                question_state_data={},
+                question_state_data_schema_version=feconf.CURRENT_STATE_SCHEMA_VERSION,
+                language_code='en',
+                linked_skill_ids=['unrelated_skill'],
+            ),
+        ]
+        question_models.QuestionModel.put_multi_questions(questions)
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+        self.assertEqual(stats['summary_stats']['total_questions_count'], 2)
+
     def test_excludes_chapters_in_target_language(self) -> None:
         self._save_exploration_summary('exp_1', 'hi')
         stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
@@ -319,6 +348,9 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         self.assertEqual(q_stats['total_skills_count'], 3)
         self.assertEqual(q_stats['total_questions_reviewed'], 17)
         self.assertEqual(q_stats['total_questions_submitted'], 18)
+        self.assertEqual(q_stats['capped_questions_reviewed'], 15)
+        self.assertEqual(q_stats['capped_questions_submitted'], 16)
+        self.assertEqual(q_stats['pending_review_count'], 1)
         self.assertEqual(q_stats['progress_percentage'], 50.0)
         self.assertEqual(q_stats['submission_progress_percentage'], 53.3)
         self.assertEqual(q_stats['completed_skills_count'], 1)

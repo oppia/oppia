@@ -27,6 +27,7 @@ class ChapterStatDict(TypedDict):
     chapter_title: str
     content_count: int
     submitted_count: int
+    pending_review_count: int
     reviewed_count: int
     submission_percentage: float
     review_percentage: float
@@ -43,6 +44,7 @@ class TranslationTopicLanguageStatDict(TypedDict):
     language_name: str
     translated_cards_count: int
     submitted_cards_count: int
+    pending_review_count: int
     total_cards_count: int
     completed_chapters_count: int
     in_progress_chapters_count: int
@@ -61,6 +63,7 @@ class SkillStatDict(TypedDict):
     skill_description: str
     submitted_questions_count: int
     reviewed_questions_count: int
+    pending_review_count: int
     target_questions_count: int
     submission_percentage: float
     review_percentage: float
@@ -74,6 +77,9 @@ class QuestionTopicStatDict(TypedDict):
     total_skills_count: int
     total_questions_submitted: int
     total_questions_reviewed: int
+    pending_review_count: int
+    capped_questions_submitted: int
+    capped_questions_reviewed: int
     target_questions_count: int
     skills_with_sufficient_questions_count: int
     completed_skills_count: int

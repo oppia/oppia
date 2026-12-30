@@ -185,9 +185,9 @@
           <div class="topic-meta-line">
             <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_SKILLS' | translate }} <strong>{{ qStats.completedSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_COMPLETED' | translate }} · {{ qStats.inProgressSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_IN_PROGRESS' | translate }}</strong></span>
             <span class="meta-separator">•</span>
-            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_QUESTIONS_CREATED' | translate }} <strong>{{ qStats.totalQuestionsSubmitted }} / {{ qStats.targetQuestionsCount }}</strong></span>
+            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_QUESTIONS_CREATED' | translate }} <strong>{{ qStats.cappedQuestionsSubmitted }} / {{ qStats.targetQuestionsCount }}</strong></span>
             <span class="meta-separator">•</span>
-            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_REVIEWS_DONE' | translate }} <strong>{{ qStats.totalQuestionsReviewed }} / {{ qStats.targetQuestionsCount }}</strong></span>
+            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_REVIEWS_DONE' | translate }} <strong>{{ qStats.cappedQuestionsReviewed }} / {{ qStats.targetQuestionsCount }}</strong></span>
             <span class="meta-separator">•</span>
             <span [ngClass]="{'stalled-text': topic.isStalled}">
               {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LAST_ACTIVITY' | translate }} <strong>{{ topic.lastProgressDate }}</strong>

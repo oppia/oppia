@@ -27,6 +27,7 @@ from core.constants import constants
 from core.domain import contributor_dashboard_stats_domain, topic_fetchers
 from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
+from core.storage.question import gae_models as question_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 
@@ -142,7 +143,7 @@ def get_contributor_dashboard_stats(
         contributor_dashboard_stats_domain.TopicStatsDict
     ] = []
     total_chapters_overall = 0
-    total_questions_overall = 0
+    total_questions_overall = _count_unique_questions(skill_ids)
 
     for topic_id, topic in published_topics_by_id.items():
         opps = exp_opps_by_topic[topic_id]
@@ -176,15 +177,12 @@ def get_contributor_dashboard_stats(
                 in_review_trans_by_exp,
             )
         }
-        question_stats, topic_questions_reviewed = (
-            _build_question_stats_for_topic(
-                skill_ids_by_topic[topic_id],
-                skills_by_id,
-                in_review_questions_by_skill,
-                topic_last_updated,
-            )
+        question_stats = _build_question_stats_for_topic(
+            skill_ids_by_topic[topic_id],
+            skills_by_id,
+            in_review_questions_by_skill,
+            topic_last_updated,
         )
-        total_questions_overall += topic_questions_reviewed
 
         topic_stats_list.append(
             {
@@ -227,6 +225,21 @@ def get_contributor_dashboard_stats(
         },
         'supported_languages': supported_languages_list,
     }
+
+
+def _count_unique_questions(skill_ids: List[str]) -> int:
+    """Counts distinct undeleted questions linked to the given skills."""
+    question_ids = set()
+    # Datastore IN queries support up to 30 disjunctions.
+    for offset in range(0, len(skill_ids), 30):
+        keys = question_models.QuestionModel.query(
+            question_models.QuestionModel.linked_skill_ids.IN(
+                skill_ids[offset : offset + 30]
+            ),
+            question_models.QuestionModel.deleted == False,  # pylint: disable=singleton-comparison
+        ).fetch(keys_only=True)
+        question_ids.update(key.id() for key in keys)
+    return len(question_ids)
 
 
 def _to_naive_utc(dt: datetime.datetime) -> datetime.datetime:
@@ -334,6 +347,7 @@ def _build_translation_stats_for_topic(
     unstarted_chapters = 0
     translated_cards = 0
     submitted_cards = 0
+    pending_review_count = 0
     chapter_stats: List[contributor_dashboard_stats_domain.ChapterStatDict] = []
 
     for opp in opps:
@@ -345,6 +359,7 @@ def _build_translation_stats_for_topic(
 
         translated_cards += accepted_count
         submitted_cards += sub_count
+        pending_review_count += in_review_count
 
         sub_pct = (
             round((sub_count / content_count * 100.0), 1)
@@ -378,6 +393,7 @@ def _build_translation_stats_for_topic(
                 'chapter_title': opp.chapter_title,
                 'content_count': content_count,
                 'submitted_count': sub_count,
+                'pending_review_count': in_review_count,
                 'reviewed_count': accepted_count,
                 'submission_percentage': sub_pct,
                 'review_percentage': rev_pct,
@@ -406,6 +422,7 @@ def _build_translation_stats_for_topic(
         'language_name': lang_name,
         'translated_cards_count': translated_cards,
         'submitted_cards_count': submitted_cards,
+        'pending_review_count': pending_review_count,
         'total_cards_count': topic_cards_count,
         'completed_chapters_count': completed_chapters,
         'in_progress_chapters_count': in_progress_chapters,
@@ -423,7 +440,7 @@ def _build_question_stats_for_topic(
     skills_by_id: Dict[str, opportunity_models.SkillOpportunityModel],
     in_review_questions_by_skill: Dict[str, int],
     topic_last_updated: datetime.datetime,
-) -> Tuple[contributor_dashboard_stats_domain.QuestionTopicStatDict, int]:
+) -> contributor_dashboard_stats_domain.QuestionTopicStatDict:
     """Computes practice question statistics for a topic.
 
     Args:
@@ -433,8 +450,7 @@ def _build_question_stats_for_topic(
         topic_last_updated: datetime. Fallback timestamp for skill activity.
 
     Returns:
-        tuple(QuestionTopicStatDict, int). Question stats and total reviewed
-        questions count for the topic.
+        QuestionTopicStatDict. Question coverage metrics for the topic.
     """
     topic_skills = [
         skills_by_id[s_id] for s_id in topic_skill_ids if s_id in skills_by_id
@@ -495,6 +511,7 @@ def _build_question_stats_for_topic(
                 'skill_description': skill.skill_description,
                 'submitted_questions_count': sub_questions,
                 'reviewed_questions_count': rev_questions,
+                'pending_review_count': in_review_q,
                 'target_questions_count': MIN_QUESTIONS_PER_SKILL,
                 'submission_percentage': sub_pct,
                 'review_percentage': rev_pct,
@@ -521,6 +538,10 @@ def _build_question_stats_for_topic(
         'total_skills_count': topic_skills_count,
         'total_questions_submitted': total_questions_submitted,
         'total_questions_reviewed': total_questions_reviewed,
+        'capped_questions_submitted': capped_questions_submitted,
+        'capped_questions_reviewed': capped_questions_reviewed,
+        'pending_review_count': total_questions_submitted
+        - total_questions_reviewed,
         'target_questions_count': target_questions_count,
         'skills_with_sufficient_questions_count': completed_skills,
         'completed_skills_count': completed_skills,
@@ -531,4 +552,4 @@ def _build_question_stats_for_topic(
         'is_topic_completed': is_q_completed,
         'skills': skill_stats_list,
     }
-    return question_stats, total_questions_reviewed
+    return question_stats
