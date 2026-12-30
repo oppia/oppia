@@ -41,6 +41,7 @@ from core.domain import (
     skill_fetchers,
     skill_services,
     state_domain,
+    story_fetchers,
     suggestion_registry,
     taskqueue_services,
     topic_fetchers,
@@ -77,6 +78,7 @@ if MYPY:  # pragma: no cover
         feedback_models,
         suggestion_models,
         transaction_services,
+        translation_models,
         user_models,
     )
 
@@ -1391,6 +1393,108 @@ def filter_already_translated_suggestions(
     if entity_translations is None:
         entity_translations = {}
 
+    # Batch-load versions for uncached translatable entities.
+    uncached_ids_by_type: Dict[str, List[str]] = collections.defaultdict(list)
+    seen_uncached_entities: Set[Tuple[str, str]] = set()
+    for suggestion in suggestions:
+        target_type = suggestion.target_type
+        if target_type not in translatable_entity_types:
+            continue
+        entity_key = (target_type, suggestion.target_id)
+        if (
+            entity_key not in entity_versions
+            and entity_key not in seen_uncached_entities
+        ):
+            seen_uncached_entities.add(entity_key)
+            uncached_ids_by_type[target_type].append(suggestion.target_id)
+
+    for target_type, target_ids in uncached_ids_by_type.items():
+        if target_type == feconf.ENTITY_TYPE_EXPLORATION:
+            exp_map = exp_fetchers.get_multiple_explorations_by_id(
+                target_ids, strict=False
+            )
+            for target_id in target_ids:
+                exp = exp_map.get(target_id)
+                entity_versions[(target_type, target_id)] = (
+                    exp.version if exp is not None else None
+                )
+        elif target_type == feconf.ENTITY_TYPE_SKILL:
+            skills = skill_fetchers.get_multi_skills(target_ids, strict=False)
+            for target_id, skill in zip(target_ids, skills):
+                entity_versions[(target_type, target_id)] = (
+                    skill.version if skill is not None else None
+                )
+        elif target_type == feconf.ENTITY_TYPE_STORY:
+            stories = story_fetchers.get_stories_by_ids(
+                target_ids, strict=False
+            )
+            for target_id, story in zip(target_ids, stories):
+                entity_versions[(target_type, target_id)] = (
+                    story.version if story is not None else None
+                )
+        elif target_type == feconf.ENTITY_TYPE_TOPIC:
+            topics = topic_fetchers.get_topics_by_ids(target_ids, strict=False)
+            for target_id, topic in zip(target_ids, topics):
+                entity_versions[(target_type, target_id)] = (
+                    topic.version if topic is not None else None
+                )
+        else:
+            for target_id in target_ids:
+                entity_versions[(target_type, target_id)] = None
+
+    # Batch-load uncached EntityTranslations for entities that exist.
+    uncached_translation_keys: List[Tuple[str, str, str]] = []
+    entity_references: List[
+        translation_models.EntityTranslationReferenceDict
+    ] = []
+    seen_translation_keys: Set[Tuple[str, str, str]] = set()
+    for suggestion in suggestions:
+        target_type = suggestion.target_type
+        if target_type not in translatable_entity_types:
+            continue
+        target_id = suggestion.target_id
+        entity_version = entity_versions.get((target_type, target_id))
+        if entity_version is None:
+            continue
+        translation_key = (target_type, target_id, suggestion.language_code)
+        if (
+            translation_key not in entity_translations
+            and translation_key not in seen_translation_keys
+        ):
+            seen_translation_keys.add(translation_key)
+            uncached_translation_keys.append(translation_key)
+            entity_references.append(
+                {
+                    'entity_type': feconf.TranslatableEntityType(target_type),
+                    'entity_id': target_id,
+                    'entity_version': entity_version,
+                    'language_code': suggestion.language_code,
+                }
+            )
+
+    if entity_references:
+        fetched_translations = (
+            translation_fetchers.get_multiple_entity_translations(
+                entity_references
+            )
+        )
+        for translation_key, entity_translation in zip(
+            uncached_translation_keys, fetched_translations
+        ):
+            target_type, target_id, language_code = translation_key
+            if entity_translation is None:
+                entity_version = entity_versions[(target_type, target_id)]
+                assert entity_version is not None
+                entity_translation = (
+                    translation_domain.EntityTranslation.create_empty(
+                        feconf.TranslatableEntityType(target_type),
+                        target_id,
+                        language_code,
+                        entity_version=entity_version,
+                    )
+                )
+            entity_translations[translation_key] = entity_translation
+
     filtered_suggestions: List[
         suggestion_registry.SuggestionTranslateContent
     ] = []
@@ -1402,46 +1506,14 @@ def filter_already_translated_suggestions(
             filtered_suggestions.append(suggestion)
             continue
 
-        entity_key = (target_type, target_id)
-        if entity_key not in entity_versions:
-            if target_type == feconf.ENTITY_TYPE_SKILL:
-                target_skill = skill_fetchers.get_skill_by_id(
-                    target_id, strict=False
-                )
-                entity_versions[entity_key] = (
-                    target_skill.version if target_skill is not None else None
-                )
-            else:
-                try:
-                    target_entity = (
-                        opportunity_services.get_entity_by_type_and_id(
-                            target_type, target_id
-                        )
-                    )
-                    entity_versions[entity_key] = target_entity.version
-                except (
-                    ValueError,
-                    suggestion_models.GeneralSuggestionModel.EntityNotFoundError,
-                ):
-                    entity_versions[entity_key] = None
-
-        entity_version = entity_versions[entity_key]
+        entity_version = entity_versions.get((target_type, target_id))
         if entity_version is None:
             filtered_suggestions.append(suggestion)
             continue
 
-        translation_key = (target_type, target_id, language_code)
-        if translation_key not in entity_translations:
-            entity_translations[translation_key] = (
-                translation_fetchers.get_entity_translation(
-                    feconf.TranslatableEntityType(target_type),
-                    target_id,
-                    entity_version,
-                    language_code,
-                )
-            )
-
-        entity_translation = entity_translations[translation_key]
+        entity_translation = entity_translations[
+            (target_type, target_id, language_code)
+        ]
         content_id = suggestion.change_cmd.content_id
         if (
             content_id in entity_translation.translations
@@ -1564,22 +1636,40 @@ def get_reviewable_translation_suggestions_by_offset(
     current_offset = offset
     while len(filtered_results) < limit:
         remaining = limit - len(filtered_results)
+        batch_limit = max(remaining, constants.OPPORTUNITIES_PAGE_SIZE)
         batch_models, batch_next_offset = _fetch_batch(
-            remaining, current_offset
+            batch_limit, current_offset
         )
         if not batch_models or batch_next_offset == current_offset:
             current_offset = batch_next_offset
             break
-        current_offset = batch_next_offset
-        filtered_results.extend(
-            filter_already_translated_suggestions(
-                _to_domain_suggestions(batch_models),
-                entity_versions=entity_versions,
-                entity_translations=entity_translations,
-            )
+
+        domain_suggestions = _to_domain_suggestions(batch_models)
+        valid_suggestions = filter_already_translated_suggestions(
+            domain_suggestions,
+            entity_versions=entity_versions,
+            entity_translations=entity_translations,
         )
-        if len(batch_models) < remaining:
-            break
+        valid_ids = {s.suggestion_id for s in valid_suggestions}
+
+        consumed_count = 0
+        for suggestion in domain_suggestions:
+            consumed_count += 1
+            if suggestion.suggestion_id in valid_ids:
+                filtered_results.append(suggestion)
+                if len(filtered_results) == limit:
+                    break
+
+        if consumed_count == len(domain_suggestions):
+            current_offset = batch_next_offset
+            if len(batch_models) < batch_limit:
+                break
+        elif batch_next_offset - current_offset == len(batch_models):
+            current_offset += consumed_count
+        else:
+            # Rows skipped by author filtering were interleaved in this batch;
+            # resolve the exact raw offset after the last consumed row.
+            _, current_offset = _fetch_batch(consumed_count, current_offset)
 
     return filtered_results, current_offset
 
@@ -1621,8 +1711,11 @@ def get_reviewable_translation_suggestion_target_ids(
     if len(language_codes) == 0:
         return []
 
-    candidate_target_ids = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestion_target_ids(
-        user_id, language_codes, target_type=target_type
+    suggestion_model_cls = suggestion_models.GeneralSuggestionModel
+    candidate_target_ids = (
+        suggestion_model_cls.get_in_review_translation_suggestion_target_ids(
+            user_id, language_codes, target_type=target_type
+        )
     )
     if not candidate_target_ids:
         return []
@@ -1632,44 +1725,68 @@ def get_reviewable_translation_suggestion_target_ids(
         Tuple[str, str, str], translation_domain.EntityTranslation
     ] = {}
     batch_size = constants.OPPORTUNITIES_PAGE_SIZE
-    valid_target_ids: List[str] = []
-    for target_id in candidate_target_ids:
+    # Cloud Datastore limits total IN-filter disjunctions to 30.
+    max_in_chunk_size = max(1, 30 // len(language_codes))
+    valid_target_ids: Set[str] = set()
+    fetch_with_exp_ids = suggestion_model_cls.get_in_review_translation_suggestions_with_exp_ids_by_offset
+
+    for chunk_start in range(0, len(candidate_target_ids), max_in_chunk_size):
+        chunk_target_ids = candidate_target_ids[
+            chunk_start : chunk_start + max_in_chunk_size
+        ]
+        remaining_target_ids = set(chunk_target_ids)
         current_offset = 0
-        while True:
-            batch_models, batch_next_offset = (
-                suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset(
-                    batch_size,
-                    current_offset,
-                    user_id,
-                    None,
-                    language_codes,
-                    [target_id],
-                    target_type=target_type,
-                )
+        while remaining_target_ids:
+            batch_models, batch_next_offset = fetch_with_exp_ids(
+                batch_size,
+                current_offset,
+                user_id,
+                None,
+                language_codes,
+                chunk_target_ids,
+                target_type=target_type,
             )
             if not batch_models:
                 break
-            domain_suggestions = []
+
+            suggestions_by_target: Dict[
+                str, List[suggestion_registry.SuggestionTranslateContent]
+            ] = collections.defaultdict(list)
             for suggestion_model in batch_models:
+                if suggestion_model.target_id not in remaining_target_ids:
+                    continue
                 suggestion = get_suggestion_from_model(suggestion_model)
                 # Here, we are narrowing down the type from BaseSuggestion to
                 # SuggestionTranslateContent.
                 assert isinstance(
                     suggestion, suggestion_registry.SuggestionTranslateContent
                 )
-                domain_suggestions.append(suggestion)
-            if filter_already_translated_suggestions(
-                domain_suggestions,
-                entity_versions=entity_versions,
-                entity_translations=entity_translations,
-            ):
-                valid_target_ids.append(target_id)
-                break
+                suggestions_by_target[suggestion.target_id].append(suggestion)
+
+            pending_suggestions = [
+                suggestion
+                for target_suggestions in suggestions_by_target.values()
+                for suggestion in target_suggestions
+            ]
+            if pending_suggestions:
+                surviving = filter_already_translated_suggestions(
+                    pending_suggestions,
+                    entity_versions=entity_versions,
+                    entity_translations=entity_translations,
+                )
+                for suggestion in surviving:
+                    valid_target_ids.add(suggestion.target_id)
+                    remaining_target_ids.discard(suggestion.target_id)
+
             if len(batch_models) < batch_size:
                 break
             current_offset = batch_next_offset
 
-    return valid_target_ids
+    return [
+        target_id
+        for target_id in candidate_target_ids
+        if target_id in valid_target_ids
+    ]
 
 
 def get_reviewable_translation_suggestions_for_single_entity(

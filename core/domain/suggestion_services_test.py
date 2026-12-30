@@ -64,6 +64,7 @@ if MYPY:  # pragma: no cover
         feedback_models,
         opportunity_models,
         suggestion_models,
+        translation_models,
         user_models,
     )
 
@@ -4152,43 +4153,41 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
             ),
         )
 
-        orig_get_entity = opportunity_services.get_entity_by_type_and_id
-        orig_get_translation = translation_fetchers.get_entity_translation
+        orig_get_exps = exp_fetchers.get_multiple_explorations_by_id
+        orig_get_translations = (
+            translation_fetchers.get_multiple_entity_translations
+        )
         entity_calls = 0
         translation_calls = 0
 
-        def counting_get_entity(
-            entity_type: str, entity_id: str
-        ) -> exp_domain.Exploration:
+        def counting_get_exps(
+            exp_ids: List[str], strict: bool = True
+        ) -> Mapping[str, Optional[exp_domain.Exploration]]:
             nonlocal entity_calls
             entity_calls += 1
-            result = orig_get_entity(entity_type, entity_id)
-            assert isinstance(result, exp_domain.Exploration)
-            return result
+            return orig_get_exps(exp_ids, strict=strict)
 
-        def counting_get_translation(
-            entity_type: feconf.TranslatableEntityType,
-            entity_id: str,
-            entity_version: int,
-            language_code: str,
-        ) -> translation_domain.EntityTranslation:
+        def counting_get_translations(
+            entity_references: List[
+                translation_models.EntityTranslationReferenceDict
+            ],
+        ) -> List[Optional[translation_domain.EntityTranslation]]:
             nonlocal translation_calls
             translation_calls += 1
-            return orig_get_translation(
-                entity_type, entity_id, entity_version, language_code
-            )
+            return orig_get_translations(entity_references)
 
         with (
             self.swap(
-                opportunity_services,
-                'get_entity_by_type_and_id',
-                counting_get_entity,
+                exp_fetchers,
+                'get_multiple_explorations_by_id',
+                counting_get_exps,
             ),
             self.swap(
                 translation_fetchers,
-                'get_entity_translation',
-                counting_get_translation,
+                'get_multiple_entity_translations',
+                counting_get_translations,
             ),
+            self.swap(constants, 'OPPORTUNITIES_PAGE_SIZE', 1),
         ):
             page, _ = (
                 suggestion_services.get_reviewable_translation_suggestions_by_offset(
@@ -4286,14 +4285,21 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         suggestion = self._create_translation_suggestion('hi', 'exp1')
-        suggestion.target_type = feconf.ENTITY_TYPE_SKILL
-        suggestion.target_id = 'missing_skill_id'
+        for entity_type, missing_id in [
+            (feconf.ENTITY_TYPE_SKILL, 'missing_skill_id'),
+            (feconf.ENTITY_TYPE_STORY, 'missing_story_id'),
+            (feconf.ENTITY_TYPE_TOPIC, 'missing_topic_id'),
+        ]:
+            suggestion.target_type = entity_type
+            suggestion.target_id = missing_id
 
-        filtered = suggestion_services.filter_already_translated_suggestions(
-            [suggestion]
-        )
+            filtered = (
+                suggestion_services.filter_already_translated_suggestions(
+                    [suggestion]
+                )
+            )
 
-        self.assertEqual(filtered, [suggestion])
+            self.assertEqual(filtered, [suggestion])
 
     def test_get_reviewable_translation_suggestion_target_ids_chunks_many_stale_suggestions(  # pylint: disable=line-too-long
         self,
@@ -4418,7 +4424,21 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         )
 
         orig_fetch = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset
+        all_models, _ = orig_fetch(
+            None, 0, self.reviewer_id_1, None, ['hi'], [exp_id]
+        )
+        # Deterministically place all stale suggestions before the eligible one
+        # so the chunked scan must consume batch 1 (10 stale) before finding
+        # the eligible suggestion in batch 2.
+        ordered_models = sorted(
+            all_models,
+            key=lambda m: (
+                1 if m.change_cmd['content_id'] == 'eligible_content' else 0,
+                m.id,
+            ),
+        )
         fetch_calls = 0
+        requested_limits: List[Optional[int]] = []
 
         def counting_fetch(
             limit: Optional[int],
@@ -4429,6 +4449,74 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
             exp_ids: List[str],
             target_type: Optional[str] = None,
         ) -> Tuple[Sequence[suggestion_models.GeneralSuggestionModel], int]:
+            del user_id, sort_key, language_codes, exp_ids, target_type
+            nonlocal fetch_calls
+            fetch_calls += 1
+            requested_limits.append(limit)
+            batch = (
+                ordered_models[offset : offset + limit]
+                if limit is not None
+                else ordered_models[offset:]
+            )
+            return batch, offset + len(batch)
+
+        with self.swap(
+            suggestion_models.GeneralSuggestionModel,
+            'get_in_review_translation_suggestions_with_exp_ids_by_offset',
+            counting_fetch,
+        ):
+            target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+                self.reviewer_id_1, 'hi'
+            )
+
+        self.assertEqual(target_ids, [exp_id])
+        self.assertEqual(fetch_calls, 2)
+        self.assertEqual(requested_limits, [batch_size, batch_size])
+
+    def test_get_reviewable_translation_suggestion_target_ids_batches_multiple_targets(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        exp_ids = ['exp_batch_%d' % i for i in range(5)]
+        for exp_id in exp_ids:
+            exp = self.save_new_valid_exploration(
+                exp_id, self.author_id_1, end_state_name='End'
+            )
+            content_item = exp.states['Introduction'].content
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                self.author_id_1,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_item.content_id,
+                    'language_code': 'hi',
+                    'content_html': content_item.html,
+                    'translation_html': '<p>Translated %s</p>' % exp_id,
+                    'data_format': 'html',
+                },
+                'test description',
+            )
+        caching_services.flush_memory_caches()
+
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        orig_fetch = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset
+        fetch_calls = 0
+
+        def counting_fetch(
+            limit: Optional[int],
+            offset: int,
+            user_id: str,
+            sort_key: Optional[str],
+            language_codes: List[str],
+            exp_ids_arg: List[str],
+            target_type: Optional[str] = None,
+        ) -> Tuple[Sequence[suggestion_models.GeneralSuggestionModel], int]:
             nonlocal fetch_calls
             fetch_calls += 1
             return orig_fetch(
@@ -4437,7 +4525,7 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
                 user_id,
                 sort_key,
                 language_codes,
-                exp_ids,
+                exp_ids_arg,
                 target_type=target_type,
             )
 
@@ -4450,8 +4538,133 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
                 self.reviewer_id_1, 'hi'
             )
 
-        self.assertEqual(target_ids, [exp_id])
-        self.assertLessEqual(fetch_calls, 2)
+        self.assertCountEqual(target_ids, exp_ids)
+        self.assertEqual(fetch_calls, 1)
+
+    def test_get_reviewable_translation_suggestions_by_offset_date_sorted_with_author_and_stale(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        exp_id = 'exp_date_sorted_offset'
+        exp = self.save_new_valid_exploration(
+            exp_id, self.author_id_1, end_state_name='End'
+        )
+        caching_services.flush_memory_caches()
+
+        # Create interleaved suggestions from oldest to newest so descending
+        # created_on order is:
+        #   0: reviewer's own (skipped)
+        #   1: stale_0 (filtered)
+        #   2: reviewer's own (skipped)
+        #   3: eligible_1 (page 1)
+        #   4: reviewer's own (skipped)
+        #   5: eligible_2 (page 2)
+        entries = [
+            ('eligible_2', self.author_id_1, False),
+            ('own_2', self.reviewer_id_1, False),
+            ('eligible_1', self.author_id_1, False),
+            ('own_1', self.reviewer_id_1, False),
+            ('stale_0', self.author_id_1, True),
+            ('own_0', self.reviewer_id_1, False),
+        ]
+        for idx, (content_id, author_id, is_stale) in enumerate(entries):
+            suggestion_models.GeneralSuggestionModel.create(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                suggestion_models.STATUS_IN_REVIEW,
+                author_id,
+                None,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': '<p>Content %d</p>' % idx,
+                    'translation_html': '<p>Translated %d</p>' % idx,
+                    'data_format': 'html',
+                },
+                'translation.hi',
+                'exploration.%s.%s' % (exp_id, content_id),
+                'hi',
+            )
+            if is_stale:
+                translation_services.add_new_translation(
+                    feconf.TranslatableEntityType.EXPLORATION,
+                    exp_id,
+                    exp.version,
+                    'hi',
+                    content_id,
+                    translation_domain.TranslatedContent(
+                        '<p>Up-to-date</p>',
+                        translation_domain.TranslatableContentFormat.HTML,
+                        False,
+                    ),
+                )
+
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        orig_fetch = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset
+        fetch_calls = 0
+
+        def counting_fetch(
+            limit: Optional[int],
+            offset: int,
+            user_id: str,
+            sort_key: Optional[str],
+            language_codes: List[str],
+            exp_ids_arg: List[str],
+            target_type: Optional[str] = None,
+        ) -> Tuple[Sequence[suggestion_models.GeneralSuggestionModel], int]:
+            nonlocal fetch_calls
+            fetch_calls += 1
+            return orig_fetch(
+                limit,
+                offset,
+                user_id,
+                sort_key,
+                language_codes,
+                exp_ids_arg,
+                target_type=target_type,
+            )
+
+        with self.swap(
+            suggestion_models.GeneralSuggestionModel,
+            'get_in_review_translation_suggestions_with_exp_ids_by_offset',
+            counting_fetch,
+        ):
+            page_1, next_offset_1 = (
+                suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                    self.reviewer_id_1,
+                    [exp_id],
+                    1,
+                    0,
+                    constants.SUGGESTIONS_SORT_KEY_DATE,
+                    language='hi',
+                )
+            )
+            page_2, next_offset_2 = (
+                suggestion_services.get_reviewable_translation_suggestions_by_offset(
+                    self.reviewer_id_1,
+                    [exp_id],
+                    1,
+                    next_offset_1,
+                    constants.SUGGESTIONS_SORT_KEY_DATE,
+                    language='hi',
+                )
+            )
+
+        self.assertEqual(
+            [s.change_cmd.content_id for s in page_1], ['eligible_1']
+        )
+        self.assertEqual(next_offset_1, 4)
+        self.assertEqual(
+            [s.change_cmd.content_id for s in page_2], ['eligible_2']
+        )
+        self.assertEqual(next_offset_2, 6)
+        self.assertLessEqual(fetch_calls, 3)
 
     def test_get_reviewable_question_suggestions(self) -> None:
         # Add a few translation suggestions in different languages.
