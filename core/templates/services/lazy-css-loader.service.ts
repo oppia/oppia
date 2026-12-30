@@ -22,6 +22,7 @@ export enum KNOWN_CSS {
   GUPPY = 'GUPPY',
   CROPPER = 'CROPPER',
   CODEMIRROR = 'CODEMIRROR',
+  LEAFLET = 'LEAFLET',
   SHEPHERD = 'SHEPHERD',
   UNKNOWN = 'UNKNOWN',
 }
@@ -69,6 +70,9 @@ export class LazyCssLoaderService {
           '/assets/third_party_static/codemirror/codemirror.css',
           '/assets/third_party_static/codemirror/merge.css',
         ];
+        break;
+      case KNOWN_CSS.LEAFLET:
+        cssHrefs = ['/assets/third_party_static/leaflet/leaflet.css'];
         break;
       case KNOWN_CSS.SHEPHERD:
         cssHrefs = [

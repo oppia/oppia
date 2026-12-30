@@ -28,6 +28,7 @@ import {
   OnDestroy,
   OnInit,
   ViewChild,
+  ViewEncapsulation,
 } from '@angular/core';
 
 import {CodemirrorComponent} from '@ctrl/ngx-codemirror';
@@ -46,7 +47,9 @@ import {CodeReplRulesService} from './code-repl-rules.service';
 @Component({
   selector: 'oppia-interactive-code-repl',
   templateUrl: './code-repl-interaction.component.html',
-  styleUrls: [],
+  // We need ViewEncapsulation.None because CodeMirror creates its own DOM nodes.
+  encapsulation: ViewEncapsulation.None,
+  styleUrls: ['../static/code_repl.css'],
 })
 export class InteractiveCodeReplComponent
   implements OnInit, AfterViewInit, OnDestroy

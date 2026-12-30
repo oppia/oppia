@@ -17,6 +17,10 @@
  */
 
 import {EventEmitter} from '@angular/core';
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {InteractiveMapAnswer} from 'interactions/answer-defs';
@@ -88,6 +92,7 @@ describe('InteractiveInteractiveMapComponent', () => {
     );
     currentInteractionService = TestBed.inject(CurrentInteractionService);
     playerPositionService = TestBed.inject(PlayerPositionService);
+    spyOn(TestBed.inject(LazyCssLoaderService), 'loadCss');
     fixture = TestBed.createComponent(InteractiveInteractiveMapComponent);
     component = fixture.componentInstance;
 
@@ -103,6 +108,10 @@ describe('InteractiveInteractiveMapComponent', () => {
 
   it('should initialise component when user adds interaction', () => {
     component.ngOnInit();
+
+    expect(
+      TestBed.inject(LazyCssLoaderService).loadCss
+    ).toHaveBeenCalledOnceWith(KNOWN_CSS.LEAFLET);
 
     expect(component.coords).toEqual([45, 50]);
     expect(component.zoomLevel).toBe(10);

@@ -249,6 +249,17 @@ describe('LazyCssLoaderService', () => {
     expect(appendChildSpy).toHaveBeenCalledTimes(2);
   });
 
+  it('should load Leaflet only once across map components', () => {
+    const appendChildSpy = spyOn(document.head, 'appendChild');
+    expect(lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET)).toBe(true);
+    expect(lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET)).toBe(false);
+    expect(appendChildSpy).toHaveBeenCalledTimes(1);
+    const link = appendChildSpy.calls.first().args[0] as HTMLLinkElement;
+    expect(link.getAttribute('href')).toBe(
+      '/assets/third_party_static/leaflet/leaflet.css'
+    );
+  });
+
   it('should append stylesheet links to the document head', () => {
     lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
     lazyCssLoaderService.loadCss(KNOWN_CSS.CROPPER);

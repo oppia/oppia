@@ -75,6 +75,11 @@
                 "output": "/assets/third_party_static/cropper/"
               },
               {
+                "glob": "{leaflet.css,images/*.png}",
+                "input": "node_modules/leaflet/dist/",
+                "output": "/assets/third_party_static/leaflet/"
+              },
+              {
                 "glob": "codemirror.css",
                 "input": "node_modules/codemirror/lib/",
                 "output": "/assets/third_party_static/codemirror/"
@@ -133,10 +138,7 @@
               },
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
-              "node_modules/ngx-toastr/toastr.css",
-              "node_modules/leaflet/dist/leaflet.css",
-              "extensions/interactions/CodeRepl/static/code_repl.css",
-              "extensions/interactions/MusicNotesInput/static/music_notes_input.css"
+              "node_modules/ngx-toastr/toastr.css"
             ],
             "customWebpackConfig": {
               "path": "./webpack.config.js",
@@ -240,10 +242,7 @@
               },
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
-              "node_modules/ngx-toastr/toastr.css",
-              "node_modules/leaflet/dist/leaflet.css",
-              "extensions/interactions/CodeRepl/static/code_repl.css",
-              "extensions/interactions/MusicNotesInput/static/music_notes_input.css"
+              "node_modules/ngx-toastr/toastr.css"
             ]
           },
           "configurations": {

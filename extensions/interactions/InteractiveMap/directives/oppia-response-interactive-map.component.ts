@@ -23,6 +23,10 @@
 import 'third-party-imports/leaflet.import';
 
 import {Component, Input, OnInit} from '@angular/core';
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {icon, latLng, MapOptions, Marker, marker, tileLayer} from 'leaflet';
@@ -49,6 +53,7 @@ export class ResponseInteractiveMapComponent implements OnInit {
 
   constructor(
     private htmlEscaperService: HtmlEscaperService,
+    private lazyCssLoaderService: LazyCssLoaderService,
     private urlInterpolationService: UrlInterpolationService
   ) {}
 
@@ -83,6 +88,7 @@ export class ResponseInteractiveMapComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET);
     const answer = this.htmlEscaperService.escapedJsonToObj(
       this.answer
     ) as number[];

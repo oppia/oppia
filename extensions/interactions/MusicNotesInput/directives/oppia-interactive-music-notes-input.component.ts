@@ -79,7 +79,10 @@ interface DraggedNoteData {
 @Component({
   selector: 'oppia-interactive-music-notes-input',
   templateUrl: './music-notes-input-interaction.component.html',
-  styleUrls: ['./music-notes-input-interaction.component.css'],
+  styleUrls: [
+    '../static/music_notes_input.css',
+    './music-notes-input-interaction.component.css',
+  ],
 })
 export class MusicNotesInputComponent
   implements OnInit, OnDestroy, AfterViewInit
