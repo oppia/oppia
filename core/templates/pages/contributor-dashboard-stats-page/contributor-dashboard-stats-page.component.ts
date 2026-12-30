@@ -18,8 +18,10 @@
 
 import {Component, OnInit} from '@angular/core';
 import {
+  ClassroomOption,
   ContributorDashboardStatsBackendApiService,
   ContributorDashboardStatsData,
+  QuestionTopicStat,
   SummaryStats,
   SupportedLanguage,
   TopicStat,
@@ -48,10 +50,15 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   topicStats: TopicStat[] = [];
   summaryStats: SummaryStats | null = null;
   supportedLanguages: SupportedLanguage[] = [];
+  classrooms: ClassroomOption[] = [];
+  selectedClassroomId: string = '';
+  completedQuestionTopicsCount: number = 0;
 
   private latestRequestId: number = 0;
-  private questionStatsRequest: Promise<ContributorDashboardStatsData> | null =
-    null;
+  private questionStatsRequests = new Map<
+    string,
+    Promise<ContributorDashboardStatsData>
+  >();
 
   selectedLanguageCode: string = '';
   searchQuery: string = '';
@@ -72,17 +79,24 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     this.isLoading = true;
     this.hasError = false;
     try {
-      if (!this.questionStatsRequest) {
-        this.questionStatsRequest = this.statsApiService
-          .fetchQuestionStatsDataAsync()
+      const classroomId = this.selectedClassroomId;
+      let questionRequest = this.questionStatsRequests.get(classroomId);
+      if (!questionRequest) {
+        questionRequest = this.statsApiService
+          .fetchQuestionStatsDataAsync(classroomId)
           .catch(error => {
-            this.questionStatsRequest = null;
+            this.questionStatsRequests.delete(classroomId);
             throw error;
           });
+        this.questionStatsRequests.set(classroomId, questionRequest);
       }
       const [data, questionData] = await Promise.all([
-        this.statsApiService.fetchStatsDataAsync(languageCode, 'translations'),
-        this.questionStatsRequest,
+        this.statsApiService.fetchStatsDataAsync(
+          languageCode,
+          'translations',
+          classroomId
+        ),
+        questionRequest,
       ]);
       if (requestId !== this.latestRequestId) {
         return;
@@ -102,6 +116,10 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
         totalQuestionsCount: questionData.summaryStats.totalQuestionsCount,
       };
       this.supportedLanguages = data.supportedLanguages;
+      this.classrooms = data.classrooms;
+      this.completedQuestionTopicsCount = this.topicStats.filter(
+        topic => topic.questionStats?.isTopicCompleted
+      ).length;
 
       this.selectedLanguageCode = data.selectedLanguageCode;
     } catch (error) {
@@ -129,13 +147,25 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     this.loadStatsData(newLang);
   }
 
+  onClassroomChange(classroomId: string): void {
+    this.selectedClassroomId = classroomId;
+    this.collapseAllDropdownsAndDetails();
+    this.loadStatsData(this.selectedLanguageCode || undefined);
+  }
+
   setFilter(filter: FilterStatus): void {
     this.activeFilter = filter;
     this.collapseAllDropdownsAndDetails();
+    this.showCompletedAccordion = filter === 'completed';
   }
 
   onSearchChange(): void {
     this.collapseAllDropdownsAndDetails();
+    this.showCompletedAccordion =
+      this.activeFilter === 'completed' ||
+      (this.searchQuery.trim().length > 0 &&
+        this.getActionableTopics().length === 0 &&
+        this.getCompletedTopics().length > 0);
   }
 
   collapseAllDropdownsAndDetails(): void {
@@ -146,6 +176,9 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   getTopicStatus(
     topic: TopicStat
   ): 'completed' | 'stalled' | 'needs-review' | 'in-progress' | 'not-started' {
+    if (this.getTopicPendingReviewCount(topic) > 0) {
+      return 'needs-review';
+    }
     if (this.isTopicComplete(topic)) {
       return 'completed';
     }
@@ -157,24 +190,25 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     if (this.isTopicStalled(topic)) {
       return 'stalled';
     }
-    if (subPct > revPct) {
-      return 'needs-review';
-    }
     return 'in-progress';
   }
 
-  isTopicStalled(topic: TopicStat): boolean {
+  private getActiveTopicStats(
+    topic: TopicStat
+  ): QuestionTopicStat | TranslationTopicLanguageStat | null {
     return this.activeTab === 'questions'
-      ? topic.questionStats?.isStalled ?? false
-      : this.getTranslationStatsForTopic(topic)?.isStalled ?? false;
+      ? topic.questionStats
+      : this.getTranslationStatsForTopic(topic);
+  }
+
+  isTopicStalled(topic: TopicStat): boolean {
+    const stats = this.getActiveTopicStats(topic);
+    return stats !== null && stats.isStalled;
   }
 
   getTopicLastProgressDate(topic: TopicStat): string {
-    return (
-      (this.activeTab === 'questions'
-        ? topic.questionStats?.lastProgressDate
-        : this.getTranslationStatsForTopic(topic)?.lastProgressDate) || '—'
-    );
+    const stats = this.getActiveTopicStats(topic);
+    return stats && stats.lastProgressDate ? stats.lastProgressDate : '—';
   }
 
   toggleTopicDetails(topicId: string): void {
@@ -203,28 +237,35 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   getTranslationStatsForTopic(
     topic: TopicStat | null
   ): TranslationTopicLanguageStat | null {
-    if (!topic || !topic.translationStatsByLanguage) {
+    if (!topic) {
       return null;
     }
     return topic.translationStatsByLanguage[this.selectedLanguageCode] || null;
   }
 
-  // Filters topics based on active tab, search query, and filter status.
+  private shouldShowInActionableList(topic: TopicStat): boolean {
+    return (
+      !this.isTopicComplete(topic) ||
+      (this.activeFilter === 'needs-review' &&
+        this.getTopicPendingReviewCount(topic) > 0)
+    );
+  }
+
   getActionableTopics(): TopicStat[] {
-    return this.getFilteredTopics().filter(t => !this.isTopicComplete(t));
+    return this.getFilteredTopics().filter(topic =>
+      this.shouldShowInActionableList(topic)
+    );
   }
 
   getCompletedTopics(): TopicStat[] {
-    return this.getFilteredTopics().filter(t => this.isTopicComplete(t));
+    return this.getFilteredTopics().filter(
+      topic => !this.shouldShowInActionableList(topic)
+    );
   }
 
   isTopicComplete(topic: TopicStat): boolean {
-    if (this.activeTab === 'translations') {
-      const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.isTopicCompleted : false;
-    } else {
-      return topic.questionStats ? topic.questionStats.isTopicCompleted : false;
-    }
+    const stats = this.getActiveTopicStats(topic);
+    return stats !== null && stats.isTopicCompleted;
   }
 
   private getFilteredTopics(): TopicStat[] {
@@ -244,17 +285,11 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
 
     // Filter by status chip.
     if (this.activeFilter === 'near-complete') {
-      topics = topics.filter(t => {
-        const subPct = this.getTopicSubmissionPct(t);
-        const revPct = this.getTopicReviewPct(t);
-        return (subPct >= 70 && subPct < 100) || (revPct >= 70 && revPct < 100);
-      });
+      topics = topics.filter(topic => this.isNearCompletion(topic));
     } else if (this.activeFilter === 'needs-review') {
-      topics = topics.filter(t => {
-        const subPct = this.getTopicSubmissionPct(t);
-        const revPct = this.getTopicReviewPct(t);
-        return subPct > revPct;
-      });
+      topics = topics.filter(
+        topic => this.getTopicPendingReviewCount(topic) > 0
+      );
     } else if (this.activeFilter === 'needs-contributor') {
       topics = topics.filter(t => {
         const subPct = this.getTopicSubmissionPct(t);
@@ -272,42 +307,41 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
         return aComplete ? 1 : -1;
       }
 
-      const aSub = this.getTopicSubmissionPct(a);
-      const bSub = this.getTopicSubmissionPct(b);
-
-      const aNear = aSub >= 70 && aSub < 100;
-      const bNear = bSub >= 70 && bSub < 100;
-
-      if (aNear && !bNear) {
-        return -1;
+      const aNear = this.isNearCompletion(a);
+      const bNear = this.isNearCompletion(b);
+      if (aNear !== bNear) {
+        return aNear ? -1 : 1;
       }
-      if (!aNear && bNear) {
-        return 1;
-      }
-
-      return bSub - aSub;
+      return (
+        this.getTopicReviewPct(b) - this.getTopicReviewPct(a) ||
+        this.getTopicSubmissionPct(b) - this.getTopicSubmissionPct(a) ||
+        a.topicName.localeCompare(b.topicName)
+      );
     });
 
     return topics;
   }
 
+  private isNearCompletion(topic: TopicStat): boolean {
+    return (
+      !this.isTopicComplete(topic) &&
+      (this.getTopicSubmissionPct(topic) >= 70 ||
+        this.getTopicReviewPct(topic) >= 70)
+    );
+  }
+
+  getTopicPendingReviewCount(topic: TopicStat): number {
+    const stats = this.getActiveTopicStats(topic);
+    return stats ? stats.pendingReviewCount : 0;
+  }
+
   getTopicSubmissionPct(topic: TopicStat): number {
-    if (this.activeTab === 'translations') {
-      const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.submissionProgressPercentage : 0;
-    } else {
-      return topic.questionStats
-        ? topic.questionStats.submissionProgressPercentage
-        : 0;
-    }
+    const stats = this.getActiveTopicStats(topic);
+    return stats ? stats.submissionProgressPercentage : 0;
   }
 
   getTopicReviewPct(topic: TopicStat): number {
-    if (this.activeTab === 'translations') {
-      const stats = this.getTranslationStatsForTopic(topic);
-      return stats ? stats.progressPercentage : 0;
-    } else {
-      return topic.questionStats ? topic.questionStats.progressPercentage : 0;
-    }
+    const stats = this.getActiveTopicStats(topic);
+    return stats ? stats.progressPercentage : 0;
   }
 }

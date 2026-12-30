@@ -111,6 +111,7 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
       fully_translated_topics_count: 0,
     },
     selected_language_code: 'hi',
+    classrooms: [{classroom_id: 'math', classroom_name: 'Math'}],
     supported_languages: [
       {
         language_code: 'hi',
@@ -199,6 +200,7 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
       fullyTranslatedTopicsCount: 0,
     },
     selectedLanguageCode: 'hi',
+    classrooms: [{classroomId: 'math', classroomName: 'Math'}],
     supportedLanguages: [
       {
         languageCode: 'hi',
@@ -253,6 +255,54 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
     expect(successHandler).toHaveBeenCalledWith({
       ...expectedResponseData,
       selectedLanguageCode: 'es',
+    });
+  }));
+
+  it('should request classroom-specific question statistics without a language', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    statsApiService.fetchQuestionStatsDataAsync('math').then(successHandler);
+    const request = httpTestingController.expectOne(
+      '/contributordashboardstatshandler/data?section=questions&classroom_id=math'
+    );
+    request.flush({
+      ...mockResponseBackendDict,
+      topic_stats: mockResponseBackendDict.topic_stats.map(topic => ({
+        ...topic,
+        translation_stats_by_language: {},
+      })),
+    });
+    flushMicrotasks();
+    expect(successHandler).toHaveBeenCalledWith({
+      ...expectedResponseData,
+      topicStats: expectedResponseData.topicStats.map(topic => ({
+        ...topic,
+        translationStatsByLanguage: {},
+      })),
+    });
+  }));
+
+  it('should convert a translations-only response without question stats', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    statsApiService
+      .fetchStatsDataAsync('hi', 'translations')
+      .then(successHandler);
+    const request = httpTestingController.expectOne(
+      '/contributordashboardstatshandler/data?language_code=hi&section=translations'
+    );
+    request.flush({
+      ...mockResponseBackendDict,
+      topic_stats: mockResponseBackendDict.topic_stats.map(topic => ({
+        ...topic,
+        question_stats: null,
+      })),
+    });
+    flushMicrotasks();
+    expect(successHandler).toHaveBeenCalledWith({
+      ...expectedResponseData,
+      topicStats: expectedResponseData.topicStats.map(topic => ({
+        ...topic,
+        questionStats: null,
+      })),
     });
   }));
 

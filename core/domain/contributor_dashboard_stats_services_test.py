@@ -21,7 +21,12 @@ from __future__ import annotations
 import datetime
 
 from core import feconf
-from core.domain import contributor_dashboard_stats_services, topic_domain
+from core.domain import (
+    classroom_config_domain,
+    classroom_config_services,
+    contributor_dashboard_stats_services,
+    topic_domain,
+)
 from core.storage.base_model import gae_models as base_models
 from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
@@ -230,6 +235,57 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             language_code=language_code,
             community_owned=False,
         ).put()
+
+    def test_classroom_scope_limits_topic_statistics(self) -> None:
+        image = classroom_config_domain.ImageData(
+            'thumbnail.svg', 'transparent', 1000
+        )
+        classroom = classroom_config_domain.Classroom(
+            'math',
+            'Math',
+            'math',
+            'user@example.com',
+            'Details',
+            'Teaser',
+            'Intro',
+            {self.topic_id: []},
+            True,
+            False,
+            image,
+            image,
+            0,
+        )
+        other_classroom = classroom_config_domain.Classroom(
+            'science',
+            'Science',
+            'science',
+            'user@example.com',
+            'Details',
+            'Teaser',
+            'Intro',
+            {},
+            True,
+            False,
+            image,
+            image,
+            1,
+        )
+        with self.swap(
+            classroom_config_services,
+            'get_all_classrooms',
+            lambda: [classroom, other_classroom],
+        ):
+            math = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+                classroom_id='math'
+            )
+            science = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+                classroom_id='science'
+            )
+        self.assertEqual(math['summary_stats']['total_topics_count'], 1)
+        self.assertEqual(math['summary_stats']['total_chapters_count'], 3)
+        self.assertEqual(science['summary_stats']['total_topics_count'], 0)
+        self.assertEqual(science['summary_stats']['total_questions_count'], 0)
+        self.assertEqual(len(math['classrooms']), 2)
 
     def test_translation_section_skips_question_lookups(self) -> None:
         def fail_get_multi(
@@ -583,6 +639,35 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
                 'pending_review_count'
             ],
             1,
+        )
+
+    def test_skips_deleted_chapter_opportunities(self) -> None:
+        self.exp_opp_3.deleted = True
+        self.exp_opp_3.update_timestamps()
+        self.exp_opp_3.put()
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+        self.assertEqual(stats['topic_stats'][0]['total_chapters_count'], 2)
+
+    def test_newer_question_suggestion_takes_precedence_over_old_skill_activity(
+        self,
+    ) -> None:
+        past = datetime.datetime.now(datetime.timezone.utc).replace(
+            tzinfo=None
+        ) - datetime.timedelta(days=45)
+        self.skill_opp_2.last_updated = past
+        self.skill_opp_2.update_timestamps(update_last_updated_time=False)
+        self.skill_opp_2.put()
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+        question_stats = stats['topic_stats'][0]['question_stats']
+        assert question_stats is not None
+        self.assertFalse(question_stats['is_stalled'])
+        skill = next(
+            skill
+            for skill in question_stats['skills']
+            if skill['skill_id'] == 'skill_2'
+        )
+        self.assertNotEqual(
+            skill['last_activity_date'], past.strftime('%Y-%m-%d')
         )
 
     def test_latest_translation_activity_uses_newest_suggestion(self) -> None:

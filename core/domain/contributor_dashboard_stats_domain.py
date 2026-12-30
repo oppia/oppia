@@ -119,6 +119,7 @@ class ContributorDashboardStatsDict(TypedDict):
     """Dictionary representing full contributor dashboard statistics payload."""
 
     selected_language_code: str
+    classrooms: List[Dict[str, str]]
     topic_stats: List[TopicStatsDict]
     summary_stats: SummaryStatsDict
     supported_languages: List[Dict[str, str]]

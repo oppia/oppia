@@ -46,6 +46,18 @@ class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):
         self.assertIn('supported_languages', json_response)
         self.assertEqual(json_response['selected_language_code'], 'hi')
 
+    def test_get_data_accepts_explicit_section_and_classroom(self) -> None:
+        response = self.get_json(
+            feconf.CONTRIBUTOR_DASHBOARD_STATS_DATA_URL,
+            {
+                'language_code': 'es',
+                'section': 'translations',
+                'classroom_id': 'math',
+            },
+        )
+        self.assertEqual(response['selected_language_code'], 'es')
+        self.assertEqual(response['topic_stats'], [])
+
     def test_get_data_with_seeded_datastore_returns_accurate_stats(
         self,
     ) -> None:

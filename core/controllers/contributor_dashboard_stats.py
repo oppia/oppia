@@ -49,6 +49,10 @@ class ContributorDashboardStatsDataHandler(
     # Here we use object because schema values can be dicts or None.
     HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, object]] = {
         'GET': {
+            'classroom_id': {
+                'schema': {'type': 'basestring'},
+                'default_value': None,
+            },
             'section': {
                 'schema': {
                     'type': 'basestring',
@@ -74,5 +78,6 @@ class ContributorDashboardStatsDataHandler(
         stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
             language_code=language_code,
             section=self.normalized_request['section'],
+            classroom_id=self.normalized_request.get('classroom_id'),
         )
         self.render_json(stats)

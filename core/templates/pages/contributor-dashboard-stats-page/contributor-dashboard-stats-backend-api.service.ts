@@ -192,8 +192,19 @@ export interface SupportedLanguage {
   languageName: string;
 }
 
+export interface ClassroomOptionBackendDict {
+  classroom_id: string;
+  classroom_name: string;
+}
+
+export interface ClassroomOption {
+  classroomId: string;
+  classroomName: string;
+}
+
 export interface ContributorDashboardStatsBackendDict {
   selected_language_code: string;
+  classrooms: ClassroomOptionBackendDict[];
   topic_stats: TopicStatBackendDict[];
   summary_stats: SummaryStatsBackendDict;
   supported_languages: SupportedLanguageBackendDict[];
@@ -201,6 +212,7 @@ export interface ContributorDashboardStatsBackendDict {
 
 export interface ContributorDashboardStatsData {
   selectedLanguageCode: string;
+  classrooms: ClassroomOption[];
   topicStats: TopicStat[];
   summaryStats: SummaryStats;
   supportedLanguages: SupportedLanguage[];
@@ -318,6 +330,10 @@ export class ContributorDashboardStatsBackendApiService {
   ): ContributorDashboardStatsData {
     return {
       selectedLanguageCode: backendDict.selected_language_code,
+      classrooms: backendDict.classrooms.map(classroom => ({
+        classroomId: classroom.classroom_id,
+        classroomName: classroom.classroom_name,
+      })),
       topicStats: backendDict.topic_stats.map(topic =>
         this.convertTopicStat(topic)
       ),
@@ -335,13 +351,16 @@ export class ContributorDashboardStatsBackendApiService {
     };
   }
 
-  fetchQuestionStatsDataAsync(): Promise<ContributorDashboardStatsData> {
-    return this.fetchStatsDataAsync(undefined, 'questions');
+  fetchQuestionStatsDataAsync(
+    classroomId?: string
+  ): Promise<ContributorDashboardStatsData> {
+    return this.fetchStatsDataAsync(undefined, 'questions', classroomId);
   }
 
   async fetchStatsDataAsync(
     languageCode?: string,
-    section?: 'translations' | 'questions'
+    section?: 'translations' | 'questions',
+    classroomId?: string
   ): Promise<ContributorDashboardStatsData> {
     const params: Record<string, string> = {};
     if (languageCode) {
@@ -349,6 +368,9 @@ export class ContributorDashboardStatsBackendApiService {
     }
     if (section) {
       params.section = section;
+    }
+    if (classroomId) {
+      params.classroom_id = classroomId;
     }
     const options = {params};
     return this.http

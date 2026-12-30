@@ -17,8 +17,9 @@
       <div class="stat-divider"></div>
 
       <div class="stats-item">
-        <span class="stat-description">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FULLY_TRANSLATED_TOPICS' | translate }}</span>
-        <h2 class="stat-value">{{ summaryStats ? summaryStats.fullyTranslatedTopicsCount : '-' }}</h2>
+        <span class="stat-description" *ngIf="activeTab === 'translations'">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FULLY_TRANSLATED_INTO_LANGUAGE' | translate: {languageName: getSelectedLanguageName()} }}</span>
+        <span class="stat-description" *ngIf="activeTab === 'questions'">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TOPICS_MEETING_QUESTION_TARGET' | translate }}</span>
+        <h2 class="stat-value">{{ summaryStats ? (activeTab === 'translations' ? summaryStats.fullyTranslatedTopicsCount : completedQuestionTopicsCount) : '-' }}</h2>
       </div>
       <div class="stat-divider"></div>
 
@@ -56,6 +57,18 @@
                 (ngModelChange)="onLanguageChange($event)">
           <option *ngFor="let lang of supportedLanguages" [value]="lang.languageCode">
             {{ lang.languageName }}
+          </option>
+        </select>
+      </div>
+
+      <div class="filter-group">
+        <label class="filter-label" for="stats-classroom">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_CLASSROOM' | translate }}</label>
+        <select id="stats-classroom" class="form-select filter-select"
+                [ngModel]="selectedClassroomId"
+                (ngModelChange)="onClassroomChange($event)">
+          <option value="">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_ALL_CLASSROOMS' | translate }}</option>
+          <option *ngFor="let classroom of classrooms" [value]="classroom.classroomId">
+            {{ classroom.classroomName }}
           </option>
         </select>
       </div>
@@ -278,7 +291,7 @@
     </div>
 
     <!-- Completed Topics Accordion -->
-    <div class="completed-accordion-container" *ngIf="!hasError && getCompletedTopics().length > 0">
+    <div class="completed-accordion-container" *ngIf="!isLoading && !hasError && getCompletedTopics().length > 0">
       <button type="button"
               class="completed-accordion-header"
               [attr.aria-expanded]="showCompletedAccordion"

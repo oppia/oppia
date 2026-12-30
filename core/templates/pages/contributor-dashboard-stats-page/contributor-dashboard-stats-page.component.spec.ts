@@ -222,6 +222,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
       fullyTranslatedTopicsCount: 1,
     },
     selectedLanguageCode: 'hi',
+    classrooms: [{classroomId: 'math', classroomName: 'Math'}],
     supportedLanguages: [
       {languageCode: 'en', languageName: 'English'},
       {languageCode: 'hi', languageName: 'Hindi'},
@@ -277,11 +278,31 @@ describe('ContributorDashboardStatsPageComponent', () => {
     );
     expect(statsApiService.fetchStatsDataAsync).toHaveBeenCalledWith(
       'es',
-      'translations'
+      'translations',
+      ''
     );
     expect(component.topicStats[0].questionStats).toEqual(
       mockStatsData.topicStats[0].questionStats
     );
+  });
+
+  it('should request classroom-scoped statistics and reuse the classroom question response', async () => {
+    await component.loadStatsData();
+    component.selectedClassroomId = 'math';
+    await component.loadStatsData('hi');
+    await component.loadStatsData('es');
+    expect(statsApiService.fetchQuestionStatsDataAsync).toHaveBeenCalledTimes(
+      2
+    );
+    expect(statsApiService.fetchQuestionStatsDataAsync).toHaveBeenCalledWith(
+      'math'
+    );
+    expect(statsApiService.fetchStatsDataAsync).toHaveBeenCalledWith(
+      'es',
+      'translations',
+      'math'
+    );
+    expect(component.completedQuestionTopicsCount).toBe(1);
   });
 
   it('should select the language returned by the API', async () => {
@@ -524,6 +545,79 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.getActionableTopics().length).toBe(1);
   });
 
+  it('should sort near-complete topics by reviewed progress', async () => {
+    await component.loadStatsData();
+    const topic = component.topicStats[0];
+    const makeTopic = (
+      id: string,
+      submitted: number,
+      reviewed: number
+    ): TopicStat => ({
+      ...topic,
+      topicId: id,
+      translationStatsByLanguage: {
+        hi: {
+          ...topic.translationStatsByLanguage.hi,
+          submissionProgressPercentage: submitted,
+          progressPercentage: reviewed,
+        },
+      },
+    });
+    component.topicStats = [
+      makeTopic('less-reviewed', 70, 0),
+      makeTopic('almost-reviewed', 100, 99),
+    ];
+    component.setFilter('near-complete');
+    expect(component.getActionableTopics().map(topic => topic.topicId)).toEqual(
+      ['almost-reviewed', 'less-reviewed']
+    );
+  });
+
+  it('should identify pending questions even when both coverage percentages match', async () => {
+    await component.loadStatsData();
+    const topic = component.topicStats[0];
+    const questionStats = topic.questionStats;
+    if (!questionStats) {
+      fail('Expected question stats');
+      return;
+    }
+    const pendingTopic = {
+      ...topic,
+      questionStats: {
+        ...questionStats,
+        submissionProgressPercentage: 90,
+        progressPercentage: 90,
+        pendingReviewCount: 2,
+      },
+    };
+    component.topicStats = [pendingTopic];
+    component.setActiveTab('questions');
+    component.setFilter('needs-review');
+    expect(component.getActionableTopics()).toEqual([pendingTopic]);
+    expect(component.getTopicStatus(pendingTopic)).toBe('needs-review');
+  });
+
+  it('should retain translation topics when the cached questions response has no matching topic', async () => {
+    (
+      statsApiService.fetchQuestionStatsDataAsync as jasmine.Spy
+    ).and.returnValue(Promise.resolve({...mockStatsData, topicStats: []}));
+    await component.loadStatsData();
+    expect(component.topicStats[0].questionStats).toBeNull();
+    expect(component.getActionableTopics().length).toBeGreaterThan(0);
+    expect(component.completedQuestionTopicsCount).toBe(0);
+  });
+
+  it('should reveal completed results when explicitly filtered or searched', async () => {
+    await component.loadStatsData();
+    component.setFilter('completed');
+    expect(component.showCompletedAccordion).toBeTrue();
+    component.setFilter('all');
+    expect(component.showCompletedAccordion).toBeFalse();
+    component.searchQuery = 'Basic Addition';
+    component.onSearchChange();
+    expect(component.showCompletedAccordion).toBeTrue();
+  });
+
   it('should correctly evaluate topic completion and stats in questions tab', async () => {
     await component.ngOnInit();
     component.setActiveTab('questions');
@@ -536,6 +630,61 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
     expect(component.getTopicSubmissionPct(fractions)).toBe(90.0);
     expect(component.getTopicReviewPct(fractions)).toBe(75.0);
+  });
+
+  it('should handle a topic with unavailable statistics on either tab', async () => {
+    await component.loadStatsData();
+    const topic: TopicStat = {
+      ...component.topicStats[0],
+      questionStats: null,
+      translationStatsByLanguage: {},
+    };
+    for (const tab of ['translations', 'questions'] as const) {
+      component.setActiveTab(tab);
+      expect(component.isTopicComplete(topic)).toBeFalse();
+      expect(component.isTopicStalled(topic)).toBeFalse();
+      expect(component.getTopicPendingReviewCount(topic)).toBe(0);
+      expect(component.getTopicLastProgressDate(topic)).toBe('—');
+      expect(component.getTopicSubmissionPct(topic)).toBe(0);
+      expect(component.getTopicReviewPct(topic)).toBe(0);
+    }
+  });
+
+  it('should retry a failed question request and use the selected classroom', async () => {
+    const questionSpy =
+      statsApiService.fetchQuestionStatsDataAsync as jasmine.Spy;
+    questionSpy.and.returnValue(Promise.reject(new Error('Failed')));
+    await component.loadStatsData();
+    expect(component.hasError).toBeTrue();
+    questionSpy.and.returnValue(Promise.resolve(mockStatsData));
+    await component.loadStatsData();
+    expect(component.hasError).toBeFalse();
+    expect(questionSpy).toHaveBeenCalledTimes(2);
+    component.expandedTopicIds.add('fractions_topic');
+    component.onClassroomChange('math');
+    expect(component.selectedClassroomId).toBe('math');
+    expect(component.expandedTopicIds.size).toBe(0);
+    expect(questionSpy).toHaveBeenCalledWith('math');
+  });
+
+  it('should show a completed topic with pending work in the review filter', async () => {
+    await component.loadStatsData();
+    const topic = component.topicStats[1];
+    const questionStats = topic.questionStats;
+    if (!questionStats) {
+      fail('Expected question stats');
+      return;
+    }
+    const pendingTopic = {
+      ...topic,
+      questionStats: {...questionStats, pendingReviewCount: 2},
+    };
+    component.topicStats = [pendingTopic];
+    component.setActiveTab('questions');
+    component.setFilter('needs-review');
+    expect(component.getActionableTopics()).toEqual([pendingTopic]);
+    expect(component.getCompletedTopics()).toEqual([]);
+    expect(component.getTopicStatus(pendingTopic)).toBe('needs-review');
   });
 
   it('should handle missing language or null topic when checking translation stats', async () => {
