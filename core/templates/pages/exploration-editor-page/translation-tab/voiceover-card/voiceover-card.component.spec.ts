@@ -1096,4 +1096,50 @@ describe('Voiceover card component', () => {
     expect(playSpy).toHaveBeenCalledTimes(1);
     discardPeriodicTasks();
   }));
+
+  it('should keep loading indicator active when a replacement preview cancels an earlier load', fakeAsync(() => {
+    spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
+    spyOn(audioPlayerService, 'isPlaybackRequested').and.returnValue(false);
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    let rejectFirstLoad!: (reason?: string) => void;
+    let resolveSecondLoad!: () => void;
+    let loadCalls = 0;
+    const loadSpy = spyOn(audioPlayerService, 'loadAsync').and.callFake(() => {
+      loadCalls++;
+      if (loadCalls === 1) {
+        return new Promise<void>((_resolve, reject) => {
+          rejectFirstLoad = reject;
+        });
+      }
+      return new Promise<void>(resolve => {
+        resolveSecondLoad = resolve;
+      });
+    });
+    const playSpy = spyOn(audioPlayerService, 'play');
+
+    component.playAndPauseVoiceover(
+      'test.mp3',
+      AppConstants.VOICEOVER_TYPE_MANUAL
+    );
+    expect(component.manualVoiceoverIsLoading).toBe(true);
+
+    component.playAndPauseVoiceover(
+      'test.mp3',
+      AppConstants.VOICEOVER_TYPE_MANUAL
+    );
+    rejectFirstLoad('cancelled');
+    flush();
+
+    expect(component.manualVoiceoverIsLoading).toBe(true);
+    expect(playSpy).not.toHaveBeenCalled();
+
+    resolveSecondLoad();
+    flush();
+
+    expect(component.manualVoiceoverIsLoading).toBe(false);
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loadSpy).toHaveBeenCalledWith('test.mp3');
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    discardPeriodicTasks();
+  }));
 });

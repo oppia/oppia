@@ -110,6 +110,7 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
 
   private pollingSub!: Subscription;
   private isDestroyed = false;
+  private previewLoadGeneration = 0;
 
   constructor(
     private audioPlayerService: AudioPlayerService,
@@ -588,10 +589,14 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
       this.audioPlayerService.play();
       this.flipVoiceoverPlayStatus(voiceoverType);
     } else {
+      const loadGeneration = ++this.previewLoadGeneration;
       this.enableVoiceoverLoading(voiceoverType);
       this.audioPlayerService.loadAsync(filename).then(
         () => {
-          if (this.isDestroyed) {
+          if (
+            this.isDestroyed ||
+            loadGeneration !== this.previewLoadGeneration
+          ) {
             return;
           }
           this.audioPlayerService.play();
@@ -601,7 +606,10 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
           this.changeDetectorRef.detectChanges();
         },
         () => {
-          if (this.isDestroyed) {
+          if (
+            this.isDestroyed ||
+            loadGeneration !== this.previewLoadGeneration
+          ) {
             return;
           }
           this.disableVoiceoverLoading(voiceoverType);
