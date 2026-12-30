@@ -1310,4 +1310,20 @@ describe('ContributorDashboardStatsPageComponent', () => {
       {count: 0, messageFormat: true}
     );
   });
+
+  it('should still fetch stats when localStorage setItem throws on language change', () => {
+    spyOn(localStorageService, 'isStorageAvailable').and.returnValue(true);
+    spyOn(localStorage, 'setItem').and.throwError('QuotaExceededError');
+    const fetchSpy = statsApiService.fetchStatsDataAsync as jasmine.Spy;
+    fetchSpy.calls.reset();
+
+    component.onLanguageChange('es');
+
+    expect(component.selectedLanguageCode).toBe('es');
+    expect(fetchSpy).toHaveBeenCalledWith(
+      'es',
+      jasmine.anything(),
+      jasmine.anything()
+    );
+  });
 });

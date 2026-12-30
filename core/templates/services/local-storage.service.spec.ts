@@ -657,5 +657,14 @@ describe('LocalStorageService', () => {
         localStorage.getItem(localStorageService.POST_SIGN_IN_EXIT_INTENT_KEY)
       ).toBe('{"type":"exit"}');
     });
+
+    it('should not throw if setItem fails when updating stats language code', () => {
+      spyOn(localStorageService, 'isStorageAvailable').and.returnValue(true);
+      spyOn(localStorage, 'setItem').and.throwError('QuotaExceededError');
+
+      expect(() => {
+        localStorageService.updateLastSelectedStatsLanguageCode('es');
+      }).not.toThrow();
+    });
   });
 });

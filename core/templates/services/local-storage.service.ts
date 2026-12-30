@@ -200,10 +200,12 @@ export class LocalStorageService {
 
   updateLastSelectedStatsLanguageCode(languageCode: string): void {
     if (this.isStorageAvailable()) {
-      (this.storage as Storage).setItem(
-        this.LAST_SELECTED_STATS_LANGUAGE_KEY,
-        languageCode
-      );
+      try {
+        (this.storage as Storage).setItem(
+          this.LAST_SELECTED_STATS_LANGUAGE_KEY,
+          languageCode
+        );
+      } catch {}
     }
   }
 
