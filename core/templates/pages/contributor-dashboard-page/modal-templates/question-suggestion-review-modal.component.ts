@@ -172,7 +172,7 @@ export class QuestionSuggestionReviewModalComponent
         }
       );
 
-      modalRef.componentInstance.suggestionId = this.suggestionId;
+      modalRef.componentInstance.suggestionId = this.currentSuggestionId;
       modalRef.componentInstance.question = this.question;
       modalRef.componentInstance.questionId = '';
       modalRef.componentInstance.questionStateData =
@@ -187,14 +187,14 @@ export class QuestionSuggestionReviewModalComponent
           // review modal. Then, the reviewers can see the changes they have made
           // and know that their changes have been saved successfully.
           this.allContributions[
-            this.suggestionId
+            this.currentSuggestionId
           ].suggestion.change_cmd.question_dict = change.questionDict;
           this.allContributions[
-            this.suggestionId
+            this.currentSuggestionId
           ].suggestion.change_cmd.skill_difficulty = change.skillDifficulty;
           this.refreshContributionState();
           this.editSuggestionEmitter.emit({
-            suggestionId: this.suggestionId,
+            suggestionId: this.currentSuggestionId,
             suggestion: this.suggestion,
             reviewable: this.reviewable,
             question: this.question,
@@ -203,7 +203,7 @@ export class QuestionSuggestionReviewModalComponent
         () => {
           this.pageContextService.resetImageSaveDestination();
           this.editSuggestionEmitter.emit({
-            suggestionId: this.suggestionId,
+            suggestionId: this.currentSuggestionId,
             suggestion: this.suggestion,
             reviewable: this.reviewable,
             question: undefined,

@@ -739,6 +739,62 @@ describe('Question Suggestion Review Modal component', () => {
     expect(component.isFirstItem).toBeTrue();
   }));
 
+  it('should save edits to the displayed suggestion after navigating', fakeAsync(() => {
+    // Avoid changing the mock data that is shared with the other tests.
+    component.allContributions = cloneDeep(component.allContributions);
+    const editorModalInstance = {suggestionId: ''};
+    const originalQuestionDict =
+      component.allContributions['1'].suggestion.change_cmd.question_dict;
+    const newQuestionDict = cloneDeep(originalQuestionDict);
+    newQuestionDict.question_state_data.content.html = 'edited html';
+    spyOn(ngbModal, 'open').and.returnValue({
+      componentInstance: editorModalInstance,
+      result: Promise.resolve({
+        questionDict: newQuestionDict,
+        skillDifficulty: 0.6,
+      }),
+    } as NgbModalRef);
+    spyOn(component.editSuggestionEmitter, 'emit');
+
+    component.goToNextItem();
+    tick();
+    component.suggestion.change_cmd.skill_id = 'skill_1';
+    component.edit();
+    tick();
+
+    expect(editorModalInstance.suggestionId).toEqual('2');
+    expect(
+      component.allContributions['1'].suggestion.change_cmd.question_dict
+    ).toBe(originalQuestionDict);
+    expect(
+      component.allContributions['2'].suggestion.change_cmd.question_dict
+    ).toBe(newQuestionDict);
+    expect(component.editSuggestionEmitter.emit).toHaveBeenCalledWith(
+      jasmine.objectContaining({suggestionId: '2'})
+    );
+  }));
+
+  it('should reopen the displayed suggestion when editing is cancelled after navigating', fakeAsync(() => {
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: {},
+        result: Promise.reject(),
+      } as NgbModalRef;
+    });
+    spyOn(component.editSuggestionEmitter, 'emit');
+    component.allContributions = cloneDeep(component.allContributions);
+
+    component.goToNextItem();
+    tick();
+    component.suggestion.change_cmd.skill_id = 'skill_1';
+    component.edit();
+    tick();
+
+    expect(component.editSuggestionEmitter.emit).toHaveBeenCalledWith(
+      jasmine.objectContaining({suggestionId: '2'})
+    );
+  }));
+
   it('should throw Error if selection is null', fakeAsync(() => {
     component.remainingContributionIdStack = [];
     expect(() => {
