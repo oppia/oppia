@@ -52,6 +52,19 @@ const FEATURED_LANGUAGES = [
   'Èdè Yoùbá (Yoruba)',
 ] as const;
 
+// Language codes of the featured languages above, in the same order.
+const FEATURED_LANGUAGE_CODES = [
+  'pt',
+  'ar',
+  'pcm',
+  'es',
+  'sw',
+  'hi',
+  'ha',
+  'ig',
+  'yo',
+] as const;
+
 test.describe.configure({mode: 'serial'});
 
 test.describe('Translation Submitter', function () {
@@ -72,6 +85,16 @@ test.describe('Translation Submitter', function () {
       undefined,
       [ContributorFactory, TranslationSubmitterFactory]
     );
+    // The Translate Text tab is only enabled, and its language filter only lists
+    // a language, if the user has translation submission rights for it.
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+    for (const languageCode of FEATURED_LANGUAGE_CODES) {
+      await translationAdmin.addTranslationSubmitRights(
+        'translator',
+        languageCode
+      );
+    }
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
