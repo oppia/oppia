@@ -167,8 +167,6 @@ module.exports = {
         },
         {
           matchingUrlPattern: 'http://[^/]+/contributor-dashboard-stats$',
-          // Three populated local runs with 20% timing headroom.
-          // Recheck on CI with network access to external fonts.
           pagePerfThresholds: {
             fcp: 37500,
             speedIndex: 37500,
