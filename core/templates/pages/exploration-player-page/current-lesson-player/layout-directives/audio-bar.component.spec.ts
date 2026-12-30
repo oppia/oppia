@@ -374,6 +374,8 @@ describe('Audio Bar Component', () => {
       // Setting audio is playing to be true.
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
       // Settings audio tracks loaded to be false.
+      spyOn(audioPreloaderService, 'pausePreloading');
+      spyOn(audioPreloaderService, 'resumePreloading');
       spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
       let loadAndPlaySpy = spyOn(component, 'loadAndPlayAudioTranslation');
       spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
@@ -805,11 +807,31 @@ describe('Audio Bar Component', () => {
     expect(resumeSpy).toHaveBeenCalledWith('State A', 'audio.mp3');
   });
 
-  it('should clear the loading indicator on streaming failure', () => {
+  it('should clear the loading indicator on streaming failure', fakeAsync(() => {
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio-en.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    spyOn(audioPreloaderService, 'pausePreloading');
+    spyOn(audioPreloaderService, 'resumePreloading');
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    const loadSpy = spyOn(audioPlayerService, 'loadAsync').and.returnValue(
+      Promise.resolve()
+    );
+    const playSpy = spyOn(audioPlayerService, 'play');
+
     component.audioLoadingIndicatorIsShown = true;
     component.isPaused = false;
     audioPlayerService.onPlaybackError.emit();
     expect(component.audioLoadingIndicatorIsShown).toBe(false);
     expect(component.isPaused).toBe(true);
-  });
+
+    component.onPlayButtonClicked();
+    tick();
+    discardPeriodicTasks();
+    expect(loadSpy).toHaveBeenCalledWith('audio-en.mp3');
+    expect(playSpy).toHaveBeenCalled();
+  }));
 });

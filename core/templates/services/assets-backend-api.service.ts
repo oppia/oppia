@@ -311,7 +311,14 @@ export class AssetsBackendApiService {
       .get(this.getDownloadUrl(entityType, entityId, filename, assetType), {
         responseType: 'blob',
       })
-      .subscribe(onResolve, onReject);
+      .subscribe(onResolve, (error: HttpErrorResponse) => {
+        if (typeof error?.status === 'number') {
+          this.lastFailedDownloadStatus[filename] = error.status;
+        } else {
+          delete this.lastFailedDownloadStatus[filename];
+        }
+        onReject();
+      });
 
     const fileDownloadRequests =
       this.getFileDownloadRequestsByAssetType(assetType);
@@ -326,12 +333,7 @@ export class AssetsBackendApiService {
       } else {
         return new ImageFile(filename, blob);
       }
-    } catch (error: unknown) {
-      if (error instanceof HttpErrorResponse) {
-        this.lastFailedDownloadStatus[filename] = error.status;
-      } else {
-        delete this.lastFailedDownloadStatus[filename];
-      }
+    } catch {
       return Promise.reject(filename);
     } finally {
       const i = fileDownloadRequests.findIndex(

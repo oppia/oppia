@@ -49,6 +49,7 @@ export class AudioPlayerService {
   private _currentTrackFilename: string | null = null;
   private _currentTrack: Howl | null = null;
   private _loadGeneration = 0;
+  private _pendingLoadReject: (() => void) | null = null;
   private _stream: NativeAudioStream | null = null;
   private _objectUrl: string | null = null;
   private _playRequested = false;
@@ -144,10 +145,12 @@ export class AudioPlayerService {
           format: ['mp3'],
         });
         this._currentTrack = track;
+        this._pendingLoadReject = () => errorCallback();
         track.on('load', () => {
           if (this._currentTrack !== track) {
             return;
           }
+          this._pendingLoadReject = null;
           this._stopIntervalSubject.next();
           this._currentTrackFilename = loadedAudioFile.filename;
           this._lastPauseOrSeekPos = 0;
@@ -182,6 +185,7 @@ export class AudioPlayerService {
         return;
       }
       this.ngZone.run(() => {
+        this._pendingLoadReject = null;
         this._releaseTrack(true);
         errorCallback?.();
         this._playbackErrorEventEmitter.emit();
@@ -263,6 +267,11 @@ export class AudioPlayerService {
 
   private _releaseTrack(stopPlayback: boolean): void {
     this._loadGeneration++;
+    const pendingLoadReject = this._pendingLoadReject;
+    this._pendingLoadReject = null;
+    if (pendingLoadReject) {
+      pendingLoadReject();
+    }
     const track = this._currentTrack;
     const stream = this._stream;
     this._stream = null;
