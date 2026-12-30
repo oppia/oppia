@@ -201,7 +201,7 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "main": "core/templates/combined-tests.spec.ts",
+            "main": "combined-tests.spec.ts",
             "polyfills": "core/templates/Polyfills.ts",
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "core/tests/karma.conf.ts",

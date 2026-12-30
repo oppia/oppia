@@ -13,7 +13,7 @@
 // limitations under the License.
 
 /**
- * @fileoverview Main entry point for the Angular 13 test target.
+ * @fileoverview Main entry point for the Angular test target.
  *
  * This file initializes the Angular testing environment, sets up the
  * jasmine reporter, and explicitly discovers all spec files under
@@ -40,11 +40,9 @@ import {
 import {AppConstants} from 'app.constants';
 import {PageContextService} from 'services/page-context.service';
 
-// Note: In Angular 13, the native @angular-devkit/build-angular:karma builder
-// still uses Webpack under the hood. We are required to have a custom main entry
-// point with require.context so that the builder can discover our tests and initialize
-// our custom Jasmine reporter. Once the codebase is upgraded to Angular 15+, we can
-// safely delete this file and rely on the CLI's auto-discovery.
+// Angular CLI 14 finds --include paths from sourceRoot and generates imports
+// relative to this file. Keep both at the repository root so focused runs and
+// coverage work for both core/templates and extensions.
 // NOTE - These types are defined by taking
 // https://webpack.js.org/guides/dependency-management/#context-module-api
 // as a reference.
@@ -69,7 +67,7 @@ declare const require: RequireContext;
 // Preserve Angular 12 teardown behavior during migration because enabling
 // destroyAfterEach surfaces cross-spec state leakage in existing frontend
 // tests; fixing that cleanup is tracked separately.
-// TODO(#29027): Re-enable Angular 13 default destroyAfterEach teardown after
+// TODO(#29027): Re-enable the default destroyAfterEach teardown after
 // fixing specs that rely on shared TestBed/global state.
 getTestBed().initTestEnvironment(
   BrowserDynamicTestingModule,
@@ -87,15 +85,11 @@ beforeEach(() => {
     AppConstants.IMAGE_SAVE_DESTINATION_SERVER;
 });
 
-// Load all spec files from core/templates and extensions.
-// When Angular CLI's --include flag is used, the SingleTestTransformLoader
-// replaces this require.context with direct imports for only the specified
-// files. This MUST be a single-line require.context because the transform
-// loader's regex (require.context\(.*) uses .* which cannot cross newlines.
+// The CLI replaces this context with direct imports for focused test runs.
 const context = require.context(
-  '../../',
+  './',
   true,
-  /(?:core\/templates|extensions)\/.*\.spec\.ts$/
+  /^\.\/(?:core\/templates|extensions)\/.*\.spec\.ts$/
 );
 context.keys().forEach(context);
 
