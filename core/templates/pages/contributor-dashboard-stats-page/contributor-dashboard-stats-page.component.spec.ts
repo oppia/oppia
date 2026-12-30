@@ -18,6 +18,7 @@
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {FormsModule} from '@angular/forms';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
   ContributorDashboardStatsBackendApiService,
@@ -232,7 +233,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [HttpClientTestingModule, FormsModule],
       declarations: [ContributorDashboardStatsPageComponent, MockTranslatePipe],
       providers: [ContributorDashboardStatsBackendApiService],
       schemas: [NO_ERRORS_SCHEMA],
@@ -251,6 +252,33 @@ describe('ContributorDashboardStatsPageComponent', () => {
     spyOn(statsApiService, 'fetchStatsDataAsync').and.returnValue(
       Promise.resolve(mockStatsData)
     );
+  });
+
+  it('should associate filter labels with their controls', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const labels = element.querySelectorAll<HTMLLabelElement>('.filter-label');
+    expect(labels.length).toBe(4);
+    expect(labels[0].control?.id).toBe('stats-target-language');
+    expect(labels[1].control?.id).toBe('stats-classroom');
+    expect(labels[2].control?.id).toBe('stats-topic-search');
+    expect(labels[3].control?.id).toBe('stats-progress-status');
+  });
+
+  it('should announce a loading message in the status region', () => {
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const loadingStatus = element.querySelector('[role="status"]');
+    expect(loadingStatus?.textContent?.trim()).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_LOADING'
+    );
+    expect(
+      loadingStatus
+        ?.querySelector('.spinner-border')
+        ?.getAttribute('aria-hidden')
+    ).toBe('true');
   });
 
   it('should initialize and load stats data successfully', async () => {
@@ -595,6 +623,146 @@ describe('ContributorDashboardStatsPageComponent', () => {
     component.setFilter('needs-review');
     expect(component.getActionableTopics()).toEqual([pendingTopic]);
     expect(component.getTopicStatus(pendingTopic)).toBe('needs-review');
+  });
+
+  it('should translate all breakdown statuses and clamp remaining counts', () => {
+    expect(component.getBreakdownStatusKey('Completed', 0)).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED'
+    );
+    expect(component.getBreakdownStatusKey('In-Progress', 4)).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW'
+    );
+    expect(component.getBreakdownStatusKey('In-Progress', 0)).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_IN_PROGRESS'
+    );
+    expect(component.getBreakdownStatusKey('Not Started', 0)).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED'
+    );
+    expect(component.getRemainingCount(10, 12)).toBe(0);
+    expect(component.getRemainingCount(10, 8)).toBe(2);
+  });
+
+  it('should render a translated chapter status and a topic-specific details button', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const topic = component.topicStats[0];
+    component.topicStats = [
+      {
+        ...topic,
+        translationStatsByLanguage: {
+          hi: {
+            ...topic.translationStatsByLanguage.hi,
+            chapters: [
+              {
+                chapterTitle: 'Chapter',
+                contentCount: 10,
+                submittedCount: 4,
+                reviewedCount: 2,
+                pendingReviewCount: 2,
+                submissionPercentage: 40,
+                reviewPercentage: 20,
+                status: 'In-Progress',
+                lastActivityDate: '',
+              },
+            ],
+          },
+        },
+      },
+    ];
+    component.toggleTopicDetails(topic.topicId);
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    expect(
+      element.querySelector('.oppia-details-table .badge')?.textContent?.trim()
+    ).toBe('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW');
+    expect(
+      element
+        .querySelector('.topic-drilldown-toggle')
+        ?.getAttribute('aria-label')
+    ).toBe('I18N_CONTRIBUTOR_DASHBOARD_STATS_HIDE_DETAILS_FOR_TOPIC');
+  });
+
+  it('should keep long breakdown names scrollable and align progress tracks in RTL', async () => {
+    spyOn(MockTranslatePipe.prototype, 'transform').and.callFake(
+      (key: string) =>
+        key === 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW'
+          ? 'بحاجة إلى مراجعة'
+          : key
+    );
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const container: HTMLElement = fixture.nativeElement;
+    container.style.width = '360px';
+    container.setAttribute('dir', 'rtl');
+    const topic = component.topicStats[0];
+    const questionStats = topic.questionStats;
+    if (!questionStats) {
+      fail('Expected question stats');
+      return;
+    }
+    const longName =
+      'A long content name for the dashboard statistics breakdown table';
+    component.topicStats = [
+      {
+        ...topic,
+        questionStats: {
+          ...questionStats,
+          skills: [
+            {
+              skillId: 'skill1',
+              skillDescription: longName,
+              submittedQuestionsCount: 8,
+              reviewedQuestionsCount: 4,
+              pendingReviewCount: 4,
+              targetQuestionsCount: 10,
+              submissionPercentage: 80,
+              reviewPercentage: 40,
+              status: 'In-Progress',
+              lastActivityDate: '',
+            },
+          ],
+        },
+        translationStatsByLanguage: {
+          hi: {
+            ...topic.translationStatsByLanguage.hi,
+            chapters: [
+              {
+                chapterTitle: longName,
+                contentCount: 10,
+                submittedCount: 8,
+                reviewedCount: 4,
+                pendingReviewCount: 4,
+                submissionPercentage: 80,
+                reviewPercentage: 40,
+                status: 'In-Progress',
+                lastActivityDate: '',
+              },
+            ],
+          },
+        },
+      },
+    ];
+    for (const tab of ['translations', 'questions'] as const) {
+      component.setActiveTab(tab);
+      component.expandedTopicIds.add(topic.topicId);
+      fixture.detectChanges();
+      const tracks = container.querySelectorAll<HTMLElement>(
+        '.topic-progress-card .progress-track'
+      );
+      expect(tracks.length).toBe(2);
+      expect(tracks[0].clientWidth).toBe(tracks[1].clientWidth);
+      const tableRegion = container.querySelector<HTMLElement>(
+        '.topic-expanded-details'
+      );
+      expect(tableRegion).not.toBeNull();
+      if (tableRegion) {
+        expect(tableRegion.scrollWidth).toBeGreaterThan(
+          tableRegion.clientWidth
+        );
+        expect(tableRegion.textContent).toContain(longName);
+        expect(tableRegion.textContent).toContain('بحاجة إلى مراجعة');
+      }
+    }
   });
 
   it('should retain translation topics when the cached questions response has no matching topic', async () => {

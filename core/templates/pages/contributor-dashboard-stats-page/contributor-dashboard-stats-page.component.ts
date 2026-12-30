@@ -211,6 +211,22 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     return stats && stats.lastProgressDate ? stats.lastProgressDate : '—';
   }
 
+  getBreakdownStatusKey(status: string, pendingReviewCount: number): string {
+    if (status === 'Completed') {
+      return 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED';
+    }
+    if (pendingReviewCount > 0) {
+      return 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW';
+    }
+    return status === 'In-Progress'
+      ? 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_IN_PROGRESS'
+      : 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED';
+  }
+
+  getRemainingCount(target: number, submitted: number): number {
+    return Math.max(0, target - submitted);
+  }
+
   toggleTopicDetails(topicId: string): void {
     if (this.expandedTopicIds.has(topicId)) {
       this.expandedTopicIds.delete(topicId);

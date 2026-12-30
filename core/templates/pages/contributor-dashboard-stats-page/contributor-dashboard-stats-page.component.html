@@ -51,8 +51,8 @@
     <!-- Filter Card -->
     <div class="oppia-stats-filter-card">
       <div class="filter-group" *ngIf="activeTab === 'translations'">
-        <label class="filter-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_TARGET_LANGUAGE' | translate }}</label>
-        <select class="form-control filter-select"
+        <label class="filter-label" for="stats-target-language">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_TARGET_LANGUAGE' | translate }}</label>
+        <select id="stats-target-language" class="form-select filter-select"
                 [ngModel]="selectedLanguageCode"
                 (ngModelChange)="onLanguageChange($event)">
           <option *ngFor="let lang of supportedLanguages" [value]="lang.languageCode">
@@ -74,8 +74,8 @@
       </div>
 
       <div class="filter-group">
-        <label class="filter-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_TOPIC' | translate }}</label>
-        <input type="text"
+        <label class="filter-label" for="stats-topic-search">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_TOPIC' | translate }}</label>
+        <input id="stats-topic-search" type="text"
                class="form-control filter-input"
                [placeholder]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_ALL_TOPICS_PLACEHOLDER' | translate"
                [(ngModel)]="searchQuery"
@@ -83,8 +83,8 @@
       </div>
 
       <div class="filter-group">
-        <label class="filter-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_PROGRESS_STATUS' | translate }}</label>
-        <select class="form-control filter-select"
+        <label class="filter-label" for="stats-progress-status">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_PROGRESS_STATUS' | translate }}</label>
+        <select id="stats-progress-status" class="form-select filter-select"
                 [ngModel]="activeFilter"
                 (ngModelChange)="setFilter($event)">
           <option value="all">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_ALL_STATUSES' | translate }}</option>
@@ -112,8 +112,8 @@
     </div>
 
     <!-- Loading State -->
-    <div *ngIf="isLoading" class="oppia-loading-container">
-      <div class="spinner-border text-success" role="status"></div>
+    <div *ngIf="isLoading" class="oppia-loading-container" role="status">
+      <div class="spinner-border text-success" aria-hidden="true"></div>
       <span class="loading-text">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LOADING' | translate }}</span>
     </div>
 
@@ -147,23 +147,29 @@
              class="progress-section">
           <!-- Submission Progress Bar -->
           <div class="progress-bar-row">
-            <div class="progress-track">
+            <span class="progress-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SUBMITTED' | translate }}</span>
+            <div class="progress-track" role="progressbar"
+                 [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SUBMITTED' | translate"
+                 [attr.aria-valuenow]="tStats.submissionProgressPercentage" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-fill fill-blue" [style.width.%]="tStats.submissionProgressPercentage"></div>
             </div>
             <span class="progress-pct">{{ tStats.submissionProgressPercentage }}%</span>
           </div>
 
           <!-- Reviews Progress Bar -->
-          <div class="progress-bar-row mt-1" *ngIf="tStats.submissionProgressPercentage > 0">
-            <div class="progress-track track-subtle">
+          <div class="progress-bar-row mt-1">
+            <span class="progress-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate }}</span>
+            <div class="progress-track" role="progressbar"
+                 [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate"
+                 [attr.aria-valuenow]="tStats.progressPercentage" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-fill fill-green" [style.width.%]="tStats.progressPercentage"></div>
             </div>
-            <span class="progress-pct pct-green">{{ tStats.progressPercentage }}% ({{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_REVIEWED_LABEL' | translate }})</span>
+            <span class="progress-pct pct-green">{{ tStats.progressPercentage }}%</span>
           </div>
 
           <!-- Topic metadata -->
           <div class="topic-meta-line">
-            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_LESSONS' | translate }} <strong>{{ tStats.completedChaptersCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_COMPLETED' | translate }} · {{ tStats.inProgressChaptersCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_IN_PROGRESS' | translate }}</strong></span>
+            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_LESSONS' | translate }} <strong>{{ tStats.completedChaptersCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_COMPLETED' | translate }} · {{ tStats.inProgressChaptersCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_IN_PROGRESS' | translate }} · {{ tStats.unstartedChaptersCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED' | translate }}</strong></span>
             <span class="meta-separator">•</span>
             <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_CARDS_TRANSLATED' | translate }} <strong>{{ tStats.submittedCardsCount }} / {{ tStats.totalCardsCount }}</strong></span>
             <span class="meta-separator">•</span>
@@ -181,22 +187,28 @@
              class="progress-section">
           <!-- Submission Progress Bar -->
           <div class="progress-bar-row">
-            <div class="progress-track">
+            <span class="progress-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SUBMITTED' | translate }}</span>
+            <div class="progress-track" role="progressbar"
+                 [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SUBMITTED' | translate"
+                 [attr.aria-valuenow]="qStats.submissionProgressPercentage" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-fill fill-blue" [style.width.%]="qStats.submissionProgressPercentage"></div>
             </div>
             <span class="progress-pct">{{ qStats.submissionProgressPercentage }}%</span>
           </div>
 
           <!-- Reviews Progress Bar -->
-          <div class="progress-bar-row mt-1" *ngIf="qStats.submissionProgressPercentage > 0">
-            <div class="progress-track track-subtle">
+          <div class="progress-bar-row mt-1">
+            <span class="progress-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate }}</span>
+            <div class="progress-track" role="progressbar"
+                 [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate"
+                 [attr.aria-valuenow]="qStats.progressPercentage" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-fill fill-green" [style.width.%]="qStats.progressPercentage"></div>
             </div>
-            <span class="progress-pct pct-green">{{ qStats.progressPercentage }}% ({{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_REVIEWED_LABEL' | translate }})</span>
+            <span class="progress-pct pct-green">{{ qStats.progressPercentage }}%</span>
           </div>
 
           <div class="topic-meta-line">
-            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_SKILLS' | translate }} <strong>{{ qStats.completedSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_COMPLETED' | translate }} · {{ qStats.inProgressSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_IN_PROGRESS' | translate }}</strong></span>
+            <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_SKILLS' | translate }} <strong>{{ qStats.completedSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_COMPLETED' | translate }} · {{ qStats.inProgressSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_IN_PROGRESS' | translate }} · {{ qStats.unstartedSkillsCount }} {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED' | translate }}</strong></span>
             <span class="meta-separator">•</span>
             <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_QUESTIONS_CREATED' | translate }} <strong>{{ qStats.cappedQuestionsSubmitted }} / {{ qStats.targetQuestionsCount }}</strong></span>
             <span class="meta-separator">•</span>
@@ -213,12 +225,15 @@
         <button type="button"
                 class="topic-drilldown-toggle"
                 [attr.aria-expanded]="isTopicExpanded(topic.topicId)"
+                [attr.aria-label]="(isTopicExpanded(topic.topicId) ? 'I18N_CONTRIBUTOR_DASHBOARD_STATS_HIDE_DETAILS_FOR_TOPIC' : 'I18N_CONTRIBUTOR_DASHBOARD_STATS_VIEW_DETAILS_FOR_TOPIC') | translate: {topicName: topic.topicName}"
                 (click)="toggleTopicDetails(topic.topicId)">
           <span>{{ isTopicExpanded(topic.topicId) ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_HIDE_BREAKDOWN' | translate) : ('I18N_CONTRIBUTOR_DASHBOARD_STATS_VIEW_BREAKDOWN' | translate) }}</span>
         </button>
 
         <!-- Expanded Breakdown Details -->
-        <div class="topic-expanded-details" *ngIf="isTopicExpanded(topic.topicId)">
+        <div class="topic-expanded-details" *ngIf="isTopicExpanded(topic.topicId)"
+             tabindex="0" role="region"
+             [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_VIEW_DETAILS_FOR_TOPIC' | translate: {topicName: topic.topicName}">
           <!-- Chapters Table for Translations -->
           <div *ngIf="activeTab === 'translations' && getTranslationStatsForTopic(topic) as expStats">
             <table class="table table-sm oppia-details-table">
@@ -241,12 +256,18 @@
                     <span class="badge"
                           [ngClass]="{
                             'bg-success': chapter.status === 'Completed',
-                            'bg-warning text-dark': chapter.status === 'In-Progress' && chapter.submittedCount > chapter.reviewedCount,
-                            'bg-info text-dark': chapter.status === 'In-Progress' && chapter.submittedCount <= chapter.reviewedCount,
-                            'bg-secondary': chapter.status === 'Not Started'
+                            'bg-warning text-dark': chapter.status !== 'Completed' && chapter.pendingReviewCount > 0,
+                            'bg-info text-dark': chapter.status === 'In-Progress' && chapter.pendingReviewCount === 0,
+                            'bg-secondary': chapter.status === 'Not Started' && chapter.pendingReviewCount === 0
                           }">
-                      {{ chapter.status }}
+                      {{ getBreakdownStatusKey(chapter.status, chapter.pendingReviewCount) | translate }}
                     </span>
+                    <div *ngIf="chapter.pendingReviewCount > 0">
+                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: chapter.pendingReviewCount} }}
+                    </div>
+                    <div *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) > 0">
+                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: getRemainingCount(chapter.contentCount, chapter.submittedCount)} }}
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -275,12 +296,18 @@
                     <span class="badge"
                           [ngClass]="{
                             'bg-success': skill.status === 'Completed',
-                            'bg-warning text-dark': skill.status === 'In-Progress' && skill.submittedQuestionsCount > skill.reviewedQuestionsCount,
-                            'bg-primary': skill.status === 'In-Progress' && skill.submittedQuestionsCount <= skill.reviewedQuestionsCount,
-                            'bg-secondary': skill.status === 'Not Started'
+                            'bg-warning text-dark': skill.status !== 'Completed' && skill.pendingReviewCount > 0,
+                            'bg-primary': skill.status === 'In-Progress' && skill.pendingReviewCount === 0,
+                            'bg-secondary': skill.status === 'Not Started' && skill.pendingReviewCount === 0
                           }">
-                      {{ skill.status === 'Completed' ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SATISFIED' | translate) : (skill.submittedQuestionsCount > skill.reviewedQuestionsCount && skill.submittedQuestionsCount >= skill.targetQuestionsCount ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW' | translate) : (skill.targetQuestionsCount - skill.submittedQuestionsCount) + ' ' + ('I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_NEEDED' | translate)) }}
+                      {{ getBreakdownStatusKey(skill.status, skill.pendingReviewCount) | translate }}
                     </span>
+                    <div *ngIf="skill.pendingReviewCount > 0">
+                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: skill.pendingReviewCount} }}
+                    </div>
+                    <div *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) > 0">
+                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount)} }}
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -309,7 +336,10 @@
             <span class="topic-badge badge-completed">100% {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED' | translate }}</span>
           </div>
           <div class="progress-bar-row">
-            <div class="progress-track">
+            <span class="progress-label">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate }}</span>
+            <div class="progress-track" role="progressbar"
+                 [attr.aria-label]="'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate"
+                 aria-valuenow="100" aria-valuemin="0" aria-valuemax="100">
               <div class="progress-fill fill-green fill-full"></div>
             </div>
             <span class="progress-pct pct-green">100%</span>

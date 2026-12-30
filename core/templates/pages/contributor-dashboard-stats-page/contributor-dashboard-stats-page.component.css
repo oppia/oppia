@@ -49,7 +49,7 @@
 }
 
 .stat-value {
-  color: #00645c;
+  color: #101828;
   font-family: "Capriola", Roboto, sans-serif;
   font-size: 28px;
   font-weight: 700;
@@ -108,6 +108,7 @@
   border-radius: 8px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   display: flex;
+  flex-wrap: wrap;
   gap: 20px;
   margin-bottom: 24px;
   padding: 16px 20px;
@@ -115,8 +116,9 @@
 
 .filter-group {
   display: flex;
-  flex: 1;
+  flex: 1 1 160px;
   flex-direction: column;
+  min-width: 0;
 }
 
 .filter-label {
@@ -136,6 +138,10 @@
   height: 38px;
   padding: 6px 12px;
   width: 100%;
+}
+
+.filter-select {
+  padding-inline-end: 36px;
 }
 
 .filter-select:focus,
@@ -167,7 +173,8 @@
   margin: 0;
 }
 
-.oppia-goto-cd-btn {
+.oppia-dashboard-container .oppia-stats-section-header .oppia-goto-cd-btn,
+.oppia-dashboard-container .oppia-stats-section-header .oppia-goto-cd-btn:visited {
   background-color: #00645c;
   border: none;
   border-radius: 6px;
@@ -179,7 +186,7 @@
   transition: background-color 0.2s ease;
 }
 
-.oppia-goto-cd-btn:hover {
+.oppia-dashboard-container .oppia-stats-section-header .oppia-goto-cd-btn:hover {
   background-color: #004d47;
   color: #fff;
 }
@@ -308,21 +315,23 @@
 
 .progress-bar-row {
   align-items: center;
-  display: flex;
-  gap: 16px;
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(80px, 24%) minmax(0, 1fr) 55px;
+}
+
+.progress-label {
+  color: #344054;
+  font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .progress-track {
   background-color: #eaecf0;
   border-radius: 6px;
-  flex: 1;
   height: 12px;
   overflow: hidden;
   position: relative;
-}
-
-.progress-track.track-subtle {
-  height: 8px;
 }
 
 .progress-fill {
@@ -347,15 +356,13 @@
   color: #344054;
   font-size: 14px;
   font-weight: 700;
-  min-width: 45px;
-  text-align: right;
+  text-align: end;
 }
 
 .pct-green {
   color: #027a48;
   font-size: 13px;
   font-weight: 600;
-  min-width: 100px;
 }
 
 /* Topic Meta Line */
@@ -400,12 +407,15 @@
 .topic-expanded-details {
   border-top: 1px solid #eaecf0;
   margin-top: 14px;
+  min-width: 0;
+  overflow-x: auto;
   padding-top: 14px;
 }
 
 .oppia-details-table {
   font-size: 13px;
   margin-bottom: 0;
+  min-width: 560px;
   width: 100%;
 }
 
@@ -417,6 +427,7 @@
 }
 
 .oppia-details-table td {
+  overflow-wrap: anywhere;
   padding: 8px 12px;
   vertical-align: middle;
 }
@@ -485,12 +496,27 @@
     gap: 12px;
   }
 
+  .filter-group {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
+  .topic-card-header {
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topic-card-title {
+    overflow-wrap: anywhere;
+  }
+
   .oppia-stats-section-header {
     flex-direction: column;
     gap: 12px;
   }
 
-  .oppia-goto-cd-btn {
+  .oppia-dashboard-container .oppia-stats-section-header .oppia-goto-cd-btn {
     width: 100%;
   }
 }
