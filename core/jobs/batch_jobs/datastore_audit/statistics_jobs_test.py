@@ -235,6 +235,23 @@ class ExplorationStatsModelValidationJobTests(job_test_utils.JobTestBase):
             [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
         )
 
+    def test_state_stats_missing_a_counter_produces_domain_error(
+        self,
+    ) -> None:
+        state_stats = stats_domain.StateStats.create_default().to_dict()
+        del state_stats['total_hit_count_v2']
+        model = self.create_stats_model(
+            state_names=[INIT_STATE_NAME], state_stats=state_stats
+        )
+        self.put_multi([self.create_exploration_model(), model])
+        expected_error = base_validation_errors.ModelDomainObjectValidateError(
+            model, repr('total_hit_count_v2')
+        )
+
+        self.assert_job_output_is(
+            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+        )
+
     def test_inconsistent_timestamps_produces_error(self) -> None:
         now = datetime.datetime.now()
         model = self.create_stats_model()

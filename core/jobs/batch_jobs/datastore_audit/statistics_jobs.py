@@ -31,7 +31,7 @@ from core.jobs.types import (
 from core.platform import models
 
 import apache_beam as beam
-from typing import Callable, Dict, Iterator, List, Tuple, Union
+from typing import Callable, Iterable, Iterator, List, Tuple, TypedDict, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -46,6 +46,15 @@ if MYPY:  # pragma: no cover
 )
 
 STATS_MODEL = stats_models.ExplorationStatsModel
+
+
+class StatsAndExplorationModels(TypedDict):
+    """The stats and exploration models that share an exploration ID, as
+    grouped by CoGroupByKey.
+    """
+
+    stats: Iterable[stats_models.ExplorationStatsModel]
+    explorations: Iterable[exp_models.ExplorationModel]
 
 
 class ExplorationStatsModelValidationJob(
@@ -133,14 +142,16 @@ class ExplorationStatsModelValidationJob(
         if not isinstance(model, STATS_MODEL):
             return
 
-        exploration_stats = stats_services.get_exploration_stats_from_model(
-            model
-        )
         try:
+            # Building the domain object fails with a KeyError or TypeError
+            # when the stored state_stats_mapping is malformed.
+            exploration_stats = stats_services.get_exploration_stats_from_model(
+                model
+            )
             exploration_stats.validate()
             for state_stats in exploration_stats.state_stats_mapping.values():
                 state_stats.validate()
-        except utils.ValidationError as error:
+        except (utils.ValidationError, KeyError, TypeError) as error:
             yield base_validation_errors.ModelDomainObjectValidateError(
                 model, str(error)
             )
@@ -154,18 +165,7 @@ class ExplorationStatsModelValidationJob(
 
 
 def validate_exploration_references(
-    exp_id_and_models: Tuple[
-        str,
-        Dict[
-            str,
-            List[
-                Union[
-                    stats_models.ExplorationStatsModel,
-                    exp_models.ExplorationModel,
-                ]
-            ],
-        ],
-    ],
+    exp_id_and_models: Tuple[str, StatsAndExplorationModels],
 ) -> Iterator[
     Union[
         base_validation_errors.ModelRelationshipError,
@@ -180,9 +180,9 @@ def validate_exploration_references(
     changed legitimately since then.
 
     Args:
-        exp_id_and_models: tuple(str, dict). The exploration ID, and a dict
-            with the stats models ('stats') and exploration models
-            ('explorations') that have that ID.
+        exp_id_and_models: tuple(str, StatsAndExplorationModels). The
+            exploration ID, and the stats and exploration models that have
+            that ID.
 
     Yields:
         ModelRelationshipError. The error for a missing exploration.
@@ -192,10 +192,8 @@ def validate_exploration_references(
         are not in the current version of the exploration.
     """
     exp_id, models_by_kind = exp_id_and_models
-    explorations = models_by_kind['explorations']
-    exploration_model = explorations[0] if explorations else None
+    exploration_model = next(iter(models_by_kind['explorations']), None)
     for model in models_by_kind['stats']:
-        assert isinstance(model, STATS_MODEL)
         if exploration_model is None:
             yield base_validation_errors.ModelRelationshipError(
                 id_property=model_property.ModelProperty(
@@ -207,7 +205,6 @@ def validate_exploration_references(
             )
             continue
 
-        assert isinstance(exploration_model, exp_models.ExplorationModel)
         if model.exp_version > exploration_model.version:
             yield statistics_validation_errors.ExpVersionTooHighError(
                 model, exploration_model.version
