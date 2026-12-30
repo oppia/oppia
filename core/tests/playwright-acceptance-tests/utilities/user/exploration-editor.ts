@@ -3592,19 +3592,19 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Expects the state name to be a specific value
-   * @param expectedStateName The expected state name
+   * Expects the state name to match a specific value exactly.
+   * @param {string} expectedStateName - The expected state name.
    */
   async expectStateNameToBe(expectedStateName: string): Promise<void> {
-    await this.expectTextContentToContain(
+    await this.expectTextContentToBe(
       currentCardNameContainerSelector,
       expectedStateName
     );
   }
 
   /**
-   * Updates the name of a state in the exploration editor
-   * @param newStateName - The new name for the state
+   * Updates the name of a state in the exploration editor.
+   * @param {string} newStateName - The new name for the state.
    */
   async updateStateName(newStateName: string): Promise<void> {
     await this.expectElementToBeVisible(currentCardNameContainerSelector, true);
@@ -3621,7 +3621,7 @@ export class ExplorationEditor extends BaseUser {
     await this.page.keyboard.type(newStateName);
     await this.clickOnElementWithSelector(stateNameSubmitButtonSelector);
     await this.waitForPageToFullyLoad();
-    await this.expectTextContentToContain(
+    await this.expectTextContentToBe(
       currentCardNameContainerSelector,
       newStateName
     );

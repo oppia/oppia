@@ -19,7 +19,7 @@
  * LC.5. Save and publish the exploration.
  */
 
-import {test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {
   ExplorationEditor,
@@ -57,6 +57,20 @@ test.describe('Lesson Creator', function () {
     await explorationEditor.updateStateName('First');
     await explorationEditor.saveExplorationDraft('Renamed initial card');
 
+    await explorationEditor.expectStateNameToBe('First');
+
+    // Regression check: ensure partial prefix 'First' does not match 'First extra'.
+    await explorationEditor.updateStateName('First extra');
+    await explorationEditor.expectStateNameToBe('First extra');
+    explorationEditor.page.setDefaultTimeout(2000);
+    try {
+      await expect(
+        explorationEditor.expectStateNameToBe('First')
+      ).rejects.toThrowError();
+    } finally {
+      explorationEditor.page.setDefaultTimeout(30000);
+    }
+    await explorationEditor.updateStateName('First');
     await explorationEditor.expectStateNameToBe('First');
 
     await explorationEditor.addInteraction(INTERACTION_TYPES.CONTINUE_BUTTON);
