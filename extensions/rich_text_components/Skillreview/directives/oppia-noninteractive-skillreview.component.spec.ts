@@ -53,6 +53,19 @@ describe('NoninteractiveSkillreview', () => {
     };
   }
 
+  // Returns a click event on a concept card link that is not inside a
+  // CKEditor instance. The properties are spied on because the browser only
+  // sets them for dispatched events and rendered elements.
+  const createConceptCardLinkClickEvent = (): MouseEvent => {
+    const linkElement = document.createElement('a');
+    spyOnProperty(linkElement, 'offsetParent').and.returnValue(
+      document.createElement('div')
+    );
+    const event = new MouseEvent('click');
+    spyOnProperty(event, 'currentTarget').and.returnValue(linkElement);
+    return event;
+  };
+
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [NoninteractiveSkillreview],
@@ -145,15 +158,7 @@ describe('NoninteractiveSkillreview', () => {
       const getHashSpy = spyOn(urlService, 'getHash').and.returnValue(
         '#/questions#questionA'
       );
-      let e = {
-        currentTarget: {
-          offsetParent: {
-            dataset: {
-              ckeWidgetId: false,
-            },
-          },
-        },
-      } as unknown as MouseEvent;
+      const e = createConceptCardLinkClickEvent();
 
       ckEditorCopyContentService.copyModeActive = false;
       spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
@@ -176,15 +181,7 @@ describe('NoninteractiveSkillreview', () => {
       ' concept card',
     fakeAsync(() => {
       pageContextService.setCustomEntityContext('exploration', 'expId');
-      let e = {
-        currentTarget: {
-          offsetParent: {
-            dataset: {
-              ckeWidgetId: false,
-            },
-          },
-        },
-      } as unknown as MouseEvent;
+      const e = createConceptCardLinkClickEvent();
 
       ckEditorCopyContentService.copyModeActive = false;
       spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
@@ -199,6 +196,64 @@ describe('NoninteractiveSkillreview', () => {
 
       expect(pageContextService.getEntityType()).toBe('exploration');
       expect(pageContextService.getEntityId()).toBe('expId');
+    })
+  );
+
+  it(
+    'should keep the newer custom entity context if it was changed while the' +
+      ' concept card was open',
+    fakeAsync(() => {
+      pageContextService.setCustomEntityContext('question', 'questionId');
+      let closeConceptCard!: () => void;
+      ckEditorCopyContentService.copyModeActive = false;
+      spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: MockNgbModalRef,
+        result: new Promise<void>(resolve => {
+          closeConceptCard = resolve;
+        }),
+      } as NgbModalRef);
+      component.ngOnInit();
+
+      component.openConceptCard(createConceptCardLinkClickEvent());
+      pageContextService.setCustomEntityContext('subtopic', 'subtopicId');
+      closeConceptCard();
+      tick();
+
+      expect(pageContextService.getEntityType()).toBe('subtopic');
+      expect(pageContextService.getEntityId()).toBe('subtopicId');
+    })
+  );
+
+  it(
+    'should restore the previous custom entity context after closing a' +
+      ' concept card that another concept card was opened from',
+    fakeAsync(() => {
+      pageContextService.setCustomEntityContext('question', 'questionId');
+      const closeConceptCardFns: (() => void)[] = [];
+      ckEditorCopyContentService.copyModeActive = false;
+      spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+        return {
+          componentInstance: MockNgbModalRef,
+          result: new Promise<void>(resolve => {
+            closeConceptCardFns.push(resolve);
+          }),
+        } as NgbModalRef;
+      });
+
+      component.skillId = 'outerSkillId';
+      component.openConceptCard(createConceptCardLinkClickEvent());
+      component.skillId = 'innerSkillId';
+      component.openConceptCard(createConceptCardLinkClickEvent());
+      expect(pageContextService.getEntityId()).toBe('innerSkillId');
+
+      closeConceptCardFns[1]();
+      tick();
+      expect(pageContextService.getEntityId()).toBe('outerSkillId');
+
+      closeConceptCardFns[0]();
+      tick();
+      expect(pageContextService.getEntityType()).toBe('question');
+      expect(pageContextService.getEntityId()).toBe('questionId');
     })
   );
 

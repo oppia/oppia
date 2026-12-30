@@ -109,8 +109,25 @@ export class NoninteractiveSkillreview implements OnInit, OnChanges {
   // the current entity (e.g. the previously opened question) after navigating
   // elsewhere.
   private _restoreCustomEntityContext(
-    previousCustomEntityContext: EntityContext | null
+    previousCustomEntityContext: EntityContext | null,
+    conceptCardSkillId: string
   ): void {
+    // If the context is no longer the one set for this concept card, then
+    // something else (e.g. a page opened using the browser's back button)
+    // changed it while the card was open, so the newer context is kept. The
+    // type and ID are compared, rather than the object, because closing a
+    // concept card that was opened from this one sets an equal context using a
+    // new object.
+    const currentCustomEntityContext =
+      this.pageContextService.getCustomEntityContext();
+    if (
+      currentCustomEntityContext?.getType() !==
+        AppConstants.ENTITY_TYPE.SKILL ||
+      currentCustomEntityContext.getId() !== conceptCardSkillId
+    ) {
+      return;
+    }
+
     if (previousCustomEntityContext) {
       this.pageContextService.setCustomEntityContext(
         previousCustomEntityContext.getType(),
@@ -127,23 +144,30 @@ export class NoninteractiveSkillreview implements OnInit, OnChanges {
     }
     const previousCustomEntityContext =
       this.pageContextService.getCustomEntityContext();
+    const conceptCardSkillId = this.skillId;
 
     this.pageContextService.setCustomEntityContext(
       AppConstants.ENTITY_TYPE.SKILL,
-      this.skillId
+      conceptCardSkillId
     );
 
     const modalRef = this.ngbModal.open(
       OppiaNoninteractiveSkillreviewConceptCardModalComponent,
       {backdrop: true}
     );
-    modalRef.componentInstance.skillId = this.skillId;
+    modalRef.componentInstance.skillId = conceptCardSkillId;
     modalRef.result.then(
       () => {
-        this._restoreCustomEntityContext(previousCustomEntityContext);
+        this._restoreCustomEntityContext(
+          previousCustomEntityContext,
+          conceptCardSkillId
+        );
       },
       res => {
-        this._restoreCustomEntityContext(previousCustomEntityContext);
+        this._restoreCustomEntityContext(
+          previousCustomEntityContext,
+          conceptCardSkillId
+        );
         const allowedDismissActions = [
           'cancel',
           'escape key press',
