@@ -882,4 +882,104 @@ describe('ContributorDashboardStatsPageComponent', () => {
     component.selectedLanguageCode = 'unknown_code';
     expect(component.getSelectedLanguageName()).toBe('unknown_code');
   });
+
+  it('should clear stale summary stats on language change failure and recover on retry', async () => {
+    const fetchSpy = statsApiService.fetchStatsDataAsync as jasmine.Spy;
+    const questionSpy =
+      statsApiService.fetchQuestionStatsDataAsync as jasmine.Spy;
+    const hindiData: ContributorDashboardStatsData = {
+      ...mockStatsData,
+      summaryStats: {
+        ...mockStatsData.summaryStats,
+        fullyTranslatedTopicsCount: 987,
+      },
+    };
+    fetchSpy.and.returnValue(Promise.resolve(hindiData));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).toContain('987');
+
+    fetchSpy.and.returnValue(Promise.reject(new Error('Network error')));
+    component.onLanguageChange('es');
+    fixture.detectChanges();
+    const pendingKpiText = fixture.nativeElement.querySelector(
+      '.oppia-stats-kpi-card'
+    )?.textContent;
+    expect(pendingKpiText).toContain('-');
+    expect(pendingKpiText).not.toContain('987');
+
+    await (fetchSpy.calls.mostRecent().returnValue as Promise<unknown>).catch(
+      () => {}
+    );
+    await Promise.resolve();
+    fixture.detectChanges();
+
+    expect(component.hasError).toBeTrue();
+    expect(component.summaryStats).toBeNull();
+    const failedKpiText = fixture.nativeElement.querySelector(
+      '.oppia-stats-kpi-card'
+    )?.textContent;
+    expect(failedKpiText).toContain('-');
+    expect(failedKpiText).not.toContain('987');
+
+    const spanishData: ContributorDashboardStatsData = {
+      ...mockStatsData,
+      selectedLanguageCode: 'es',
+      summaryStats: {
+        ...mockStatsData.summaryStats,
+        fullyTranslatedTopicsCount: 42,
+      },
+    };
+    fetchSpy.and.returnValue(Promise.resolve(spanishData));
+    await component.loadStatsData('es');
+    fixture.detectChanges();
+
+    expect(component.hasError).toBeFalse();
+    expect(component.summaryStats?.fullyTranslatedTopicsCount).toBe(42);
+    expect(fixture.nativeElement.textContent).toContain('42');
+    expect(questionSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should ignore stale out-of-order language responses', async () => {
+    let resolveEs!: (value: ContributorDashboardStatsData) => void;
+    let resolveFr!: (value: ContributorDashboardStatsData) => void;
+    const fetchSpy = statsApiService.fetchStatsDataAsync as jasmine.Spy;
+    fetchSpy.and.returnValues(
+      new Promise(resolve => {
+        resolveEs = resolve;
+      }),
+      new Promise(resolve => {
+        resolveFr = resolve;
+      })
+    );
+
+    const esPromise = component.loadStatsData('es');
+    const frPromise = component.loadStatsData('fr');
+
+    resolveFr({
+      ...mockStatsData,
+      selectedLanguageCode: 'fr',
+      summaryStats: {
+        ...mockStatsData.summaryStats,
+        fullyTranslatedTopicsCount: 77,
+      },
+    });
+    await frPromise;
+
+    resolveEs({
+      ...mockStatsData,
+      selectedLanguageCode: 'es',
+      summaryStats: {
+        ...mockStatsData.summaryStats,
+        fullyTranslatedTopicsCount: 11,
+      },
+    });
+    await esPromise;
+
+    expect(component.selectedLanguageCode).toBe('fr');
+    expect(component.summaryStats?.fullyTranslatedTopicsCount).toBe(77);
+  });
+
 });

@@ -78,6 +78,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     const requestId = ++this.latestRequestId;
     this.isLoading = true;
     this.hasError = false;
+    this.summaryStats = null;
     try {
       const classroomId = this.selectedClassroomId;
       let questionRequest = this.questionStatsRequests.get(classroomId);
