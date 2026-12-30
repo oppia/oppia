@@ -61,6 +61,7 @@ import {
   RteHelperService,
   RteComponentSpecs,
 } from './ck-editor-4-widgets.initializer';
+import {CkEditorLoaderService} from './ck-editor-4-loader.service';
 
 interface UiConfig {
   (): UiConfig;
@@ -110,8 +111,13 @@ export class CkEditor4RteComponent
 
   @ViewChild('oppiaRTE') oppiaRTE!: ElementRef;
 
+  // Set when the component is destroyed, so that CKEditor is not set up
+  // on a component that was removed while CKEditor was still loading.
+  private isDestroyed = false;
+
   constructor(
     private ckEditorCopyContentService: CkEditorCopyContentService,
+    private ckEditorLoaderService: CkEditorLoaderService,
     private pageContextService: PageContextService,
     private elementRef: ElementRef,
     private externalRteSaveService: ExternalRteSaveService,
@@ -581,6 +587,15 @@ export class CkEditor4RteComponent
     if (this.configError) {
       return;
     }
+    this.ckEditorLoaderService.load(this.rteHelperService).then(() => {
+      if (this.isDestroyed) {
+        return;
+      }
+      this.initializeCkEditor();
+    });
+  }
+
+  private initializeCkEditor(): void {
     const {names, icons, componentsThatRequireInternet} =
       this.getEnabledComponents();
     this.componentsThatRequireInternet = componentsThatRequireInternet;
@@ -873,6 +888,7 @@ export class CkEditor4RteComponent
   }
 
   ngOnDestroy(): void {
+    this.isDestroyed = true;
     if (this.ck) {
       this.ck.destroy();
     }

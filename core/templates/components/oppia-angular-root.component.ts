@@ -83,7 +83,6 @@ import {ProfilePageBackendApiService} from 'pages/profile-page/profile-page-back
 import {RatingComputationService} from 'components/ratings/rating-computation/rating-computation.service';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
 import {ServicesConstants} from 'services/services.constants';
-import 'third-party-imports/ckeditor.import';
 
 import {NoninteractiveCollapsible} from 'rich_text_components/Collapsible/directives/oppia-noninteractive-collapsible.component';
 import {NoninteractiveImage} from 'rich_text_components/Image/directives/oppia-noninteractive-image.component';
@@ -92,11 +91,6 @@ import {NoninteractiveMath} from 'rich_text_components/Math/directives/oppia-non
 import {NoninteractiveSkillreview} from 'rich_text_components/Skillreview/directives/oppia-noninteractive-skillreview.component';
 import {NoninteractiveTabs} from 'rich_text_components/Tabs/directives/oppia-noninteractive-tabs.component';
 import {NoninteractiveVideo} from 'rich_text_components/Video/directives/oppia-noninteractive-video.component';
-import {
-  CkEditorInitializerService,
-  RteHelperService as RteHelperServiceLocal,
-} from './ck-editor-helpers/ck-editor-4-widgets.initializer';
-import {HtmlEscaperService} from 'services/html-escaper.service';
 import {MetaTagCustomizationService} from 'services/contextual/meta-tag-customization.service';
 import {AppConstants} from 'app.constants';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -203,7 +197,6 @@ export class OppiaAngularRootComponent implements OnInit, AfterViewInit {
   constructor(
     private classroomBackendApiService: ClassroomBackendApiService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
-    private htmlEscaperService: HtmlEscaperService,
     private i18nService: I18nService,
     private metaTagCustomizationService: MetaTagCustomizationService,
     private ngZone: NgZone,
@@ -235,15 +228,6 @@ export class OppiaAngularRootComponent implements OnInit, AfterViewInit {
     if (!OppiaAngularRootComponent.pageContextService) {
       OppiaAngularRootComponent.pageContextService = this.pageContextService;
     }
-    this.ngZone.runOutsideAngular(() => {
-      CkEditorInitializerService.ckEditorInitializer(
-        // The 'unknown' type is used here because the rteHelperService can be of any type.
-        OppiaAngularRootComponent.rteHelperService as unknown as RteHelperServiceLocal,
-        this.htmlEscaperService,
-        this.pageContextService,
-        this.ngZone
-      );
-    });
     OppiaAngularRootComponent.classroomBackendApiService =
       this.classroomBackendApiService;
     OppiaAngularRootComponent.i18nLanguageCodeService =
