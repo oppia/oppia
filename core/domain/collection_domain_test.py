@@ -18,10 +18,14 @@
 
 from __future__ import annotations
 
+import datetime
+
 from core import feconf, utils
 from core.constants import constants
-from core.domain import collection_domain, collection_services
+from core.domain import change_domain, collection_domain, collection_services
 from core.tests import test_utils
+
+from typing import Dict, List, cast
 
 # Dictionary-like data structures within sample YAML must be formatted
 # alphabetically to match string equivalence with the YAML generation
@@ -31,8 +35,7 @@ from core.tests import test_utils
 # utils.dict_from_yaml can isolate differences quickly.
 
 SAMPLE_YAML_CONTENT = (
-    (
-        """category: A category
+    """category: A category
 language_code: en
 nodes:
 - exploration_id: an_exploration_id
@@ -41,13 +44,95 @@ schema_version: %d
 tags: []
 title: A title
 """
-    )
-    % (feconf.CURRENT_COLLECTION_SCHEMA_VERSION)
-)
+) % (feconf.CURRENT_COLLECTION_SCHEMA_VERSION)
+
+
+class CollectionProgressTests(test_utils.GenericTestBase):
+    """Tests validation and serialization of collection progress."""
+
+    USER_ID = 'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
+
+    def test_valid_progress_and_dict_round_trip(self) -> None:
+        progress = collection_domain.CollectionProgress(
+            self.USER_ID, 'Collection123', ['Exp1', 'exp2']
+        )
+        progress.validate()
+        progress_dict = progress.to_dict()
+        self.assertEqual(
+            collection_domain.CollectionProgress.from_dict(
+                progress_dict
+            ).to_dict(),
+            progress_dict,
+        )
+        progress_dict['completed_explorations'].append('Exp3')
+        self.assertEqual(progress.completed_explorations, ['Exp1', 'exp2'])
+
+        collection_domain.CollectionProgress(self.USER_ID, 'C1', []).validate()
+        collection_domain.CollectionProgress(
+            self.USER_ID, 'col_1', ['exp_1']
+        ).validate()
+
+    def test_system_and_pseudonymous_user_ids_are_valid(self) -> None:
+        collection_domain.CollectionProgress(
+            feconf.SYSTEM_COMMITTER_ID, 'C1', []
+        ).validate()
+        collection_domain.CollectionProgress(
+            'pid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH), 'C1', []
+        ).validate()
+
+    def test_invalid_user_ids_are_rejected(self) -> None:
+        for user_id in [None, '', 'invalid', f'{self.USER_ID}extra']:
+            with self.subTest(user_id=user_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError, 'Invalid user ID'
+                ):
+                    # Here we use cast because this test passes invalid ID types.
+                    collection_domain.CollectionProgress(
+                        cast(str, user_id), 'C1', []
+                    ).validate()
+
+    def test_invalid_collection_ids_are_rejected(self) -> None:
+        for collection_id in [None, '', 'id-1', 'é']:
+            with self.subTest(collection_id=collection_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError, 'Invalid collection ID'
+                ):
+                    # Here we use cast because this test passes invalid ID types.
+                    collection_domain.CollectionProgress(
+                        self.USER_ID, cast(str, collection_id), []
+                    ).validate()
+
+    def test_invalid_completed_explorations_are_rejected(self) -> None:
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected completed explorations to be a list',
+        ):
+            # Here we use cast because this test passes a string instead of a list.
+            collection_domain.CollectionProgress(
+                self.USER_ID, 'C1', cast(List[str], 'Exp1')
+            ).validate()
+
+        for exploration_id in [None, '', 'exp-1', 'é']:
+            with self.subTest(exploration_id=exploration_id):
+                with self.assertRaisesRegex(
+                    utils.ValidationError,
+                    'Completed explorations must contain valid exploration IDs',
+                ):
+                    # Here we use cast because this test passes invalid ID types.
+                    collection_domain.CollectionProgress(
+                        self.USER_ID, 'C1', [cast(str, exploration_id)]
+                    ).validate()
+
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Completed explorations must not contain duplicate IDs',
+        ):
+            collection_domain.CollectionProgress(
+                self.USER_ID, 'C1', ['Exp1', 'Exp1']
+            ).validate()
 
 
 class CollectionChangeTests(test_utils.GenericTestBase):
-
     def test_collection_change_object_with_missing_cmd(self) -> None:
         with self.assertRaisesRegex(
             utils.ValidationError, 'Missing cmd key in change dict'
@@ -331,8 +416,7 @@ class CollectionDomainUnitTests(test_utils.GenericTestBase):
 
         self.collection.title = 'Adjacent  whitespace'
         self._assert_validation_error(
-            'Adjacent whitespace in the collection title should '
-            'be collapsed.'
+            'Adjacent whitespace in the collection title should be collapsed.'
         )
 
     # TODO(#13059): Here we use MyPy ignore because after we fully type
@@ -591,9 +675,7 @@ class CollectionDomainUnitTests(test_utils.GenericTestBase):
         # Here we use MyPy ignore because for test purposes we're defining
         # fields that do not match with defined VersionedCollectionDict. So,
         # in order to prevent MyPy errors we add an ignore statement here.
-        versioned_collection_contents: (
-            collection_domain.VersionedCollectionDict
-        ) = {
+        versioned_collection_contents: collection_domain.VersionedCollectionDict = {
             'schema_version': 1,
             'collection_contents': {},  # type: ignore[typeddict-item]
         }
@@ -622,9 +704,7 @@ class CollectionDomainUnitTests(test_utils.GenericTestBase):
         # Here we use MyPy ignore because for test purposes we're defining
         # fields that do not match with defined VersionedCollectionDict. So,
         # in order to prevent MyPy errors we add an ignore statement here.
-        versioned_collection_contents: (
-            collection_domain.VersionedCollectionDict
-        ) = {
+        versioned_collection_contents: collection_domain.VersionedCollectionDict = {
             'schema_version': 5,
             'collection_contents': {  # type: ignore[typeddict-item]
                 'nodes': [
@@ -658,9 +738,7 @@ class CollectionDomainUnitTests(test_utils.GenericTestBase):
         # Here we use MyPy ignore because for test purposes we're defining
         # fields that do not match with defined VersionedCollectionDict. So,
         # in order to prevent MyPy errors we add an ignore statement here.
-        versioned_collection_contents: (
-            collection_domain.VersionedCollectionDict
-        ) = {
+        versioned_collection_contents: collection_domain.VersionedCollectionDict = {
             'schema_version': feconf.CURRENT_COLLECTION_SCHEMA_VERSION,
             'collection_contents': {},  # type: ignore[typeddict-item]
         }
@@ -1161,7 +1239,6 @@ title: A title
 
 
 class CollectionSummaryTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         current_time = utils.get_current_utc_datetime()
@@ -1462,3 +1539,356 @@ class CollectionSummaryTests(test_utils.GenericTestBase):
         self.assertNotIn(
             feconf.SYSTEM_COMMITTER_ID, self.collection_summary.contributor_ids
         )
+
+
+class CollectionSnapshotMetadataTests(test_utils.GenericTestBase):
+    """Tests for CollectionSnapshotMetadata domain object."""
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.created_on = utils.get_current_utc_datetime()
+        self.last_updated = self.created_on + datetime.timedelta(hours=1)
+        self.valid_user_id = 'uid_%s' % ('a' * 32)
+        self.valid_commit_cmds: List[
+            Dict[str, change_domain.AcceptableChangeDictTypes]
+        ] = [
+            {
+                'cmd': 'create_new',
+                'title': 'A title',
+                'category': 'A category',
+            }
+        ]
+        self.snapshot_metadata_dict: collection_domain.CollectionSnapshotMetadataDict = {
+            'collection_id': 'col123',
+            'version': 1,
+            'committer_id': self.valid_user_id,
+            'commit_type': feconf.COMMIT_TYPE_CREATE,
+            'commit_message': 'Commit message',
+            'commit_cmds': self.valid_commit_cmds,
+            'commit_cmds_user_ids': [self.valid_user_id],
+            'content_user_ids': [self.valid_user_id],
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+            'deleted': False,
+        }
+        self.snapshot_metadata = collection_domain.CollectionSnapshotMetadata(
+            'col123',
+            1,
+            self.valid_user_id,
+            feconf.COMMIT_TYPE_CREATE,
+            'Commit message',
+            self.valid_commit_cmds,
+            [self.valid_user_id],
+            [self.valid_user_id],
+            self.created_on,
+            self.last_updated,
+            False,
+        )
+
+    def test_to_dict_and_from_dict(self) -> None:
+        self.assertEqual(
+            self.snapshot_metadata.to_dict(), self.snapshot_metadata_dict
+        )
+        reconstituted_metadata = (
+            collection_domain.CollectionSnapshotMetadata.from_dict(
+                self.snapshot_metadata_dict
+            )
+        )
+        self.assertEqual(
+            reconstituted_metadata.to_dict(), self.snapshot_metadata_dict
+        )
+
+    def test_validation_passes_with_valid_properties(self) -> None:
+        self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_collection_id_validation(self) -> None:
+        self.snapshot_metadata.collection_id = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected collection_id to be a string, received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.collection_id = ''
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected collection_id to be a nonempty alphanumeric string, '
+            'received ',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.collection_id = 'col-id!'
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected collection_id to be a nonempty alphanumeric string, '
+            'received col-id!',
+        ):
+            self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_version_validation(self) -> None:
+        self.snapshot_metadata.version = '1'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected version to be an int, received 1',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.version = True
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected version to be an int, received True',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.version = False
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected version to be an int, received False',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.version = 0
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected version to be greater than 0, received 0',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.version = -1
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected version to be greater than 0, received -1',
+        ):
+            self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_committer_id_validation(self) -> None:
+        self.snapshot_metadata.committer_id = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected committer_id to be a string, received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.committer_id = 'invalid_committer_id'
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected committer_id to be a valid user ID, received '
+            'invalid_committer_id',
+        ):
+            self.snapshot_metadata.validate()
+
+        # System committer ID should be valid.
+        self.snapshot_metadata.committer_id = feconf.SYSTEM_COMMITTER_ID
+        self.snapshot_metadata.validate()
+
+        # Pseudonymous ID should be valid.
+        self.snapshot_metadata.committer_id = 'pid_%s' % ('a' * 32)
+        self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_commit_type_validation(self) -> None:
+        self.snapshot_metadata.commit_type = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_type to be a string, received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_type = 'invalid_type'
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Invalid commit_type: invalid_type. Must be one of',
+        ):
+            self.snapshot_metadata.validate()
+
+        for commit_type in (
+            collection_domain.CollectionSnapshotMetadata.SUPPORTED_COMMIT_TYPES
+        ):
+            self.snapshot_metadata.commit_type = commit_type
+            self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_commit_message_validation(self) -> None:
+        self.snapshot_metadata.commit_message = 123  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_message to be a string or None, received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_message = ''
+        self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_message = None
+        self.snapshot_metadata.validate()
+
+    def test_commit_cmds_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds = 'not_a_list'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_cmds to be a list, received not_a_list',
+        ):
+            self.snapshot_metadata.validate()
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds = ['not_a_dict']  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_cmd to be a dict, received not_a_dict',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_cmds = [{'cmd': 'invalid_cmd'}]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Commit command .* is not valid: .*Command invalid_cmd is not '
+            'allowed',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_cmds = []
+        self.snapshot_metadata.validate()
+
+    def test_commit_cmds_user_ids_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds_user_ids = 'not_a_list'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_cmds_user_ids to be a list, received not_a_list',
+        ):
+            self.snapshot_metadata.validate()
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.commit_cmds_user_ids = [123]  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_cmds_user_ids = ['invalid_user_id']
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected commit_cmds_user_ids to contain valid user IDs, '
+            'received invalid_user_id',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.commit_cmds_user_ids = []
+        self.snapshot_metadata.validate()
+
+    def test_content_user_ids_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.content_user_ids = 'not_a_list'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected content_user_ids to be a list, received not_a_list',
+        ):
+            self.snapshot_metadata.validate()
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.content_user_ids = [123]  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected content_user_ids to contain valid user IDs, received 123',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.content_user_ids = ['invalid_user_id']
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected content_user_ids to contain valid user IDs, '
+            'received invalid_user_id',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.content_user_ids = []
+        self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_created_on_validation(self) -> None:
+        self.snapshot_metadata.created_on = 'not_a_datetime'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected created_on to be a datetime.datetime, received '
+            'not_a_datetime',
+        ):
+            self.snapshot_metadata.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type
+    # the codebase we plan to get rid of the tests that intentionally
+    # test wrong inputs that we can normally catch by typing.
+    def test_last_updated_validation(self) -> None:
+        self.snapshot_metadata.last_updated = 'not_a_datetime'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected last_updated to be a datetime.datetime, received '
+            'not_a_datetime',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.last_updated = (
+            self.created_on - datetime.timedelta(seconds=1)
+        )
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected last_updated .* to be greater than or equal to '
+            'created_on',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.last_updated = self.created_on
+        self.snapshot_metadata.validate()
+
+    def test_deleted_validation(self) -> None:
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.deleted = 'not_a_bool'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected deleted to be a bool, received not_a_bool',
+        ):
+            self.snapshot_metadata.validate()
+
+        # TODO(#13059): Here we use MyPy ignore because after we fully type
+        # the codebase we plan to get rid of the tests that intentionally
+        # test wrong inputs that we can normally catch by typing.
+        self.snapshot_metadata.deleted = 1  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected deleted to be a bool, received 1',
+        ):
+            self.snapshot_metadata.validate()
+
+        self.snapshot_metadata.deleted = True
+        self.snapshot_metadata.validate()

@@ -20,14 +20,13 @@
     <ul class="navbar-icons">
       <li [ngClass]="{'navbar-tab-active': getActiveTabName() === 'main', 'dropdown': countWarnings()}" (click)="selectMainTab()"
           class="nav-item icon nav-list-item position-relative">
-        <a href="javascript:void(0)"
-           class="nav-link navbar-tab e2e-test-main-tab"
-           [ngbTooltip]="'Editor'"
-           placement="{{countWarnings() ? 'left' : 'bottom'}}"
-           role="button"
-           aria-label="Exploration Editor Button">
+        <button type="button"
+                class="nav-link navbar-tab e2e-test-main-tab"
+                [ngbTooltip]="'Editor'"
+                placement="{{countWarnings() ? 'left' : 'bottom'}}"
+                aria-label="Exploration Editor Button">
           <i class="fas fa-pen navbar-tab-icon" [ngClass]="{'navbar-tab-active-icon': getActiveTabName() === 'main'}"></i>
-        </a>
+        </button>
         <div [hidden]="!(countWarnings())" class="oppia-editor-warnings-indicator"
              tabindex="0"
              (mouseover)="isWarningsAreShown(true)"
@@ -184,8 +183,8 @@
 
     <oppia-translation-tab *ngIf="getActiveTabName() === 'translation'">
     </oppia-translation-tab>
-    <!-- This is an *ngIf, so that the preview loads the latest version of the exploration each time the tab is accessed. -->
-    <oppia-preview-tab *ngIf="getActiveTabName() === 'preview'" class="e2e-test-preview-tab">
+    <!-- Wait for the editor's shared services before creating the preview. Recreate it on each visit to load the latest exploration. -->
+    <oppia-preview-tab *ngIf="explorationEditorPageHasInitialized && getActiveTabName() === 'preview'" class="e2e-test-preview-tab">
     </oppia-preview-tab>
 
     <oppia-statistics-tab *ngIf="getActiveTabName() === 'stats'">

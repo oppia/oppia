@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from core import feconf
+from core.constants import constants
 from core.domain import exp_domain, translation_domain, translation_fetchers
 from core.platform import models
 
@@ -120,6 +121,72 @@ def add_new_translation(
     )
     model.update_timestamps()
     model.put()
+
+
+def compute_carried_forward_topic_translations(
+    old_topic: topic_domain.Topic, updated_topic: topic_domain.Topic
+) -> List[translation_models.EntityTranslationsModel]:
+    """Computes topic translations to carry forward to the next version,
+    marking changed text stale.
+
+    Args:
+        old_topic: Topic. The original topic domain object.
+        updated_topic: Topic. The updated topic domain object.
+
+    Returns:
+        list(EntityTranslationsModel). The list of entity translations models.
+    """
+    old_contents = old_topic.get_translatable_contents_collection().content_id_to_translatable_content
+    updated_contents = updated_topic.get_translatable_contents_collection().content_id_to_translatable_content
+    translation_models_to_save = []
+    for (
+        entity_translation
+    ) in translation_fetchers.get_all_entity_translations_for_entity(
+        feconf.TranslatableEntityType.TOPIC,
+        old_topic.id,
+        old_topic.version,
+    ):
+        for content_id in list(entity_translation.translations):
+            if content_id not in updated_contents:
+                del entity_translation.translations[content_id]
+            elif (
+                content_id not in old_contents
+                or old_contents[content_id].content_value
+                != updated_contents[content_id].content_value
+            ):
+                entity_translation.translations[content_id].needs_update = True
+        translation_models_to_save.append(
+            translation_models.EntityTranslationsModel.create_new(
+                feconf.ENTITY_TYPE_TOPIC,
+                updated_topic.id,
+                updated_topic.version,
+                entity_translation.language_code,
+                entity_translation.to_dict()['translations'],
+            )
+        )
+    return translation_models_to_save
+
+
+def carry_forward_topic_translations(
+    old_topic: topic_domain.Topic, updated_topic: topic_domain.Topic
+) -> None:
+    """Copies topic translations to the next version, marking changed text
+    stale.
+
+    Args:
+        old_topic: Topic. The original topic domain object.
+        updated_topic: Topic. The updated topic domain object.
+    """
+    translation_models_to_save = compute_carried_forward_topic_translations(
+        old_topic, updated_topic
+    )
+    if translation_models_to_save:
+        translation_models.EntityTranslationsModel.update_timestamps_multi(
+            translation_models_to_save
+        )
+        translation_models.EntityTranslationsModel.put_multi(
+            translation_models_to_save
+        )
 
 
 def _apply_changes(
@@ -267,7 +334,6 @@ def compute_translation_related_changes_upon_revert(
     new_translation_models = []
     translation_counts = {}
     for entity_translation in language_code_to_entity_translation.values():
-
         translation_counts[entity_translation.language_code] = (
             reverted_exploration.get_translation_count(entity_translation)
         )
@@ -560,3 +626,74 @@ def get_up_to_date_translation(
     ):
         return translated_content.content_value
     return None
+
+
+def get_featured_translation_languages() -> List[
+    translation_domain.FeaturedTranslationLanguageDict
+]:
+    """Returns the configured featured ('Most needed') translation languages.
+
+    Falls back to the initial default configuration defined in
+    constants.FEATURED_TRANSLATION_LANGUAGES when no configuration row exists
+    yet (e.g. fresh installations, or environments where an admin has not yet
+    saved a configuration). Once an admin saves, the datastore row is the
+    source of truth and this default is no longer consulted.
+
+    Returns:
+        list(FeaturedTranslationLanguageDict). The ordered list of featured
+        translation languages.
+    """
+    model = translation_models.FeaturedTranslationLanguagesModel.get(
+        strict=False,
+    )
+    if model is None:
+        # TODO(#27937): Remove this fallback to the
+        # FEATURED_TRANSLATION_LANGUAGES constant (and the constant itself) once
+        # every server has run the transition step and the datastore row is the
+        # sole source of truth.
+        return [
+            {
+                'language_code': language['language_code'],
+                'explanation': language['explanation'],
+            }
+            for language in constants.FEATURED_TRANSLATION_LANGUAGES
+        ]
+    # Here we use cast because JsonProperty returns Any at the type-checking
+    # level, but we know the stored value is always a list of
+    # FeaturedTranslationLanguageDict. Returned as-is (no defensive copy) to
+    # match get_machine_translation_provider_mapping.
+    return cast(
+        List[translation_domain.FeaturedTranslationLanguageDict],
+        model.featured_translation_languages,
+    )
+
+
+def save_featured_translation_languages(
+    featured_translation_languages: List[
+        translation_domain.FeaturedTranslationLanguageDict
+    ],
+) -> None:
+    """Validates and saves the featured translation languages configuration.
+
+    Args:
+        featured_translation_languages: list(FeaturedTranslationLanguageDict).
+            The new ordered list of featured translation languages.
+
+    Raises:
+        utils.ValidationError. The provided configuration is invalid (e.g.
+            unsupported language code, duplicate language, or empty
+            explanation).
+    """
+    featured_languages_domain_object = (
+        translation_domain.FeaturedTranslationLanguages(
+            featured_translation_languages
+        )
+    )
+    featured_languages_domain_object.validate()
+
+    # Here we use cast because the stored dicts have the same shape as
+    # FeaturedTranslationLanguageDict, but the model's upsert() takes the
+    # generic List[Dict[str, str]] type to avoid a storage->domain import.
+    translation_models.FeaturedTranslationLanguagesModel.upsert(
+        cast(List[Dict[str, str]], featured_translation_languages)
+    )

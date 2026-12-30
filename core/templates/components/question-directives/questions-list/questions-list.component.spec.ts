@@ -16,8 +16,6 @@
  * @fileoverview Unit test for Questions List Component.
  */
 
-// @ts-nocheck
-
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
@@ -31,9 +29,9 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {QuestionUndoRedoService} from 'domain/editor/undo_redo/question-undo-redo.service';
 import {
   EditableQuestionBackendApiService,
-  FetchQuestionResponse,
   SkillLinkageModificationsArray,
 } from 'domain/question/editable-question-backend-api.service';
+import {QuestionSummaryForOneSkill} from 'domain/question/question-summary-for-one-skill-object.model';
 import {QuestionSummary} from 'domain/question/question-summary-object.model';
 import {Question} from 'domain/question/question.model';
 import {Misconception} from 'domain/skill/misconception.model';
@@ -50,6 +48,7 @@ import {AlertsService} from 'services/alerts.service';
 import {PageContextService} from 'services/page-context.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
+import {WindowRef} from 'services/contextual/window-ref.service';
 import {QuestionValidationService} from 'services/question-validation.service';
 import {QuestionsListService} from 'services/questions-list.service';
 import {QuestionsListComponent} from './questions-list.component';
@@ -78,6 +77,26 @@ class MockUrlInterpolationService {
   }
 }
 
+class MockWindowRef {
+  nativeWindow = {
+    innerWidth: window.innerWidth,
+    innerHeight: window.innerHeight,
+    document: window.document,
+    sessionStorage: window.sessionStorage,
+    location: {
+      hash: '',
+      pathname: window.location.pathname,
+      search: window.location.search,
+      href: window.location.href,
+      origin: window.location.origin,
+      protocol: window.location.protocol,
+      hostname: window.location.hostname,
+      host: window.location.host,
+      port: window.location.port,
+    },
+  };
+}
+
 describe('Questions List Component', () => {
   let component: QuestionsListComponent;
   let fixture: ComponentFixture<QuestionsListComponent>;
@@ -92,9 +111,10 @@ describe('Questions List Component', () => {
   let questionUndoRedoService: QuestionUndoRedoService;
   let pageContextService: PageContextService;
   let questionValidationService: QuestionValidationService;
+  let windowRef: WindowRef;
   let skill: Skill;
-  let question: Question | null = null;
-  let questionStateData: State | null = null;
+  let question: Question;
+  let questionStateData: State;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -115,6 +135,10 @@ describe('Questions List Component', () => {
         {
           provide: UrlInterpolationService,
           useClass: MockUrlInterpolationService,
+        },
+        {
+          provide: WindowRef,
+          useClass: MockWindowRef,
         },
         PageContextService,
         QuestionValidationService,
@@ -141,6 +165,7 @@ describe('Questions List Component', () => {
     loggerService = TestBed.inject(LoggerService);
     pageContextService = TestBed.inject(PageContextService);
     questionValidationService = TestBed.inject(QuestionValidationService);
+    windowRef = TestBed.inject(WindowRef);
 
     question = Question.createFromBackendDict({
       id: '1',
@@ -571,7 +596,7 @@ describe('Questions List Component', () => {
   it(
     'should not save and publish question if there are' + ' validation errors',
     () => {
-      component.question = question as Question;
+      component.question = question;
       spyOn(alertsService, 'addWarning');
       spyOn(
         questionValidationService,
@@ -592,7 +617,7 @@ describe('Questions List Component', () => {
     'should show an error and not save question if there are' +
       ' errors from question backend api service',
     fakeAsync(() => {
-      component.question = question as Question;
+      component.question = question;
       component.questionIsBeingUpdated = false;
       spyOn(
         editableQuestionBackendApiService,
@@ -616,7 +641,7 @@ describe('Questions List Component', () => {
       ' error on saving and publishing a question when question is not already' +
       ' being updated',
     fakeAsync(() => {
-      component.question = question as Question;
+      component.question = question;
       component.questionIsBeingUpdated = false;
       component.skillLinkageModificationsArray = [
         {
@@ -683,7 +708,7 @@ describe('Questions List Component', () => {
   );
 
   it('should save question when another question is being updated', fakeAsync(() => {
-    component.question = question as Question;
+    component.question = question;
     component.questionIsBeingUpdated = true;
 
     spyOn(
@@ -717,7 +742,7 @@ describe('Questions List Component', () => {
     'should show error if saving question fails when another question' +
       ' is being updated',
     fakeAsync(() => {
-      component.question = question as Question;
+      component.question = question;
       component.questionIsBeingUpdated = true;
       spyOn(
         questionValidationService,
@@ -754,7 +779,7 @@ describe('Questions List Component', () => {
     'should display warning if commit message is not given while saving' +
       ' a question',
     fakeAsync(() => {
-      component.question = question as Question;
+      component.question = question;
       component.questionIsBeingUpdated = true;
       spyOn(
         questionValidationService,
@@ -919,23 +944,9 @@ describe('Questions List Component', () => {
           'fetchQuestionAsync'
         ).and.returnValue(
           Promise.resolve({
-            associated_skill_dicts: [
-              {
-                id: 'skillId1',
-                misconceptions: [
-                  {
-                    id: 1,
-                    feedback: '',
-                    must_be_addressed: false,
-                    notes: '',
-                    name: 'MIsconception 1',
-                  },
-                ],
-                description: '',
-              },
-            ],
+            associatedSkills: [skill],
             questionObject: question,
-          } as FetchQuestionResponse)
+          })
         );
 
         component.editQuestion(
@@ -948,6 +959,12 @@ describe('Questions List Component', () => {
         expect(component.question).toEqual(question);
         expect(component.questionId).toBe('1');
         expect(component.questionStateData).toEqual(questionStateData);
+        expect(component.misconceptionsBySkill[skill.getId()]).toEqual(
+          skill.getMisconceptions()
+        );
+        expect(component.associatedSkillSummaries).toEqual([
+          ShortSkillSummary.create(skill.getId(), skill.getDescription()),
+        ]);
       })
     );
 
@@ -984,6 +1001,7 @@ describe('Questions List Component', () => {
       ' opened while a question is already being created',
     () => {
       component.newQuestionIsBeingCreated = true;
+      component.questionId = 'questionId';
       spyOn(pageContextService, 'setImageSaveDestinationToLocalStorage');
 
       component.openQuestionEditor();
@@ -991,6 +1009,9 @@ describe('Questions List Component', () => {
       expect(
         pageContextService.setImageSaveDestinationToLocalStorage
       ).toHaveBeenCalled();
+      expect(windowRef.nativeWindow.location.hash).toBe(
+        '/questions#questionId'
+      );
     }
   );
 
@@ -1158,7 +1179,10 @@ describe('Questions List Component', () => {
   });
 
   it('should show solution if interaction can have solution', () => {
-    component.question = question as Question;
+    // The question is not set until one is created or opened for editing.
+    expect(component.showSolutionCheckpoint()).toBe(false);
+
+    component.question = question;
     spyOn(component.question, 'getStateData').and.returnValue({
       interaction: {
         id: 'TextInput',
@@ -1166,12 +1190,6 @@ describe('Questions List Component', () => {
     } as State);
 
     expect(component.showSolutionCheckpoint()).toBe(true);
-    // This throws "Type 'null' is not assignable to type 'Question'.". We need to
-    // suppress this error because we are testing the component's behavior when
-    // question is null.
-    // @ts-expect-error
-    component.question = null;
-    expect(component.showSolutionCheckpoint()).toBe(false);
   });
 
   it('should show info message if skills is already linked to question', fakeAsync(() => {
@@ -1422,11 +1440,18 @@ describe('Questions List Component', () => {
   }));
 
   it('should get cached question summaries for one skill', () => {
+    const cachedQuestionSummaries: QuestionSummaryForOneSkill[] = [];
     spyOn(questionsListService, 'getCachedQuestionSummaries').and.returnValue(
-      undefined
+      cachedQuestionSummaries
     );
 
-    expect(component.getQuestionSummariesForOneSkill()).toBeUndefined();
+    component.getQuestionSummariesForOneSkill();
+
+    // The component's list also starts out empty, so toBe() is used to check
+    // that it now holds the exact array returned by the service.
+    expect(component.questionSummariesForOneSkill).toBe(
+      cachedQuestionSummaries
+    );
   });
 
   it('should not toggle difficulty card if window is not narrow', () => {

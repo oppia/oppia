@@ -29,8 +29,11 @@ from typing import Final, Sequence
 
 MYPY = False
 if MYPY:  # pragma: no cover
-    from mypy_imports import user_models  # pylint: disable=unused-import
-    from mypy_imports import base_models, email_models
+    from mypy_imports import (  # pylint: disable=unused-import
+        base_models,
+        email_models,
+        user_models,
+    )
 
 base_models, email_models, user_models = models.Registry.import_models(
     [models.Names.BASE_MODEL, models.Names.EMAIL, models.Names.USER]
@@ -207,7 +210,8 @@ class SentEmailModelUnitTests(test_utils.GenericTestBase):
             # ignore[arg-type] is used to test method get_by_hash()
             # for invalid input type.
             email_models.SentEmailModel.get_by_hash(
-                'Email Hash', sent_datetime_lower_bound='Not a datetime object'  # type: ignore[arg-type]
+                'Email Hash',
+                sent_datetime_lower_bound='Not a datetime object',  # type: ignore[arg-type]
             )
 
     def test_get_export_policy(self) -> None:

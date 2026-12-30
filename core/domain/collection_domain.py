@@ -80,6 +80,113 @@ CMD_REMOVE_QUESTION_ID_FROM_SKILL: Final = 'remove_question_id_from_skill'
 # Prefix for skill IDs. This should not be changed -- doing so will result in
 # backwards-compatibility issues.
 _SKILL_ID_PREFIX: Final = 'skill'
+# Legacy collection and exploration IDs can contain underscores and have
+# different lengths.
+_COLLECTION_PROGRESS_ID_REGEX: Final = r'[A-Za-z0-9_]+'
+
+
+class CollectionProgressDict(TypedDict):
+    """Dictionary representation of a user's progress in a collection."""
+
+    user_id: str
+    collection_id: str
+    completed_explorations: List[str]
+
+
+class CollectionProgress:
+    """Tracks the explorations a user completed within a collection."""
+
+    def __init__(
+        self,
+        user_id: str,
+        collection_id: str,
+        completed_explorations: List[str],
+    ) -> None:
+        """Initializes a collection progress domain object.
+
+        Args:
+            user_id: str. ID of the user.
+            collection_id: str. ID of the collection.
+            completed_explorations: list(str). IDs of completed explorations.
+        """
+        self.user_id = user_id
+        self.collection_id = collection_id
+        self.completed_explorations = completed_explorations
+
+    def to_dict(self) -> CollectionProgressDict:
+        """Returns a dictionary representation of the progress."""
+        return {
+            'user_id': self.user_id,
+            'collection_id': self.collection_id,
+            'completed_explorations': list(self.completed_explorations),
+        }
+
+    @classmethod
+    def from_dict(
+        cls, progress_dict: CollectionProgressDict
+    ) -> CollectionProgress:
+        """Creates a collection progress domain object from a dictionary.
+
+        Args:
+            progress_dict: CollectionProgressDict. The progress data.
+
+        Returns:
+            CollectionProgress. The corresponding domain object.
+        """
+        return cls(
+            progress_dict['user_id'],
+            progress_dict['collection_id'],
+            list(progress_dict['completed_explorations']),
+        )
+
+    def validate(self) -> None:
+        """Checks the user, collection, and completed exploration IDs.
+
+        Raises:
+            ValidationError. One or more progress fields are invalid.
+        """
+        if not isinstance(self.user_id, str) or not (
+            utils.is_user_id_valid(
+                self.user_id,
+                allow_system_user_id=True,
+                allow_pseudonymous_id=True,
+            )
+            and (
+                self.user_id in feconf.SYSTEM_USERS
+                or re.fullmatch(feconf.USER_ID_REGEX, self.user_id)
+                or re.fullmatch(feconf.PSEUDONYMOUS_ID_REGEX, self.user_id)
+            )
+        ):
+            raise utils.ValidationError('Invalid user ID: %s' % self.user_id)
+
+        if not isinstance(self.collection_id, str) or not re.fullmatch(
+            _COLLECTION_PROGRESS_ID_REGEX, self.collection_id
+        ):
+            raise utils.ValidationError(
+                'Invalid collection ID: %s' % self.collection_id
+            )
+
+        if not isinstance(self.completed_explorations, list):
+            raise utils.ValidationError(
+                'Expected completed explorations to be a list, received %s'
+                % self.completed_explorations
+            )
+
+        if any(
+            not isinstance(exploration_id, str)
+            or not re.fullmatch(_COLLECTION_PROGRESS_ID_REGEX, exploration_id)
+            for exploration_id in self.completed_explorations
+        ):
+            raise utils.ValidationError(
+                'Completed explorations must contain valid exploration IDs.'
+            )
+
+        if len(self.completed_explorations) != len(
+            set(self.completed_explorations)
+        ):
+            raise utils.ValidationError(
+                'Completed explorations must not contain duplicate IDs.'
+            )
 
 
 class CollectionChange(change_domain.BaseChange):
@@ -559,14 +666,14 @@ class Collection:
             [],
             feconf.CURRENT_COLLECTION_SCHEMA_VERSION,
             [],
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
         )
 
     @classmethod
     def from_dict(
         cls,
         collection_dict: CollectionDict,
-        collection_version: int = 0,
+        collection_version: int = feconf.INITIAL_ENTITY_VERSION,
         collection_created_on: Optional[datetime.datetime] = None,
         collection_last_updated: Optional[datetime.datetime] = None,
     ) -> Collection:
@@ -618,15 +725,19 @@ class Collection:
         collection_dict = json.loads(json_string)
 
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                collection_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    collection_dict['created_on']
+                )
             )
             if 'created_on' in collection_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                collection_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    collection_dict['last_updated']
+                )
             )
             if 'last_updated' in collection_dict
             else None
@@ -758,7 +869,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_id' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throws an error.
-        collection_dict['next_skill_id'] = (  # type: ignore[typeddict-item]
+        collection_dict['next_skill_id'] = (  # type: ignore[typeddict-unknown-key]
             # Here we use MyPy ignore because 'next_skill_id' key is
             # deprecated from the latest domain object and while accessing
             # this key MyPy throws an error.
@@ -950,7 +1061,7 @@ class Collection:
         # of CollectionNodeDict, which causes MyPy to throw an error. Thus to
         # avoid the error, we used ignore here.
         collection_contents['nodes'] = [
-            {  # type: ignore[typeddict-item]
+            {  # type: ignore[typeddict-unknown-key]
                 'exploration_id': node['exploration_id'],
                 'prerequisite_skill_ids': [
                     skill_names_to_ids[prerequisite_skill_name]
@@ -968,7 +1079,7 @@ class Collection:
         # the current version of Collection domain object and here in _convert_*
         # functions, we can ignore some MyPy errors as we work with the previous
         # versions of the domain objects.
-        collection_contents['skills'] = {  # type: ignore[typeddict-item]
+        collection_contents['skills'] = {  # type: ignore[typeddict-unknown-key]
             skill_id: {'name': skill_name, 'question_ids': []}
             for skill_name, skill_id in skill_names_to_ids.items()
         }
@@ -976,7 +1087,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_id' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throw an error.
-        collection_contents['next_skill_id'] = len(skill_names)  # type: ignore[typeddict-item]
+        collection_contents['next_skill_id'] = len(skill_names)  # type: ignore[typeddict-unknown-key]
 
         return collection_contents
 
@@ -999,7 +1110,7 @@ class Collection:
         # Here we use MyPy ignore because 'next_skill_index' key is
         # deprecated from the latest domain object and while accessing
         # this key MyPy throw an error.
-        collection_contents['next_skill_index'] = collection_contents[  # type: ignore[typeddict-item]
+        collection_contents['next_skill_index'] = collection_contents[  # type: ignore[typeddict-unknown-key]
             # Here we use MyPy ignore because 'next_skill_id' key is
             # deprecated from the latest domain object and while accessing
             # this key MyPy throw an error.
@@ -1434,8 +1545,7 @@ class Collection:
 
             if not self.nodes:
                 raise utils.ValidationError(
-                    'Expected to have at least 1 exploration in the '
-                    'collection.'
+                    'Expected to have at least 1 exploration in the collection.'
                 )
 
 
@@ -1575,7 +1685,6 @@ class CollectionSummary:
             )
 
         for tag in self.tags:
-
             if not tag:
                 raise utils.ValidationError('Tags should be non-empty.')
 
@@ -1670,3 +1779,261 @@ class CollectionSummary:
             )
 
         self.contributor_ids = list(self.contributors_summary.keys())
+
+
+# The list of supported commit types for a snapshot metadata model.
+# Matches VersionedModel.COMMIT_TYPE_CHOICES.
+SUPPORTED_COMMIT_TYPES: Final[List[str]] = [
+    feconf.COMMIT_TYPE_CREATE,
+    feconf.COMMIT_TYPE_REVERT,
+    feconf.COMMIT_TYPE_EDIT,
+    feconf.COMMIT_TYPE_DELETE,
+]
+
+
+class CollectionSnapshotMetadataDict(TypedDict):
+    """Dictionary representing the CollectionSnapshotMetadata object."""
+
+    collection_id: str
+    version: int
+    committer_id: str
+    commit_type: str
+    commit_message: Optional[str]
+    commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    commit_cmds_user_ids: List[str]
+    content_user_ids: List[str]
+    created_on: datetime.datetime
+    last_updated: datetime.datetime
+    deleted: bool
+
+
+class CollectionSnapshotMetadata:
+    """Domain object for collection snapshot metadata."""
+
+    # The list of supported commit types for a snapshot metadata model.
+    # Matches VersionedModel.COMMIT_TYPE_CHOICES.
+    SUPPORTED_COMMIT_TYPES: Final[List[str]] = SUPPORTED_COMMIT_TYPES
+
+    def __init__(
+        self,
+        collection_id: str,
+        version: int,
+        committer_id: str,
+        commit_type: str,
+        commit_message: Optional[str],
+        commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]],
+        commit_cmds_user_ids: List[str],
+        content_user_ids: List[str],
+        created_on: datetime.datetime,
+        last_updated: datetime.datetime,
+        deleted: bool,
+    ) -> None:
+        """Constructs a CollectionSnapshotMetadata domain object.
+
+        Args:
+            collection_id: str. The id of the collection.
+            version: int. The version of the collection.
+            committer_id: str. The user ID of the committer.
+            commit_type: str. The type of commit.
+            commit_message: str|None. The commit description message, or None.
+            commit_cmds: list(dict). A list of commands describing changes.
+            commit_cmds_user_ids: list(str). List of user IDs in commit_cmds.
+            content_user_ids: list(str). List of user IDs in the content.
+            created_on: datetime.datetime. The creation time of the snapshot.
+            last_updated: datetime.datetime. The last updated time of the
+                snapshot.
+            deleted: bool. Whether the snapshot model was deleted.
+        """
+        self.collection_id = collection_id
+        self.version = version
+        self.committer_id = committer_id
+        self.commit_type = commit_type
+        self.commit_message = commit_message
+        self.commit_cmds = commit_cmds
+        self.commit_cmds_user_ids = commit_cmds_user_ids
+        self.content_user_ids = content_user_ids
+        self.created_on = created_on
+        self.last_updated = last_updated
+        self.deleted = deleted
+
+    def to_dict(self) -> CollectionSnapshotMetadataDict:
+        """Returns a dict representing this CollectionSnapshotMetadata domain
+        object.
+
+        Returns:
+            CollectionSnapshotMetadataDict. A dict, mapping all fields of
+            CollectionSnapshotMetadata instance.
+        """
+        return {
+            'collection_id': self.collection_id,
+            'version': self.version,
+            'committer_id': self.committer_id,
+            'commit_type': self.commit_type,
+            'commit_message': self.commit_message,
+            'commit_cmds': self.commit_cmds,
+            'commit_cmds_user_ids': self.commit_cmds_user_ids,
+            'content_user_ids': self.content_user_ids,
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+            'deleted': self.deleted,
+        }
+
+    @classmethod
+    def from_dict(
+        cls,
+        snapshot_metadata_dict: CollectionSnapshotMetadataDict,
+    ) -> CollectionSnapshotMetadata:
+        """Returns a CollectionSnapshotMetadata domain object from a dict.
+
+        Args:
+            snapshot_metadata_dict: CollectionSnapshotMetadataDict. The dict
+                representation of the CollectionSnapshotMetadata object.
+
+        Returns:
+            CollectionSnapshotMetadata. The corresponding
+            CollectionSnapshotMetadata domain object.
+        """
+        return cls(
+            snapshot_metadata_dict['collection_id'],
+            snapshot_metadata_dict['version'],
+            snapshot_metadata_dict['committer_id'],
+            snapshot_metadata_dict['commit_type'],
+            snapshot_metadata_dict['commit_message'],
+            snapshot_metadata_dict['commit_cmds'],
+            snapshot_metadata_dict['commit_cmds_user_ids'],
+            snapshot_metadata_dict['content_user_ids'],
+            snapshot_metadata_dict['created_on'],
+            snapshot_metadata_dict['last_updated'],
+            snapshot_metadata_dict['deleted'],
+        )
+
+    def validate(self) -> None:
+        """Validates various properties of the CollectionSnapshotMetadata.
+
+        Raises:
+            ValidationError. One or more attributes of the
+                CollectionSnapshotMetadata are invalid.
+        """
+        if not isinstance(self.collection_id, str):
+            raise utils.ValidationError(
+                'Expected collection_id to be a string, received %s'
+                % self.collection_id
+            )
+        if not self.collection_id.isalnum():
+            raise utils.ValidationError(
+                'Expected collection_id to be a nonempty alphanumeric string, '
+                'received %s' % self.collection_id
+            )
+
+        # Here we check isinstance(..., bool) explicitly because bool is a
+        # subclass of int in Python, and we want to strictly reject bools.
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise utils.ValidationError(
+                'Expected version to be an int, received %s' % self.version
+            )
+        if self.version <= 0:
+            raise utils.ValidationError(
+                'Expected version to be greater than 0, received %s'
+                % self.version
+            )
+
+        if not isinstance(self.committer_id, str):
+            raise utils.ValidationError(
+                'Expected committer_id to be a string, received %s'
+                % self.committer_id
+            )
+        if not utils.is_user_id_valid(
+            self.committer_id,
+            allow_system_user_id=True,
+            allow_pseudonymous_id=True,
+        ):
+            raise utils.ValidationError(
+                'Expected committer_id to be a valid user ID, received %s'
+                % self.committer_id
+            )
+
+        if not isinstance(self.commit_type, str):
+            raise utils.ValidationError(
+                'Expected commit_type to be a string, received %s'
+                % self.commit_type
+            )
+        if self.commit_type not in self.SUPPORTED_COMMIT_TYPES:
+            raise utils.ValidationError(
+                'Invalid commit_type: %s. Must be one of %s'
+                % (self.commit_type, self.SUPPORTED_COMMIT_TYPES)
+            )
+
+        if self.commit_message is not None and not isinstance(
+            self.commit_message, str
+        ):
+            raise utils.ValidationError(
+                'Expected commit_message to be a string or None, received %s'
+                % self.commit_message
+            )
+
+        if not isinstance(self.commit_cmds, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds to be a list, received %s'
+                % self.commit_cmds
+            )
+        for commit_cmd in self.commit_cmds:
+            if not isinstance(commit_cmd, dict):
+                raise utils.ValidationError(
+                    'Expected commit_cmd to be a dict, received %s' % commit_cmd
+                )
+            try:
+                CollectionChange(commit_cmd)
+            except Exception as e:
+                raise utils.ValidationError(
+                    'Commit command %s is not valid: %s' % (commit_cmd, e)
+                ) from e
+
+        if not isinstance(self.commit_cmds_user_ids, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds_user_ids to be a list, received %s'
+                % self.commit_cmds_user_ids
+            )
+        for user_id in self.commit_cmds_user_ids:
+            if not isinstance(user_id, str) or not utils.is_user_id_valid(
+                user_id
+            ):
+                raise utils.ValidationError(
+                    'Expected commit_cmds_user_ids to contain valid user IDs, '
+                    'received %s' % user_id
+                )
+
+        if not isinstance(self.content_user_ids, list):
+            raise utils.ValidationError(
+                'Expected content_user_ids to be a list, received %s'
+                % self.content_user_ids
+            )
+        for user_id in self.content_user_ids:
+            if not isinstance(user_id, str) or not utils.is_user_id_valid(
+                user_id
+            ):
+                raise utils.ValidationError(
+                    'Expected content_user_ids to contain valid user IDs, '
+                    'received %s' % user_id
+                )
+
+        if not isinstance(self.created_on, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected created_on to be a datetime.datetime, received %s'
+                % self.created_on
+            )
+
+        if not isinstance(self.last_updated, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected last_updated to be a datetime.datetime, received %s'
+                % self.last_updated
+            )
+        if self.last_updated < self.created_on:
+            raise utils.ValidationError(
+                'Expected last_updated %s to be greater than or equal to '
+                'created_on %s' % (self.last_updated, self.created_on)
+            )
+
+        if not isinstance(self.deleted, bool):
+            raise utils.ValidationError(
+                'Expected deleted to be a bool, received %s' % self.deleted
+            )

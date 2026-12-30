@@ -166,12 +166,12 @@ class BaseModel(datastore_services.Model):
 
     # When this entity was first created. This value should only be modified by
     # the update_timestamps method.
-    created_on = datastore_services.DateTimeProperty(
+    created_on = datastore_services.AwareDateTimeProperty(
         indexed=True, required=True
     )
     # When this entity was last updated. This value should only be modified by
     # the update_timestamps method.
-    last_updated = datastore_services.DateTimeProperty(
+    last_updated = datastore_services.AwareDateTimeProperty(
         indexed=True, required=True
     )
     # Whether the current version of the model instance is deleted.
@@ -602,7 +602,7 @@ class BaseHumanMaintainedModel(BaseModel):
     """
 
     # When this entity was last updated on behalf of a human.
-    last_updated_by_human = datastore_services.DateTimeProperty(
+    last_updated_by_human = datastore_services.AwareDateTimeProperty(
         indexed=True, required=True
     )
 
@@ -915,7 +915,9 @@ class VersionedModel(BaseModel):
     # version number starts at 1 when the model instance is first created.
     # All data in this instance represents the version at HEAD; data about the
     # previous versions is stored in the snapshot models.
-    version = datastore_services.IntegerProperty(default=0)
+    version = datastore_services.IntegerProperty(
+        default=feconf.INITIAL_ENTITY_VERSION
+    )
 
     def _require_not_marked_deleted(self) -> None:
         """Checks whether the model instance is deleted."""
@@ -1435,9 +1437,7 @@ class VersionedModel(BaseModel):
         # states_schema_version value from the latest exploration version.
         snapshot_id = model.get_snapshot_id(model.id, version_number)
         new_model = cls(id=model.id)
-        new_model._reconstitute_from_snapshot_id(
-            snapshot_id
-        )  # pylint: disable=protected-access
+        new_model._reconstitute_from_snapshot_id(snapshot_id)  # pylint: disable=protected-access
         new_model.version = current_version
 
         models_to_put = new_model.compute_models_to_commit(
@@ -1650,9 +1650,7 @@ class VersionedModel(BaseModel):
             if snapshot_model is None:
                 raise ValueError('At least one version number is invalid.')
             snapshot_dict = snapshot_model.content
-            reconstituted_model = cls(
-                id=entity_id
-            )._reconstitute(  # pylint: disable=protected-access
+            reconstituted_model = cls(id=entity_id)._reconstitute(  # pylint: disable=protected-access
                 snapshot_dict
             )
             reconstituted_model.created_on = snapshot_model.created_on
@@ -2328,15 +2326,24 @@ class BaseFeedbackModel(BaseModel):
         When multiple status filters are provided, uses offset-based pagination
         with .fetch() instead of .fetch_page() to avoid the IN operator
         incompatibility with Datastore cursors.
+
+        Datastore requires the first sort order to be on the same property as
+        the range filter. Date filters range over created_on, so when either
+        date bound is provided we always sort by created_on, even if
+        order_by_last_updated is set. Ordering by last_updated instead makes
+        Datastore reject the query because the first sort property does not
+        match the range-filtered property.
         """
         next_cursor_str: Optional[str] = None
+        has_date_filter = date_from is not None or date_to is not None
+        sort_by_last_updated = order_by_last_updated and not has_date_filter
 
         # When multiple statuses are provided, use offset-based pagination
         # to avoid the IN + fetch_page incompatibility. This follows the
         # pattern used by suggestion models in this codebase.
         if status_filter and len(status_filter) > 1:
             sort_key = (
-                cls.last_updated if order_by_last_updated else cls.created_on
+                cls.last_updated if sort_by_last_updated else cls.created_on
             )
             query = cls._get_filtered_query(
                 author_id=author_id,
@@ -2381,7 +2388,7 @@ class BaseFeedbackModel(BaseModel):
             **kwargs,
         )
 
-        if order_by_last_updated:
+        if sort_by_last_updated:
             query = query.order(-cls.last_updated)
         else:
             query = query.order(-cls.created_on)

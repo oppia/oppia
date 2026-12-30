@@ -24,10 +24,10 @@ import re
 
 from core import android_validation_constants, feconf, utils
 from core.constants import constants
-from core.domain import fs_services  # pylint: disable=invalid-import-from
-from core.domain import html_cleaner  # pylint: disable=invalid-import-from
 from core.domain import (  # pylint: disable=invalid-import-from
     change_domain,
+    fs_services,  # pylint: disable=invalid-import-from
+    html_cleaner,  # pylint: disable=invalid-import-from
     html_validation_service,
 )
 
@@ -2074,15 +2074,19 @@ class Story:
         """
         story_dict = json.loads(json_string)
         created_on = (
-            utils.convert_string_to_naive_datetime_object(
-                story_dict['created_on']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    story_dict['created_on']
+                )
             )
             if 'created_on' in story_dict
             else None
         )
         last_updated = (
-            utils.convert_string_to_naive_datetime_object(
-                story_dict['last_updated']
+            utils.normalize_datetime_to_utc(
+                utils.convert_string_to_naive_datetime_object(
+                    story_dict['last_updated']
+                )
             )
             if 'last_updated' in story_dict
             else None
@@ -2138,7 +2142,7 @@ class Story:
     def from_dict(
         cls,
         story_dict: StoryDict,
-        story_version: int = 0,
+        story_version: int = feconf.INITIAL_ENTITY_VERSION,
         story_created_on: Optional[datetime.datetime] = None,
         story_last_updated: Optional[datetime.datetime] = None,
     ) -> Story:
@@ -2239,7 +2243,7 @@ class Story:
             feconf.CURRENT_STORY_CONTENTS_SCHEMA_VERSION,
             constants.DEFAULT_LANGUAGE_CODE,
             corresponding_topic_id,
-            0,
+            feconf.INITIAL_ENTITY_VERSION,
             url_fragment,
             str(meta_tag_content),
         )
@@ -2344,7 +2348,7 @@ class Story:
         Returns:
             dict. The converted story_contents_dict.
         """
-        next_node_id = None
+        next_node_id: Optional[str] = None
         for node in reversed(story_contents_dict['nodes']):
             if next_node_id:
                 node['destination_node_ids'] = [next_node_id]
@@ -2626,9 +2630,9 @@ class Story:
             new_thumbnail_filename,
         )
         if fs.isfile(filepath):
-            self.story_contents.nodes[node_index].thumbnail_filename = (
-                new_thumbnail_filename
-            )
+            self.story_contents.nodes[
+                node_index
+            ].thumbnail_filename = new_thumbnail_filename
             self.story_contents.nodes[node_index].thumbnail_size_in_bytes = len(
                 fs.get(filepath)
             )
@@ -2649,9 +2653,9 @@ class Story:
                 color of the given node.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].thumbnail_bg_color = (
-            new_thumbnail_bg_color
-        )
+        self.story_contents.nodes[
+            node_index
+        ].thumbnail_bg_color = new_thumbnail_bg_color
 
     def mark_node_outline_as_finalized(self, node_id: str) -> None:
         """Updates the outline_is_finalized field of the node with the given
@@ -2684,9 +2688,9 @@ class Story:
                 list.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].acquired_skill_ids = (
-            new_acquired_skill_ids
-        )
+        self.story_contents.nodes[
+            node_index
+        ].acquired_skill_ids = new_acquired_skill_ids
 
     def update_node_prerequisite_skill_ids(
         self, node_id: str, new_prerequisite_skill_ids: List[str]
@@ -2699,9 +2703,9 @@ class Story:
                 skill id list.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].prerequisite_skill_ids = (
-            new_prerequisite_skill_ids
-        )
+        self.story_contents.nodes[
+            node_index
+        ].prerequisite_skill_ids = new_prerequisite_skill_ids
 
     def update_node_status(self, node_id: str, new_status: str) -> None:
         """Updates the status of a given node
@@ -2783,9 +2787,9 @@ class Story:
                 this node.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].unpublishing_reason = (
-            new_unpublishing_reason
-        )
+        self.story_contents.nodes[
+            node_index
+        ].unpublishing_reason = new_unpublishing_reason
 
     def update_node_destination_node_ids(
         self, node_id: str, new_destination_node_ids: List[str]
@@ -2798,9 +2802,9 @@ class Story:
                 node id list.
         """
         node_index = self.story_contents.get_node_index(node_id)
-        self.story_contents.nodes[node_index].destination_node_ids = (
-            new_destination_node_ids
-        )
+        self.story_contents.nodes[
+            node_index
+        ].destination_node_ids = new_destination_node_ids
 
     def rearrange_node_in_story(self, from_index: int, to_index: int) -> None:
         """Rearranges or moves a node in the story content.
@@ -2820,8 +2824,7 @@ class Story:
 
         if not isinstance(to_index, int):
             raise Exception(
-                'Expected to_index value to be a number, '
-                'received %s' % to_index
+                'Expected to_index value to be a number, received %s' % to_index
             )
 
         if from_index == to_index:
@@ -2923,9 +2926,9 @@ class Story:
                 'A node with exploration id %s already exists.'
                 % new_exploration_id
             )
-        self.story_contents.nodes[node_index].exploration_id = (
-            new_exploration_id
-        )
+        self.story_contents.nodes[
+            node_index
+        ].exploration_id = new_exploration_id
 
     def update_initial_node(self, new_initial_node_id: str) -> None:
         """Updates the starting node of the story.

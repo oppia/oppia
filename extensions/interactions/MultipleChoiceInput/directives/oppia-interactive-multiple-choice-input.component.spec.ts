@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for the MultipleChoiceInput interaction.
  */
 
-// @ts-nocheck
-
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -34,6 +32,7 @@ import {StateCard} from 'domain/state_card/state-card.model';
 import {TranslateModule} from '@ngx-translate/core';
 import {InteractionAnswer} from 'interactions/answer-defs';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
+import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 
 describe('InteractiveMultipleChoiceInputComponent', () => {
   let component: InteractiveMultipleChoiceInputComponent;
@@ -52,7 +51,10 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
           value: JSON.parse(attributes.showChoicesInShuffledOrderWithValue),
         },
         choices: {
-          value: JSON.parse(attributes.choicesWithValue),
+          value: JSON.parse(attributes.choicesWithValue).map(
+            (dict: {html: string; contentId: string}) =>
+              SubtitledHtml.createDefault(dict.html, dict.contentId)
+          ),
         },
       };
     }
@@ -160,19 +162,19 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
       expect(component.choices).toEqual([
         {
           originalIndex: 0,
-          choice: {html: '<p>opt1</p>', contentId: 'ca_choices_9'},
+          choice: SubtitledHtml.createDefault('<p>opt1</p>', 'ca_choices_9'),
         },
         {
           originalIndex: 1,
-          choice: {html: '<p>opt2</p>', contentId: 'ca_choices_10'},
+          choice: SubtitledHtml.createDefault('<p>opt2</p>', 'ca_choices_10'),
         },
         {
           originalIndex: 2,
-          choice: {html: '<p>opt3</p>', contentId: 'ca_choices_11'},
+          choice: SubtitledHtml.createDefault('<p>opt3</p>', 'ca_choices_11'),
         },
         {
           originalIndex: 3,
-          choice: {html: '<p>opt4</p>', contentId: 'ca_choices_12'},
+          choice: SubtitledHtml.createDefault('<p>opt4</p>', 'ca_choices_12'),
         },
       ]);
 
@@ -240,16 +242,10 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
       currentInteractionService,
       'updateCurrentAnswer'
     );
-    spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue({
-      classList: {
-        add: () => {
-          return;
-        },
-        remove: () => {
-          return;
-        },
-      },
-    });
+    const dummyButton = document.createElement('button');
+    spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue(
+      dummyButton
+    );
     component.selectAnswer(dummyMouseEvent, 1);
 
     expect(component.answer).toBe(1);
@@ -276,16 +272,10 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
         currentInteractionService,
         'updateCurrentAnswer'
       );
-      spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue({
-        classList: {
-          add: () => {
-            return;
-          },
-          remove: () => {
-            return;
-          },
-        },
-      });
+      const dummyButton = document.createElement('button');
+      spyOnProperty(dummyMouseEvent, 'currentTarget').and.returnValue(
+        dummyButton
+      );
       spyOn(component, 'submitAnswer');
 
       component.selectAnswer(dummyMouseEvent, 1);
@@ -348,5 +338,79 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
     expect(
       currentInteractionService.showNoResponseError
     ).not.toHaveBeenCalled();
+  });
+
+  it('should submit the answer when Enter is pressed inside the interaction', () => {
+    spyOn(component, 'submitAnswer');
+    const innerElement = document.createElement('button');
+    fixture.nativeElement.appendChild(innerElement);
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: innerElement});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should submit the answer when Enter is pressed with focus on the body', () => {
+    spyOn(component, 'submitAnswer');
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: document.body});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should not handle Enter pressed on an element outside the interaction', () => {
+    spyOn(component, 'submitAnswer');
+    const outsideButton = document.createElement('button');
+    document.body.appendChild(outsideButton);
+    const event = new KeyboardEvent('keydown', {key: 'Enter'});
+    Object.defineProperty(event, 'target', {value: outsideButton});
+    spyOn(event, 'preventDefault');
+
+    component.handleEnterKey(event);
+
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(component.submitAnswer).not.toHaveBeenCalled();
+    outsideButton.remove();
+  });
+
+  it('should handle Enter dispatched inside the interaction via the document listener', () => {
+    spyOn(component, 'submitAnswer');
+    const innerButton = document.createElement('button');
+    fixture.nativeElement.appendChild(innerButton);
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    innerButton.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBeTrue();
+    expect(component.submitAnswer).toHaveBeenCalled();
+  });
+
+  it('should not block Enter on a button outside the interaction via the document listener', () => {
+    spyOn(component, 'submitAnswer');
+    const outsideButton = document.createElement('button');
+    document.body.appendChild(outsideButton);
+    const event = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      bubbles: true,
+      cancelable: true,
+    });
+
+    outsideButton.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBeFalse();
+    expect(component.submitAnswer).not.toHaveBeenCalled();
+    outsideButton.remove();
   });
 });
