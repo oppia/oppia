@@ -795,6 +795,33 @@ describe('Question Suggestion Review Modal component', () => {
     );
   }));
 
+  it('should disable the edit button until the next question has loaded', fakeAsync(() => {
+    fixture.detectChanges();
+    component.allContributions = cloneDeep(component.allContributions);
+    component.allContributions['2'].suggestion.change_cmd.skill_id = 'skill_1';
+    const skillPromise = skillBackendApiService.fetchSkillAsync('skill_1');
+    let finishLoading!: () => void;
+    (skillBackendApiService.fetchSkillAsync as jasmine.Spy).and.returnValue(
+      new Promise<FetchSkillResponse>(resolve => {
+        finishLoading = () => resolve(skillPromise);
+      })
+    );
+    const editButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-question-suggestion-review-edit-button'
+    );
+    expect(editButton.disabled).toBeFalse();
+
+    component.goToNextItem();
+    tick();
+    fixture.detectChanges();
+    expect(editButton.disabled).toBeTrue();
+
+    finishLoading();
+    tick();
+    fixture.detectChanges();
+    expect(editButton.disabled).toBeFalse();
+  }));
+
   it('should throw Error if selection is null', fakeAsync(() => {
     component.remainingContributionIdStack = [];
     expect(() => {
