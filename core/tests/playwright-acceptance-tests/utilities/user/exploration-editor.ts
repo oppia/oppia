@@ -2380,6 +2380,13 @@ export class ExplorationEditor extends BaseUser {
    */
   async navigateToExplorationEditorFromCreatorDashboard(): Promise<void> {
     await this.expectElementToBeVisible(createExplorationButtonSelector);
+    await Promise.all([
+      this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
+        timeout: 10000,
+        waitUntil: 'domcontentloaded',
+      }),
+      this.clickOnElementWithSelector(createExplorationButtonSelector),
+    ]);
     await this.clickOnElementWithSelector(createExplorationButtonSelector);
     await this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
       timeout: 10000,

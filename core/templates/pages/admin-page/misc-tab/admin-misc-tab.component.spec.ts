@@ -71,6 +71,7 @@ describe('Admin misc tab component ', () => {
   let confirmSpy: jasmine.Spy;
 
   beforeEach(() => {
+    AdminTaskManagerService.taskIsRunning = false;
     mockWindowRef = new MockWindowRef();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, FormsModule],
