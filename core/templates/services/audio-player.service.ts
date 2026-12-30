@@ -34,7 +34,6 @@ export interface AutoPlayAudioEvent {
 }
 
 const SEEK_GRACE_PERIOD_MS = 1500;
-const SEEK_POSITION_TOLERANCE_SECS = 1.5;
 
 interface HowlSound {
   _node?: HTMLAudioElement;
