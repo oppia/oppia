@@ -32,6 +32,7 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
 import {UserService} from 'services/user.service';
+import {UrlService} from 'services/contextual/url.service';
 
 @Component({
   selector: 'contributor-dashboard-page',
@@ -72,7 +73,8 @@ export class ContributorDashboardPageComponent implements OnInit {
     private translationLanguageService: TranslationLanguageService,
     private translationTopicService: TranslationTopicService,
     private urlInterpolationService: UrlInterpolationService,
-    private userService: UserService
+    private userService: UserService,
+    private urlService: UrlService
   ) {}
 
   onTabClick(activeTabName: string): void {
@@ -181,6 +183,12 @@ export class ContributorDashboardPageComponent implements OnInit {
     this.userCanReviewQuestions = false;
     this.defaultHeaderVisible = true;
 
+    const query = new URLSearchParams(this.urlService.getCurrentQueryString());
+    const openTranslationTab = query.get('active_tab') === 'translate-text';
+    const requestedTopicId = openTranslationTab ? query.get('topic_id') : null;
+    const requestedLanguageCode = openTranslationTab
+      ? query.get('language_code')
+      : null;
     const prevSelectedTopicId =
       this.localStorageService.getLastSelectedTranslationTopicId();
 
@@ -216,6 +224,9 @@ export class ContributorDashboardPageComponent implements OnInit {
             userContributionRights.can_submit_translation_for_language_codes
               .length > 0
         );
+        if (openTranslationTab && this.tabsDetails.translateTextTab.enabled) {
+          this.onTabClick('translateTextTab');
+        }
       });
 
     this.userService.getUserInfoAsync().then(userInfo => {
@@ -253,6 +264,11 @@ export class ContributorDashboardPageComponent implements OnInit {
         }
         this.topicId = topics[0].id;
         if (
+          requestedTopicId &&
+          topics.some(topic => topic.id === requestedTopicId)
+        ) {
+          this.topicId = requestedTopicId;
+        } else if (
           prevSelectedTopicId &&
           topics.some(topic => topic.id === prevSelectedTopicId)
         ) {
@@ -272,5 +288,13 @@ export class ContributorDashboardPageComponent implements OnInit {
         '/avatar/oppia_avatar_100px.svg'
       );
     this.languageCode = this.translationLanguageService.getActiveLanguageCode();
+    if (
+      requestedLanguageCode &&
+      this.languageUtilService.getSupportedAudioLanguages()[
+        requestedLanguageCode
+      ]
+    ) {
+      this.onChangeLanguage(requestedLanguageCode);
+    }
   }
 }

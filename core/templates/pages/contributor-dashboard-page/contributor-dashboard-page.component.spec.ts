@@ -32,6 +32,7 @@ import {ContributionOpportunitiesService} from './services/contribution-opportun
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {UserService} from 'services/user.service';
+import {UrlService} from 'services/contextual/url.service';
 import {LocalStorageService} from 'services/local-storage.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
@@ -148,6 +149,37 @@ describe('Contributor dashboard page', () => {
 
     component.ngOnInit();
   });
+
+  it('should retain the default tab and topic for an unavailable deep link', fakeAsync(() => {
+    spyOn(TestBed.inject(UrlService), 'getCurrentQueryString').and.returnValue(
+      '?active_tab=translate-text&language_code=unsupported&topic_id=missing'
+    );
+    spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+      Promise.resolve(userContributionRights)
+    );
+    component.ngOnInit();
+    flush();
+    expect(component.activeTabName).toBe('myContributionTab');
+    expect(component.topicId).toBe('topic_id_2');
+    expect(component.languageCode).not.toBe('unsupported');
+  }));
+
+  it('should open the translation tab with the requested language and topic', fakeAsync(() => {
+    spyOn(TestBed.inject(UrlService), 'getCurrentQueryString').and.returnValue(
+      '?active_tab=translate-text&language_code=es&topic_id=topic_id_1'
+    );
+    spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+      Promise.resolve({
+        ...userContributionRights,
+        can_submit_translation_for_language_codes: ['es'],
+      })
+    );
+    component.ngOnInit();
+    flush();
+    expect(component.activeTabName).toBe('translateTextTab');
+    expect(component.languageCode).toBe('es');
+    expect(component.topicId).toBe('topic_id_1');
+  }));
 
   it('should set focus on select lang field', fakeAsync(() => {
     spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(

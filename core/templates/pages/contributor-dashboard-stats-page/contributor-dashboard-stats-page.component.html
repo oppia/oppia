@@ -221,6 +221,12 @@
           </div>
         </div>
 
+        <a class="topic-translate-link"
+           *ngIf="activeTab === 'translations' && getTopicSubmissionPct(topic) < 100"
+           [href]="getTranslationTopicUrl(topic)">
+          {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TRANSLATE_TOPIC' | translate }}
+        </a>
+
         <!-- Drill-down Expander Toggle -->
         <button type="button"
                 class="topic-drilldown-toggle"

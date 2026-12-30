@@ -439,6 +439,7 @@
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TOPICS_MEETING_QUESTION_TARGET": "Summary label for topics with sufficient approved practice questions in every skill.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TOTAL_LESSONS": "Label for the total lessons KPI metric on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TOTAL_TOPICS": "Label for the total topics KPI metric on the contributor dashboard stats page.",
+  "I18N_CONTRIBUTOR_DASHBOARD_STATS_TRANSLATE_TOPIC": "Link to the translation opportunities tab for the selected topic and language.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TRANSLATIONS_FOR": "Prefix text before the selected language name in the translation progress section heading on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_VIEW_BREAKDOWN": "Button text to expand chapter or skill breakdown details for a topic on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_VIEW_DETAILS_FOR_TOPIC": "Accessible label for a topic breakdown button when collapsed. topicName is the topic name.",

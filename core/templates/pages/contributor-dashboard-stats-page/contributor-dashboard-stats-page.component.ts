@@ -211,6 +211,15 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     return stats && stats.lastProgressDate ? stats.lastProgressDate : '—';
   }
 
+  getTranslationTopicUrl(topic: TopicStat): string {
+    const params = new URLSearchParams({
+      active_tab: 'translate-text',
+      language_code: this.selectedLanguageCode,
+      topic_id: topic.topicId,
+    });
+    return '/contributor-dashboard?' + params.toString();
+  }
+
   getBreakdownStatusKey(status: string, pendingReviewCount: number): string {
     if (status === 'Completed') {
       return 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED';

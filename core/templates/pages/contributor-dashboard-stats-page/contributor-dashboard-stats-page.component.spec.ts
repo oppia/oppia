@@ -625,6 +625,19 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.getTopicStatus(pendingTopic)).toBe('needs-review');
   });
 
+  it('should link to the selected topic and language on the translation tab', async () => {
+    await component.loadStatsData();
+    component.selectedLanguageCode = 'es';
+    const url = new URL(
+      component.getTranslationTopicUrl(component.topicStats[0]),
+      'https://www.oppia.org'
+    );
+    expect(url.pathname).toBe('/contributor-dashboard');
+    expect(url.searchParams.get('active_tab')).toBe('translate-text');
+    expect(url.searchParams.get('language_code')).toBe('es');
+    expect(url.searchParams.get('topic_id')).toBe('fractions_topic');
+  });
+
   it('should translate all breakdown statuses and clamp remaining counts', () => {
     expect(component.getBreakdownStatusKey('Completed', 0)).toBe(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED'

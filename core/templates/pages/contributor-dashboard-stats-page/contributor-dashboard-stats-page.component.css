@@ -383,6 +383,16 @@
   color: #d0d5dd;
 }
 
+.topic-translate-link {
+  color: #00645c;
+  display: inline-block;
+  font-size: 13px;
+  font-weight: 600;
+  margin-inline-end: 16px;
+  margin-top: 14px;
+  text-decoration: underline;
+}
+
 /* Drilldown Expander Toggle */
 .topic-drilldown-toggle {
   background: none;
