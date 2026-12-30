@@ -622,8 +622,10 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
   enableVoiceoverLoading(voiceoverType: string): void {
     if (voiceoverType === AppConstants.VOICEOVER_TYPE_MANUAL) {
       this.manualVoiceoverIsLoading = true;
+      this.automaticVoiceoverIsLoading = false;
     } else {
       this.automaticVoiceoverIsLoading = true;
+      this.manualVoiceoverIsLoading = false;
     }
   }
 
