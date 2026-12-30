@@ -1130,6 +1130,10 @@ describe('ContributorDashboardStatsPageComponent', () => {
         ],
       },
     };
+    const translateSpy = spyOn(
+      MockTranslatePipe.prototype,
+      'transform'
+    ).and.callThrough();
     component.topicStats = [testTopic];
     component.expandedTopicIds.add(testTopic.topicId);
     component.activeTab = 'translations';
@@ -1139,13 +1143,26 @@ describe('ContributorDashboardStatsPageComponent', () => {
       '.oppia-details-table tbody tr'
     );
     expect(chapterRows[0].textContent).toContain(
-      'I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_TRANSLATION_NEEDED'
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED'
     );
     expect(chapterRows[1].textContent).toContain(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED'
     );
     expect(chapterRows[2].textContent).not.toContain('MORE_TRANSLATION');
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED',
+      {count: 1, messageFormat: true}
+    );
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED',
+      {count: 2, messageFormat: true}
+    );
+    expect(translateSpy).not.toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED',
+      {count: 0, messageFormat: true}
+    );
 
+    translateSpy.calls.reset();
     component.activeTab = 'questions';
     fixture.detectChanges();
 
@@ -1153,11 +1170,23 @@ describe('ContributorDashboardStatsPageComponent', () => {
       '.oppia-details-table tbody tr'
     );
     expect(skillRows[0].textContent).toContain(
-      'I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_QUESTION_NEEDED'
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED'
     );
     expect(skillRows[1].textContent).toContain(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED'
     );
     expect(skillRows[2].textContent).not.toContain('MORE_QUESTION');
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED',
+      {count: 1, messageFormat: true}
+    );
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED',
+      {count: 2, messageFormat: true}
+    );
+    expect(translateSpy).not.toHaveBeenCalledWith(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED',
+      {count: 0, messageFormat: true}
+    );
   });
 });

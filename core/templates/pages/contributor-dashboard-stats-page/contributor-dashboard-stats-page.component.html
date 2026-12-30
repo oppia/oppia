@@ -273,9 +273,7 @@
                     </div>
                     <ng-container *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) as remainingCount">
                       <div *ngIf="remainingCount > 0">
-                        {{ remainingCount === 1
-                          ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_TRANSLATION_NEEDED' | translate)
-                          : ('I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: remainingCount}) }}
+                        {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: remainingCount, messageFormat: true} }}
                       </div>
                     </ng-container>
                   </td>
@@ -317,9 +315,7 @@
                     </div>
                     <ng-container *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) as remainingCount">
                       <div *ngIf="remainingCount > 0">
-                        {{ remainingCount === 1
-                          ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_QUESTION_NEEDED' | translate)
-                          : ('I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: remainingCount}) }}
+                        {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: remainingCount, messageFormat: true} }}
                       </div>
                     </ng-container>
                   </td>
