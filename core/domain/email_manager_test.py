@@ -8520,6 +8520,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             [
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
                 constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+                constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
             ],
         )
@@ -8727,6 +8728,7 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             [
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
                 constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+                constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
                 constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
             ],
         )
@@ -8762,9 +8764,8 @@ class CDUserEmailTest(test_utils.EmailTestBase):
             'The Oppia team has removed you from the translation reviewer role '
             'in the हिन्दी (hindi) language. You won\'t be able to review '
             'translation suggestions made by contributors in the हिन्दी (hindi)'
-            ' language any more, but you can still contribute translations '
-            'through the <a href="https://www.oppia.org/contributor-dashboard">'
-            'Contributor Dashboard</a>.<br><br>'
+            ' language any more. Any permissions you have for other languages '
+            'or roles are unchanged.<br><br>'
             'Thanks, and happy contributing!<br><br>'
             'Best wishes,<br>'
             'The Oppia Community'
@@ -8914,6 +8915,45 @@ class CDUserEmailTest(test_utils.EmailTestBase):
         self.assertEqual(
             sent_email_model.intent, feconf.EMAIL_INTENT_REMOVE_CD_USER
         )
+
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+        ]
+    )
+    def test_removed_translation_submitter_email_with_remaining_rights(
+        self,
+    ) -> None:
+        expected_email_html_body = (
+            'Hi translator,<br><br>'
+            'The Oppia team has removed you from the translation submitter '
+            'role in the हिन्दी (hindi) language. You won\'t be able to submit '
+            'translation suggestions in the हिन्दी (hindi) language any more. '
+            'Any permissions you have for other languages or roles are '
+            'unchanged.<br><br>'
+            'Thanks, and happy contributing!<br><br>'
+            'Best wishes,<br>'
+            'The Oppia Community'
+        )
+        for has_remaining_rights in [False, True]:
+            with self.subTest(has_remaining_rights=has_remaining_rights):
+                if has_remaining_rights:
+                    user_services.allow_user_to_submit_translation_in_language(
+                        self.translation_reviewer_id, 'es'
+                    )
+                email_manager.send_email_to_removed_cd_user(
+                    self.translation_reviewer_id,
+                    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+                    language_code='hi',
+                )
+                messages = self._get_sent_email_messages(
+                    self.TRANSLATION_REVIEWER_EMAIL
+                )
+                self.assertEqual(messages[-1].html, expected_email_html_body)
+                self.assertEqual(
+                    messages[-1].subject,
+                    'You have been unassigned as a translation submitter',
+                )
 
     def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
 
@@ -9216,6 +9256,121 @@ class CurriculumAdminsChapterNotificationsReminderMailTests(
             email_manager.send_reminder_mail_to_notify_curriculum_admins(
                 [mock.Mock()], [mock.Mock()]
             )
+        self.assertEqual(logs, ['This app cannot send emails to users.'])
+
+
+class TemporarilyUnpublishedStoryMailTests(test_utils.EmailTestBase):
+    CURRICULUM_ADMIN_1_USERNAME: Final = 'user1'
+    CURRICULUM_ADMIN_1_EMAIL: Final = 'user1@community.org'
+    CURRICULUM_ADMIN_2_USERNAME: Final = 'user2'
+    CURRICULUM_ADMIN_2_EMAIL: Final = 'user2@community.org'
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(
+            self.CURRICULUM_ADMIN_1_EMAIL, self.CURRICULUM_ADMIN_1_USERNAME
+        )
+        self.admin_1_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_1_EMAIL
+        )
+        self.signup(
+            self.CURRICULUM_ADMIN_2_EMAIL, self.CURRICULUM_ADMIN_2_USERNAME
+        )
+        self.admin_2_id = self.get_user_id_from_email(
+            self.CURRICULUM_ADMIN_2_EMAIL
+        )
+
+    @test_utils.set_platform_parameters(
+        [
+            (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
+            (param_list.ParamName.EMAIL_SENDER_NAME, 'Oppia'),
+            (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
+            (param_list.ParamName.SYSTEM_EMAIL_NAME, '.'),
+            (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+            (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'admin@example.com'),
+            (
+                param_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS,
+                DEV_OPPIA_SITE_URL,
+            ),
+        ]
+    )
+    def test_email_sent_to_all_admins(self) -> None:
+        expected_email_html_body = (
+            'Dear Curriculum Admin, <br><br>'
+            'The story <a href="%s%s/story_1">Story</a> in the topic Topic '
+            'was temporarily unpublished by editor. Please make sure it is '
+            'republished within 24 hours.<br><br>'
+            'Regards,<br> Oppia Foundation'
+        ) % (DEV_OPPIA_SITE_URL, feconf.STORY_EDITOR_URL_PREFIX)
+
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id, self.admin_2_id],
+            'story_1',
+            'Story',
+            'Topic',
+            'editor',
+        )
+
+        for email in [
+            self.CURRICULUM_ADMIN_1_EMAIL,
+            self.CURRICULUM_ADMIN_2_EMAIL,
+        ]:
+            messages = self._get_sent_email_messages(email)
+            self.assertEqual(len(messages), 1)
+            self.assertEqual(messages[0].html, expected_email_html_body)
+
+        all_models: Sequence[email_models.SentEmailModel] = (
+            email_models.SentEmailModel.get_all().fetch()
+        )
+        self.assertEqual(len(all_models), 2)
+        sent_email_model = all_models[0]
+        self.assertEqual(
+            sent_email_model.subject, 'Story temporarily unpublished: Story'
+        )
+        self.assertEqual(sent_email_model.sender_id, feconf.SYSTEM_COMMITTER_ID)
+        self.assertEqual(
+            sent_email_model.intent,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
+        )
+
+    def test_email_escapes_story_title_and_topic_name_in_body(self) -> None:
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.admin_1_id],
+            'story_1',
+            'Add & Subtract',
+            'Math & Logic',
+            'editor',
+        )
+
+        messages = self._get_sent_email_messages(self.CURRICULUM_ADMIN_1_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertIn(
+            'Add &amp; Subtract</a> in the topic Math &amp; Logic',
+            messages[0].html,
+        )
+        self.assertEqual(
+            messages[0].subject, 'Story temporarily unpublished: Add & Subtract'
+        )
+
+    def test_email_not_sent_if_no_admins_to_notify(self) -> None:
+        with self.capture_logging(min_level=logging.ERROR) as logs:
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
+        self.assertEqual(logs, ['There were no curriculum admins to notify.'])
+
+    def test_email_not_sent_when_transactional_emails_disabled(self) -> None:
+        with (
+            self.swap(feconf, 'CAN_SEND_TRANSACTIONAL_EMAILS', False),
+            self.capture_logging(min_level=logging.ERROR) as logs,
+        ):
+            email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+                [self.admin_1_id], 'story_1', 'Story', 'Topic', 'editor'
+            )
+
+        self.assertEqual(len(self._get_all_sent_email_messages()), 0)
         self.assertEqual(logs, ['This app cannot send emails to users.'])
 
 

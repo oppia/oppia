@@ -56,7 +56,9 @@ from typing import Any, Callable, Dict, List, Optional, Type, TypeVar
 # Note: '_SelfBaseHandlerType' is a private type variable because it is only
 # supposed to denote the 'self' argument of the handler function that the
 # decorator is decorating. So, do not make it public type variable in future.
-_SelfBaseHandlerType = Type[base.BaseHandler]
+_SelfBaseHandlerType = Type[
+    base.BaseHandler[Any, Any]  # pylint: disable=any-type-used
+]
 # Note: '_GenericHandlerFunctionReturnType' is a private type variable because
 # it is only supposed to denote the return type of handler function that the
 # decorator is decorating. So, do not make it public type variable in future.
@@ -1300,7 +1302,10 @@ def can_manage_contributors_role(
                 self.user.actions
             ):
                 return handler(self, category, **kwargs)
-        elif category == (constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION):
+        elif category in [
+            constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+        ]:
             if role_services.ACTION_MANAGE_TRANSLATION_CONTRIBUTOR_ROLES in (
                 self.user.actions
             ):
