@@ -20,6 +20,7 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {fakeAsync, tick} from '@angular/core/testing';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {By} from '@angular/platform-browser';
 
 import {StateContentEditorComponent} from './state-content-editor.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -215,6 +216,26 @@ describe('StateContentEditorComponent', () => {
       expect(component.saveStateContent.emit).not.toHaveBeenCalled();
     }));
 
+    it('should skip autosave when an edit is reverted before the timer fires', fakeAsync(() => {
+      component.updateContentHtml('Pending edit');
+      tick(300);
+      component.updateContentHtml('Start');
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.savedMemento.html).toBe('Start');
+    }));
+
+    it('should autosave content at the exact length limit', fakeAsync(() => {
+      const content = 'a'.repeat(4500);
+      component.updateContentHtml(content);
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', content)
+      );
+    }));
+
     it('should skip content that exceeds the length limit', fakeAsync(() => {
       component.updateContentHtml('a'.repeat(4501));
       tick(500);
@@ -272,6 +293,40 @@ describe('StateContentEditorComponent', () => {
       expect(component.saveStateContent.emit).toHaveBeenCalledTimes(1);
       expect(stateContentService.displayed.html).toBe('Autosaved edit');
       expect(component.contentEditorIsOpen).toBeFalse();
+    }));
+
+    it('should discard the first pending edit when the Cancel button is clicked', fakeAsync(() => {
+      fixture.detectChanges();
+      component.updateContentHtml('Pending edit');
+      tick(100);
+
+      fixture.debugElement
+        .query(By.css('button.btn-secondary'))
+        .triggerEventHandler('click', null);
+      fixture.destroy();
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.displayed.html).toBe('Start');
+      expect(component.contentEditorIsOpen).toBeFalse();
+    }));
+
+    it('should start a new autosave timer after reopening a cancelled edit', fakeAsync(() => {
+      component.updateContentHtml('Cancelled edit');
+      tick(300);
+      component.cancelEdit();
+      component.openStateContentEditor();
+      component.updateContentHtml('New edit');
+      tick(200);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+
+      tick(300);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'New edit')
+      );
+      expect(stateContentService.savedMemento.html).toBe('New edit');
     }));
 
     it('should save a pending edit immediately when Save Content is clicked', fakeAsync(() => {
