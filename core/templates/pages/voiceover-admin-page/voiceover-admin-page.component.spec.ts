@@ -95,6 +95,41 @@ describe('Voiceover Admin Page component ', () => {
     languageUtilService = TestBed.inject(LanguageUtilService);
   });
 
+  it('should associate the exploration ID input with its label', fakeAsync(() => {
+    spyOn(
+      voiceoverBackendApiService,
+      'fetchVoiceoverAdminDataAsync'
+    ).and.returnValue(
+      Promise.resolve({
+        languageAccentMasterList: {},
+        languageCodesMapping: {},
+        autoGeneratableLanguageAccentCodes: [],
+      })
+    );
+
+    fixture.detectChanges();
+    tick();
+
+    component.pageIsInitialized = true;
+    component.isExplorationDataResponseContainerShown = false;
+    fixture.detectChanges();
+
+    const input: HTMLInputElement = fixture.nativeElement.querySelector(
+      '#voiceover-exploration-id'
+    );
+    const label: HTMLLabelElement = fixture.nativeElement.querySelector(
+      'label[for="voiceover-exploration-id"]'
+    );
+
+    expect(input).toBeTruthy();
+    expect(label).toBeTruthy();
+    expect(label.control).toBe(input);
+    expect(label.textContent?.trim()).toBe('Exploration ID:');
+
+    flush();
+    discardPeriodicTasks();
+  }));
+
   it('should initialize the component', fakeAsync(() => {
     let languageAccentMasterList = {
       en: {

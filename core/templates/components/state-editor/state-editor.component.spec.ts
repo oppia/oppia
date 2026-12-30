@@ -282,4 +282,14 @@ describe('State Editor Component', () => {
 
     expect(stateEditorService.onStateEditorInitialized.emit).toHaveBeenCalled();
   });
+
+  it('should render the Content card title as a level 2 heading', () => {
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector(
+      '.oppia-exp-content-card-header'
+    );
+
+    expect(heading.tagName).toBe('H2');
+  });
 });

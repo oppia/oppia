@@ -92,4 +92,12 @@ describe('ClassroomSummaryTileComponent', () => {
       'We are working on more classrooms just for you. Check back soon!'
     );
   });
+
+  it('should render the classroom name as a level 2 heading', () => {
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector('.classroom-name');
+
+    expect(heading.tagName).toBe('H2');
+  });
 });

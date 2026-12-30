@@ -36,6 +36,8 @@
 }
 
 .oppia-collection-footer .oppia-share-collection-footer {
+  font-size: 18px;
+  font-weight: 500;
   line-height: 0.6;
   padding-right: 20px;
   padding-top: 16px;

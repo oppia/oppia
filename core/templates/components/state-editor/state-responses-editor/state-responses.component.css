@@ -174,3 +174,10 @@ state-responses .state-responses-header-container {
     margin-top: 20px;
   }
 }
+
+h2.oppia-exp-answer-card-header {
+  color: #222;
+  font-weight: bold;
+  line-height: 1.1;
+  margin: 0;
+}
