@@ -545,6 +545,10 @@ const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
 const contactUsContentCard = '.e2e-test-contact-page-content';
 const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
 
+interface FeaturedActivitySummary {
+  title: string;
+}
+
 export class LoggedOutUser extends BaseUser {
   /**
    * Changes the language of the lesson.
@@ -4804,7 +4808,9 @@ export class LoggedOutUser extends BaseUser {
   /**
    * Views all featured activities on the community library page.
    */
-  private async viewAllFeaturedActivities(): Promise<{title: string}[]> {
+  private async viewAllFeaturedActivities(): Promise<
+    FeaturedActivitySummary[]
+  > {
     await this.expectElementToBeVisible(libraryExplorationsGroupSelector);
 
     const featuredActivities = await this.page.$$eval(

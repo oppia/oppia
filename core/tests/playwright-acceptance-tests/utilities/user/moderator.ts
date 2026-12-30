@@ -29,6 +29,11 @@ const featuredActivitiesHeaderSelector = '.e2e-test-featured-activities-header';
 const toastMessageSelector = '.e2e-test-toast-message';
 const errorModalSelector = '.oppia-error-modal-window';
 
+interface WaitForElementCountArgs {
+  selector: string;
+  expectedCount: number;
+}
+
 export class Moderator extends BaseUser {
   /**
    * Navigates to the Featured Activities tab on the moderator page.
@@ -81,7 +86,7 @@ export class Moderator extends BaseUser {
     await this.clickOnElementWithText('Add element');
 
     await this.page.waitForFunction(
-      ({selector, expectedCount}: {selector: string; expectedCount: number}) =>
+      ({selector, expectedCount}: WaitForElementCountArgs) =>
         document.querySelectorAll(selector).length >= expectedCount,
       {selector: explorationIDField, expectedCount: previousFieldCount + 1}
     );
@@ -144,7 +149,7 @@ export class Moderator extends BaseUser {
 
     await this.clickOnElement(deleteButton);
     await this.page.waitForFunction(
-      ({selector, expectedCount}: {selector: string; expectedCount: number}) =>
+      ({selector, expectedCount}: WaitForElementCountArgs) =>
         document.querySelectorAll(selector).length === expectedCount,
       {
         selector: featuredActivityRowSelector,
