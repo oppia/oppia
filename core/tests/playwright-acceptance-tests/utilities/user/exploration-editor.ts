@@ -254,12 +254,10 @@ const saveRecommendationModalSelector = '.e2e-test-save-prompt-modal';
 const saveRecommendationModalSaveButtonSelector =
   'button.e2e-test-recommendation-prompt-save-button';
 const removeInteractionButttonSelector = '.e2e-test-delete-interaction';
-const nodeWarningSignSelector = '.e2e-test-node-warning-sign';
 const creatorDashboardMenuLink = '.e2e-test-creator-dashboard-link';
 const cardHeightLimitWarningSelector = '.e2e-test-card-height-limit-warning';
 const outcomeFeedbackSelector = '.e2e-test-edit-outcome-feedback-button';
 const selectedInteractionNameSelector = '.e2e-test-selected-interaction-name';
-const commonModalBodySelector = '.e2e-test-modal-body';
 const goalWarningSelector = '.e2e-test-exploration-objective-warning';
 const profileDropdown = '.e2e-test-profile-dropdown';
 const nextCardButtonSelector = '.e2e-test-next-card-button';
@@ -2166,20 +2164,6 @@ export class ExplorationEditor extends BaseUser {
    * Expects the node warning sign to be visible or hidden.
    * @param visible - Whether the node warning sign should be visible.
    */
-  async expectNodeWariningSignToBeVisible(
-    visible: boolean = true
-  ): Promise<void> {
-    // Nodes are not rendered in the mobile viewport.
-    if (this.isViewportAtMobileWidth()) {
-      showMessage(
-        'Skipping node warning sign check on mobile viewport because nodes are not visible.'
-      );
-      return;
-    }
-
-    await this.expectElementToBeVisible(nodeWarningSignSelector, visible);
-  }
-
   /**
    * Helper function to reliably expand the mobile navbar and open its dropdown menu.
    */
@@ -3360,13 +3344,17 @@ export class ExplorationEditor extends BaseUser {
    * @param {string} cardName - The name of the card to check.
    */
   async expectExplorationGraphToContainCard(cardName: string): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
+    const isMobile = this.isViewportAtMobileWidth();
+    if (isMobile) {
       await this.openExplorationStateGraphInMobileView();
     }
 
-    const scopedStateNodeGroupSelector = this.isViewportAtMobileWidth()
+    const scopedStateNodeGroupSelector = isMobile
       ? `${explorationStateGraphModalSelector} ${stateNodeGroupSelector}`
       : stateNodeGroupSelector;
+    const scopedStateNodeSelector = isMobile
+      ? `${explorationStateGraphModalSelector} ${stateNodeSelector}`
+      : stateNodeSelector;
     await this.page.waitForSelector(scopedStateNodeGroupSelector);
 
     const truncatedCardName = this.truncateCardName(cardName);
@@ -3389,14 +3377,14 @@ export class ExplorationEditor extends BaseUser {
         );
       },
       {
-        selector: stateNodeSelector,
+        selector: scopedStateNodeSelector,
         fullName: cardName,
         truncatedName: truncatedCardName,
       },
       {timeout: 60000}
     );
 
-    if (this.isViewportAtMobileWidth()) {
+    if (isMobile) {
       await this.clickOnElementWithSelector(closeModalButtonSelector);
       await this.expectElementToBeVisible(
         explorationStateGraphModalSelector,
@@ -3859,14 +3847,6 @@ export class ExplorationEditor extends BaseUser {
     expect(actualPlaceholder.trim()).toBe(placeholder);
   }
 
-  async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
-    await this.expectElementToBeVisible(commonModalTitleSelector);
-    await this.expectTextContentToContain(
-      commonModalBodySelector,
-      expectedHint
-    );
-  }
-
   async waitForSolutionButtonToBeVisible(wrongAnswer: string): Promise<void> {
     const viewSolutionSelector = '.e2e-test-view-solution';
     const hintSelector = '.e2e-test-view-hint';
@@ -3910,11 +3890,6 @@ export class ExplorationEditor extends BaseUser {
       .waitFor({state: 'visible', timeout: 60000});
   }
 
-  async navigateToPreferencesPage(): Promise<void> {
-    await this.clickOnElementWithSelector('.e2e-test-profile-dropdown');
-    await this.clickOnElementWithSelector('.e2e-test-preferences-link');
-  }
-
   async updatePreferredSiteLanguage(language: string): Promise<void> {
     await this.clickOnElementWithSelector('.e2e-test-site-language-selector');
     await this.clickOnElementWithSelectorAndText('.mat-option', language);
@@ -3930,19 +3905,6 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(
       'button.e2e-test-save-changes-button[disabled]'
     );
-  }
-
-  async expectResponseFeedbackToBe(expectedFeedback: string): Promise<void> {
-    await this.expectElementToBeVisible(
-      '.e2e-test-conversation-feedback-latest'
-    );
-    const text = await this.page.$eval(
-      '.e2e-test-conversation-feedback-latest',
-      el => el.textContent || ''
-    );
-    if (!text.includes(expectedFeedback)) {
-      throw new Error(`Expected feedback ${expectedFeedback} but got ${text}`);
-    }
   }
 
   /**
@@ -5048,13 +5010,11 @@ export class ExplorationEditor extends BaseUser {
               .trim()
         );
 
-        const normalizedDestination = selectedDestinationText.toLowerCase();
-        const normalizedCurrentCardName = currentCardName.toLowerCase();
-        expect(normalizedDestination).not.toBe('');
+        expect(selectedDestinationText).not.toBe('');
         const isSelfLoopDestination =
-          normalizedDestination === '(try again)' ||
-          (normalizedCurrentCardName !== '' &&
-            normalizedDestination === normalizedCurrentCardName);
+          selectedDestinationText === '(try again)' ||
+          (currentCardName !== '' &&
+            selectedDestinationText === currentCardName);
         expect(isSelfLoopDestination).toBe(true);
       } finally {
         const cancelDestinationButton = await this.page.$(

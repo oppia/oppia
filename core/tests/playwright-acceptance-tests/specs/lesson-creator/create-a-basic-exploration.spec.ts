@@ -360,7 +360,7 @@ test.describe('Lesson Creator', function () {
   });
 
   test('should view exploration with global language as Spanish', async function () {
-    await explorationEditor.navigateToPreferencesPage();
+    await explorationEditor.navigateToPreferencesPageUsingProfileDropdown();
     await explorationEditor.updatePreferredSiteLanguage('Español');
     await explorationEditor.savePreferencesChanges();
 
