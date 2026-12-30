@@ -24,10 +24,13 @@ import logging
 from core import feconf
 from core.domain import contributor_dashboard_stats_services, topic_domain
 from core.storage.base_model import gae_models as base_models
+from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 from core.tests import test_utils
+
+from typing import List, Optional
 
 
 class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
@@ -209,6 +212,83 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             question_count=0,
         )
         self.skill_opp_3.put()
+        for exp_id in ('exp_1', 'exp_2', 'exp_3'):
+            self._save_exploration_summary(exp_id, 'en')
+        self._save_topic_summary(
+            self.topic, 'story_1', ['exp_1', 'exp_2', 'exp_3']
+        )
+
+    def _save_exploration_summary(
+        self, exp_id: str, language_code: str
+    ) -> None:
+        """Creates the lightweight source-language metadata for a test chapter."""
+        exp_models.ExpSummaryModel(
+            id=exp_id,
+            title='Chapter',
+            category='Algebra',
+            objective='Learn algebra',
+            language_code=language_code,
+            community_owned=False,
+        ).put()
+
+    def test_excludes_chapters_in_target_language(self) -> None:
+        self._save_exploration_summary('exp_1', 'hi')
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+            'hi'
+        )
+        topic = stats['topic_stats'][0]
+        translation = topic['translation_stats_by_language']['hi']
+        self.assertEqual(topic['total_chapters_count'], 3)
+        self.assertEqual(translation['total_chapters_count'], 2)
+        self.assertEqual(translation['total_cards_count'], 20)
+        self.assertEqual(translation['translated_cards_count'], 10)
+
+    def _save_topic_summary(
+        self, topic: topic_models.TopicModel, story_id: str, exp_ids: List[str]
+    ) -> None:
+        """Creates a topic summary containing only published test chapters."""
+        topic_models.TopicSummaryModel(
+            id=topic.id,
+            name=topic.name,
+            canonical_name=topic.canonical_name,
+            language_code=topic.language_code,
+            url_fragment=topic.url_fragment,
+            topic_model_last_updated=topic.last_updated,
+            topic_model_created_on=topic.created_on,
+            canonical_story_count=1,
+            additional_story_count=0,
+            total_skill_count=len(topic.uncategorized_skill_ids),
+            total_published_node_count=len(exp_ids),
+            uncategorized_skill_count=len(topic.uncategorized_skill_ids),
+            subtopic_count=0,
+            version=topic.version,
+            published_story_exploration_mapping={story_id: exp_ids},
+        ).put()
+
+    def test_excludes_opportunities_for_unpublished_stories(self) -> None:
+        opportunity_models.ExplorationOpportunitySummaryModel(
+            id='exp_unpublished_story',
+            topic_id=self.topic_id,
+            topic_name='Algebra',
+            story_id='unpublished_story',
+            story_title='Temporarily Unpublished',
+            chapter_title='Unpublished Chapter',
+            content_count=10,
+            incomplete_translation_language_codes=['hi'],
+            translation_counts={},
+            language_codes_with_assigned_voice_artists=[],
+            language_codes_needing_voice_artists=[],
+        ).put()
+        self._save_topic_summary(self.topic, 'story_1', ['exp_2'])
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+        topic_stat = stats['topic_stats'][0]
+        self.assertEqual(topic_stat['total_chapters_count'], 1)
+        self.assertEqual(topic_stat['total_cards_count'], 10)
+        self.assertTrue(
+            topic_stat['translation_stats_by_language']['hi'][
+                'is_topic_completed'
+            ]
+        )
 
     def test_get_contributor_dashboard_stats_returns_expected_structure(
         self,
@@ -237,6 +317,10 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
 
         q_stats = topic_stat['question_stats']
         self.assertEqual(q_stats['total_skills_count'], 3)
+        self.assertEqual(q_stats['total_questions_reviewed'], 17)
+        self.assertEqual(q_stats['total_questions_submitted'], 18)
+        self.assertEqual(q_stats['progress_percentage'], 50.0)
+        self.assertEqual(q_stats['submission_progress_percentage'], 53.3)
         self.assertEqual(q_stats['completed_skills_count'], 1)
         self.assertEqual(q_stats['in_progress_skills_count'], 1)
         self.assertEqual(q_stats['unstarted_skills_count'], 1)
@@ -244,6 +328,46 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         summary = stats['summary_stats']
         self.assertGreaterEqual(summary['total_topics_count'], 1)
         self.assertGreaterEqual(summary['total_chapters_count'], 3)
+
+    def test_includes_subtopic_skills_and_fetches_only_topic_skills(
+        self,
+    ) -> None:
+        subtopic = topic_domain.Subtopic.create_default_subtopic(
+            1, 'Equations', 'equations'
+        )
+        subtopic.skill_ids = ['skill_2', 'skill_3']
+        self.topic.subtopics = [subtopic.to_dict()]
+        self.topic.subtopic_schema_version = (
+            feconf.CURRENT_SUBTOPIC_SCHEMA_VERSION
+        )
+        self.topic.uncategorized_skill_ids = ['skill_1']
+        self.topic.update_timestamps()
+        base_models.BaseModel.put_multi([self.topic])
+        opportunity_models.SkillOpportunityModel(
+            id='unrelated_skill',
+            skill_description='Unrelated',
+            question_count=10,
+        ).put()
+        original_get_multi = opportunity_models.SkillOpportunityModel.get_multi
+
+        def get_multi(
+            skill_ids: List[str],
+        ) -> List[Optional[opportunity_models.SkillOpportunityModel]]:
+            self.assertEqual(skill_ids, ['skill_1', 'skill_2', 'skill_3'])
+            return original_get_multi(skill_ids)
+
+        with self.swap(
+            opportunity_models.SkillOpportunityModel, 'get_multi', get_multi
+        ):
+            stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
+
+        q_stats = stats['topic_stats'][0]['question_stats']
+        self.assertEqual(q_stats['total_skills_count'], 3)
+        self.assertEqual(q_stats['target_questions_count'], 30)
+        self.assertEqual(q_stats['total_questions_reviewed'], 17)
+        self.assertEqual(q_stats['total_questions_submitted'], 18)
+        self.assertEqual(q_stats['progress_percentage'], 50.0)
+        self.assertEqual(q_stats['submission_progress_percentage'], 53.3)
 
     def test_get_contributor_dashboard_stats_stalled_and_completed_topic(
         self,
@@ -302,6 +426,8 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         exp_opp.last_updated = past_time
         exp_opp.update_timestamps(update_last_updated_time=False)
         exp_opp.put()
+        self._save_exploration_summary('exp_geom', 'en')
+        self._save_topic_summary(topic, 'story_geom', ['exp_geom'])
 
         stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
         geom_stat = next(

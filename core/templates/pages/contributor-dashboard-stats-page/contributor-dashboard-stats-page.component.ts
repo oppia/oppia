@@ -184,7 +184,13 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   }
 
   private getFilteredTopics(): TopicStat[] {
-    let topics = [...this.topicStats];
+    let topics = this.topicStats.filter(topic => {
+      if (this.activeTab === 'questions') {
+        return true;
+      }
+      const stats = this.getTranslationStatsForTopic(topic);
+      return stats !== null && stats.totalChaptersCount > 0;
+    });
 
     // Filter by topic search query.
     if (this.searchQuery.trim().length > 0) {

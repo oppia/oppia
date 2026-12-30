@@ -356,6 +356,23 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.getTopicStatus(inProgressTopic)).toBe('in-progress');
   });
 
+  it('should hide topics without chapters eligible for translation', async () => {
+    await component.loadStatsData();
+    const topic = component.topicStats[0];
+    component.topicStats = [
+      {
+        ...topic,
+        translationStatsByLanguage: {
+          hi: {...topic.translationStatsByLanguage.hi, totalChaptersCount: 0},
+        },
+      },
+    ];
+    expect(component.getActionableTopics()).toEqual([]);
+    expect(component.getCompletedTopics()).toEqual([]);
+    component.setActiveTab('questions');
+    expect(component.getActionableTopics().length).toBe(1);
+  });
+
   it('should filter and sort topics correctly across all filter chips', async () => {
     await component.ngOnInit();
 

@@ -24,7 +24,8 @@ import logging
 
 from core import feconf
 from core.constants import constants
-from core.domain import contributor_dashboard_stats_domain
+from core.domain import contributor_dashboard_stats_domain, topic_fetchers
+from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
@@ -83,22 +84,59 @@ def get_contributor_dashboard_stats(
         else DEFAULT_STATS_LANGUAGE_CODE
     )
 
-    all_exp_opps = list(
-        opportunity_models.ExplorationOpportunitySummaryModel.get_all()
+    topic_summaries = topic_models.TopicSummaryModel.get_multi(
+        list(published_topics_by_id)
+    )
+    published_exp_ids_by_topic = {
+        summary.id: {
+            exp_id
+            for exp_ids in summary.published_story_exploration_mapping.values()
+            for exp_id in exp_ids
+        }
+        for summary in topic_summaries
+        if summary is not None
+    }
+    published_exp_ids = sorted(
+        {
+            exp_id
+            for exp_ids in published_exp_ids_by_topic.values()
+            for exp_id in exp_ids
+        }
+    )
+    exp_opps = opportunity_models.ExplorationOpportunitySummaryModel.get_multi(
+        published_exp_ids
     )
     exp_opps_by_topic: DefaultDict[
         str, List[opportunity_models.ExplorationOpportunitySummaryModel]
     ] = collections.defaultdict(list)
-    for opp in all_exp_opps:
-        if opp.topic_id in published_topic_ids:
+    for opp in exp_opps:
+        if opp is not None and opp.id in published_exp_ids_by_topic.get(
+            opp.topic_id, set()
+        ):
             exp_opps_by_topic[opp.topic_id].append(opp)
 
+    source_languages = {
+        summary.id: summary.language_code
+        for summary in exp_models.ExpSummaryModel.get_multi(published_exp_ids)
+        if summary is not None
+    }
     in_review_trans_by_exp, in_review_questions_by_skill = (
         _get_in_review_counts(target_lang_code)
     )
 
-    all_skill_opps = list(opportunity_models.SkillOpportunityModel.get_all())
-    skills_by_id = {s.id: s for s in all_skill_opps}
+    skill_ids_by_topic = {
+        topic_id: topic_fetchers.get_topic_from_model(topic).get_all_skill_ids()
+        for topic_id, topic in published_topics_by_id.items()
+    }
+    skill_ids = sorted(
+        {
+            skill_id
+            for topic_skill_ids in skill_ids_by_topic.values()
+            for skill_id in topic_skill_ids
+        }
+    )
+    skill_opps = opportunity_models.SkillOpportunityModel.get_multi(skill_ids)
+    skills_by_id = {s.id: s for s in skill_opps if s is not None}
 
     topic_stats_list: List[
         contributor_dashboard_stats_domain.TopicStatsDict
@@ -122,19 +160,25 @@ def get_contributor_dashboard_stats(
             topic_last_updated = max(topic_last_updated, opp_last_updated)
 
         is_stalled = (now - topic_last_updated).days > STALLED_DAYS_THRESHOLD
+        translatable_opps = [
+            opp
+            for opp in opps
+            if opp.id in source_languages
+            and source_languages[opp.id] != target_lang_code
+        ]
         translation_stats_by_lang = {
             target_lang_code: _build_translation_stats_for_topic(
-                opps,
+                translatable_opps,
                 target_lang_code,
                 lang_name_by_code[target_lang_code],
-                topic_cards_count,
+                sum(opp.content_count for opp in translatable_opps),
                 topic_last_updated,
                 in_review_trans_by_exp,
             )
         }
         question_stats, topic_questions_reviewed = (
             _build_question_stats_for_topic(
-                topic,
+                skill_ids_by_topic[topic_id],
                 skills_by_id,
                 in_review_questions_by_skill,
                 topic_last_updated,
@@ -375,7 +419,7 @@ def _build_translation_stats_for_topic(
 
 
 def _build_question_stats_for_topic(
-    topic: topic_models.TopicModel,
+    topic_skill_ids: List[str],
     skills_by_id: Dict[str, opportunity_models.SkillOpportunityModel],
     in_review_questions_by_skill: Dict[str, int],
     topic_last_updated: datetime.datetime,
@@ -383,7 +427,7 @@ def _build_question_stats_for_topic(
     """Computes practice question statistics for a topic.
 
     Args:
-        topic: TopicModel. The topic model.
+        topic_skill_ids: list(str). IDs of all skills in the topic.
         skills_by_id: dict(str, SkillOpportunityModel). Skill opportunities.
         in_review_questions_by_skill: dict(str, int). In-review counts.
         topic_last_updated: datetime. Fallback timestamp for skill activity.
@@ -392,7 +436,6 @@ def _build_question_stats_for_topic(
         tuple(QuestionTopicStatDict, int). Question stats and total reviewed
         questions count for the topic.
     """
-    topic_skill_ids = getattr(topic, 'uncategorized_skill_ids', [])
     topic_skills = [
         skills_by_id[s_id] for s_id in topic_skill_ids if s_id in skills_by_id
     ]

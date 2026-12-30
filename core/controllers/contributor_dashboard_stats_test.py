@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from core import feconf
 from core.domain import topic_domain
+from core.storage.exploration import gae_models as exp_models
 from core.storage.opportunity import gae_models as opportunity_models
 from core.storage.topic import gae_models as topic_models
 from core.tests import test_utils
@@ -77,6 +78,23 @@ class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):
             'Created topic',
             [{'cmd': topic_domain.CMD_CREATE_NEW}],
         )
+        topic_models.TopicSummaryModel(
+            id=topic_id,
+            name=topic.name,
+            canonical_name=topic.canonical_name,
+            language_code=topic.language_code,
+            url_fragment=topic.url_fragment,
+            topic_model_last_updated=topic.last_updated,
+            topic_model_created_on=topic.created_on,
+            canonical_story_count=1,
+            additional_story_count=0,
+            total_skill_count=1,
+            total_published_node_count=1,
+            uncategorized_skill_count=1,
+            subtopic_count=0,
+            version=topic.version,
+            published_story_exploration_mapping={'story_1': ['exp_1']},
+        ).put()
         exp_opp = opportunity_models.ExplorationOpportunitySummaryModel(
             id='exp_1',
             topic_id=topic_id,
@@ -91,6 +109,14 @@ class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):
             language_codes_needing_voice_artists=[],
         )
         exp_opp.put()
+        exp_models.ExpSummaryModel(
+            id='exp_1',
+            title='Chapter 1',
+            category='Algebra',
+            objective='Learn algebra',
+            language_code='en',
+            community_owned=False,
+        ).put()
 
         skill_opp = opportunity_models.SkillOpportunityModel(
             id='skill_1',
