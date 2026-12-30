@@ -237,6 +237,55 @@ describe('RTE display component', () => {
     discardPeriodicTasks();
   }));
 
+  it('should report non-Error errors when parsing', fakeAsync(() => {
+    const nonError = 'error';
+    const parserSpy = spyOn(
+      rteParserService,
+      'constructFromDomParser'
+    ).and.callFake(() => {
+      throw nonError;
+    });
+    spyOn(
+      localStorageService,
+      'getLastSelectedTranslationLanguageCode'
+    ).and.returnValue('en');
+    let rteString = '<p>Hi</p>';
+
+    expect(() => {
+      let changes: SimpleChanges = {
+        rteString: {
+          previousValue: '',
+          currentValue: rteString,
+          firstChange: true,
+          isFirstChange: () => true,
+        },
+      };
+      component.rteString = rteString;
+      component.ngOnChanges(changes);
+      component.ngAfterViewInit();
+    }).toThrowError(
+      'error\nRTE String: <p><span class="highlightBlock1">Hi</span></p>'
+    );
+
+    parserSpy.and.callThrough();
+    const validRteString = '<p>Valid content</p>';
+    const validChanges: SimpleChanges = {
+      rteString: {
+        previousValue: rteString,
+        currentValue: validRteString,
+        firstChange: false,
+        isFirstChange: () => false,
+      },
+    };
+    component.rteString = validRteString;
+    component.ngOnChanges(validChanges);
+    component.ngAfterViewInit();
+    fixture.detectChanges();
+    flush();
+    expect(fixture.nativeElement.textContent).toContain('Valid content');
+    discardPeriodicTasks();
+  }));
+
   it('should not display type 3 nodes', fakeAsync(() => {
     const removeChildSpy = jasmine.createSpy('Remove child node');
 

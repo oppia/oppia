@@ -429,4 +429,52 @@ describe('TranslationConfigurationTabComponent', () => {
       'Failed to save configuration.'
     );
   }));
+
+  it('should show default warning when rejection is null and recover', fakeAsync(() => {
+    mockApiService.updateTranslationConfigurationAsync.and.returnValues(
+      Promise.reject(null),
+      Promise.resolve(MOCK_CONFIG)
+    );
+
+    component.providerMapping = {hi: 'azure'};
+    component.isAutomaticTranslationEnabled = true;
+
+    component.toggleAutomaticTranslation();
+    tick();
+
+    expect(mockAlertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to save configuration.'
+    );
+
+    component.toggleAutomaticTranslation();
+    tick();
+
+    expect(mockAlertsService.addSuccessMessage).toHaveBeenCalledWith(
+      'Configuration saved successfully.'
+    );
+  }));
+
+  it('should show default warning when error message is not a string and recover', fakeAsync(() => {
+    mockApiService.updateTranslationConfigurationAsync.and.returnValues(
+      Promise.reject({message: 42}),
+      Promise.resolve(MOCK_CONFIG)
+    );
+
+    component.providerMapping = {hi: 'azure'};
+    component.isAutomaticTranslationEnabled = true;
+
+    component.toggleAutomaticTranslation();
+    tick();
+
+    expect(mockAlertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to save configuration.'
+    );
+
+    component.toggleAutomaticTranslation();
+    tick();
+
+    expect(mockAlertsService.addSuccessMessage).toHaveBeenCalledWith(
+      'Configuration saved successfully.'
+    );
+  }));
 });

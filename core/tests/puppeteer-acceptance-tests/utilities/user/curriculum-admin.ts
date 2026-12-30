@@ -24,6 +24,7 @@ import {INTERACTION_TYPES} from './exploration-editor';
 import {LoggedInUser} from './logged-in-user';
 import puppeteer from 'puppeteer';
 import {ElementHandle} from 'puppeteer';
+import {toError} from '../common/puppeteer-utils';
 
 const curriculumAdminThumbnailImage =
   testConstants.data.curriculumAdminThumbnailImage;
@@ -473,7 +474,8 @@ export class CurriculumAdmin extends TopicManager {
           timeout: 5000,
         }
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         showMessage('Classroom details are already visible.');
         return;
@@ -1228,7 +1230,8 @@ export class CurriculumAdmin extends TopicManager {
           visible: true,
         });
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       const newError = new Error(
         `Failed to verify sections of study guide: ${error}`
       );
@@ -1783,7 +1786,7 @@ export class CurriculumAdmin extends TopicManager {
             navigationDropdownInMobileVisibleSelector,
             {hidden: true, timeout: 10000}
           );
-        } catch (error) {
+        } catch {
           await this.page.click(mobileOptionsDropdown);
           await this.page.waitForSelector(
             navigationDropdownInMobileVisibleSelector,
@@ -2307,7 +2310,7 @@ export class CurriculumAdmin extends TopicManager {
       while (true) {
         try {
           await this.page.waitForSelector(removeQuestion, {visible: true});
-        } catch (error) {
+        } catch {
           break;
         }
 
@@ -2325,7 +2328,8 @@ export class CurriculumAdmin extends TopicManager {
             removeQuestionConfirmationButton
           );
           await this.page.waitForSelector(modalDiv, {hidden: true});
-        } catch (error) {
+        } catch (errorValue) {
+          const error = toError(errorValue);
           console.error('Failed to remove question', error.stack);
           throw error;
         }
@@ -2336,7 +2340,8 @@ export class CurriculumAdmin extends TopicManager {
       showMessage(
         `All questions have been successfully removed from the skill "${skillName}".`
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       throw new Error(
         `Failed to remove all questions from the skill "${skillName}"` +
           error.stack
@@ -3033,7 +3038,8 @@ export class CurriculumAdmin extends TopicManager {
             );
           }
         }
-      } catch (error) {
+      } catch (errorValue) {
+        const error = toError(errorValue);
         const newError = new Error(
           `Failed to verify WorkedExamples of skill: ${error}`
         );
@@ -3129,7 +3135,8 @@ export class CurriculumAdmin extends TopicManager {
         {timeout: 60000},
         practiceTabToggle
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error(error.stack);
       throw error;
     }

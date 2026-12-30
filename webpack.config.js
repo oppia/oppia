@@ -16,9 +16,20 @@
  * @fileoverview Custom webpack config for @angular-builders/custom-webpack.
  * Excludes vendored third_party assets from css-minimizer-webpack-plugin to
  * avoid non-actionable warnings from legacy/SCSS syntax in CKEditor skins.
- * Does not modify third_party files or change app CSS/UI behavior.
+ * Loads lazy chunks as classic scripts so CKEditor 4 (which relies on sloppy-mode
+ * this coercion during initialization) keeps working with Angular 13's module
+ * output. Does not modify third_party files or change app CSS/UI behavior.
  */
 module.exports = config => {
+  // CKEditor 4 defines getClientRects via an IIFE evaluated with an unbound
+  // this, so lazy chunks must remain classic scripts rather than Angular 13's
+  // default module scripts. This is global because Angular 13's builder applies
+  // output.scriptType to emitted chunks as a whole; scoping to CKEditor-only
+  // chunks is not safely configurable here. Production build was verified after
+  // this change. TODO: Remove this workaround once CKEditor is upgraded or lazy
+  // chunk loading no longer requires classic scripts.
+  config.output.scriptType = 'text/javascript';
+
   if (config.optimization && Array.isArray(config.optimization.minimizer)) {
     config.optimization.minimizer.forEach(plugin => {
       if (
