@@ -442,6 +442,47 @@
   vertical-align: middle;
 }
 
+.oppia-skill-details-table {
+  min-width: 640px;
+  table-layout: fixed;
+}
+
+.oppia-skill-details-table th {
+  overflow-wrap: anywhere;
+}
+
+.skill-description-cell {
+  width: 38%;
+}
+
+.breakdown-status-cell {
+  min-width: 180px;
+  width: 24%;
+}
+
+.oppia-skill-details-table .breakdown-status-cell {
+  width: 28%;
+}
+
+.breakdown-status-badge {
+  display: inline-block;
+  padding: 3px 9px;
+}
+
+.breakdown-status-counts {
+  color: #475467;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 2px 6px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.breakdown-status-separator {
+  margin-inline-end: 4px;
+}
+
 /* Completed Topics Accordion */
 .completed-accordion-container {
   background-color: #fff;
@@ -488,6 +529,14 @@
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
+  .breakdown-status-counts {
+    flex-direction: column;
+  }
+
+  .breakdown-status-separator {
+    display: none;
+  }
+
   .oppia-stats-kpi-card {
     flex-wrap: wrap;
     gap: 16px;

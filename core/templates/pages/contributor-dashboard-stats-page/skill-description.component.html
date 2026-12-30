@@ -1,0 +1,13 @@
+<div [class.description-collapsed]="hasOverflow && !expanded"
+     class="description-preview"
+     [id]="descriptionId">
+  <div #descriptionText class="description-text">{{ description }}</div>
+</div>
+<button *ngIf="hasOverflow"
+        type="button"
+        class="description-toggle"
+        [attr.aria-expanded]="expanded"
+        [attr.aria-controls]="descriptionId"
+        (click)="toggleExpanded()">
+  {{ (expanded ? 'I18N_CONTRIBUTOR_DASHBOARD_STATS_SHOW_LESS' : 'I18N_CONTRIBUTOR_DASHBOARD_STATS_SHOW_MORE') | translate }}
+</button>

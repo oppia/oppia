@@ -28,6 +28,7 @@ import {
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {LocalStorageService} from 'services/local-storage.service';
 import {ContributorDashboardStatsPageComponent} from './contributor-dashboard-stats-page.component';
+import {SkillDescriptionComponent} from './skill-description.component';
 
 describe('ContributorDashboardStatsPageComponent', () => {
   let component: ContributorDashboardStatsPageComponent;
@@ -236,7 +237,11 @@ describe('ContributorDashboardStatsPageComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, FormsModule],
-      declarations: [ContributorDashboardStatsPageComponent, MockTranslatePipe],
+      declarations: [
+        ContributorDashboardStatsPageComponent,
+        MockTranslatePipe,
+        SkillDescriptionComponent,
+      ],
       providers: [ContributorDashboardStatsBackendApiService],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
@@ -732,6 +737,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.getBreakdownStatusKey('Completed', 0)).toBe(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED'
     );
+    expect(component.getBreakdownStatusKey('Completed', 2)).toBe(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW'
+    );
     expect(component.getBreakdownStatusKey('In-Progress', 4)).toBe(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW'
     );
@@ -776,7 +784,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
     expect(
-      element.querySelector('.oppia-details-table .badge')?.textContent?.trim()
+      element
+        .querySelector('.oppia-details-table .breakdown-status-badge')
+        ?.textContent?.trim()
     ).toBe('I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW');
     expect(
       element
@@ -1158,10 +1168,10 @@ describe('ContributorDashboardStatsPageComponent', () => {
               chapterTitle: 'Ch2',
               contentCount: 10,
               submittedCount: 8,
-              reviewedCount: 8,
-              pendingReviewCount: 0,
+              reviewedCount: 6,
+              pendingReviewCount: 2,
               submissionPercentage: 80,
-              reviewPercentage: 80,
+              reviewPercentage: 60,
               status: 'In-Progress',
               lastActivityDate: '2026-11-20',
             },
@@ -1199,10 +1209,10 @@ describe('ContributorDashboardStatsPageComponent', () => {
             skillDescription: 'Skill 2',
             targetQuestionsCount: 10,
             submittedQuestionsCount: 8,
-            reviewedQuestionsCount: 8,
-            pendingReviewCount: 0,
+            reviewedQuestionsCount: 6,
+            pendingReviewCount: 2,
             submissionPercentage: 80,
-            reviewPercentage: 80,
+            reviewPercentage: 60,
             status: 'In-Progress',
             lastActivityDate: '2026-11-20',
           },
@@ -1224,7 +1234,7 @@ describe('ContributorDashboardStatsPageComponent', () => {
     const translateSpy = spyOn(
       MockTranslatePipe.prototype,
       'transform'
-    ).and.callThrough();
+    ).and.callThrough() as jasmine.Spy;
     component.topicStats = [testTopic];
     component.expandedTopicIds.add(testTopic.topicId);
     component.activeTab = 'translations';
@@ -1233,6 +1243,16 @@ describe('ContributorDashboardStatsPageComponent', () => {
     const chapterRows = fixture.nativeElement.querySelectorAll(
       '.oppia-details-table tbody tr'
     );
+    expect(
+      chapterRows[0].querySelector('.breakdown-status-separator')
+    ).toBeNull();
+    expect(
+      chapterRows[1].querySelector('.breakdown-status-counts')?.textContent
+    ).toContain('I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW');
+    expect(
+      chapterRows[1].querySelector('.breakdown-status-separator')?.textContent
+    ).toBe('·');
+    expect(chapterRows[2].querySelector('.breakdown-status-counts')).toBeNull();
     expect(chapterRows[0].textContent).toContain(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED'
     );
@@ -1260,6 +1280,16 @@ describe('ContributorDashboardStatsPageComponent', () => {
     const skillRows = fixture.nativeElement.querySelectorAll(
       '.oppia-details-table tbody tr'
     );
+    expect(
+      skillRows[0].querySelector('.breakdown-status-separator')
+    ).toBeNull();
+    expect(
+      skillRows[1].querySelector('.breakdown-status-counts')?.textContent
+    ).toContain('I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW');
+    expect(
+      skillRows[1].querySelector('.breakdown-status-separator')?.textContent
+    ).toBe('·');
+    expect(skillRows[2].querySelector('.breakdown-status-counts')).toBeNull();
     expect(skillRows[0].textContent).toContain(
       'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED'
     );

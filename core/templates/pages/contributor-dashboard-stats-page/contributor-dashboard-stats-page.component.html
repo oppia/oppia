@@ -249,7 +249,7 @@
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_TOTAL_CARDS' | translate }}</th>
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SUBMITTED' | translate }}</th>
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate }}</th>
-                  <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_STATUS' | translate }}</th>
+                  <th class="breakdown-status-cell">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_STATUS' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
@@ -258,24 +258,21 @@
                   <td>{{ chapter.contentCount }}</td>
                   <td>{{ chapter.submittedCount }}</td>
                   <td>{{ chapter.reviewedCount }}</td>
-                  <td>
-                    <span class="badge"
-                          [ngClass]="{
-                            'bg-success': chapter.status === 'Completed',
-                            'bg-warning text-dark': chapter.status !== 'Completed' && chapter.pendingReviewCount > 0,
-                            'bg-info text-dark': chapter.status === 'In-Progress' && chapter.pendingReviewCount === 0,
-                            'bg-secondary': chapter.status === 'Not Started' && chapter.pendingReviewCount === 0
-                          }">
+                  <td class="breakdown-status-cell">
+                    <span class="topic-badge breakdown-status-badge"
+                          [ngClass]="'badge-' + getBreakdownStatus(chapter.status, chapter.pendingReviewCount)">
                       {{ getBreakdownStatusKey(chapter.status, chapter.pendingReviewCount) | translate }}
                     </span>
-                    <div *ngIf="chapter.pendingReviewCount > 0">
-                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: chapter.pendingReviewCount} }}
-                    </div>
-                    <ng-container *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) as remainingCount">
-                      <div *ngIf="remainingCount > 0">
+                    <div class="breakdown-status-counts"
+                         *ngIf="chapter.pendingReviewCount > 0 || getRemainingCount(chapter.contentCount, chapter.submittedCount) > 0">
+                      <span *ngIf="chapter.pendingReviewCount > 0">
+                        {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: chapter.pendingReviewCount} }}
+                      </span>
+                      <span *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) as remainingCount">
+                        <span class="breakdown-status-separator" *ngIf="chapter.pendingReviewCount > 0" aria-hidden="true">·</span>
                         {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: remainingCount, messageFormat: true} }}
-                      </div>
-                    </ng-container>
+                      </span>
+                    </div>
                   </td>
                 </tr>
               </tbody>
@@ -284,40 +281,41 @@
 
           <!-- Skills Table for Questions -->
           <div *ngIf="activeTab === 'questions' && topic.questionStats as expQStats">
-            <table class="table table-sm oppia-details-table">
+            <table class="table table-sm oppia-details-table oppia-skill-details-table">
               <thead>
                 <tr>
-                  <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SKILL_DESC' | translate }}</th>
+                  <th class="skill-description-cell">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_SKILL_DESC' | translate }}</th>
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_QUESTIONS_ADDED' | translate }}</th>
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REVIEWED' | translate }}</th>
                   <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REQUIRED_TARGET' | translate }}</th>
-                  <th>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_STATUS' | translate }}</th>
+                  <th class="breakdown-status-cell">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_STATUS' | translate }}</th>
                 </tr>
               </thead>
               <tbody>
                 <tr *ngFor="let skill of expQStats.skills">
-                  <td>{{ skill.skillDescription }}</td>
+                  <td class="skill-description-cell">
+                    <oppia-stats-skill-description [description]="skill.skillDescription"
+                                                    [descriptionId]="'stats-skill-' + topic.topicId + '-' + skill.skillId">
+                    </oppia-stats-skill-description>
+                  </td>
                   <td>{{ skill.submittedQuestionsCount }}</td>
                   <td>{{ skill.reviewedQuestionsCount }}</td>
                   <td>{{ skill.targetQuestionsCount }}</td>
-                  <td>
-                    <span class="badge"
-                          [ngClass]="{
-                            'bg-success': skill.status === 'Completed',
-                            'bg-warning text-dark': skill.status !== 'Completed' && skill.pendingReviewCount > 0,
-                            'bg-primary': skill.status === 'In-Progress' && skill.pendingReviewCount === 0,
-                            'bg-secondary': skill.status === 'Not Started' && skill.pendingReviewCount === 0
-                          }">
+                  <td class="breakdown-status-cell">
+                    <span class="topic-badge breakdown-status-badge"
+                          [ngClass]="'badge-' + getBreakdownStatus(skill.status, skill.pendingReviewCount)">
                       {{ getBreakdownStatusKey(skill.status, skill.pendingReviewCount) | translate }}
                     </span>
-                    <div *ngIf="skill.pendingReviewCount > 0">
-                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: skill.pendingReviewCount} }}
-                    </div>
-                    <ng-container *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) as remainingCount">
-                      <div *ngIf="remainingCount > 0">
+                    <div class="breakdown-status-counts"
+                         *ngIf="skill.pendingReviewCount > 0 || getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) > 0">
+                      <span *ngIf="skill.pendingReviewCount > 0">
+                        {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: skill.pendingReviewCount} }}
+                      </span>
+                      <span *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) as remainingCount">
+                        <span class="breakdown-status-separator" *ngIf="skill.pendingReviewCount > 0" aria-hidden="true">·</span>
                         {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: remainingCount, messageFormat: true} }}
-                      </div>
-                    </ng-container>
+                      </span>
+                    </div>
                   </td>
                 </tr>
               </tbody>

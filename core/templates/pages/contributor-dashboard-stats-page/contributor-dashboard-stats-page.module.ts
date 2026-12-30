@@ -26,6 +26,7 @@ import {toastrConfig} from 'pages/oppia-root/app.module';
 
 import {ContributorDashboardStatsPageComponent} from './contributor-dashboard-stats-page.component';
 import {ContributorDashboardStatsPageRootComponent} from './contributor-dashboard-stats-page-root.component';
+import {SkillDescriptionComponent} from './skill-description.component';
 
 @NgModule({
   imports: [
@@ -43,6 +44,7 @@ import {ContributorDashboardStatsPageRootComponent} from './contributor-dashboar
   declarations: [
     ContributorDashboardStatsPageComponent,
     ContributorDashboardStatsPageRootComponent,
+    SkillDescriptionComponent,
   ],
   entryComponents: [
     ContributorDashboardStatsPageComponent,

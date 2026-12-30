@@ -248,16 +248,28 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     return '/contributor-dashboard?' + params.toString();
   }
 
-  getBreakdownStatusKey(status: string, pendingReviewCount: number): string {
-    if (status === 'Completed') {
-      return 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED';
-    }
+  getBreakdownStatus(
+    status: string,
+    pendingReviewCount: number
+  ): 'needs-review' | 'completed' | 'in-progress' | 'not-started' {
     if (pendingReviewCount > 0) {
-      return 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW';
+      return 'needs-review';
     }
-    return status === 'In-Progress'
-      ? 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_IN_PROGRESS'
-      : 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED';
+    if (status === 'Completed') {
+      return 'completed';
+    }
+    return status === 'In-Progress' ? 'in-progress' : 'not-started';
+  }
+
+  getBreakdownStatusKey(status: string, pendingReviewCount: number): string {
+    const statusKeys = {
+      completed: 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_COMPLETED',
+      'needs-review':
+        'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_SKILL_NEEDS_REVIEW',
+      'in-progress': 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_IN_PROGRESS',
+      'not-started': 'I18N_CONTRIBUTOR_DASHBOARD_STATS_BADGE_NOT_STARTED',
+    };
+    return statusKeys[this.getBreakdownStatus(status, pendingReviewCount)];
   }
 
   getRemainingCount(target: number, submitted: number): number {

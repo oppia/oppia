@@ -426,6 +426,8 @@
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_COVERAGE": "Section heading for practice questions coverage progress on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_NEEDED": "Suffix text showing how many more practice questions are needed for a skill on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_REVIEWED_LABEL": "Label shown next to the review progress percentage on the contributor dashboard stats page.",
+  "I18N_CONTRIBUTOR_DASHBOARD_STATS_SHOW_LESS": "Button that collapses a long skill description within the stats table.",
+  "I18N_CONTRIBUTOR_DASHBOARD_STATS_SHOW_MORE": "Button that expands a long skill description within the stats table.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_CHAPTER_STORY": "Column header for chapter and story title in the translation breakdown table on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_QUESTIONS_ADDED": "Column header for questions added count in the skill breakdown table on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_TABLE_REQUIRED_TARGET": "Column header for required question target count in the skill breakdown table on the contributor dashboard stats page.",
