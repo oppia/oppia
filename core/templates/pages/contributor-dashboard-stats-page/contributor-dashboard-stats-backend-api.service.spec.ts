@@ -39,6 +39,8 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         total_chapters_count: 2,
         total_cards_count: 40,
         question_stats: {
+          last_progress_date: '2026-11-20',
+          is_stalled: false,
           total_skills_count: 2,
           total_questions_submitted: 18,
           total_questions_reviewed: 14,
@@ -70,6 +72,8 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         },
         translation_stats_by_language: {
           hi: {
+            last_progress_date: '2026-11-20',
+            is_stalled: false,
             language_code: 'hi',
             language_name: 'Hindi',
             translated_cards_count: 14,
@@ -98,8 +102,6 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
             ],
           },
         },
-        last_progress_date: '2026-11-20',
-        is_stalled: false,
       },
     ],
     summary_stats: {
@@ -124,6 +126,8 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         totalChaptersCount: 2,
         totalCardsCount: 40,
         questionStats: {
+          lastProgressDate: '2026-11-20',
+          isStalled: false,
           totalSkillsCount: 2,
           totalQuestionsSubmitted: 18,
           totalQuestionsReviewed: 14,
@@ -155,6 +159,8 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
         },
         translationStatsByLanguage: {
           hi: {
+            lastProgressDate: '2026-11-20',
+            isStalled: false,
             languageCode: 'hi',
             languageName: 'Hindi',
             translatedCardsCount: 14,
@@ -183,8 +189,6 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
             ],
           },
         },
-        lastProgressDate: '2026-11-20',
-        isStalled: false,
       },
     ],
     summaryStats: {

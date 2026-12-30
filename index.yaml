@@ -179,6 +179,23 @@ indexes:
 
 - kind: GeneralSuggestionModel
   properties:
+  - name: deleted
+  - name: language_code
+  - name: suggestion_type
+  - name: target_id
+  - name: last_updated
+    direction: desc
+
+- kind: GeneralSuggestionModel
+  properties:
+  - name: deleted
+  - name: suggestion_type
+  - name: target_id
+  - name: last_updated
+    direction: desc
+
+- kind: GeneralSuggestionModel
+  properties:
   - name: author_id
   - name: deleted
   - name: language_code

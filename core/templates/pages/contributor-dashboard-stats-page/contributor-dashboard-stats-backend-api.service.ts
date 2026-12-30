@@ -45,6 +45,8 @@ export interface ChapterStat {
 
 export interface TranslationTopicLanguageStatBackendDict {
   language_code: string;
+  last_progress_date: string;
+  is_stalled: boolean;
   language_name: string;
   translated_cards_count: number;
   submitted_cards_count: number;
@@ -62,6 +64,8 @@ export interface TranslationTopicLanguageStatBackendDict {
 
 export interface TranslationTopicLanguageStat {
   languageCode: string;
+  lastProgressDate: string;
+  isStalled: boolean;
   languageName: string;
   translatedCardsCount: number;
   submittedCardsCount: number;
@@ -105,6 +109,8 @@ export interface SkillStat {
 
 export interface QuestionTopicStatBackendDict {
   total_skills_count: number;
+  last_progress_date: string;
+  is_stalled: boolean;
   total_questions_submitted: number;
   capped_questions_submitted: number;
   capped_questions_reviewed: number;
@@ -123,6 +129,8 @@ export interface QuestionTopicStatBackendDict {
 
 export interface QuestionTopicStat {
   totalSkillsCount: number;
+  lastProgressDate: string;
+  isStalled: boolean;
   totalQuestionsSubmitted: number;
   cappedQuestionsSubmitted: number;
   cappedQuestionsReviewed: number;
@@ -149,8 +157,6 @@ export interface TopicStatBackendDict {
     string,
     TranslationTopicLanguageStatBackendDict
   >;
-  last_progress_date: string;
-  is_stalled: boolean;
 }
 
 export interface TopicStat {
@@ -160,8 +166,6 @@ export interface TopicStat {
   totalCardsCount: number;
   questionStats: QuestionTopicStat;
   translationStatsByLanguage: Record<string, TranslationTopicLanguageStat>;
-  lastProgressDate: string;
-  isStalled: boolean;
 }
 
 export interface SummaryStatsBackendDict {
@@ -225,6 +229,8 @@ export class ContributorDashboardStatsBackendApiService {
   ): TranslationTopicLanguageStat {
     return {
       languageCode: backendDict.language_code,
+      lastProgressDate: backendDict.last_progress_date,
+      isStalled: backendDict.is_stalled,
       languageName: backendDict.language_name,
       translatedCardsCount: backendDict.translated_cards_count,
       submittedCardsCount: backendDict.submitted_cards_count,
@@ -263,6 +269,8 @@ export class ContributorDashboardStatsBackendApiService {
   ): QuestionTopicStat {
     return {
       totalSkillsCount: backendDict.total_skills_count,
+      lastProgressDate: backendDict.last_progress_date,
+      isStalled: backendDict.is_stalled,
       totalQuestionsSubmitted: backendDict.total_questions_submitted,
       cappedQuestionsSubmitted: backendDict.capped_questions_submitted,
       cappedQuestionsReviewed: backendDict.capped_questions_reviewed,
@@ -298,8 +306,6 @@ export class ContributorDashboardStatsBackendApiService {
       totalCardsCount: backendDict.total_cards_count,
       questionStats: this.convertQuestionStat(backendDict.question_stats),
       translationStatsByLanguage,
-      lastProgressDate: backendDict.last_progress_date,
-      isStalled: backendDict.is_stalled,
     };
   }
 

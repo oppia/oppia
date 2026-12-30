@@ -40,9 +40,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
         topicName: 'Fractions',
         totalChaptersCount: 2,
         totalCardsCount: 40,
-        lastProgressDate: '2026-11-20',
-        isStalled: false,
         questionStats: {
+          lastProgressDate: '2026-11-20',
+          isStalled: false,
           totalSkillsCount: 2,
           totalQuestionsSubmitted: 18,
           totalQuestionsReviewed: 15,
@@ -61,6 +61,8 @@ describe('ContributorDashboardStatsPageComponent', () => {
         },
         translationStatsByLanguage: {
           hi: {
+            lastProgressDate: '2026-11-20',
+            isStalled: false,
             languageCode: 'hi',
             languageName: 'Hindi',
             translatedCardsCount: 32,
@@ -83,9 +85,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
         topicName: 'Basic Addition',
         totalChaptersCount: 1,
         totalCardsCount: 20,
-        lastProgressDate: '2026-11-20',
-        isStalled: false,
         questionStats: {
+          lastProgressDate: '2026-11-20',
+          isStalled: false,
           totalSkillsCount: 1,
           totalQuestionsSubmitted: 10,
           totalQuestionsReviewed: 10,
@@ -104,6 +106,8 @@ describe('ContributorDashboardStatsPageComponent', () => {
         },
         translationStatsByLanguage: {
           hi: {
+            lastProgressDate: '2026-11-20',
+            isStalled: false,
             languageCode: 'hi',
             languageName: 'Hindi',
             translatedCardsCount: 20,
@@ -126,9 +130,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
         topicName: 'Stalled Geometry',
         totalChaptersCount: 1,
         totalCardsCount: 15,
-        lastProgressDate: '2026-10-01',
-        isStalled: true,
         questionStats: {
+          lastProgressDate: '2026-10-01',
+          isStalled: true,
           totalSkillsCount: 1,
           totalQuestionsSubmitted: 5,
           totalQuestionsReviewed: 5,
@@ -147,6 +151,8 @@ describe('ContributorDashboardStatsPageComponent', () => {
         },
         translationStatsByLanguage: {
           hi: {
+            lastProgressDate: '2026-10-01',
+            isStalled: true,
             languageCode: 'hi',
             languageName: 'Hindi',
             translatedCardsCount: 5,
@@ -169,9 +175,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
         topicName: 'Negative Numbers',
         totalChaptersCount: 1,
         totalCardsCount: 25,
-        lastProgressDate: '2026-10-01',
-        isStalled: false,
         questionStats: {
+          lastProgressDate: '2026-10-01',
+          isStalled: false,
           totalSkillsCount: 1,
           totalQuestionsSubmitted: 0,
           totalQuestionsReviewed: 0,
@@ -190,6 +196,8 @@ describe('ContributorDashboardStatsPageComponent', () => {
         },
         translationStatsByLanguage: {
           hi: {
+            lastProgressDate: '2026-10-01',
+            isStalled: false,
             languageCode: 'hi',
             languageName: 'Hindi',
             translatedCardsCount: 0,
@@ -367,7 +375,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
     // In-progress test where sub == rev and not stalled.
     const inProgressTopic: TopicStat = {
       ...stalled,
-      isStalled: false,
+      translationStatsByLanguage: {
+        hi: {...stalled.translationStatsByLanguage.hi, isStalled: false},
+      },
     };
     expect(component.getTopicStatus(inProgressTopic)).toBe('in-progress');
   });

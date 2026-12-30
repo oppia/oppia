@@ -124,13 +124,27 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     if (subPct === 0 && revPct === 0) {
       return 'not-started';
     }
-    if (topic.isStalled) {
+    if (this.isTopicStalled(topic)) {
       return 'stalled';
     }
     if (subPct > revPct) {
       return 'needs-review';
     }
     return 'in-progress';
+  }
+
+  isTopicStalled(topic: TopicStat): boolean {
+    return this.activeTab === 'questions'
+      ? topic.questionStats.isStalled
+      : this.getTranslationStatsForTopic(topic)?.isStalled ?? false;
+  }
+
+  getTopicLastProgressDate(topic: TopicStat): string {
+    return (
+      (this.activeTab === 'questions'
+        ? topic.questionStats.lastProgressDate
+        : this.getTranslationStatsForTopic(topic)?.lastProgressDate) || '—'
+    );
   }
 
   toggleTopicDetails(topicId: string): void {

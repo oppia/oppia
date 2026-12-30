@@ -41,6 +41,8 @@ class TranslationTopicLanguageStatDict(TypedDict):
     """
 
     language_code: str
+    last_progress_date: str
+    is_stalled: bool
     language_name: str
     translated_cards_count: int
     submitted_cards_count: int
@@ -75,6 +77,8 @@ class QuestionTopicStatDict(TypedDict):
     """Dictionary representing question statistics for a topic."""
 
     total_skills_count: int
+    last_progress_date: str
+    is_stalled: bool
     total_questions_submitted: int
     total_questions_reviewed: int
     pending_review_count: int
@@ -100,8 +104,6 @@ class TopicStatsDict(TypedDict):
     total_cards_count: int
     question_stats: QuestionTopicStatDict
     translation_stats_by_language: Dict[str, TranslationTopicLanguageStatDict]
-    last_progress_date: str
-    is_stalled: bool
 
 
 class SummaryStatsDict(TypedDict):

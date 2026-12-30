@@ -156,9 +156,9 @@
             <span class="meta-separator">•</span>
             <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_REVIEWS_DONE' | translate }} <strong>{{ tStats.translatedCardsCount }} / {{ tStats.totalCardsCount }}</strong></span>
             <span class="meta-separator">•</span>
-            <span [ngClass]="{'stalled-text': topic.isStalled}">
-              {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LAST_ACTIVITY' | translate }} <strong>{{ topic.lastProgressDate }}</strong>
-              <span *ngIf="topic.isStalled" class="stalled-tag">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_INACTIVE_30D' | translate }}</span>
+            <span [ngClass]="{'stalled-text': isTopicStalled(topic)}">
+              {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LAST_ACTIVITY' | translate }} <strong>{{ getTopicLastProgressDate(topic) }}</strong>
+              <span *ngIf="isTopicStalled(topic)" class="stalled-tag">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_INACTIVE_30D' | translate }}</span>
             </span>
           </div>
         </div>
@@ -189,9 +189,9 @@
             <span class="meta-separator">•</span>
             <span>{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_META_REVIEWS_DONE' | translate }} <strong>{{ qStats.cappedQuestionsReviewed }} / {{ qStats.targetQuestionsCount }}</strong></span>
             <span class="meta-separator">•</span>
-            <span [ngClass]="{'stalled-text': topic.isStalled}">
-              {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LAST_ACTIVITY' | translate }} <strong>{{ topic.lastProgressDate }}</strong>
-              <span *ngIf="topic.isStalled" class="stalled-tag">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_INACTIVE_30D' | translate }}</span>
+            <span [ngClass]="{'stalled-text': isTopicStalled(topic)}">
+              {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_LAST_ACTIVITY' | translate }} <strong>{{ getTopicLastProgressDate(topic) }}</strong>
+              <span *ngIf="isTopicStalled(topic)" class="stalled-tag">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_INACTIVE_30D' | translate }}</span>
             </span>
           </div>
         </div>

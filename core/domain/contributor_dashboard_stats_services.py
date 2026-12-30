@@ -20,7 +20,6 @@ from __future__ import annotations
 
 import collections
 import datetime
-import logging
 
 from core import feconf
 from core.constants import constants
@@ -31,7 +30,7 @@ from core.storage.question import gae_models as question_models
 from core.storage.suggestion import gae_models as suggestion_models
 from core.storage.topic import gae_models as topic_models
 
-from typing import DefaultDict, Dict, List, Optional, Sequence, Tuple, Union
+from typing import DefaultDict, Dict, List, Optional, Sequence, Set, Tuple
 
 DEFAULT_STATS_LANGUAGE_CODE = 'hi'
 MIN_QUESTIONS_PER_SKILL = 10
@@ -139,6 +138,23 @@ def get_contributor_dashboard_stats(
     skill_opps = opportunity_models.SkillOpportunityModel.get_multi(skill_ids)
     skills_by_id = {s.id: s for s in skill_opps if s is not None}
 
+    translation_activity = _get_suggestion_activity(
+        published_exp_ids,
+        feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+        target_lang_code,
+    )
+    question_activity = _get_suggestion_activity(
+        skill_ids, feconf.SUGGESTION_TYPE_ADD_QUESTION
+    )
+    for skill in skills_by_id.values():
+        if skill.question_count > 0:
+            updated = _to_naive_utc(skill.last_updated)
+            if (
+                skill.id not in question_activity
+                or updated > question_activity[skill.id]
+            ):
+                question_activity[skill.id] = updated
+
     topic_stats_list: List[
         contributor_dashboard_stats_domain.TopicStatsDict
     ] = []
@@ -151,16 +167,6 @@ def get_contributor_dashboard_stats(
         total_chapters_overall += total_chapters_count
         topic_cards_count = sum(opp.content_count for opp in opps)
 
-        topic_last_updated = _get_model_last_updated(
-            topic, 'TopicModel', topic_id, now
-        )
-        for opp in opps:
-            opp_last_updated = _get_model_last_updated(
-                opp, 'ExplorationOpportunitySummaryModel', opp.id, now
-            )
-            topic_last_updated = max(topic_last_updated, opp_last_updated)
-
-        is_stalled = (now - topic_last_updated).days > STALLED_DAYS_THRESHOLD
         translatable_opps = [
             opp
             for opp in opps
@@ -173,7 +179,8 @@ def get_contributor_dashboard_stats(
                 target_lang_code,
                 lang_name_by_code[target_lang_code],
                 sum(opp.content_count for opp in translatable_opps),
-                topic_last_updated,
+                translation_activity,
+                now,
                 in_review_trans_by_exp,
             )
         }
@@ -181,7 +188,8 @@ def get_contributor_dashboard_stats(
             skill_ids_by_topic[topic_id],
             skills_by_id,
             in_review_questions_by_skill,
-            topic_last_updated,
+            question_activity,
+            now,
         )
 
         topic_stats_list.append(
@@ -192,8 +200,6 @@ def get_contributor_dashboard_stats(
                 'total_cards_count': topic_cards_count,
                 'question_stats': question_stats,
                 'translation_stats_by_language': translation_stats_by_lang,
-                'last_progress_date': topic_last_updated.strftime('%Y-%m-%d'),
-                'is_stalled': is_stalled,
             }
         )
 
@@ -229,7 +235,7 @@ def get_contributor_dashboard_stats(
 
 def _count_unique_questions(skill_ids: List[str]) -> int:
     """Counts distinct undeleted questions linked to the given skills."""
-    question_ids = set()
+    question_ids: Set[str] = set()
     # Datastore IN queries support up to 30 disjunctions.
     for offset in range(0, len(skill_ids), 30):
         keys = question_models.QuestionModel.query(
@@ -251,24 +257,44 @@ def _to_naive_utc(dt: datetime.datetime) -> datetime.datetime:
     )
 
 
-def _get_model_last_updated(
-    model: Union[
-        topic_models.TopicModel,
-        opportunity_models.ExplorationOpportunitySummaryModel,
-        opportunity_models.SkillOpportunityModel,
-    ],
-    model_name: str,
-    model_id: str,
-    fallback_dt: datetime.datetime,
-) -> datetime.datetime:
-    """Returns a model's naive UTC last_updated or logs and falls back."""
-    last_updated = getattr(model, 'last_updated', None)
-    if last_updated is None:
-        logging.warning(
-            'Missing last_updated for %s with id %s.', model_name, model_id
-        )
-        return fallback_dt
-    return _to_naive_utc(last_updated)
+def _get_suggestion_activity(
+    target_ids: List[str],
+    suggestion_type: str,
+    language_code: Optional[str] = None,
+) -> Dict[str, datetime.datetime]:
+    """Returns the latest submission or review timestamp for each target."""
+    if not target_ids:
+        return {}
+    model = suggestion_models.GeneralSuggestionModel
+    query = model.query(
+        model.suggestion_type == suggestion_type,
+        model.deleted == False,  # pylint: disable=singleton-comparison
+        projection=[model.target_id, model.last_updated],
+        distinct_on=[model.target_id],
+    ).order(model.target_id, -model.last_updated)
+    if language_code is not None:
+        query = query.filter(model.language_code == language_code)
+    relevant_ids = set(target_ids)
+    suggestions: Sequence[suggestion_models.GeneralSuggestionModel] = (
+        query.fetch()
+    )
+    return {
+        suggestion.target_id: _to_naive_utc(suggestion.last_updated)
+        for suggestion in suggestions
+        if suggestion.target_id in relevant_ids
+    }
+
+
+def _get_activity_date(
+    activity_dates: List[datetime.datetime], now: datetime.datetime
+) -> Tuple[str, bool]:
+    """Returns the latest activity date and whether that activity is stale."""
+    if not activity_dates:
+        return '', False
+    latest = max(activity_dates)
+    return latest.strftime('%Y-%m-%d'), (
+        now - latest
+    ).days > STALLED_DAYS_THRESHOLD
 
 
 def _get_in_review_counts(
@@ -326,7 +352,8 @@ def _build_translation_stats_for_topic(
     lang_code: str,
     lang_name: str,
     topic_cards_count: int,
-    topic_last_updated: datetime.datetime,
+    activity: Dict[str, datetime.datetime],
+    now: datetime.datetime,
     in_review_trans_by_exp: Dict[str, int],
 ) -> contributor_dashboard_stats_domain.TranslationTopicLanguageStatDict:
     """Computes translation statistics for a topic in a given language.
@@ -336,7 +363,8 @@ def _build_translation_stats_for_topic(
         lang_code: str. Target language code.
         lang_name: str. Human-readable language name.
         topic_cards_count: int. Total translatable cards in the topic.
-        topic_last_updated: datetime. Fallback timestamp for chapter activity.
+        activity: dict(str, datetime). Most recent contribution activity by exploration.
+        now: datetime. Current UTC time.
         in_review_trans_by_exp: dict(str, int). In-review count per exp_id.
 
     Returns:
@@ -382,12 +410,6 @@ def _build_translation_stats_for_topic(
             status = 'Not Started'
             unstarted_chapters += 1
 
-        ch_updated = _get_model_last_updated(
-            opp,
-            'ExplorationOpportunitySummaryModel',
-            opp.id,
-            topic_last_updated,
-        )
         chapter_stats.append(
             {
                 'chapter_title': opp.chapter_title,
@@ -398,7 +420,9 @@ def _build_translation_stats_for_topic(
                 'submission_percentage': sub_pct,
                 'review_percentage': rev_pct,
                 'status': status,
-                'last_activity_date': ch_updated.strftime('%Y-%m-%d'),
+                'last_activity_date': _get_activity_date(
+                    [activity[opp.id]] if opp.id in activity else [], now
+                )[0],
             }
         )
 
@@ -417,8 +441,13 @@ def _build_translation_stats_for_topic(
         completed_chapters == total_chapters_count and total_chapters_count > 0
     )
 
+    last_progress_date, is_stalled = _get_activity_date(
+        [activity[opp.id] for opp in opps if opp.id in activity], now
+    )
     return {
         'language_code': lang_code,
+        'last_progress_date': last_progress_date,
+        'is_stalled': is_stalled,
         'language_name': lang_name,
         'translated_cards_count': translated_cards,
         'submitted_cards_count': submitted_cards,
@@ -439,7 +468,8 @@ def _build_question_stats_for_topic(
     topic_skill_ids: List[str],
     skills_by_id: Dict[str, opportunity_models.SkillOpportunityModel],
     in_review_questions_by_skill: Dict[str, int],
-    topic_last_updated: datetime.datetime,
+    activity: Dict[str, datetime.datetime],
+    now: datetime.datetime,
 ) -> contributor_dashboard_stats_domain.QuestionTopicStatDict:
     """Computes practice question statistics for a topic.
 
@@ -447,7 +477,8 @@ def _build_question_stats_for_topic(
         topic_skill_ids: list(str). IDs of all skills in the topic.
         skills_by_id: dict(str, SkillOpportunityModel). Skill opportunities.
         in_review_questions_by_skill: dict(str, int). In-review counts.
-        topic_last_updated: datetime. Fallback timestamp for skill activity.
+        activity: dict(str, datetime). Most recent question activity by skill.
+        now: datetime. Current UTC time.
 
     Returns:
         QuestionTopicStatDict. Question coverage metrics for the topic.
@@ -502,9 +533,6 @@ def _build_question_stats_for_topic(
             status = 'Not Started'
             unstarted_skills += 1
 
-        s_updated = _get_model_last_updated(
-            skill, 'SkillOpportunityModel', skill.id, topic_last_updated
-        )
         skill_stats_list.append(
             {
                 'skill_id': skill.id,
@@ -516,7 +544,9 @@ def _build_question_stats_for_topic(
                 'submission_percentage': sub_pct,
                 'review_percentage': rev_pct,
                 'status': status,
-                'last_activity_date': s_updated.strftime('%Y-%m-%d'),
+                'last_activity_date': _get_activity_date(
+                    [activity[skill.id]] if skill.id in activity else [], now
+                )[0],
             }
         )
 
@@ -534,8 +564,14 @@ def _build_question_stats_for_topic(
         completed_skills == topic_skills_count and topic_skills_count > 0
     )
 
+    last_progress_date, is_stalled = _get_activity_date(
+        [activity[skill.id] for skill in topic_skills if skill.id in activity],
+        now,
+    )
     question_stats: contributor_dashboard_stats_domain.QuestionTopicStatDict = {
         'total_skills_count': topic_skills_count,
+        'last_progress_date': last_progress_date,
+        'is_stalled': is_stalled,
         'total_questions_submitted': total_questions_submitted,
         'total_questions_reviewed': total_questions_reviewed,
         'capped_questions_submitted': capped_questions_submitted,

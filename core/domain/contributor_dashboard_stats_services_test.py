@@ -19,7 +19,6 @@
 from __future__ import annotations
 
 import datetime
-import logging
 
 from core import feconf
 from core.domain import contributor_dashboard_stats_services, topic_domain
@@ -460,12 +459,29 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         exp_opp.put()
         self._save_exploration_summary('exp_geom', 'en')
         self._save_topic_summary(topic, 'story_geom', ['exp_geom'])
+        old_suggestion = suggestion_models.GeneralSuggestionModel(
+            id='geom_translation',
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            target_type=feconf.ENTITY_TYPE_EXPLORATION,
+            target_id='exp_geom',
+            target_version_at_submission=1,
+            status=suggestion_models.STATUS_ACCEPTED,
+            author_id='author_1',
+            language_code='hi',
+            change_cmd={'language_code': 'hi'},
+            score_category=suggestion_models.SCORE_TYPE_CONTENT,
+        )
+        old_suggestion.last_updated = past_time
+        old_suggestion.update_timestamps(update_last_updated_time=False)
+        old_suggestion.put()
 
         stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
         geom_stat = next(
             t for t in stats['topic_stats'] if t['topic_id'] == stalled_topic_id
         )
-        self.assertTrue(geom_stat['is_stalled'])
+        self.assertTrue(
+            geom_stat['translation_stats_by_language']['hi']['is_stalled']
+        )
         self.assertTrue(
             geom_stat['translation_stats_by_language']['hi'][
                 'is_topic_completed'
@@ -479,8 +495,11 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         self.assertEqual(
             list(es_topic['translation_stats_by_language'].keys()), ['es']
         )
+        self.assertFalse(
+            es_topic['translation_stats_by_language']['es']['is_stalled']
+        )
 
-    def test_excludes_deleted_models_and_logs_missing_last_updated(
+    def test_excludes_deleted_models(
         self,
     ) -> None:
         deleted_rights = topic_models.TopicRightsModel(
@@ -507,28 +526,57 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             deleted=True,
         ).put()
 
-        topic_no_ts = topic_models.TopicModel(
-            id=self.topic_id,
-            name='Algebra',
-            abbreviated_name='alg',
-            url_fragment='algebra',
-            description='Algebra desc',
-            canonical_name='algebra',
-            next_subtopic_id=1,
-            language_code='en',
-            subtopic_schema_version=1,
-            story_reference_schema_version=1,
-            page_title_fragment_for_web='algebra',
-            skill_ids_for_diagnostic_test=[],
-        )
-        with self.capture_logging(min_level=logging.WARNING) as logs:
-            with self.swap(
-                topic_models.TopicModel, 'get_multi', lambda _ids: [topic_no_ts]
-            ):
-                stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
-
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
         topic_ids = [t['topic_id'] for t in stats['topic_stats']]
         self.assertNotIn('deleted_topic', topic_ids)
-        self.assertTrue(
-            any('Missing last_updated for TopicModel' in log for log in logs)
+        self.assertEqual(
+            stats['topic_stats'][0]['translation_stats_by_language']['hi'][
+                'pending_review_count'
+            ],
+            1,
         )
+
+    def test_latest_translation_activity_uses_newest_suggestion(self) -> None:
+        old = suggestion_models.GeneralSuggestionModel.get_by_id(
+            'sug_trans_in_review'
+        )
+        new = suggestion_models.GeneralSuggestionModel.get_by_id(
+            'sug_trans_accepted'
+        )
+        assert old is not None and new is not None
+        now = datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+        old.last_updated = now - datetime.timedelta(days=45)
+        old.update_timestamps(update_last_updated_time=False)
+        old.put()
+        new.last_updated = now - datetime.timedelta(days=2)
+        new.update_timestamps(update_last_updated_time=False)
+        new.put()
+        topic = contributor_dashboard_stats_services.get_contributor_dashboard_stats()[
+            'topic_stats'
+        ][0]
+        translation = topic['translation_stats_by_language']['hi']
+        self.assertEqual(
+            translation['last_progress_date'],
+            (now - datetime.timedelta(days=2)).strftime('%Y-%m-%d'),
+        )
+        self.assertFalse(translation['is_stalled'])
+
+    def test_question_activity_is_independent_of_translation_activity(
+        self,
+    ) -> None:
+        old_date = datetime.datetime.now(datetime.timezone.utc).replace(
+            tzinfo=None
+        ) - datetime.timedelta(days=45)
+        self.topic.last_updated = old_date
+        self.topic.update_timestamps(update_last_updated_time=False)
+        base_models.BaseModel.put_multi([self.topic])
+        stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+            'es'
+        )
+        question_stats = stats['topic_stats'][0]['question_stats']
+        translation_stats = stats['topic_stats'][0][
+            'translation_stats_by_language'
+        ]['es']
+        self.assertFalse(question_stats['is_stalled'])
+        self.assertTrue(question_stats['last_progress_date'])
+        self.assertEqual(translation_stats['last_progress_date'], '')
