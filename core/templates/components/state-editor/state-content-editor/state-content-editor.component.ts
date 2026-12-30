@@ -17,13 +17,16 @@
  */
 
 import {
+  AfterViewChecked,
   Component,
+  OnDestroy,
   OnInit,
   ChangeDetectorRef,
   Input,
   Output,
   EventEmitter,
 } from '@angular/core';
+import debounce from 'lodash/debounce';
 
 import {PageContextService} from 'services/page-context.service';
 import {EditabilityService} from 'services/editability.service';
@@ -51,7 +54,9 @@ interface HTMLSchema {
   templateUrl: './state-content-editor.component.html',
   styleUrls: ['./state-content-editor.component.css'],
 })
-export class StateContentEditorComponent implements OnInit {
+export class StateContentEditorComponent
+  implements OnInit, AfterViewChecked, OnDestroy
+{
   @Output() intialize: EventEmitter<void> = new EventEmitter();
   @Output() saveStateContent = new EventEmitter<SubtitledHtml>();
 
@@ -66,6 +71,17 @@ export class StateContentEditorComponent implements OnInit {
   HTML_SCHEMA!: HTMLSchema;
 
   cardHeightLimitReached = false;
+
+  private autosaveContent = debounce((content: SubtitledHtml) => {
+    // The displayed content can be replaced when the state is reinitialized.
+    if (
+      content === this.stateContentService.displayed &&
+      this.stateContentService.hasChanged() &&
+      !this.isCardContentLengthLimitReached()
+    ) {
+      this.saveDisplayedContent();
+    }
+  }, 500);
 
   constructor(
     private changeDetectorRef: ChangeDetectorRef,
@@ -132,9 +148,14 @@ export class StateContentEditorComponent implements OnInit {
     this.cardHeightLimitWarningIsShown = false;
   }
 
-  saveContent(): void {
+  private saveDisplayedContent(): void {
     this.stateContentService.saveDisplayedValue();
     this.saveStateContent.emit(this.stateContentService.displayed);
+  }
+
+  saveContent(): void {
+    this.autosaveContent.cancel();
+    this.saveDisplayedContent();
     this.contentEditorIsOpen = false;
     this.intialize.emit();
   }
@@ -159,6 +180,8 @@ export class StateContentEditorComponent implements OnInit {
   }
 
   cancelEdit(): void {
+    this.autosaveContent.cancel();
+    // Cancel discards only edits made since the last draft save.
     this.stateContentService.restoreFromMemento();
     this.contentEditorIsOpen = false;
   }
@@ -170,9 +193,13 @@ export class StateContentEditorComponent implements OnInit {
   updateContentHtml(contentHtml: SchemaDefaultValue): void {
     this.stateContentService.displayed._html =
       typeof contentHtml === 'string' ? contentHtml : '';
+    if (this.pageContextService.isInExplorationEditorPage()) {
+      this.autosaveContent(this.stateContentService.displayed);
+    }
   }
 
   ngOnDestroy(): void {
+    this.autosaveContent.flush();
     this.directiveSubscriptions.unsubscribe();
   }
 }

@@ -30,9 +30,10 @@ import {ExternalSaveService} from 'services/external-save.service';
 import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {StateContentService} from 'components/state-editor/state-editor-properties-services/state-content.service';
 import {MathFormulaDetectionService} from 'services/math-formula-detection.service';
+import {PageContextService} from 'services/page-context.service';
 import cloneDeep from 'lodash/cloneDeep';
 
-describe('StateHintsEditorComponent', () => {
+describe('StateContentEditorComponent', () => {
   let component: StateContentEditorComponent;
   let fixture: ComponentFixture<StateContentEditorComponent>;
   let changeListService: ChangeListService;
@@ -173,6 +174,127 @@ describe('StateHintsEditorComponent', () => {
 
     component.updateContentHtml(null);
     expect(stateContentService.displayed._html).toBe('');
+  });
+
+  describe('content autosave', () => {
+    let isInExplorationEditorPage: jasmine.Spy<() => boolean>;
+
+    beforeEach(() => {
+      const pageContextService = TestBed.inject(PageContextService);
+      isInExplorationEditorPage = spyOn(
+        pageContextService,
+        'isInExplorationEditorPage'
+      ).and.returnValue(true);
+      spyOn(component.saveStateContent, 'emit');
+      stateContentService.init('Introduction', _getContent('content', 'Start'));
+      component.openStateContentEditor();
+    });
+
+    it('should save the latest edit after a pause and keep the editor open', fakeAsync(() => {
+      component.updateContentHtml('First edit');
+      tick(300);
+      component.updateContentHtml('Second edit');
+      tick(499);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+
+      tick(1);
+
+      const savedContent = _getContent('content', 'Second edit');
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        savedContent
+      );
+      expect(stateContentService.savedMemento).toEqual(savedContent);
+      expect(component.contentEditorIsOpen).toBeTrue();
+    }));
+
+    it('should skip unchanged content', fakeAsync(() => {
+      component.updateContentHtml('Start');
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+    }));
+
+    it('should skip content that exceeds the length limit', fakeAsync(() => {
+      component.updateContentHtml('a'.repeat(4501));
+      tick(500);
+
+      expect(component.isCardContentLengthLimitReached()).toBeTrue();
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.savedMemento.html).toBe('Start');
+    }));
+
+    it('should skip an edit when the displayed state has been replaced', fakeAsync(() => {
+      component.updateContentHtml('Pending edit');
+      stateContentService.init('Another card', _getContent('content', 'Other'));
+      stateContentService.displayed.html = 'Other pending edit';
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.savedMemento.html).toBe('Other');
+    }));
+
+    it('should skip autosave outside the exploration editor', fakeAsync(() => {
+      isInExplorationEditorPage.and.returnValue(false);
+      component.updateContentHtml('Question edit');
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.displayed.html).toBe('Question edit');
+    }));
+
+    it('should flush a pending edit when the component is destroyed', fakeAsync(() => {
+      component.updateContentHtml('Pending edit');
+      tick(100);
+      fixture.destroy();
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'Pending edit')
+      );
+
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(1);
+    }));
+
+    it('should cancel pending edits and keep the last autosaved content', fakeAsync(() => {
+      component.updateContentHtml('Autosaved edit');
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'Autosaved edit')
+      );
+
+      component.updateContentHtml('Pending edit');
+      component.cancelEdit();
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(1);
+      expect(stateContentService.displayed.html).toBe('Autosaved edit');
+      expect(component.contentEditorIsOpen).toBeFalse();
+    }));
+
+    it('should save a pending edit immediately when Save Content is clicked', fakeAsync(() => {
+      component.updateContentHtml('Manual edit');
+      component.onSaveContentButtonClicked();
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'Manual edit')
+      );
+      expect(component.contentEditorIsOpen).toBeFalse();
+    }));
+
+    it('should save a pending edit immediately on external save', fakeAsync(() => {
+      component.updateContentHtml('External edit');
+      externalSaveService.onExternalSave.emit();
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'External edit')
+      );
+      expect(component.contentEditorIsOpen).toBeFalse();
+    }));
   });
 
   it('should emit onExternalRteSave before saving content', function () {
