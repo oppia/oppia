@@ -19,7 +19,9 @@
 import {UtilsService} from 'services/utils.service';
 import isEqual from 'lodash/isEqual';
 
-import {Outcome} from 'domain/exploration/outcome.model';
+import {HintBackendDict} from 'domain/exploration/hint-object.model';
+import {Outcome, OutcomeBackendDict} from 'domain/exploration/outcome.model';
+import {SolutionBackendDict} from 'domain/exploration/solution.model';
 import {
   SubtitledHtml,
   SubtitledHtmlBackendDict,
@@ -32,6 +34,14 @@ import {RecordedVoiceOverBackendDict} from './recorded-voiceovers.model';
 import {WrittenTranslationsBackendDict} from './written-translations.model';
 import {AppConstants} from 'app.constants';
 
+// The edited property determines the shape of both values in a state change.
+interface StatePropertyValues {
+  content: SubtitledHtmlBackendDict;
+  default_outcome: OutcomeBackendDict;
+  hints: HintBackendDict[];
+  solution: SolutionBackendDict;
+}
+
 interface LostChangeValues {
   outcome?: Outcome;
   dest?: string;
@@ -42,7 +52,7 @@ interface LostChangeValues {
 
 export type LostChangeValue =
   | LostChangeValues
-  | SubtitledHtmlBackendDict
+  | StatePropertyValues[keyof StatePropertyValues]
   | InteractionBackendDict
   | ParamChangeBackendDict[]
   | RecordedVoiceOverBackendDict
@@ -130,6 +140,15 @@ export class LostChange {
     return Array.isArray(statePropertyValue)
       ? statePropertyValue[statePropertyValue.length - 1]
       : statePropertyValue;
+  }
+
+  isStateProperty<K extends keyof StatePropertyValues>(
+    property: K
+  ): this is this & {
+    newValue?: StatePropertyValues[K] | null;
+    oldValue?: StatePropertyValues[K] | null;
+  } {
+    return this.propertyName === property;
   }
 
   isEndingExploration(): boolean {
