@@ -19,7 +19,6 @@
 import {ElementRef} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
-  FormControl,
   FormsModule,
   NG_VALUE_ACCESSOR,
   ReactiveFormsModule,
@@ -55,26 +54,10 @@ describe('Subject interests form field Component', () => {
   });
 
   it('should initialize', () => {
-    fixture.detectChanges();
-    let input = '';
     componentInstance.subjectInterests = ['math'];
-    componentInstance.formCtrl = {
-      valueChanges: {
-        subscribe: (callb: (value: string) => void) => {
-          callb(input);
-        },
-      },
-    } as FormControl;
-    componentInstance.ngOnInit();
-    input = 'math';
-    componentInstance.formCtrl = {
-      valueChanges: {
-        subscribe(callb: (val: string) => void) {
-          callb(input);
-        },
-      },
-    } as FormControl;
-    componentInstance.ngOnInit();
+    fixture.detectChanges();
+    componentInstance.formCtrl.setValue('');
+    componentInstance.formCtrl.setValue('math');
     expect(componentInstance.allSubjectInterests).toEqual(
       componentInstance.subjectInterests
     );
@@ -164,7 +147,6 @@ describe('Subject interests form field Component', () => {
   it('should handle input event correctly', () => {
     spyOn(componentInstance, 'onChange');
     spyOn(componentInstance, 'isValidInput').and.returnValue(true);
-    componentInstance.formCtrl = new FormControl();
     const inputEvent = {
       target: {
         value: 'math',
@@ -178,7 +160,6 @@ describe('Subject interests form field Component', () => {
 
   it('should mark input as pristine when input is empty', () => {
     spyOn(componentInstance, 'onChange');
-    componentInstance.formCtrl = new FormControl();
     const inputEvent = {
       target: {
         value: '',
