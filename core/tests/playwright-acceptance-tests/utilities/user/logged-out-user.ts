@@ -88,7 +88,6 @@ const attributionHtmlSectionSelector = '.attribution-html-section';
 const attributionHtmlCodeSelector = '.attribution-html-code';
 const attributionPrintTextSelector = '.attribution-print-text';
 const closeAttributionModalButton = '.attribution-modal button';
-const commonModalBodySelector = '.e2e-test-modal-body';
 const lessonPlayerSideBarToggleButton = '.e2e-test-player-sidebar-toggle';
 const mobileOpenOptionsButton = '.e2e-test-mobile-open-options-button';
 const lessonFeedbackButtonSelector = '.e2e-test-lesson-feedback-button';
