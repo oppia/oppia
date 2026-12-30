@@ -4,19 +4,20 @@
 }
 
 .oppia-audio-slider-track {
-  background-color: rgba(255, 255, 255, 0.25);
+  background-color: var(--oppia-audio-track-color, rgba(255, 255, 255, 0.25));
   height: 3px;
-  left: 8px;
+  left: 0;
   pointer-events: none;
   position: absolute;
-  right: 8px;
+  right: 0;
   top: 0;
 }
 
 .oppia-audio-slider-buffered {
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: var(--oppia-audio-buffer-color, rgba(255, 255, 255, 0.95));
   height: 100%;
-  transition: width 0.2s linear;
+  position: absolute;
+  top: 0;
 }
 
 .mat-accent /deep/ .mat-slider-track-fill,
@@ -48,15 +49,14 @@
   width: 100%;
 }
 
-/deep/ .mat-slider-wrapper {
-  position: static;
-}
-
 /* ::ng-deep is used here to override Angular Material's own internally-injected
    .mat-slider-wrapper styles, which set top: 23px and are not reachable through
    normal Emulated view encapsulation since they live outside this component's
    template boundary */
-::ng-deep .mat-slider-horizontal .mat-slider-wrapper {
+:host ::ng-deep .mat-slider-horizontal .mat-slider-wrapper {
+  left: 0;
+  position: absolute;
+  right: 0;
   top: 0 !important;
 }
 
