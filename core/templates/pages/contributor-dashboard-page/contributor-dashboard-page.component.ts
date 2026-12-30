@@ -204,9 +204,12 @@ export class ContributorDashboardPageComponent implements OnInit {
     const prevSelectedTopicId =
       this.localStorageService.getLastSelectedTranslationTopicId();
 
+    const topicsRequest =
+      this.contributionOpportunitiesService.getTranslatableTopicsAsync();
+
     this.userService
       .getUserContributionRightsDataAsync()
-      .then(userContributionRights => {
+      .then(async userContributionRights => {
         if (userContributionRights === null) {
           throw new Error('User contribution rights not found.');
         }
@@ -237,6 +240,7 @@ export class ContributorDashboardPageComponent implements OnInit {
               .length > 0
         );
         if (openTranslationTab && this.tabsDetails.translateTextTab.enabled) {
+          await topicsRequest;
           if (
             requestedLanguageCode &&
             userContributionRights.can_submit_translation_for_language_codes.includes(
@@ -276,35 +280,33 @@ export class ContributorDashboardPageComponent implements OnInit {
       }
     });
 
-    this.contributionOpportunitiesService
-      .getTranslatableTopicsAsync()
-      .then(topics => {
-        if (this.hasUserChangedTopic) {
-          return;
-        }
-        // TODO(#15710): Set default active topic to 'All'.
-        if (topics.length <= 0) {
-          this.requestedTopicId = null;
-          this.translationTopicService.setActiveTopicId(
-            ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
-          );
-          return;
-        }
-        this.topicId = topics[0].id;
-        if (
-          requestedTopicId &&
-          topics.some(topic => topic.id === requestedTopicId)
-        ) {
-          this.requestedTopicId = requestedTopicId;
-          this.topicId = requestedTopicId;
-        } else if (
-          prevSelectedTopicId &&
-          topics.some(topic => topic.id === prevSelectedTopicId)
-        ) {
-          this.topicId = prevSelectedTopicId;
-        }
-        this.translationTopicService.setActiveTopicId(this.topicId);
-      });
+    topicsRequest.then(topics => {
+      if (this.hasUserChangedTopic) {
+        return;
+      }
+      // TODO(#15710): Set default active topic to 'All'.
+      if (topics.length <= 0) {
+        this.requestedTopicId = null;
+        this.translationTopicService.setActiveTopicId(
+          ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+        );
+        return;
+      }
+      this.topicId = topics[0].id;
+      if (
+        requestedTopicId &&
+        topics.some(topic => topic.id === requestedTopicId)
+      ) {
+        this.requestedTopicId = requestedTopicId;
+        this.topicId = requestedTopicId;
+      } else if (
+        prevSelectedTopicId &&
+        topics.some(topic => topic.id === prevSelectedTopicId)
+      ) {
+        this.topicId = prevSelectedTopicId;
+      }
+      this.translationTopicService.setActiveTopicId(this.topicId);
+    });
 
     this.activeTabName = 'myContributionTab';
 
