@@ -1052,7 +1052,26 @@ class AssetDevHandlerAudioTest(test_utils.GenericTestBase):
         )
         self.assertEqual(suffix_resp.body, raw_audio[-50:])
 
-        for bad_range in ['bytes=100', 'bytes=-0', 'bytes=500-100']:
+        oversized_number = '9' * 4301
+        for valid_range in [
+            'bytes=0-%s' % oversized_number,
+            'bytes=-%s' % oversized_number,
+        ]:
+            oversized_resp = self.testapp.get(
+                audio_url, headers={'Range': valid_range}, status=206
+            )
+            self.assertEqual(oversized_resp.body, raw_audio)
+            self.assertEqual(
+                oversized_resp.headers['Content-Range'],
+                'bytes 0-%d/%d' % (file_size - 1, file_size),
+            )
+
+        for bad_range in [
+            'bytes=100',
+            'bytes=-0',
+            'bytes=500-100',
+            'bytes=%s-' % oversized_number,
+        ]:
             bad_resp = self.testapp.get(
                 audio_url, headers={'Range': bad_range}, status=416
             )

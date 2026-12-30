@@ -210,18 +210,31 @@ class AssetDevHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         if not match or file_size == 0:
             return None
 
+        def parse_bounded_number(value: str) -> int:
+            # Values beyond the asset size have the same range semantics as
+            # the asset size itself. Avoid converting arbitrarily long digits.
+            normalized = value.lstrip('0') or '0'
+            size_str = str(file_size)
+            if len(normalized) > len(size_str):
+                return file_size
+            return min(int(normalized), file_size)
+
         suffix_str = match.group('suffix')
         if suffix_str is not None:
             # Suffix range (bytes=-N): serve the last N bytes.
-            suffix_len = int(suffix_str)
+            suffix_len = parse_bounded_number(suffix_str)
             if suffix_len == 0:
                 return None
             return max(0, file_size - suffix_len), file_size - 1
 
         # Explicit or open-ended range (bytes=start-end or bytes=start-).
-        start = int(match.group('start'))
+        start = parse_bounded_number(match.group('start'))
         end_str = match.group('end')
-        end = min(int(end_str), file_size - 1) if end_str else file_size - 1
+        end = (
+            min(parse_bounded_number(end_str), file_size - 1)
+            if end_str
+            else file_size - 1
+        )
         if start >= file_size or start > end:
             return None
         return start, end
