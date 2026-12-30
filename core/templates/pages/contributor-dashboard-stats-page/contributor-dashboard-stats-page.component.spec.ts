@@ -26,12 +26,14 @@ import {
   TopicStat,
 } from './contributor-dashboard-stats-backend-api.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
+import {LocalStorageService} from 'services/local-storage.service';
 import {ContributorDashboardStatsPageComponent} from './contributor-dashboard-stats-page.component';
 
 describe('ContributorDashboardStatsPageComponent', () => {
   let component: ContributorDashboardStatsPageComponent;
   let fixture: ComponentFixture<ContributorDashboardStatsPageComponent>;
   let statsApiService: ContributorDashboardStatsBackendApiService;
+  let localStorageService: LocalStorageService;
 
   const mockStatsData: ContributorDashboardStatsData = {
     topicStats: [
@@ -241,6 +243,10 @@ describe('ContributorDashboardStatsPageComponent', () => {
   }));
 
   beforeEach(() => {
+    localStorageService = TestBed.inject(LocalStorageService);
+    localStorage.removeItem(
+      localStorageService.LAST_SELECTED_STATS_LANGUAGE_KEY
+    );
     fixture = TestBed.createComponent(ContributorDashboardStatsPageComponent);
     component = fixture.componentInstance;
     statsApiService = TestBed.inject(
@@ -252,6 +258,45 @@ describe('ContributorDashboardStatsPageComponent', () => {
     spyOn(statsApiService, 'fetchStatsDataAsync').and.returnValue(
       Promise.resolve(mockStatsData)
     );
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(
+      localStorageService.LAST_SELECTED_STATS_LANGUAGE_KEY
+    );
+  });
+
+  it('should restore the selected language when a new dashboard instance opens', async () => {
+    const fetchSpy = statsApiService.fetchStatsDataAsync as jasmine.Spy;
+    fetchSpy.and.callFake((languageCode?: string) =>
+      Promise.resolve({
+        ...mockStatsData,
+        selectedLanguageCode: languageCode ?? 'hi',
+      })
+    );
+    await component.ngOnInit();
+    component.onLanguageChange('es');
+    await fixture.whenStable();
+    expect(localStorageService.getLastSelectedStatsLanguageCode()).toBe('es');
+
+    fixture.destroy();
+    fixture = TestBed.createComponent(ContributorDashboardStatsPageComponent);
+    component = fixture.componentInstance;
+    await component.ngOnInit();
+    expect(fetchSpy).toHaveBeenCalledWith('es', 'translations', '');
+    expect(component.selectedLanguageCode).toBe('es');
+  });
+
+  it('should fall back to the default when a saved language is unsupported', async () => {
+    localStorageService.updateLastSelectedStatsLanguageCode('invalid');
+    await component.ngOnInit();
+    expect(statsApiService.fetchStatsDataAsync).toHaveBeenCalledWith(
+      undefined,
+      'translations',
+      ''
+    );
+    expect(component.selectedLanguageCode).toBe('hi');
+    expect(localStorageService.getLastSelectedStatsLanguageCode()).toBe('hi');
   });
 
   it('should associate filter labels with their controls', async () => {
@@ -343,6 +388,51 @@ describe('ContributorDashboardStatsPageComponent', () => {
     );
     await component.loadStatsData('es');
     expect(component.selectedLanguageCode).toBe('es');
+  });
+
+  it('should retain rendered filter selections when the API returns new options', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const element: HTMLElement = fixture.nativeElement;
+    const languageSelect = element.querySelector<HTMLSelectElement>(
+      '#stats-target-language'
+    );
+    const classroomSelect =
+      element.querySelector<HTMLSelectElement>('#stats-classroom');
+    if (!languageSelect || !classroomSelect) {
+      fail('Expected both filter controls');
+      return;
+    }
+    expect(languageSelect.value).toBe('hi');
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.callFake(() =>
+      Promise.resolve({
+        ...mockStatsData,
+        selectedLanguageCode: 'es',
+        supportedLanguages: mockStatsData.supportedLanguages.map(language => ({
+          ...language,
+        })),
+        classrooms: mockStatsData.classrooms.map(classroom => ({...classroom})),
+      })
+    );
+
+    languageSelect.value = 'es';
+    languageSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.selectedLanguageCode).toBe('es');
+    expect(languageSelect.value).toBe('es');
+    classroomSelect.value = 'math';
+    classroomSelect.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.selectedClassroomId).toBe('math');
+    expect(classroomSelect.value).toBe('math');
+    expect(languageSelect.value).toBe('es');
   });
 
   it('should ignore an older successful response', async () => {

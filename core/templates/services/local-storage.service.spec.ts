@@ -137,6 +137,22 @@ describe('LocalStorageService', () => {
       );
     });
 
+    it('should save the stats language independently of the translation language', () => {
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBeNull();
+      localStorageService.updateLastSelectedStatsLanguageCode('es');
+      localStorageService.updateLastSelectedTranslationLanguageCode('hi');
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBe('es');
+      expect(localStorageService.getLastSelectedTranslationLanguageCode()).toBe(
+        'hi'
+      );
+    });
+
+    it('should skip the stats language preference when storage is unavailable', () => {
+      spyOn(localStorageService, 'isStorageAvailable').and.returnValue(false);
+      localStorageService.updateLastSelectedStatsLanguageCode('es');
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBeNull();
+    });
+
     it('should correctly save language accent code', () => {
       localStorageService.setLastSelectedLanguageAccentCode('en-US');
 

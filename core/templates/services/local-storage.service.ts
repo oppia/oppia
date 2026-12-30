@@ -55,6 +55,8 @@ export class LocalStorageService {
 
   LAST_SELECTED_TRANSLATION_LANGUAGE_KEY = 'last_selected_translation_lang';
 
+  LAST_SELECTED_STATS_LANGUAGE_KEY = 'last_selected_contributor_stats_lang';
+
   // A new key is used for the topic ID, since values stored under the old
   // 'last_selected_translation_topic' key are topic names.
   LAST_SELECTED_TRANSLATION_TOPIC_ID_KEY = 'last_selected_translation_topic_id';
@@ -191,6 +193,24 @@ export class LocalStorageService {
         (this.storage as Storage).getItem(
           this.LAST_SELECTED_TRANSLATION_LANGUAGE_KEY
         )
+      );
+    }
+    return null;
+  }
+
+  updateLastSelectedStatsLanguageCode(languageCode: string): void {
+    if (this.isStorageAvailable()) {
+      (this.storage as Storage).setItem(
+        this.LAST_SELECTED_STATS_LANGUAGE_KEY,
+        languageCode
+      );
+    }
+  }
+
+  getLastSelectedStatsLanguageCode(): string | null {
+    if (this.isStorageAvailable()) {
+      return (this.storage as Storage).getItem(
+        this.LAST_SELECTED_STATS_LANGUAGE_KEY
       );
     }
     return null;

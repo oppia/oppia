@@ -17,6 +17,8 @@
  */
 
 import {Component, OnInit} from '@angular/core';
+import {AppConstants} from 'app.constants';
+import {LocalStorageService} from 'services/local-storage.service';
 import {
   ClassroomOption,
   ContributorDashboardStatsBackendApiService,
@@ -67,11 +69,19 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   showCompletedAccordion: boolean = false;
 
   constructor(
-    private statsApiService: ContributorDashboardStatsBackendApiService
+    private statsApiService: ContributorDashboardStatsBackendApiService,
+    private localStorageService: LocalStorageService
   ) {}
 
   ngOnInit(): Promise<void> {
-    return this.loadStatsData();
+    const savedLanguage =
+      this.localStorageService.getLastSelectedStatsLanguageCode();
+    const isSupported = AppConstants.SUPPORTED_AUDIO_LANGUAGES.some(
+      language => language.id === savedLanguage
+    );
+    return this.loadStatsData(
+      isSupported ? savedLanguage ?? undefined : undefined
+    );
   }
 
   async loadStatsData(languageCode?: string): Promise<void> {
@@ -123,6 +133,9 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
       ).length;
 
       this.selectedLanguageCode = data.selectedLanguageCode;
+      this.localStorageService.updateLastSelectedStatsLanguageCode(
+        this.selectedLanguageCode
+      );
     } catch (error) {
       if (requestId === this.latestRequestId) {
         this.hasError = true;
@@ -142,8 +155,17 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     }
   }
 
+  trackByLanguageCode(index: number, language: SupportedLanguage): string {
+    return language.languageCode;
+  }
+
+  trackByClassroomId(index: number, classroom: ClassroomOption): string {
+    return classroom.classroomId;
+  }
+
   onLanguageChange(newLang: string): void {
     this.selectedLanguageCode = newLang;
+    this.localStorageService.updateLastSelectedStatsLanguageCode(newLang);
     this.collapseAllDropdownsAndDetails();
     this.loadStatsData(newLang);
   }
