@@ -485,7 +485,9 @@ export class ConversationFlowService {
    * manages language selection for iframed embeds, and scroll/focus handling.
    *
    * @param {StateCard} initialCard - The first state card to display in the exploration.
-   * @param {string} focusLabel - The focus label for accessibility (used to set screen reader focus).
+   * @param {string} focusLabel - The focus label of the initial card's
+   *   interaction. It is not used here: focus goes to the card content
+   *   instead, so that screen readers read the card first.
    */
   initializeDirectiveComponents(
     initialCard: StateCard,
@@ -521,7 +523,14 @@ export class ConversationFlowService {
     }
     this.hasFullyLoaded = true;
 
-    this.focusManagerService.setFocusIfOnDesktop(focusLabel);
+    // Focus the card content rather than the interaction, so that screen
+    // readers start by reading the card when the lesson loads. The
+    // interaction is the next element in the tab order.
+    this.focusManagerService.setFocusIfOnDesktop(
+      this._getContentFocusLabel(
+        this.playerPositionService.getDisplayedCardIndex()
+      )
+    );
     this.loaderService.hideLoadingScreen();
 
     // If the exploration is embedded and a supported language is specified
@@ -666,8 +675,14 @@ export class ConversationFlowService {
    */
   showPendingCard(): void {
     this._recordNewCardAdded();
+    // The pending card is added to the end of the transcript, so its index
+    // is the current number of cards. Focusing its content means screen
+    // readers read the new card instead of staying silent.
+    const newCardContentFocusLabel = this._getContentFocusLabel(
+      this.playerTranscriptService.getNumCards()
+    );
     this.cardAnimationService.scheduleNextCardTransition(
-      this._nextFocusLabel,
+      newCardContentFocusLabel,
       () => {
         let nextCard = this.getNextStateCard();
         this._addNewCard(nextCard);

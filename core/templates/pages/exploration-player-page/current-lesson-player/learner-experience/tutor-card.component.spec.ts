@@ -862,6 +862,14 @@ describe('Tutor card component', () => {
     );
   });
 
+  it('should get the content focus label of the displayed card', () => {
+    spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(3);
+
+    expect(componentInstance.getDisplayedCardContentFocusLabel()).toEqual(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 3
+    );
+  });
+
   it('should toggle show previous responses', () => {
     componentInstance.arePreviousResponsesShown = false;
     componentInstance.toggleShowPreviousResponses();

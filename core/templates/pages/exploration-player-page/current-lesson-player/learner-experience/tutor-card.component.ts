@@ -473,6 +473,14 @@ export class TutorCardComponent {
     return ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + index;
   }
 
+  // The conversation flow service sends focus to this label when a card is
+  // shown, so that screen readers start by reading the card content.
+  getDisplayedCardContentFocusLabel(): string {
+    return this.getContentFocusLabel(
+      this.playerPositionService.getDisplayedCardIndex()
+    );
+  }
+
   getMilestoneMessageIsToBeDisplayed(): boolean {
     return this.chapterProgressService.getChapterCompletedForTheFirstTime();
   }

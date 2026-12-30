@@ -413,6 +413,30 @@ describe('Conversation flow service', () => {
     }).toThrowError('Next card cannot be null when showing pending card.');
   });
 
+  it('should focus the content of the new card when showing a pending card', () => {
+    spyOn(currentEngineService, 'getCurrentEngineService').and.returnValue(
+      explorationEngineService
+    );
+    spyOn(explorationEngineService, 'recordNewCardAdded');
+    spyOn(conversationFlowService, 'getNextStateCard').and.returnValue(
+      createCard('State2', 'TextInput')
+    );
+    // There are 2 cards already, so the new card is at index 2.
+    spyOn(playerTranscriptService, 'getNumCards').and.returnValue(2);
+    spyOn(playerPositionService.onNewCardOpened, 'emit');
+    const transitionSpy = spyOn(
+      cardAnimationService,
+      'scheduleNextCardTransition'
+    );
+
+    conversationFlowService.showPendingCard();
+
+    expect(transitionSpy).toHaveBeenCalledWith(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 2,
+      jasmine.any(Function)
+    );
+  });
+
   it('should call showPendingCard when no special condition matches', () => {
     conversationFlowService.displayedCard = {
       getStateName: () => 'State1',
@@ -1462,11 +1486,17 @@ describe('Conversation flow service', () => {
     );
     spyOn(cardAnimationService, 'adjustPageHeight');
     spyOn(windowRef.nativeWindow, 'scrollTo').and.callFake(() => {});
+    spyOn(playerPositionService, 'getDisplayedCardIndex').and.returnValue(0);
 
     conversationFlowService.initializeDirectiveComponents(card, 'focus-label');
 
     tick();
+    // Focus goes to the card content, not to the interaction's focus label,
+    // so that screen readers read the card first.
     expect(focusManagerService.setFocusIfOnDesktop).toHaveBeenCalledWith(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
+    );
+    expect(focusManagerService.setFocusIfOnDesktop).not.toHaveBeenCalledWith(
       'focus-label'
     );
 
@@ -1475,7 +1505,7 @@ describe('Conversation flow service', () => {
 
     tick();
     expect(focusManagerService.setFocusIfOnDesktop).toHaveBeenCalledWith(
-      'focus-label'
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
     );
   }));
 

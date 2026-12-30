@@ -174,6 +174,9 @@ describe('Progress nav component', () => {
     expect(componentInstance.interactionCustomizationArgs).toEqual(
       mockDisplayedCard.getInteractionCustomizationArgs()
     );
+    // Focus should stay on the card content, so the Continue button is not
+    // focused automatically.
+    expect(focusManagerService.setFocusWithoutScroll).not.toHaveBeenCalled();
   }));
 
   it('should respond to state card content updates', fakeAsync(() => {
