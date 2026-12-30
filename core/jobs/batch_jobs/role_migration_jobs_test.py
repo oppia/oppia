@@ -130,3 +130,75 @@ class AuditWebReleaseCoordinatorRoleJobTests(job_test_utils.JobTestBase):
         self.assertIsNotNone(unchanged_user)
         assert unchanged_user is not None
         self.assertIn(feconf.ROLE_ID_RELEASE_COORDINATOR, unchanged_user.roles)
+
+
+class AuditPostMigrationWebReleaseCoordinatorRoleJobTests(
+    job_test_utils.JobTestBase
+):
+    """Tests for AuditPostMigrationWebReleaseCoordinatorRoleJob."""
+
+    JOB_CLASS: Type[
+        role_migration_jobs.AuditPostMigrationWebReleaseCoordinatorRoleJob
+    ] = role_migration_jobs.AuditPostMigrationWebReleaseCoordinatorRoleJob
+
+    def test_empty_storage(self) -> None:
+        self.assert_job_output_is_empty()
+
+    def test_reports_users_with_remaining_legacy_role(self) -> None:
+        unmigrated_user = self.create_model(
+            user_models.UserSettingsModel,
+            id='unmigrated_release_coordinator_user',
+            email='unmigrated_release_coordinator@example.com',
+            roles=[feconf.ROLE_ID_RELEASE_COORDINATOR],
+        )
+        self.put_multi([unmigrated_user])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout=(
+                        'User still has legacy release coordinator role: '
+                        'user_id=unmigrated_release_coordinator_user'
+                    )
+                ),
+                job_run_result.JobRunResult(
+                    stdout='users_with_legacy_release_coordinator_role_count: 1'
+                ),
+            ]
+        )
+
+        fetched_unmigrated_user = user_models.UserSettingsModel.get_by_id(
+            'unmigrated_release_coordinator_user'
+        )
+        self.assertIsNotNone(fetched_unmigrated_user)
+        assert fetched_unmigrated_user is not None
+        self.assertEqual(
+            fetched_unmigrated_user.roles, [feconf.ROLE_ID_RELEASE_COORDINATOR]
+        )
+
+    def test_reports_successful_migration_without_modifying_user(self) -> None:
+        migrated_user = self.create_model(
+            user_models.UserSettingsModel,
+            id='migrated_release_coordinator_user',
+            email='release_coordinator@example.com',
+            roles=[feconf.ROLE_ID_WEB_RELEASE_COORDINATOR],
+        )
+        self.put_multi([migrated_user])
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='users_with_web_release_coordinator_role_count: 1'
+                ),
+            ]
+        )
+
+        fetched_migrated_user = user_models.UserSettingsModel.get_by_id(
+            'migrated_release_coordinator_user'
+        )
+        self.assertIsNotNone(fetched_migrated_user)
+        assert fetched_migrated_user is not None
+        self.assertEqual(
+            fetched_migrated_user.roles,
+            [feconf.ROLE_ID_WEB_RELEASE_COORDINATOR],
+        )
