@@ -496,6 +496,27 @@ test.describe('CodeRabbit review fixes regression tests', () => {
                 <span>Save and translate another</span>
               </button>
               <script>
+                window.__postCompleted = false;
+                window.__transitionPollCountAfterPost = 0;
+                const sourceElement = document.querySelector('.oppia-text-to-translate-container');
+                const textContentDescriptor = Object.getOwnPropertyDescriptor(
+                  Node.prototype,
+                  'textContent'
+                );
+                if (sourceElement && textContentDescriptor?.get && textContentDescriptor?.set) {
+                  Object.defineProperty(sourceElement, 'textContent', {
+                    configurable: true,
+                    get() {
+                      if (window.__postCompleted) {
+                        window.__transitionPollCountAfterPost += 1;
+                      }
+                      return textContentDescriptor.get.call(this);
+                    },
+                    set(value) {
+                      return textContentDescriptor.set.call(this, value);
+                    },
+                  });
+                }
                 window.__transitionGate = (() => {
                   let release;
                   const promise = new Promise(resolve => {
@@ -505,6 +526,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
                 })();
                 document.querySelector('.e2e-test-save-button').addEventListener('click', async () => {
                   await fetch('http://oppia.test/suggestionhandler/', {method: 'POST'});
+                  window.__postCompleted = true;
                   await window.__transitionGate.promise;
                   document.querySelector('.oppia-translatable-text-section strong').textContent =
                     'Please translate the given objective in Hindi:';
@@ -536,6 +558,7 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     type FallbackTransitionWindow = Window & {
       __transitionGate?: {release: () => void};
+      __transitionPollCountAfterPost?: number;
     };
 
     try {
@@ -547,7 +570,14 @@ test.describe('CodeRabbit review fixes regression tests', () => {
         });
 
       await expect.poll(() => postCompleted).toBe(true);
-      await page.waitForTimeout(200);
+      await Promise.race([
+        savePromise,
+        page.waitForFunction(
+          () =>
+            ((window as FallbackTransitionWindow)
+              .__transitionPollCountAfterPost ?? 0) >= 2
+        ),
+      ]);
       expect(saveSettled).toBe(false);
 
       await page.evaluate(() => {
@@ -797,6 +827,8 @@ test.describe('CodeRabbit review fixes regression tests', () => {
 
     const submitter = new TranslationSubmitter(page);
     let savePromise: Promise<boolean> | null = null;
+    let saveResult: boolean | undefined;
+    let saveError: Error | null = null;
     let caughtError: Error | null = null;
 
     type PrePostWindow = Window & {
@@ -820,7 +852,11 @@ test.describe('CodeRabbit review fixes regression tests', () => {
           .catch(() => {});
         gatesReleasedInFinally = true;
         if (savePromise) {
-          await savePromise.catch(() => {});
+          try {
+            saveResult = await savePromise;
+          } catch (error) {
+            saveError = error as Error;
+          }
           helperSettledInFinally = true;
         }
       }
@@ -833,6 +869,15 @@ test.describe('CodeRabbit review fixes regression tests', () => {
     expect(caughtError?.message).toBe(
       'Intentional failure before delayed POST completes.'
     );
+    expect(saveError).toBeNull();
+    expect(saveResult).toBe(true);
+
+    const capturedIndex = await page.evaluate(() =>
+      document
+        .querySelector('.oppia-text-to-translate-container')
+        ?.getAttribute('data-translation-index')
+    );
+    expect(capturedIndex).toBe('1');
   });
 
   test('gated test cleanup releases gate and settles helper promise when intermediate assertion fails', async ({
