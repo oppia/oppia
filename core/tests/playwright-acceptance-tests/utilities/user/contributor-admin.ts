@@ -14,15 +14,10 @@
 
 /**
  * @fileoverview Utility file for tasks shared by all contributor admin users.
- * These users include translation coordinators, and question coordinators.
  */
 
-import {expect, Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants from '../common/test-constants';
-
-const contributorDashboardAdminUrl =
-  testConstants.URLs.ContributorDashboardAdmin;
 
 const activeTabInContributorAdminPageSelector = '.dashboard-tabs-active';
 const addContributorButtonSelector = '.e2e-test-add-contributor-button';
@@ -30,7 +25,6 @@ const commonModalTitleSelector = '.e2e-test-modal-header';
 const commonModalContainerSelector = '.e2e-test-modal-container';
 const addRightsButtonSelector = '.e2e-test-add-rights-button';
 const invalidUsernameAlertSelector = `${commonModalContainerSelector} .alert.alert-danger`;
-const contributorCountSelector = '.e2e-test-contributor-count';
 const lastDatePickerInputSelector = '.e2e-test-last-date-picker-input';
 const mobileLastDatePickerInputSelector =
   '.e2e-test-mobile-last-date-picker-input';
@@ -39,27 +33,28 @@ const statsRowUsernameCellSelector = '.user-value';
 const expandedRowSelector = '.e2e-test-expanded-row';
 const expandedRowAttributeKeySelector = '.attribute-key';
 const statsTableSelector = '.e2e-test-stats-table';
+const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
 const questionRoleEditorModalSelector =
   '.e2e-test-question-role-editor-container';
-const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
-const newContributorAdminDashboardPageSelector =
-  '.e2e-test-new-contributor-admin-dashboard-page';
-const oldContributorAdminDashboardPageSelector =
-  '.oppia-contributor-dashboard-admin-page-tabs-container';
+const questionRoleEditorTitleSelector = `${questionRoleEditorModalSelector} .title-container`;
+
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class ContributorAdmin extends BaseUser {
   /**
-   * Navigates to the contributor dashboard admin page.
+   * Returns the stats table row matching the exact username.
+   * @param {string} username - The exact username in the stats table row.
    */
-  async navigateToContributorDashboardAdminPageInContributorAdminPage(): Promise<void> {
-    await this.goto(contributorDashboardAdminUrl);
-    const newDashVisible = await this.isElementVisible(
-      newContributorAdminDashboardPageSelector
+  private getStatsRowByUsername(username: string): Locator {
+    const exactUsernamePattern = new RegExp(
+      `^\\s*${escapeRegExp(username)}\\s*$`
     );
-    const oldDashVisible = await this.isElementVisible(
-      oldContributorAdminDashboardPageSelector
-    );
-    expect(newDashVisible || oldDashVisible).toBe(true);
+    return this.page.locator(statsListItemSelector).filter({
+      has: this.page
+        .locator(`${statsRowUsernameCellSelector} b`)
+        .filter({hasText: exactUsernamePattern}),
+    });
   }
 
   /**
@@ -76,11 +71,10 @@ export class ContributorAdmin extends BaseUser {
       | 'Question Coordinators'
   ): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
-      // Remove last 's' from the tab name.
       const modifiedName = tabName.replace(/s$/, '');
       await this.expectElementToBeVisible(tabSelectionDropdownMobileSelector);
       await this.clickOnElementWithSelector(tabSelectionDropdownMobileSelector);
-      await this.selectMatOption(modifiedName, true);
+      await this.selectMatOption(modifiedName);
     } else {
       const tabNameInLowerCase = tabName.toLocaleLowerCase().replace(' ', '-');
       const tabSelector = `.e2e-test-${tabNameInLowerCase}-tab`;
@@ -145,17 +139,6 @@ export class ContributorAdmin extends BaseUser {
   }
 
   /**
-   * Checks if the number of contributors is as expected.
-   * @param {number} number - The expected number of contributors.
-   */
-  async expectNumberOfContributorsToBe(number: number): Promise<void> {
-    await this.expectTextContentToBe(
-      contributorCountSelector,
-      number.toString()
-    );
-  }
-
-  /**
    * Sets the "last activity" date filter to yesterday.
    */
   async setLastActivityDateFilterToYesterday(): Promise<void> {
@@ -169,8 +152,7 @@ export class ContributorAdmin extends BaseUser {
       ? mobileLastDatePickerInputSelector
       : lastDatePickerInputSelector;
 
-    await this.clearAllTextFrom(dateInputSelector);
-    await this.typeInInputField(dateInputSelector, yesterdayDate);
+    await this.page.locator(dateInputSelector).fill(yesterdayDate);
     await this.page.keyboard.press('Enter');
     await this.expectElementValueToBe(dateInputSelector, yesterdayDate);
   }
@@ -180,19 +162,7 @@ export class ContributorAdmin extends BaseUser {
    * @param {number} number - The expected number of stats rows.
    */
   async expectNumberOfStatsRowsToBe(number: number): Promise<void> {
-    await this.page.waitForFunction(
-      ({
-        selector,
-        expectedCount,
-      }: {
-        selector: string;
-        expectedCount: number;
-      }) => {
-        const rows = document.querySelectorAll(selector);
-        return rows.length === expectedCount;
-      },
-      {selector: statsListItemSelector, expectedCount: number}
-    );
+    await expect(this.page.locator(statsListItemSelector)).toHaveCount(number);
   }
 
   /**
@@ -204,37 +174,52 @@ export class ContributorAdmin extends BaseUser {
 
   /**
    * Opens the role editor modal by clicking the Edit button on a user's row.
-   * @param {string} username - The username in the stats table row.
+   * @param {string} username - The exact username in the stats table row.
    */
   async openRoleEditorFromTableRow(username: string): Promise<void> {
-    const row = this.page
-      .locator(statsListItemSelector)
-      .filter({hasText: username})
-      .first();
-    await row.waitFor({state: 'visible'});
+    const row = this.getStatsRowByUsername(username);
+    await expect(row).toHaveCount(1);
     const editButton = row.locator('button');
-    await editButton.waitFor({state: 'visible'});
+    await expect(editButton).toBeVisible();
     await editButton.click();
     await this.expectElementToBeVisible(questionRoleEditorModalSelector);
+    await this.expectTextContentToContain(
+      questionRoleEditorTitleSelector,
+      `Edit roles for user ${username}`
+    );
   }
 
   /**
-   * Expands a contributor's stats row and verifies detailed attributes appear.
-   * @param {string} username - The username in the stats table row.
+   * Expands a contributor's stats row and verifies the expected detail fields.
+   * @param {string} username - The exact username in the stats table row.
+   * @param {string[]} expectedDetailKeys - The attribute keys expected in the expanded row.
    */
-  async expandContributorStatsRow(username: string): Promise<void> {
-    const row = this.page
-      .locator(statsListItemSelector)
-      .filter({hasText: username})
-      .first();
-    await row.waitFor({state: 'visible'});
+  async expandContributorStatsRow(
+    username: string,
+    expectedDetailKeys: string[]
+  ): Promise<void> {
+    const row = this.getStatsRowByUsername(username);
+    await expect(row).toHaveCount(1);
     await row.locator(statsRowUsernameCellSelector).click();
-    await this.expectElementToBeVisible(expandedRowSelector);
-    await this.expectElementToBeVisible(
-      `${expandedRowSelector} ${expandedRowAttributeKeySelector}`
+    await expect(row).toHaveClass(/example-expanded-row/);
+
+    const expandedDetail = row
+      .locator('xpath=following-sibling::tr[1]')
+      .locator(expandedRowSelector);
+    await expect(expandedDetail).toBeVisible();
+
+    const attributeKeys = expandedDetail.locator(
+      expandedRowAttributeKeySelector
     );
+    for (const key of expectedDetailKeys) {
+      const exactKeyPattern = new RegExp(`^\\s*${escapeRegExp(key)}\\s*$`);
+      await expect(
+        attributeKeys.filter({hasText: exactKeyPattern})
+      ).toHaveCount(1);
+    }
   }
 }
 
-export const ContributorAdminFactory = (page: Page): ContributorAdmin =>
-  new ContributorAdmin(page);
+export const ContributorAdminFactory = (page: Page): ContributorAdmin => {
+  return new ContributorAdmin(page);
+};

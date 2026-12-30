@@ -21,23 +21,44 @@ import {BaseUser} from '../common/playwright-utils';
 
 const questionRoleEditorModalSelector =
   '.e2e-test-question-role-editor-container';
+const questionRoleEditorTitleSelector = `${questionRoleEditorModalSelector} .title-container`;
 const checkedCheckboxSelector = '.e2e-test-checkbox-checked';
 const uncheckedCheckboxSelector = '.e2e-test-checkbox-unchecked';
-const saveButtonSelector = '.e2e-test-save-button';
+const saveButtonSelector = `${questionRoleEditorModalSelector} .e2e-test-save-button`;
+const cancelButtonSelector = `${questionRoleEditorModalSelector} .cancel-button`;
 
 const totalQuestionReviewersSelector = '.e2e-test-total-question-reviewers';
 
 export class QuestionCoordinator extends BaseUser {
   /**
-   * Verifies that the checkbox for the given question role is pre-checked.
+   * Waits for the question role editor modal to open for the given user.
+   * @param {string} username - The expected username in the modal title.
+   */
+  async expectQuestionRoleEditorModalToBeOpenForUser(
+    username: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(questionRoleEditorModalSelector);
+    await this.expectTextContentToContain(
+      questionRoleEditorTitleSelector,
+      `Edit roles for user ${username}`
+    );
+  }
+
+  /**
+   * Verifies whether the checkbox for the given question role is checked.
    * @param {'Submitter' | 'Reviewer'} right - The question role to check.
+   * @param {boolean} isChecked - Whether the checkbox should be checked.
    */
   async expectQuestionRoleCheckboxToBeChecked(
-    right: 'Submitter' | 'Reviewer'
+    right: 'Submitter' | 'Reviewer',
+    isChecked: boolean = true
   ): Promise<void> {
     const roleCheckboxSelector = `.e2e-test-question-${right.toLowerCase()}-checkbox`;
+    const stateSelector = isChecked
+      ? checkedCheckboxSelector
+      : uncheckedCheckboxSelector;
     await this.expectElementToBeVisible(
-      `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${checkedCheckboxSelector}`
+      `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${stateSelector}`
     );
   }
 
@@ -54,38 +75,49 @@ export class QuestionCoordinator extends BaseUser {
 
     const initialCheckboxStateSelector =
       action === 'add'
-        ? `${roleCheckboxSelector}${uncheckedCheckboxSelector}`
-        : `${roleCheckboxSelector}${checkedCheckboxSelector}`;
+        ? `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${uncheckedCheckboxSelector}`
+        : `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${checkedCheckboxSelector}`;
     const requiredCheckboxStateSelector =
       action === 'add'
-        ? `${roleCheckboxSelector}${checkedCheckboxSelector}`
-        : `${roleCheckboxSelector}${uncheckedCheckboxSelector}`;
+        ? `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${checkedCheckboxSelector}`
+        : `${questionRoleEditorModalSelector} ${roleCheckboxSelector}${uncheckedCheckboxSelector}`;
 
-    const questionRoleEditorModal = await this.expectElementToBeVisible(
-      questionRoleEditorModalSelector
-    );
-    const checkboxElement = await questionRoleEditorModal.waitForSelector(
-      initialCheckboxStateSelector,
-      {state: 'visible'}
-    );
-    await this.clickOnElement(checkboxElement);
+    await this.expectElementToBeVisible(initialCheckboxStateSelector);
+    await this.clickOnElementWithSelector(initialCheckboxStateSelector);
 
     await this.expectElementToBeVisible(requiredCheckboxStateSelector);
   }
 
   /**
-   * Saves and closes the question role editor modal.
+   * Saves and closes the question role editor modal and waits for the rights
+   * update request to finish.
+   * @param {boolean} waitForRightsUpdate - Whether to wait for the backend update request.
    */
-  async saveAndCloseQuestionRoleEditorModal(): Promise<void> {
-    const questionRoleEditorModal = await this.expectElementToBeVisible(
-      questionRoleEditorModalSelector
-    );
-    const saveButton = await questionRoleEditorModal.waitForSelector(
-      saveButtonSelector,
-      {state: 'visible'}
-    );
-    await this.clickOnElement(saveButton);
+  async saveAndCloseQuestionRoleEditorModal(
+    waitForRightsUpdate: boolean = true
+  ): Promise<void> {
+    if (waitForRightsUpdate) {
+      await Promise.all([
+        this.page.waitForResponse(
+          response =>
+            response.url().includes('/contributionrightshandler/') &&
+            ['POST', 'DELETE'].includes(response.request().method()) &&
+            response.ok()
+        ),
+        this.clickOnElementWithSelector(saveButtonSelector),
+      ]);
+    } else {
+      await this.clickOnElementWithSelector(saveButtonSelector);
+    }
 
+    await this.expectElementToBeVisible(questionRoleEditorModalSelector, false);
+  }
+
+  /**
+   * Closes the question role editor modal without saving.
+   */
+  async closeQuestionRoleEditorModalWithoutSaving(): Promise<void> {
+    await this.clickOnElementWithSelector(cancelButtonSelector);
     await this.expectElementToBeVisible(questionRoleEditorModalSelector, false);
   }
 
@@ -101,5 +133,6 @@ export class QuestionCoordinator extends BaseUser {
   }
 }
 
-export const QuestionCoordinatorFactory = (page: Page): QuestionCoordinator =>
-  new QuestionCoordinator(page);
+export const QuestionCoordinatorFactory = (page: Page): QuestionCoordinator => {
+  return new QuestionCoordinator(page);
+};
