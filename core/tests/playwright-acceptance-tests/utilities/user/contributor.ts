@@ -24,6 +24,8 @@ import {ExplorationEditor} from './exploration-editor';
 // Contributor dashboard selectors.
 const contributionTabSelector = '.e2e-test-contribution-tab';
 const activeTabNameSelector = '.e2e-test-active-tab-name';
+const activeTabDescriptionSelector = '.e2e-test-active-tab-description';
+const usernameSelector = '.e2e-test-username';
 
 // Contribution opportunities selectors shared by contributor roles.
 export const opportunityItemSelector = '.e2e-test-opportunity-list-item';
@@ -55,6 +57,14 @@ const languageSelector = '.e2e-test-language-selector';
 const selectedLanguageSelector = '.e2e-test-language-selector-selected';
 const featuredLanguageOptionSelector = '.e2e-test-featured-language';
 const languageOptionSelector = '.e2e-test-language-selector-option';
+const featuredLanguageContainerSelector =
+  '.e2e-test-featured-language-container';
+const featuredLanguageTooltipSelector = '.e2e-test-featured-language-tooltip';
+const featuredLanguageExplanationSelector =
+  '.e2e-test-language-selector-featured-explanation';
+const languageDropdownToggleArrowSelector =
+  '.e2e-test-language-dropdown-toggle-arrow';
+const languageDropdownSelector = '.e2e-test-language-selector-dropdown';
 
 // Badge selectors.
 const desktopBadgeContainerSelector = '.e2e-test-desktop-badge-container';
@@ -78,6 +88,95 @@ const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
 
 export class Contributor extends ExplorationEditor {
+  /**
+   * Verifies the username shown in the contributor dashboard.
+   *
+   * The dashboard hides this element on narrow viewports; callers should
+   * perform the desktop-only check when the viewport requires it.
+   */
+  async expectUsernameToBe(expectedUsername: string): Promise<void> {
+    await expect(this.page.locator(usernameSelector)).toHaveText(
+      expectedUsername
+    );
+  }
+
+  /** Verifies the active contribution tab name. */
+  async expectActiveTabNameToBe(tabName: string): Promise<void> {
+    await expect(this.page.locator(activeTabNameSelector)).toHaveText(tabName);
+  }
+
+  /** Verifies the active contribution tab description. */
+  async expectActiveTabDescriptionToBe(description: string): Promise<void> {
+    await expect(this.page.locator(activeTabDescriptionSelector)).toContainText(
+      description
+    );
+  }
+
+  /** Verifies whether the current tab contains translation opportunities. */
+  async expectTranslationOpportunitiesToBePresent(
+    present: boolean = true
+  ): Promise<void> {
+    const opportunities = this.page.locator(opportunityItemSelector);
+    if (present) {
+      await expect(opportunities.first()).toBeVisible();
+    } else {
+      await expect(opportunities).toHaveCount(0);
+    }
+  }
+
+  /** Verifies the selected language filter. */
+  async expectSelectedFilterLanguageToBe(language: string): Promise<void> {
+    await expect(this.page.locator(selectedLanguageSelector)).toContainText(
+      language
+    );
+  }
+
+  /** Verifies that all expected featured languages are listed. */
+  async expectFeaturedLanguagesToContain(
+    expectedLanguages: string[]
+  ): Promise<void> {
+    await expect(
+      this.page.locator(featuredLanguageContainerSelector)
+    ).toBeVisible();
+
+    const featuredLanguages = this.page.locator(featuredLanguageOptionSelector);
+    for (const language of expectedLanguages) {
+      await expect(
+        featuredLanguages.filter({hasText: language}).first()
+      ).toBeVisible();
+    }
+  }
+
+  /** Verifies the explanation shown for a featured language. */
+  async mouseOverFeaturedLanguageTooltip(
+    index: number,
+    tooltipMessage: string
+  ): Promise<void> {
+    await expect(
+      this.page.locator(featuredLanguageContainerSelector)
+    ).toBeVisible();
+    await this.page.locator(featuredLanguageTooltipSelector).nth(index).hover();
+    await expect(
+      this.page.locator(featuredLanguageExplanationSelector)
+    ).toHaveText(tooltipMessage);
+    await this.page.locator(languageDropdownToggleArrowSelector).click();
+    await expect(this.page.locator(languageDropdownSelector)).toBeHidden();
+  }
+
+  /** Selects a subject in the translation opportunity filter. */
+  async selectSubjectInTranslateTextTab(subject: string): Promise<void> {
+    await this.page.locator(topicSelector).click();
+    const option = this.page
+      .locator(topicOptionSelector)
+      .filter({hasText: subject})
+      .first();
+    await expect(option).toBeVisible();
+    await option.click();
+    await expect(this.page.locator(selectedTopicSelector)).toContainText(
+      subject
+    );
+  }
+
   /**
    * Verifies the enabled state of a review pagination button.
    */
@@ -113,15 +212,21 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
-   * Types text into the currently focused rich-text editor.
+   * Types text into the rich-text editor and waits for it to be rendered.
    *
    * The translation editor is a contenteditable CKEditor surface, so using
    * keyboard input keeps Angular's change detection and editor events intact.
+   * The editor is only clicked when it is not already focused, because a click
+   * moves the caret and discards the formatting toggled from the toolbar.
    */
   async typeTextForRTE(text: string): Promise<void> {
     const editor = this.page.locator(rteEditorBodySelector).first();
     await expect(editor).toBeVisible();
-    await editor.click();
+    if (
+      !(await editor.evaluate(element => element === document.activeElement))
+    ) {
+      await editor.click();
+    }
     await this.page.keyboard.type(`${text}\n`);
     await expect(editor).toContainText(text);
   }
