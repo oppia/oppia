@@ -124,7 +124,8 @@ export default class CompactReporter implements Reporter {
 
     const comparisons = collectScreenshotMismatches(
       result.steps,
-      project.outputDir
+      project.outputDir,
+      result.errors
     );
 
     if (!comparisons.length) {

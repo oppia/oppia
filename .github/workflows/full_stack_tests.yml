@@ -55,11 +55,24 @@ jobs:
       - name: Check that all acceptance test files are captured in core/tests/ci-test-suite-configs
 
         run: python -m scripts.check_tests_are_captured_in_ci
+      - name: Use the Playwright Node.js version
+        run: |
+          python -c 'from scripts import common; print(common.PLAYWRIGHT_NODE_PATH + "/bin")' >> "$GITHUB_PATH"
+      - name: Install Playwright reporter test dependencies
+        uses: nick-fields/retry@v3
+        with:
+          max_attempts: 3
+          timeout_minutes: 5
+          shell: bash
+          command: npm ci --prefix core/tests/playwright-acceptance-tests
+      - name: Run Playwright reporter unit tests
+        working-directory: core/tests/playwright-acceptance-tests
+        run: npm run test:reporters
       - name: Report failure if failed on oppia/oppia develop branch
         if: ${{ failure() && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
         uses: ./.github/actions/send-webhook-notification
         with:
-          message: "The acceptance coverage test failed on the upstream develop branch."
+          message: "The acceptance coverage or Playwright reporter checks failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   check_test_suites_to_run:
     name: Compute which tests to run

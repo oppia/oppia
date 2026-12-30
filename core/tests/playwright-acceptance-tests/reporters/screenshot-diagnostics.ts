@@ -16,7 +16,7 @@
  * @fileoverview Extracts screenshot comparison diagnostics from Playwright.
  */
 
-import type {TestStep} from '@playwright/test/reporter';
+import type {TestError, TestStep} from '@playwright/test/reporter';
 import {existsSync} from 'fs';
 import path from 'path';
 
@@ -55,14 +55,34 @@ const getArtifactPath = (
   return relative.split(path.sep).join('/');
 };
 
+// Playwright can report a missing baseline only on the test result.
+// Other failures can mention the same path, so match the full message.
+const hasBaselineError = (
+  {expected, actual}: ScreenshotImages,
+  errors: readonly TestError[]
+): boolean => {
+  if (!expected || !actual) {
+    return false;
+  }
+
+  const missing = `A snapshot doesn't exist at ${expected}`;
+  return errors.some(error => {
+    const message = error.message?.replace(/^Error: /, '');
+    return (
+      message === `${missing}.` || message === `${missing}, writing actual.`
+    );
+  });
+};
+
 export const collectScreenshotMismatches = (
   steps: readonly ScreenshotStep[],
-  outputDir: string
+  outputDir: string,
+  errors: readonly TestError[] = []
 ): ScreenshotComparison[] => {
   const comparisons: ScreenshotComparison[] = [];
 
   for (const step of steps) {
-    if (step.category === 'expect' && step.error) {
+    if (step.category === 'expect') {
       const groups = new Map<string, ScreenshotImages>();
 
       for (const attachment of step.attachments) {
@@ -87,6 +107,10 @@ export const collectScreenshotMismatches = (
       }
 
       for (const [snapshotName, rawImages] of groups) {
+        if (!step.error && !hasBaselineError(rawImages, errors)) {
+          continue;
+        }
+
         const images: ScreenshotImages = {};
 
         for (const role of [
@@ -134,7 +158,9 @@ export const collectScreenshotMismatches = (
       }
     }
 
-    comparisons.push(...collectScreenshotMismatches(step.steps, outputDir));
+    comparisons.push(
+      ...collectScreenshotMismatches(step.steps, outputDir, errors)
+    );
   }
 
   return comparisons;
