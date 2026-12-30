@@ -14,28 +14,28 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Tests for feature flag domain error classes."""
+"""Tests for web feature flag domain error classes."""
 
 from __future__ import annotations
 
 from core import utils
-from core.domain import feature_flag_domain_errors
+from core.domain import web_feature_flag_domain_errors
 from core.tests import test_utils
 
 
-class FeatureFlagDomainErrorsTests(test_utils.GenericTestBase):
-    """Tests feature flag domain error inheritance."""
+class WebFeatureFlagDomainErrorsTests(test_utils.GenericTestBase):
+    """Tests web feature flag domain error inheritance."""
 
     def test_feature_flag_errors_are_validation_errors(self) -> None:
         self.assertTrue(
             issubclass(
-                feature_flag_domain_errors.InvalidRolloutPercentageError,
+                web_feature_flag_domain_errors.WebInvalidRolloutPercentageError,
                 utils.ValidationError,
             )
         )
         self.assertTrue(
             issubclass(
-                feature_flag_domain_errors.IncompatibleFeatureStageError,
+                web_feature_flag_domain_errors.WebIncompatibleFeatureStageError,
                 utils.ValidationError,
             )
         )

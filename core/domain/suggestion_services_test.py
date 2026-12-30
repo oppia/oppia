@@ -20,7 +20,7 @@ import datetime
 import random
 import string
 
-from core import feature_flag_list, feconf, utils
+from core import feconf, utils, web_feature_flag_list
 from core.constants import constants
 from core.domain import (
     caching_services,
@@ -876,7 +876,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_create_and_accept_topic_name_translation_suggestion(self) -> None:
@@ -969,7 +969,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_rejects_topic_translation_with_outdated_source(self) -> None:
@@ -1015,7 +1015,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_create_topic_translation_suggestion_with_invalid_topic_id_raises(
@@ -1046,7 +1046,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_rejects_topic_name_translation_over_character_limit(self) -> None:
@@ -1092,7 +1092,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
+            web_feature_flag_list.WebFeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES
         ]
     )
     def test_cannot_create_topic_translation_suggestion_for_unpublished_topic(
@@ -1130,7 +1130,7 @@ class SuggestionServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            web_feature_flag_list.WebFeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
         ]
     )
     def test_accepting_skill_translation_updates_translation_counts(
@@ -8927,7 +8927,9 @@ class CommunityContributionStatsUnitTests(test_utils.GenericTestBase):
         )
 
     @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS]
+        [
+            web_feature_flag_list.WebFeatureNames.ENABLE_BACKGROUND_VOICEOVER_SYNTHESIS
+        ]
     )
     def test_accept_translation_suggestion_lowers_translation_suggestion_count(
         self,
