@@ -52,3 +52,10 @@
     padding-right: 10px;
   }
 }
+
+h2.oppia-exp-solution-card-header {
+  color: #222;
+  font-weight: bold;
+  line-height: 1.1;
+  margin: 0;
+}

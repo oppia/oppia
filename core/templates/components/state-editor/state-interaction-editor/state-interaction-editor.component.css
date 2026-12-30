@@ -94,3 +94,9 @@
     margin-top: 20px;
   }
 }
+
+h2.oppia-exp-interaction-card-header {
+  color: #222;
+  font-weight: bold;
+  line-height: 1.1;
+}
