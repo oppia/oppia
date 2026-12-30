@@ -37,8 +37,8 @@
     },
     {
       "name": "logged-out-user/deny-access-to-dashboards-and-actions-without-login",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/deny-access-to-dashboards-and-actions-without-login.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/deny-access-to-dashboards-and-actions-without-login.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/play-through-lesson-while-getting-feedback-and-hints",
@@ -72,8 +72,8 @@
     },
     {
       "name": "interested-parent/attempt-to-contact-the-organization",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/interested-parent/attempt-to-contact-the-organization.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/interested-parent/attempt-to-contact-the-organization.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "interested-parent/check-the-tos-and-privacy-pages",
@@ -97,8 +97,8 @@
     },
     {
       "name": "blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "curriculum-admin/create-subtopic-study-guide-with-multiple-sections",
@@ -132,8 +132,8 @@
     },
     {
       "name": "exploration-editor/publish-the-exploration-with-an-interaction",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-editor/publish-the-exploration-with-an-interaction.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-editor/publish-the-exploration-with-an-interaction.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-editor/save-draft-publish-and-discard-the-changes",
@@ -217,8 +217,8 @@
     },
     {
       "name": "logged-out-user/click-all-links-on-get-started-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-links-on-get-started-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-links-on-get-started-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/click-all-buttons-on-donation-thanks-page",
@@ -247,8 +247,8 @@
     },
     {
       "name": "logged-out-user/crawl-main-oppia-pages",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/crawl-main-oppia-pages.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/crawl-main-oppia-pages.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/play-lesson-in-different-languages-and-listen-to-voiceovers",
@@ -377,8 +377,8 @@
     },
     {
       "name": "exploration-creator/preview-commonly-used-interactions",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-creator/preview-commonly-used-interactions.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-creator/preview-commonly-used-interactions.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-creator/preview-math-interactions",
@@ -602,8 +602,8 @@
     },
     {
       "name": "voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "blog-admin/assign-and-remove-blog-editor-and-blog-admin-roles",
@@ -707,8 +707,8 @@
     },
     {
       "name": "practice-question-coordinator/manage-contributors-question-review-submission-rights",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/practice-question-coordinator/manage-contributors-question-review-submission-rights.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/practice-question-coordinator/manage-contributors-question-review-submission-rights.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/enable-feature-flag",
@@ -722,8 +722,8 @@
     },
     {
       "name": "release-coordinator/flush-the-memory-cache",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/release-coordinator/flush-the-memory-cache.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/release-coordinator/flush-the-memory-cache.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/navigate-to-the-release-coordinator-page-beam-jobs-tab",
@@ -742,8 +742,8 @@
     },
     {
       "name": "super-admin/use-misc-tab-feature",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/use-misc-tab-feature.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/use-misc-tab-feature.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "site-moderator/check-recent-commits",
