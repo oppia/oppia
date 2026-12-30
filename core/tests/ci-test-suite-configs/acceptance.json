@@ -552,8 +552,8 @@
     },
     {
       "name": "translation-submitter/feature-translation-opps-with-new-opps-model/translate-metadata-and-skill-in-target-language",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/translation-submitter/feature-translation-opps-with-new-opps-model/translate-metadata-and-skill-in-target-language.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/translation-submitter/feature-translation-opps-with-new-opps-model/translate-metadata-and-skill-in-target-language.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "translation-submitter/check-their-accomplishment",

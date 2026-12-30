@@ -46,6 +46,8 @@ const viewDropdownOptionClass = 'e2e-test-mobile-contribution-dropdown-option';
 const topicSelector = '.e2e-test-topic-selector';
 const selectedTopicSelector = '.e2e-test-topic-selector-selected';
 const topicOptionSelector = '.e2e-test-topic-selector-option';
+const selectedEntityTypeSelector = '.e2e-test-entity-type-selector-selected';
+const entityTypeOptionSelector = '.e2e-test-entity-type-selector-option';
 
 const mobileElementSelector = '.e2e-test-mobile-element';
 const desktopElementSelector = '.e2e-test-desktop-element';
@@ -83,6 +85,12 @@ const reviewContentContainerSelector = '.e2e-test-review-content-container';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+
+export enum CONTENT_TYPE_FILTER {
+  ALL = 'All',
+  LESSONS = 'Lessons',
+  SKILLS = 'Skills',
+}
 
 export class Contributor extends ExplorationEditor {
   async expectActiveTabNameToBe(tabName: string): Promise<void> {
@@ -147,6 +155,22 @@ export class Contributor extends ExplorationEditor {
     await expect(this.page.locator(selectedTopicSelector)).toContainText(
       subject
     );
+  }
+
+  async selectContentTypeFilter(
+    contentType: CONTENT_TYPE_FILTER
+  ): Promise<void> {
+    const toggle = this.page.locator(selectedEntityTypeSelector);
+    await expect(toggle).toBeVisible();
+    const options = this.page.locator(entityTypeOptionSelector);
+    if (!(await options.first().isVisible())) {
+      await toggle.click();
+    }
+    await expect(options.first()).toBeVisible();
+    const option = options.filter({hasText: contentType}).first();
+    await expect(option).toBeVisible();
+    await option.evaluate((element: HTMLElement) => element.click());
+    await expect(toggle).toHaveText(contentType);
   }
 
   async expectSelectedFilterLanguageToBe(language: string): Promise<void> {
