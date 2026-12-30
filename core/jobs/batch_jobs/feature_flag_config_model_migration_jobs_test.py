@@ -176,7 +176,16 @@ class VerifyFeatureFlagConfigModelsMigrationJobTests(
     ] = feature_flag_config_model_migration_jobs.VerifyFeatureFlagConfigModelsMigrationJob
 
     def test_empty_storage(self) -> None:
-        self.assert_job_output_is_empty()
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED COUNT: 0.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED COUNT: 0.'
+                ),
+            ]
+        )
 
     def test_reports_matching_models(self) -> None:
         config_models.FeatureFlagConfigModel(
@@ -195,9 +204,15 @@ class VerifyFeatureFlagConfigModelsMigrationJobTests(
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED COUNT: 1.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED COUNT: 0.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
                     'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED: '
                     'feature_flag_c'
-                )
+                ),
             ]
         )
 
@@ -212,9 +227,15 @@ class VerifyFeatureFlagConfigModelsMigrationJobTests(
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED COUNT: 0.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED COUNT: 1.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
                     'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_d '
                     '(missing WebFeatureFlagConfigModel).'
-                )
+                ),
             ]
         )
 
@@ -235,10 +256,16 @@ class VerifyFeatureFlagConfigModelsMigrationJobTests(
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED COUNT: 0.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED COUNT: 1.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
                     'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_e '
                     '(mismatched fields: force_enable_for_all_users, '
                     'user_group_ids).'
-                )
+                ),
             ]
         )
 
@@ -253,8 +280,14 @@ class VerifyFeatureFlagConfigModelsMigrationJobTests(
         self.assert_job_output_is(
             [
                 job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED COUNT: 0.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED COUNT: 1.'
+                ),
+                job_run_result.JobRunResult.as_stdout(
                     'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: feature_flag_f '
                     '(missing FeatureFlagConfigModel).'
-                )
+                ),
             ]
         )

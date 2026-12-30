@@ -27,7 +27,7 @@ from core.platform import models
 from core.storage.config import gae_models as config_models
 
 import apache_beam as beam
-from typing import Dict, Iterable, List, Union
+from typing import Dict, Iterable, List, Tuple, Union
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -184,20 +184,26 @@ class VerifyFeatureFlagConfigModelsMigrationJob(base_jobs.JobBase):
                 ]
             ],
         ],
-    ) -> job_run_result.JobRunResult:
-        """Returns a verification result for the models with the same ID."""
+    ) -> Tuple[bool, job_run_result.JobRunResult]:
+        """Returns whether models with the same ID were verified and the result."""
         legacy_model = next(iter(models_by_type['legacy']), None)
         web_model = next(iter(models_by_type['web']), None)
 
         if legacy_model is None:
-            return job_run_result.JobRunResult.as_stdout(
-                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
-                '(missing FeatureFlagConfigModel).' % model_id
+            return (
+                False,
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                    '(missing FeatureFlagConfigModel).' % model_id
+                ),
             )
         if web_model is None:
-            return job_run_result.JobRunResult.as_stdout(
-                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
-                '(missing WebFeatureFlagConfigModel).' % model_id
+            return (
+                False,
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                    '(missing WebFeatureFlagConfigModel).' % model_id
+                ),
             )
 
         mismatched_fields = []
@@ -211,14 +217,20 @@ class VerifyFeatureFlagConfigModelsMigrationJob(base_jobs.JobBase):
         if legacy_model.user_group_ids != web_model.user_group_ids:
             mismatched_fields.append('user_group_ids')
         if mismatched_fields:
-            return job_run_result.JobRunResult.as_stdout(
-                'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
-                '(mismatched fields: %s).'
-                % (model_id, ', '.join(mismatched_fields))
+            return (
+                False,
+                job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION FAILED: %s '
+                    '(mismatched fields: %s).'
+                    % (model_id, ', '.join(mismatched_fields))
+                ),
             )
 
-        return job_run_result.JobRunResult.as_stdout(
-            'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED: %s' % model_id
+        return (
+            True,
+            job_run_result.JobRunResult.as_stdout(
+                'FEATURE FLAG CONFIG MODEL MIGRATION VERIFIED: %s' % model_id
+            ),
         )
 
     def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
@@ -254,8 +266,41 @@ class VerifyFeatureFlagConfigModelsMigrationJob(base_jobs.JobBase):
             'legacy': legacy_models,
             'web': web_models,
         } | 'Group feature flag config models by ID' >> beam.CoGroupByKey()
-        return (
+        verification_results = (
             models_by_id
             | 'Verify feature flag config model pairs'
             >> beam.MapTuple(self._audit_model_pair)
+        )
+        verification_count_inputs = (
+            verification_results
+            | 'Create feature flag verification count inputs'
+            >> beam.Map(lambda result: (result[0], 1))
+        )
+        default_count_inputs = (
+            self.pipeline
+            | 'Create default feature flag verification counts'
+            >> beam.Create([(True, 0), (False, 0)])
+        )
+        verification_counts = (
+            (verification_count_inputs, default_count_inputs)
+            | 'Include zero feature flag verification counts' >> beam.Flatten()
+            | 'Sum feature flag verification counts' >> beam.CombinePerKey(sum)
+            | 'Format feature flag verification counts'
+            >> beam.Map(
+                lambda status_and_count: job_run_result.JobRunResult.as_stdout(
+                    'FEATURE FLAG CONFIG MODEL MIGRATION %s COUNT: %d.'
+                    % (
+                        'VERIFIED' if status_and_count[0] else 'FAILED',
+                        status_and_count[1],
+                    )
+                )
+            )
+        )
+        verification_details = (
+            verification_results
+            | 'Extract feature flag verification details'
+            >> beam.Map(lambda result: result[1])
+        )
+        return (verification_counts, verification_details) | (
+            'Return verification counts before model details' >> beam.Flatten()
         )
