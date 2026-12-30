@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import json
+
 from core import feconf
 from core.domain import topic_domain
 from core.storage.exploration import gae_models as exp_models
@@ -32,6 +34,12 @@ class ContributorDashboardStatsPageTest(test_utils.GenericTestBase):
             feconf.CONTRIBUTOR_DASHBOARD_STATS_URL
         )
         self.assertEqual(response.status_int, 200)
+        start_marker = 'id="oppia-feature-flags">'
+        html = response.text
+        start = html.index(start_marker) + len(start_marker)
+        end = html.index('</script>', start)
+        self.assertIsInstance(json.loads(html[start:end]), dict)
+        self.assertNotIn('___OPPIA_FEATURE_FLAGS___', html)
 
 
 class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):

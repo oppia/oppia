@@ -18,7 +18,10 @@ from __future__ import annotations
 
 from core import feconf
 from core.controllers import acl_decorators, base
-from core.domain import contributor_dashboard_stats_services
+from core.domain import (
+    contributor_dashboard_stats_services,
+    feature_flag_services,
+)
 
 from typing import Dict
 
@@ -34,7 +37,14 @@ class ContributorDashboardStatsPage(
     @acl_decorators.open_access
     def get(self) -> None:
         """Handles GET requests."""
-        self.render_template('oppia-root.mainpage.html')
+        self.render_template(
+            'oppia-root.mainpage.html',
+            values={
+                'OPPIA_FEATURE_FLAGS': feature_flag_services.evaluate_all_feature_flag_configs(
+                    self.user_id
+                ),
+            },
+        )
 
 
 class ContributorDashboardStatsDataHandler(

@@ -167,17 +167,16 @@ module.exports = {
         },
         {
           matchingUrlPattern: 'http://[^/]+/contributor-dashboard-stats$',
+          // Three populated local runs with 20% timing headroom.
+          // Recheck on CI with network access to external fonts.
           pagePerfThresholds: {
-            fcp: 16650,
-            speedIndex: 24750,
-            lcp: 63750,
-            tbt: 1935,
-            cls: 0.35,
+            fcp: 37500,
+            speedIndex: 37500,
+            lcp: 40000,
+            tbt: 850,
+            cls: 0.1,
           },
           accessibilityMinScore: 0.85,
-          overrides: {
-            'errors-in-console': ['error', {minScore: 0}],
-          },
         },
         {
           matchingUrlPattern: 'http://[^/]+/creator-dashboard$',
