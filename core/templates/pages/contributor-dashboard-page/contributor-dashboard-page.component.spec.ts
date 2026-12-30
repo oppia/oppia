@@ -353,6 +353,26 @@ describe('Contributor dashboard page', () => {
       expect(component.activeTabName).toBe(changedTab);
     });
 
+    it('should reset the topic filter when switching dashboard tabs', () => {
+      component.topicId = 'topic_id_2';
+      const updateTopicSpy = spyOn(
+        localStorageService,
+        'updateLastSelectedTranslationTopicId'
+      );
+
+      component.onTabClick('translateTextTab');
+
+      expect(component.topicId).toBe(
+        ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+      );
+      expect(translationTopicService.setActiveTopicId).toHaveBeenCalledWith(
+        ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+      );
+      expect(updateTopicSpy).toHaveBeenCalledWith(
+        ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+      );
+    });
+
     it('should render enabled dashboard tabs as focusable buttons', fakeAsync(() => {
       // The translate tab is only shown to users who can submit translations.
       spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(

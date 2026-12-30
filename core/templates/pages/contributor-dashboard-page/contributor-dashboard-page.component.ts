@@ -80,7 +80,17 @@ export class ContributorDashboardPageComponent implements OnInit {
     private urlService: UrlService
   ) {}
 
-  onTabClick(activeTabName: string): void {
+  onTabClick(
+    activeTabName: string,
+    preserveTopicFilter: boolean = false
+  ): void {
+    if (
+      this.activeTabName &&
+      this.activeTabName !== activeTabName &&
+      !preserveTopicFilter
+    ) {
+      this.onChangeTopic(ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL);
+    }
     this.activeTabName = activeTabName;
 
     // The setTimeout is required to ensure that focus is applied only
@@ -253,7 +263,7 @@ export class ContributorDashboardPageComponent implements OnInit {
             this.requestedLanguageCode = requestedLanguageCode;
             this.onChangeLanguage(requestedLanguageCode);
           }
-          this.onTabClick('translateTextTab');
+          this.onTabClick('translateTextTab', true);
         }
       });
 
