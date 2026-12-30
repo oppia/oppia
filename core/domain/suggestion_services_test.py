@@ -4553,16 +4553,20 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         # Create interleaved suggestions from oldest to newest so descending
         # created_on order is:
         #   0: reviewer's own (skipped)
-        #   1: stale_0 (filtered)
-        #   2: reviewer's own (skipped)
-        #   3: eligible_1 (page 1)
-        #   4: reviewer's own (skipped)
-        #   5: eligible_2 (page 2)
+        #   1..5: stale_0..stale_4 (filtered)
+        #   6: reviewer's own (skipped)
+        #   7: eligible_1 (page 1)
+        #   8: reviewer's own (skipped)
+        #   9: eligible_2 (page 2)
         entries = [
             ('eligible_2', self.author_id_1, False),
             ('own_2', self.reviewer_id_1, False),
             ('eligible_1', self.author_id_1, False),
             ('own_1', self.reviewer_id_1, False),
+            ('stale_4', self.author_id_1, True),
+            ('stale_3', self.author_id_1, True),
+            ('stale_2', self.author_id_1, True),
+            ('stale_1', self.author_id_1, True),
             ('stale_0', self.author_id_1, True),
             ('own_0', self.reviewer_id_1, False),
         ]
@@ -4659,12 +4663,15 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(
             [s.change_cmd.content_id for s in page_1], ['eligible_1']
         )
-        self.assertEqual(next_offset_1, 4)
+        self.assertEqual(next_offset_1, 8)
         self.assertEqual(
             [s.change_cmd.content_id for s in page_2], ['eligible_2']
         )
-        self.assertEqual(next_offset_2, 6)
-        self.assertLessEqual(fetch_calls, 3)
+        self.assertEqual(next_offset_2, 10)
+        # Batched loop takes 2 fetches for page 1 (raw batch + exact offset
+        # resolution across author-skipped rows) and 1 fetch for page 2,
+        # whereas a per-item remaining=1 loop would take 7 fetches.
+        self.assertEqual(fetch_calls, 3)
 
     def test_filter_already_translated_suggestions_mixed_missing_and_existing_skills(  # pylint: disable=line-too-long
         self,
