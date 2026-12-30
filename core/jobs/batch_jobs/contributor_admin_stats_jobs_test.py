@@ -2105,20 +2105,6 @@ class GenerateContributorAdminStatsJobTests(ContributorDashboardTest):
         self.assertEqual(total_stats.recent_performance, -1)
         self.assertEqual(total_stats.overall_accuracy, 50.0)
 
-    def test_skip_generation_if_reviews_only_have_invalid_topics(
-        self,
-    ) -> None:
-        self.translation_review_model_with_invalid_topic.update_timestamps()
-        self.question_review_model_with_invalid_topic.update_timestamps()
-        self.put_multi(
-            [
-                self.translation_review_model_with_invalid_topic,
-                self.question_review_model_with_invalid_topic,
-            ]
-        )
-
-        self.assert_job_output_is_empty()
-
 
 class AuditGenerateContributorAdminStatsJobTests(ContributorDashboardTest):
     JOB_CLASS: Type[

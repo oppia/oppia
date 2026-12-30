@@ -145,6 +145,11 @@ class GetTranslationSuggestionsWithTopic(beam.PTransform):  # type: ignore[misc]
 class GenerateContributorAdminStatsJob(base_jobs.JobBase):
     """Job that populates model with stats used in contributor admin
     dashboard
+
+    Always run GenerateContributionStatsJob just before running this job or
+    AuditGenerateContributorAdminStatsJob. It deletes the stats of topics that
+    no longer exist. If it is not run first, this job fails when all the stats
+    of a reviewer are for deleted topics.
     """
 
     DATASTORE_UPDATES_ALLOWED = True
@@ -926,7 +931,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         Returns:
             TranslationReviewerTotalContributionStatsModel|None. The new
             TranslationReviewerTotalContributionStatsModel, or None if the
-            reviewer is deleted or has no stats for a topic that exists.
+            reviewer is deleted.
         """
         language_code, reviewer_user_id = keys
         if reviewer_user_id[:4] == 'pid_':
@@ -940,10 +945,6 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 translation_reviewer_stats
             )
         )
-        if len(translation_reviewer_stats) == 0:
-            # No need to generate total review stats if there is no valid
-            # stats model.
-            return None
 
         topic_ids = [v.topic_id for v in translation_reviewer_stats]
         reviewed_translations_count = sum(
@@ -1153,7 +1154,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         Returns:
             QuestionReviewerTotalContributionStatsModel|None. The new
             QuestionReviewerTotalContributionStatsModel, or None if the
-            reviewer is deleted or has no stats for a topic that exists.
+            reviewer is deleted.
         """
         if reviewer_user_id[:4] == 'pid_':
             # No need to generate total review stats if user is deleted.
@@ -1166,10 +1167,6 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 question_reviewer_stats
             )
         )
-        if len(question_reviewer_stats) == 0:
-            # No need to generate total review stats if there is no valid
-            # stats model.
-            return None
 
         topic_ids = [v.topic_id for v in question_reviewer_stats]
         reviewed_questions_count = sum(
