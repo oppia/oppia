@@ -717,8 +717,8 @@
     },
     {
       "name": "release-coordinator/enable-the-promo-bar",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/release-coordinator/enable-the-promo-bar.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/release-coordinator/enable-the-promo-bar.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/flush-the-memory-cache",

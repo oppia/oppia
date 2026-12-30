@@ -544,6 +544,8 @@ const contactUsSubheadingSelector = '.e2e-test-contact-subheading';
 const contactUsContentCard = '.e2e-test-contact-page-content';
 const contactUsContentCardHeadingSelector = `${contactUsContentCard} h2`;
 
+const promoBarMessage = '.e2e-test-promo-bar-text';
+
 export class LoggedOutUser extends BaseUser {
   /**
    * Changes the language of the lesson.
@@ -2398,6 +2400,23 @@ export class LoggedOutUser extends BaseUser {
     verifyURL: boolean = true
   ): Promise<void> {
     await this.goto(communityLibraryUrl, verifyURL);
+  }
+
+  /**
+   * Checks whether the promo bar is visible and, if given, that it shows the
+   * expected message.
+   * @param {boolean} visible - Whether the promo bar should be visible.
+   * @param {string} expectedMessage - The message the promo bar should show.
+   */
+  async expectPromoBarToBeVisible(
+    visible: boolean = true,
+    expectedMessage?: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(promoBarMessage, visible);
+
+    if (visible && expectedMessage) {
+      await this.expectTextContentToBe(promoBarMessage, expectedMessage);
+    }
   }
 
   /**

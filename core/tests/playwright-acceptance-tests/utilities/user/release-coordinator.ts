@@ -48,6 +48,11 @@ const getMemoryCacheProfileButton = '.e2e-test-get-memory-cache-profile';
 const memoryCacheProfileTable = '.view-results-table';
 const memoryCacheProfileTableCell = `${memoryCacheProfileTable} tbody td`;
 const memoryCacheHandlerPath = '/memorycachehandler';
+const promoBarSaveButton = '.e2e-test-release-coordinator-promo-bar-button';
+const promoBarForm = `form:has(${promoBarSaveButton})`;
+const promoBarToggle = `${promoBarForm} mat-slide-toggle`;
+const promoBarToggleInput = `${promoBarToggle} input`;
+const promoBarMessageInput = `${promoBarForm} input[type="text"]`;
 
 export class ReleaseCoordinator extends BaseUser {
   /**
@@ -215,6 +220,43 @@ export class ReleaseCoordinator extends BaseUser {
       );
     }
     showMessage(`Memory cache has ${totalKeysStored} keys stored.`);
+  }
+
+  /**
+   * Enters the message to show in the promo bar. The change is not saved.
+   * @param {string} promoMessage - The message to show in the promo bar.
+   */
+  async enterPromoBarMessage(promoMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(promoBarMessageInput);
+    await this.page.fill(promoBarMessageInput, promoMessage);
+    await expect(this.page.locator(promoBarMessageInput)).toHaveValue(
+      promoMessage
+    );
+  }
+
+  /**
+   * Clicks the promo bar toggle and checks that it ends up in the given state.
+   * The change is not saved.
+   * @param {'enabled' | 'disabled'} expectedState - The state the toggle should
+   *     be in after it is clicked.
+   */
+  async togglePromoBar(expectedState: 'enabled' | 'disabled'): Promise<void> {
+    const shouldBeEnabled = expectedState === 'enabled';
+    const toggleInput = this.page.locator(promoBarToggleInput);
+
+    // The saved state is loaded after the page opens, so wait for it to be
+    // shown before clicking the toggle.
+    await expect(toggleInput).toBeChecked({checked: !shouldBeEnabled});
+    await this.clickOnElementWithSelector(promoBarToggle);
+    await expect(toggleInput).toBeChecked({checked: shouldBeEnabled});
+  }
+
+  /**
+   * Saves the promo bar settings and waits for the success message.
+   */
+  async savePromoBarChanges(): Promise<void> {
+    await this.clickOnElementWithSelector(promoBarSaveButton);
+    await this.expectTextContentToBe(actionStatusMessage, 'Success!');
   }
 }
 
