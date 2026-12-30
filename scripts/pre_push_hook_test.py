@@ -680,6 +680,7 @@ class PrePushHookTests(test_utils.GenericTestBase):
         found between the installed python libraries in
         `third_party/python_libs` and the compiled 'requirements.txt' file.
         """
+
         def mock_get_mismatches() -> Dict[str, Tuple[str, str]]:
             return {'library': ('version', 'version')}
 
@@ -720,6 +721,7 @@ class PrePushHookTests(test_utils.GenericTestBase):
         library required in `requirements.txt` is missing in
         `third_party/python_libs`.
         """
+
         def mock_get_mismatches() -> Dict[str, Tuple[str, None]]:
             return {'library': ('version', None)}
 

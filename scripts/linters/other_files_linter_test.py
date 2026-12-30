@@ -100,6 +100,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
     def test_check_skip_files_in_app_dev_yaml_without_section(self) -> None:
         """Passes when no '# Third party files:' section exists."""
+
         def mock_readlines(
             unused_self: str, unused_filepath: str
         ) -> Tuple[str, ...]:
@@ -124,6 +125,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
     def test_check_skip_files_in_app_dev_yaml_ignores_non_entries(self) -> None:
         """Tests that blank lines, comments and non '- ' lines are ignored."""
+
         def mock_readlines(
             unused_self: str, unused_filepath: str
         ) -> Tuple[str, ...]:
@@ -157,6 +159,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
     def test_check_skip_files_in_app_dev_yaml_with_no_entries(self) -> None:
         """Tests that file passes when no skip entries are present."""
+
         def mock_readlines(
             unused_self: str, unused_filepath: str
         ) -> Tuple[str, ...]:
@@ -498,6 +501,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """Non-.ts files in the directory (e.g. the duplicate-functions
         report itself) must not be scanned for method names.
         """
+
         def mock_listdir(unused_path: str) -> List[str]:
             return ['exploration-editor.ts', 'duplicate-functions.md']
 
@@ -540,6 +544,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         method should still be flagged, since the check is name-based
         across files rather than access-modifier-aware.
         """
+
         def mock_listdir(unused_path: str) -> List[str]:
             return ['curriculum-admin.ts', 'topic-manager.ts']
 
@@ -586,6 +591,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
     def test_check_lighthouse_page_coverage_all_covered(self) -> None:
         """All routes have a Lighthouse page whose URL audits them."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -643,6 +649,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
 
     def test_check_lighthouse_page_coverage_new_route_fails(self) -> None:
         """A route without a matching Lighthouse page URL fails the check."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -701,6 +708,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A route with a matching Lighthouse page URL passes, and non-route
         objects in the routing module are ignored.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -747,6 +755,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """Routes with multi-line PAGES_REGISTERED_WITH_FRONTEND keys
         are handled correctly.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -793,6 +802,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A route with a nested object literal keeps its key and lazy
         import together so coverage is still recognized.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -840,6 +850,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         self,
     ) -> None:
         """Routes listed in ROUTES_WITH_NO_STANDALONE_PAGE are skipped."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -879,6 +890,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A route that only shares a module with an audited route is still
         reported as uncovered, because coverage is matched on the URL.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -956,6 +968,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         self,
     ) -> None:
         """A router parameter matches the concrete sample value in the URL."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1004,6 +1017,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A route is covered when a page URL extends it with child-route
         segments, such as the topic-viewer's /story path.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1053,6 +1067,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A Lighthouse placeholder in the page URL matches a literal route
         segment.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1098,6 +1113,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         self,
     ) -> None:
         """A route whose path cannot be resolved is reported as uncovered."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1138,6 +1154,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         self,
     ) -> None:
         """A route with more segments than the page URL is uncovered."""
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1185,6 +1202,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A page auditing a literal route is not credited with a sibling
         parameterised route whose only match there is that literal.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1257,6 +1275,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A parameterised route is covered when a page URL reaches it with a
         concrete sample value rather than a sibling literal.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1326,6 +1345,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         """A page URL extending a parent route is credited to the longer child
         route, not to the parent it also leads with.
         """
+
         def mock_read(path: str) -> str:
             if path == other_files_linter.APP_ROUTING_MODULE_FILEPATH:
                 return '\n'.join(
@@ -1401,6 +1421,7 @@ class CustomLintChecksManagerTests(test_utils.LinterTestBase):
         Returns:
             TaskResult. The result of the lint check.
         """
+
         def mock_read(path: str) -> str:
             if path in files:
                 return files[path]

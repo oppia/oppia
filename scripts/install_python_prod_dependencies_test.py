@@ -330,6 +330,7 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
         """Library is required by the 'requirements.txt' file but it doesn't
         exist in 'third_party/python_libs'.
         """
+
         def mock_get_mismatches() -> (
             install_python_prod_dependencies.MismatchType
         ):
