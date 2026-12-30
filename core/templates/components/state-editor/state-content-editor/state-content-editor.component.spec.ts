@@ -191,7 +191,7 @@ describe('StateContentEditorComponent', () => {
       component.openStateContentEditor();
     });
 
-    it('should save the latest edit after a pause and keep the editor open', fakeAsync(() => {
+    it('should save the latest edit without closing the editor', fakeAsync(() => {
       component.updateContentHtml('First edit');
       tick(300);
       component.updateContentHtml('Second edit');
@@ -216,14 +216,47 @@ describe('StateContentEditorComponent', () => {
       expect(component.saveStateContent.emit).not.toHaveBeenCalled();
     }));
 
-    it('should skip autosave when an edit is reverted before the timer fires', fakeAsync(() => {
-      component.updateContentHtml('Pending edit');
-      tick(300);
-      component.updateContentHtml('Start');
+    it('should ignore an added XHTML namespace', fakeAsync(() => {
+      stateContentService.init(
+        'Introduction',
+        _getContent('content', '<p>Original</p>')
+      );
+      component.updateContentHtml(
+        '<p xmlns="http://www.w3.org/1999/xhtml">Original</p>'
+      );
       tick(500);
 
       expect(component.saveStateContent.emit).not.toHaveBeenCalled();
-      expect(stateContentService.savedMemento.html).toBe('Start');
+    }));
+
+    it('should save text changes with an added XHTML namespace', fakeAsync(() => {
+      stateContentService.init(
+        'Introduction',
+        _getContent('content', '<p>Original</p>')
+      );
+      const editedHtml = '<p xmlns="http://www.w3.org/1999/xhtml">Edited</p>';
+      component.updateContentHtml(editedHtml);
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', editedHtml)
+      );
+    }));
+
+    it('should skip autosave if the edit is reverted in time', fakeAsync(() => {
+      stateContentService.init(
+        'Introduction',
+        _getContent('content', '<p>Start</p>')
+      );
+      component.updateContentHtml('<p>Pending edit</p>');
+      tick(300);
+      component.updateContentHtml(
+        '<p xmlns="http://www.w3.org/1999/xhtml">Start</p>'
+      );
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.savedMemento.html).toBe('<p>Start</p>');
     }));
 
     it('should autosave content at the exact length limit', fakeAsync(() => {
@@ -245,7 +278,7 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.savedMemento.html).toBe('Start');
     }));
 
-    it('should skip an edit when the displayed state has been replaced', fakeAsync(() => {
+    it('should skip autosaving a replaced state', fakeAsync(() => {
       component.updateContentHtml('Pending edit');
       stateContentService.init('Another card', _getContent('content', 'Other'));
       stateContentService.displayed.html = 'Other pending edit';
@@ -264,7 +297,29 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.displayed.html).toBe('Question edit');
     }));
 
-    it('should flush a pending edit when the component is destroyed', fakeAsync(() => {
+    it('should preserve manual Save and Cancel for questions', fakeAsync(() => {
+      component.cancelEdit();
+      isInExplorationEditorPage.and.returnValue(false);
+      component.openStateContentEditor();
+      component.updateContentHtml('Question edit');
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      component.cancelEdit();
+      expect(stateContentService.displayed.html).toBe('Start');
+
+      component.openStateContentEditor();
+      component.updateContentHtml('Saved question edit');
+      component.onSaveContentButtonClicked();
+      tick(500);
+
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
+        _getContent('content', 'Saved question edit')
+      );
+      expect(stateContentService.savedMemento.html).toBe('Saved question edit');
+    }));
+
+    it('should flush a pending edit on destruction', fakeAsync(() => {
       component.updateContentHtml('Pending edit');
       tick(100);
       fixture.destroy();
@@ -278,24 +333,73 @@ describe('StateContentEditorComponent', () => {
       expect(component.saveStateContent.emit).toHaveBeenCalledTimes(1);
     }));
 
-    it('should cancel pending edits and keep the last autosaved content', fakeAsync(() => {
-      component.updateContentHtml('Autosaved edit');
+    it('should save the original content on Cancel', fakeAsync(() => {
+      component.cancelEdit();
+      stateContentService.init(
+        'Introduction',
+        _getContent('content', '<p>Original</p>')
+      );
+      component.openStateContentEditor();
+      component.updateContentHtml(
+        '<p xmlns="http://www.w3.org/1999/xhtml">First edit</p>'
+      );
+      tick(500);
+      component.updateContentHtml(
+        '<p xmlns="http://www.w3.org/1999/xhtml">Second edit</p>'
+      );
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith(
-        _getContent('content', 'Autosaved edit')
-      );
+      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(2);
 
       component.updateContentHtml('Pending edit');
       component.cancelEdit();
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(1);
-      expect(stateContentService.displayed.html).toBe('Autosaved edit');
+      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(3);
+      expect(component.saveStateContent.emit).toHaveBeenCalledWith(
+        _getContent('content', '<p>Original</p>')
+      );
+      expect(stateContentService.displayed.html).toBe('<p>Original</p>');
+      expect(stateContentService.savedMemento.html).toBe('<p>Original</p>');
       expect(component.contentEditorIsOpen).toBeFalse();
     }));
 
-    it('should discard the first pending edit when the Cancel button is clicked', fakeAsync(() => {
+    it('should discard pending edits on Cancel', fakeAsync(() => {
+      component.updateContentHtml('Pending edit');
+      component.cancelEdit();
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.displayed.html).toBe('Start');
+      expect(stateContentService.savedMemento.html).toBe('Start');
+      expect(component.contentEditorIsOpen).toBeFalse();
+    }));
+
+    it('should leave a replaced state intact on Cancel', fakeAsync(() => {
+      component.updateContentHtml('Pending edit');
+      stateContentService.init('Another card', _getContent('content', 'Other'));
+      component.cancelEdit();
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+      expect(stateContentService.displayed.html).toBe('Other');
+      expect(stateContentService.savedMemento.html).toBe('Other');
+    }));
+
+    it('should restore the last confirmed content on Cancel', fakeAsync(() => {
+      component.updateContentHtml('Manual edit');
+      component.onSaveContentButtonClicked();
+      component.openStateContentEditor();
+      component.updateContentHtml('Autosaved edit');
+      tick(500);
+      component.cancelEdit();
+
+      expect(stateContentService.displayed.html).toBe('Manual edit');
+      expect(stateContentService.savedMemento.html).toBe('Manual edit');
+      expect(component.saveStateContent.emit).toHaveBeenCalledTimes(3);
+    }));
+
+    it('should discard pending edits via the Cancel button', fakeAsync(() => {
       fixture.detectChanges();
       component.updateContentHtml('Pending edit');
       tick(100);
@@ -311,7 +415,7 @@ describe('StateContentEditorComponent', () => {
       expect(component.contentEditorIsOpen).toBeFalse();
     }));
 
-    it('should start a new autosave timer after reopening a cancelled edit', fakeAsync(() => {
+    it('should restart autosave after reopening the editor', fakeAsync(() => {
       component.updateContentHtml('Cancelled edit');
       tick(300);
       component.cancelEdit();
@@ -329,7 +433,7 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.savedMemento.html).toBe('New edit');
     }));
 
-    it('should save a pending edit immediately when Save Content is clicked', fakeAsync(() => {
+    it('should save pending edits via the Save Content button', fakeAsync(() => {
       component.updateContentHtml('Manual edit');
       component.onSaveContentButtonClicked();
       tick(500);
@@ -340,7 +444,7 @@ describe('StateContentEditorComponent', () => {
       expect(component.contentEditorIsOpen).toBeFalse();
     }));
 
-    it('should save a pending edit immediately on external save', fakeAsync(() => {
+    it('should save pending edits on external save', fakeAsync(() => {
       component.updateContentHtml('External edit');
       externalSaveService.onExternalSave.emit();
       tick(500);

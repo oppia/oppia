@@ -26,6 +26,7 @@ import {
   Output,
   EventEmitter,
 } from '@angular/core';
+import cloneDeep from 'lodash/cloneDeep';
 import debounce from 'lodash/debounce';
 
 import {PageContextService} from 'services/page-context.service';
@@ -71,6 +72,11 @@ export class StateContentEditorComponent
   HTML_SCHEMA!: HTMLSchema;
 
   cardHeightLimitReached = false;
+
+  private contentEditSession: {
+    originalContent: SubtitledHtml;
+    displayedContent: SubtitledHtml;
+  } | null = null;
 
   private autosaveContent = debounce((content: SubtitledHtml) => {
     // The displayed content can be replaced when the state is reinitialized.
@@ -155,6 +161,7 @@ export class StateContentEditorComponent
 
   saveContent(): void {
     this.autosaveContent.cancel();
+    this.contentEditSession = null;
     this.saveDisplayedContent();
     this.contentEditorIsOpen = false;
     this.intialize.emit();
@@ -162,6 +169,15 @@ export class StateContentEditorComponent
 
   openStateContentEditor(): void {
     this.editorFirstTimeEventsService.registerFirstOpenContentBoxEvent();
+    if (
+      !this.contentEditorIsOpen &&
+      this.pageContextService.isInExplorationEditorPage()
+    ) {
+      this.contentEditSession = {
+        originalContent: cloneDeep(this.stateContentService.displayed),
+        displayedContent: this.stateContentService.displayed,
+      };
+    }
     this.contentEditorIsOpen = true;
   }
 
@@ -181,8 +197,21 @@ export class StateContentEditorComponent
 
   cancelEdit(): void {
     this.autosaveContent.cancel();
-    // Cancel discards only edits made since the last draft save.
-    this.stateContentService.restoreFromMemento();
+    // Autosave advances the memento, so restore the edit-session snapshot.
+    // The displayed content can be replaced when the state is reinitialized.
+    const editSession = this.contentEditSession;
+    this.contentEditSession = null;
+    if (
+      editSession &&
+      editSession.displayedContent === this.stateContentService.displayed
+    ) {
+      this.stateContentService.displayed = editSession.originalContent;
+      if (this.stateContentService.hasChanged()) {
+        this.saveDisplayedContent();
+      }
+    } else {
+      this.stateContentService.restoreFromMemento();
+    }
     this.contentEditorIsOpen = false;
   }
 
@@ -190,12 +219,31 @@ export class StateContentEditorComponent
     return this.editabilityService.isEditable();
   }
 
+  private normalizeHtmlForAutosave(html: string): HTMLElement {
+    const parsedHtml = new DOMParser().parseFromString(html, 'text/html');
+    // CKEditor's XMLSerializer can add this namespace when the editor opens.
+    parsedHtml
+      .querySelectorAll('[xmlns="http://www.w3.org/1999/xhtml"]')
+      .forEach(element => element.removeAttribute('xmlns'));
+    return parsedHtml.body;
+  }
+
   updateContentHtml(contentHtml: SchemaDefaultValue): void {
-    this.stateContentService.displayed._html =
-      typeof contentHtml === 'string' ? contentHtml : '';
-    if (this.pageContextService.isInExplorationEditorPage()) {
-      this.autosaveContent(this.stateContentService.displayed);
+    const newHtml = typeof contentHtml === 'string' ? contentHtml : '';
+    this.stateContentService.displayed._html = newHtml;
+    if (!this.pageContextService.isInExplorationEditorPage()) {
+      return;
     }
+    const newContent = this.normalizeHtmlForAutosave(newHtml);
+    const savedContent = this.normalizeHtmlForAutosave(
+      this.stateContentService.savedMemento.html
+    );
+    if (newContent.isEqualNode(savedContent)) {
+      // An earlier edit may still be waiting to autosave after being reverted.
+      this.autosaveContent.cancel();
+      return;
+    }
+    this.autosaveContent(this.stateContentService.displayed);
   }
 
   ngOnDestroy(): void {
