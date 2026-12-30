@@ -1610,4 +1610,14 @@ describe('State Responses Component', () => {
 
     expect(component.activeEditOption).toBeNull();
   });
+
+  it('should render the Responses card title as a level 2 heading', () => {
+    fixture.detectChanges();
+
+    const heading = fixture.nativeElement.querySelector(
+      '.oppia-exp-answer-card-header'
+    );
+
+    expect(heading.tagName).toBe('H2');
+  });
 });
