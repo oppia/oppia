@@ -1283,6 +1283,21 @@ describe('Certificate Assessment Offering backend api service', () => {
     );
   });
 
+  it('should not treat malformed structured errors as structured errors', () => {
+    expect(
+      getErrorMessage({
+        error: {error: {error: 42, error_type: 'cooldown'}},
+        message: 'HTTP 429',
+      })
+    ).toEqual('HTTP 429');
+    expect(
+      getErrorMessage({
+        error: {error: {error: 'Cooldown', error_type: 42}},
+        message: 'HTTP 429',
+      })
+    ).toEqual('HTTP 429');
+  });
+
   it('should preserve message from Error instances', () => {
     expect(getErrorMessage(new Error('connection lost'))).toEqual(
       'connection lost'
