@@ -109,6 +109,7 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
   automaticVoiceoverGenerationStatus: string = '';
 
   private pollingSub!: Subscription;
+  private isDestroyed = false;
 
   constructor(
     private audioPlayerService: AudioPlayerService,
@@ -261,7 +262,10 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
         this.roundedManualVoiceoverCurrentDuration = 0;
       }
 
-      if (!this.audioPlayerService.isPlaying()) {
+      if (
+        !this.audioPlayerService.isPlaying() &&
+        !this.audioPlayerService.isPlaybackRequested()
+      ) {
         this.isAutomaticVoiceoverPlaying = false;
         this.isManualVoiceoverPlaying = false;
       }
@@ -568,7 +572,10 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
       this.manualVoiceoverProgress = 0;
     }
 
-    if (this.audioPlayerService.isPlaying()) {
+    if (
+      this.audioPlayerService.isPlaying() ||
+      this.audioPlayerService.isPlaybackRequested()
+    ) {
       this.flipVoiceoverPlayStatus(voiceoverType);
       this.audioPlayerService.pause();
       return;
@@ -582,13 +589,25 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
       this.flipVoiceoverPlayStatus(voiceoverType);
     } else {
       this.enableVoiceoverLoading(voiceoverType);
-      this.audioPlayerService.loadAsync(filename).then(() => {
-        this.audioPlayerService.play();
-        this.currentVoiceoverLoadedType = voiceoverType;
-        this.disableVoiceoverLoading(voiceoverType);
-        this.flipVoiceoverPlayStatus(voiceoverType);
-        this.changeDetectorRef.detectChanges();
-      });
+      this.audioPlayerService.loadAsync(filename).then(
+        () => {
+          if (this.isDestroyed) {
+            return;
+          }
+          this.audioPlayerService.play();
+          this.currentVoiceoverLoadedType = voiceoverType;
+          this.disableVoiceoverLoading(voiceoverType);
+          this.flipVoiceoverPlayStatus(voiceoverType);
+          this.changeDetectorRef.detectChanges();
+        },
+        () => {
+          if (this.isDestroyed) {
+            return;
+          }
+          this.disableVoiceoverLoading(voiceoverType);
+          this.changeDetectorRef.detectChanges();
+        }
+      );
     }
   }
 
@@ -924,6 +943,7 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
   }
 
   ngOnDestroy(): void {
+    this.isDestroyed = true;
     this.directiveSubscriptions.unsubscribe();
     if (this.pollingSub) {
       this.pollingSub.unsubscribe();

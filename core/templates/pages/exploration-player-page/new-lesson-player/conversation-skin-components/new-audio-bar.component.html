@@ -14,7 +14,7 @@
     <div class="audio-new-header-control-icons">
       <a (click)="onPlayButtonClicked()" (keydown.enter)="onPlayButtonClicked()" [ngbTooltip]="!isAudioAvailableInCurrentLanguageAccent() ? ('I18N_PLAYER_AUDIO_NOT_AVAILABLE_IN' | translate:{languageDescription:selectedLanguageAccentDescription}) : ''" placement="right">
         <i class="fas" tabindex="0" aria-label="Press enter to Listen to the Lesson"
-            [ngClass]="{'fa-ellipsis-h': audioLoadingIndicatorIsShown, 'fa-play': !isAudioPlaying(), 'fa-pause': isAudioPlaying()}">
+            [ngClass]="{'fa-ellipsis-h': isAudioBuffering(), 'fa-play': !isAudioPlaying() && !isAudioBuffering(), 'fa-pause': isAudioPlaying() && !isAudioBuffering()}">
         </i>
       </a>
     </div>
@@ -23,13 +23,14 @@
       <mat-progress-bar mode="indeterminate" *ngIf="audioLoadingIndicatorIsShown"></mat-progress-bar>
       <oppia-audio-slider class="audio-progress-bar" [value]="this.currentVoiceoverTime" *ngIf="!audioLoadingIndicatorIsShown"
                           [buffered]="this.bufferedVoiceoverTime"
+                          [bufferedRanges]="this.bufferedVoiceoverRanges"
                           [dir]="isLanguageRTL() ? 'rtl' : 'ltr'"
                           [max]="this.totalVoiceoverDurationSecs"
                           (slidingStateChange)="onSlidingStateChange($event)"
                           (valueChange)="setProgress($event)"
                           aria-label="audio-slider">
       </oppia-audio-slider>
-      <span *ngIf="audioLoadingIndicatorIsShown && !doesCurrentAudioTranslationNeedUpdate()" class="audio-controls-message">
+      <span *ngIf="isAudioBuffering() && !doesCurrentAudioTranslationNeedUpdate()" class="audio-controls-message">
           {{ 'I18N_PLAYER_AUDIO_LOADING_AUDIO' | translate }}
       </span>
       <span *ngIf="isAudioAvailableInCurrentLanguageAccent() && doesCurrentAudioTranslationNeedUpdate()" class="audio-controls-message">

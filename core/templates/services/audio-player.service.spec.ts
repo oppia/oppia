@@ -366,29 +366,31 @@ describe('AudioPlayerService', () => {
 
     it('should clear track when called', fakeAsync(() => {
       spyOn(audioPlayerService, 'isPlaying').and.callThrough();
-      spyOn(audioPlayerService, 'stop');
+      const stopSpy = spyOn(audioPlayerService, 'stop').and.callThrough();
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isTrackLoaded()).toBe(true);
 
+      stopSpy.calls.reset();
       audioPlayerService.clear();
 
-      expect(audioPlayerService.stop).not.toHaveBeenCalled();
+      expect(stopSpy).toHaveBeenCalledTimes(1);
       expect(audioPlayerService.isTrackLoaded()).toBe(false);
     }));
 
     it('should stop and clear track when called', fakeAsync(() => {
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
-      spyOn(audioPlayerService, 'stop');
+      const stopSpy = spyOn(audioPlayerService, 'stop').and.callThrough();
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isTrackLoaded()).toBe(true);
 
+      stopSpy.calls.reset();
       audioPlayerService.clear();
 
-      expect(audioPlayerService.stop).toHaveBeenCalled();
+      expect(stopSpy).toHaveBeenCalledTimes(1);
       expect(audioPlayerService.isTrackLoaded()).toBe(false);
     }));
   });
@@ -515,138 +517,291 @@ describe('AudioPlayerService', () => {
   });
 
   describe('when audio is not cached', () => {
+    let node: HTMLAudioElement;
+    let position: number;
+    let readyState: number;
+    let paused: boolean;
+    let ranges: [number, number][];
+    let isOnline: boolean;
+
     beforeEach(() => {
+      position = 0;
+      readyState = 0;
+      paused = true;
+      ranges = [];
+      isOnline = true;
+      node = document.createElement('audio');
+      spyOnProperty(node, 'src', 'set').and.stub();
+      spyOnProperty(node, 'duration', 'get').and.returnValue(60);
+      spyOnProperty(node, 'readyState', 'get').and.callFake(() => readyState);
+      spyOnProperty(node, 'paused', 'get').and.callFake(() => paused);
+      spyOnProperty(node, 'currentTime', 'get').and.callFake(() => position);
+      spyOnProperty(node, 'currentTime', 'set').and.callFake(value => {
+        position = value;
+      });
+      spyOnProperty(node, 'buffered', 'get').and.callFake(() => ({
+        length: ranges.length,
+        start: (index: number) => ranges[index][0],
+        end: (index: number) => ranges[index][1],
+      }));
+      spyOn(node, 'play').and.callFake(() => {
+        paused = false;
+        return Promise.resolve();
+      });
+      spyOn(node, 'pause').and.callFake(() => {
+        paused = true;
+      });
+      spyOn(node, 'load').and.stub();
+      spyOn(
+        window as unknown as {Audio: () => HTMLAudioElement},
+        'Audio'
+      ).and.returnValue(node);
+      spyOnProperty(navigator, 'onLine', 'get').and.callFake(() => isOnline);
       spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
       spyOn(assetsBackendApiService, 'getAudioDownloadUrl').and.returnValue(
-        'https://audio-url'
+        '/audio.mp3'
       );
-      spyOn(assetsBackendApiService, 'loadAudio').and.returnValue(
-        Promise.resolve({
-          data: new Blob(),
-          filename: 'test.mp3',
-        })
-      );
-      spyOn(howler, 'Howl').and.returnValue({
-        on: (evt: string, func: () => void) => {
-          if (evt === 'load') {
-            func();
-          }
-        },
-      } as Howl);
+      spyOn(assetsBackendApiService, 'loadAudio');
+      spyOn(howler, 'Howl');
     });
 
-    it('should stream audio directly using html5 mode', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3');
-      flushMicrotasks();
+    afterEach(() => {
+      audioPlayerService.clear();
+    });
 
+    it('should request native playback without waiting for canplaythrough', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3').then(successHandler);
+      flushMicrotasks();
+      expect(successHandler).toHaveBeenCalled();
       expect(assetsBackendApiService.loadAudio).not.toHaveBeenCalled();
+      expect(howler.Howl).not.toHaveBeenCalled();
       expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledWith(
         'exploration',
         '1',
         'test.mp3'
       );
-      expect(howler.Howl).toHaveBeenCalledWith({
-        src: ['https://audio-url'],
-        format: ['mp3'],
-        html5: true,
-      });
+      audioPlayerService.play();
+      expect(node.play).toHaveBeenCalledTimes(1);
+      expect(audioPlayerService.isBuffering()).toBeTrue();
+      expect(audioPlayerService.isPlaying()).toBeFalse();
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      expect(audioPlayerService.isPlaying()).toBeTrue();
+      expect(audioPlayerService.isBuffering()).toBeFalse();
+      flushMicrotasks();
     }));
 
-    it('should not reload streamed track when already loaded', fakeAsync(() => {
+    it('should keep one active resource for repeated load and play calls', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
-
-      audioPlayerService.loadAsync('test.mp3');
-      flushMicrotasks();
-
+      audioPlayerService.play();
+      audioPlayerService.play();
+      expect(node.play).toHaveBeenCalledTimes(1);
       expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledTimes(
         1
       );
-    }));
-
-    it('should resolve streaming load without waiting for load event', fakeAsync(() => {
-      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
-        on: (_evt: string, _func: () => void) => {
-          // Simulates load event not firing yet.
-        },
-      } as Howl);
-
-      audioPlayerService
-        .loadAsync('test.mp3')
-        .then(successHandler, failHandler);
       flushMicrotasks();
-
-      expect(successHandler).toHaveBeenCalled();
-      expect(failHandler).not.toHaveBeenCalled();
     }));
 
-    it('should stop previous track when loading a new track', fakeAsync(() => {
-      const stopSpy = jasmine.createSpy('stop');
-      const unloadSpy = jasmine.createSpy('unload');
-      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
-        on: () => {},
-        stop: stopSpy,
-        unload: unloadSpy,
-      } as unknown as Howl);
-
+    it('should continue within the actual buffer offline and reflect waiting at its edge', fakeAsync(() => {
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
-      audioPlayerService.loadAsync('other.mp3');
+      audioPlayerService.play();
+      readyState = 3;
+      ranges = [
+        [0, 10],
+        [40, 50],
+      ];
+      node.dispatchEvent(new Event('playing'));
+      isOnline = false;
+      window.dispatchEvent(new Event('offline'));
+      position = 8;
+      node.dispatchEvent(new Event('timeupdate'));
+      expect(audioPlayerService.isPlaying()).toBeTrue();
+      expect(audioPlayerService.getBufferedRangesInSecs()).toEqual(ranges);
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(10);
+      position = 10;
+      readyState = 2;
+      node.dispatchEvent(new Event('waiting'));
+      expect(audioPlayerService.isBuffering()).toBeTrue();
+      expect(audioPlayerService.isPlaying()).toBeFalse();
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
+      isOnline = true;
+      window.dispatchEvent(new Event('online'));
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      expect(audioPlayerService.isPlaying()).toBeTrue();
+      expect(node.load).not.toHaveBeenCalled();
       flushMicrotasks();
-
-      expect(stopSpy).toHaveBeenCalled();
-      expect(unloadSpy).toHaveBeenCalled();
     }));
 
-    it('should handle html5 node events and callbacks', fakeAsync(() => {
-      const listeners: Record<string, () => void> = {};
-      const howlHandlers: Record<string, () => void> = {};
-      const mockNode = {
-        currentTime: 10,
-        seeking: false,
-        pause: () => {},
-        addEventListener: (evt: string, fn: () => void) => {
-          listeners[evt] = fn;
-        },
-      };
-      (howler.Howl as unknown as jasmine.Spy).and.returnValue({
-        on: (evt: string, fn: () => void) => {
-          howlHandlers[evt] = fn;
-        },
-        seek: () => 10,
-        duration: () => 30,
-        _sounds: [{_node: mockNode}],
-      } as unknown as Howl);
-
+    it('should retry a terminal offline error at the last position on reconnection', fakeAsync(() => {
       audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
-
-      const viewSpy = jasmine.createSpy('viewUpdate');
-      audioPlayerService.viewUpdate.subscribe(viewSpy);
-      listeners.progress();
-      expect(viewSpy).toHaveBeenCalled();
-
-      const canPlayThroughSpy = jasmine.createSpy('canPlayThrough');
-      audioPlayerService.onCanPlayThrough.subscribe(canPlayThroughSpy);
-      listeners.canplaythrough();
-      expect(canPlayThroughSpy).toHaveBeenCalledWith('test.mp3');
-
-      audioPlayerService.setCurrentTime(10);
-      mockNode.currentTime = 20;
-      listeners.seeked();
-      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
-
-      mockNode.currentTime = 10.2;
-      listeners.seeked();
-      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
-
-      audioPlayerService.setCurrentTime(15);
-      howlHandlers.seek();
-      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
-
-      howlHandlers.end();
-      expect(audioPlayerService.isTrackLoaded()).toBe(false);
+      audioPlayerService.play();
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      position = 17.5;
+      node.dispatchEvent(new Event('timeupdate'));
+      isOnline = false;
+      node.dispatchEvent(new Event('error'));
+      expect(audioPlayerService.isBuffering()).toBeTrue();
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(17.5);
+      expect(node.load).not.toHaveBeenCalled();
+      readyState = 0;
+      position = 0;
+      isOnline = true;
+      window.dispatchEvent(new Event('online'));
+      expect(node.load).toHaveBeenCalledTimes(1);
+      readyState = 1;
+      node.dispatchEvent(new Event('loadedmetadata'));
+      expect(position).toBe(17.5);
+      expect(node.play).toHaveBeenCalledTimes(2);
+      flushMicrotasks();
     }));
+
+    it('should retry a stuck resource only after reconnect grace expires', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      position = 11;
+      readyState = 2;
+      node.dispatchEvent(new Event('waiting'));
+      window.dispatchEvent(new Event('online'));
+      tick(7999);
+      expect(node.load).not.toHaveBeenCalled();
+      tick(1);
+      expect(node.load).toHaveBeenCalledTimes(1);
+      readyState = 1;
+      node.dispatchEvent(new Event('loadedmetadata'));
+      expect(position).toBe(11);
+      flushMicrotasks();
+    }));
+
+    it('should retry one terminal network error even when navigator is online', fakeAsync(() => {
+      spyOnProperty(node, 'error', 'get').and.returnValue({
+        code: MediaError.MEDIA_ERR_NETWORK,
+      } as MediaError);
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      position = 13;
+      node.dispatchEvent(new Event('timeupdate'));
+      node.dispatchEvent(new Event('error'));
+      expect(audioPlayerService.isBuffering()).toBeTrue();
+      tick(1000);
+      expect(node.load).toHaveBeenCalledTimes(1);
+      readyState = 1;
+      node.dispatchEvent(new Event('loadedmetadata'));
+      expect(position).toBe(13);
+      node.dispatchEvent(new Event('error'));
+      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+      flushMicrotasks();
+    }));
+
+    it('should preserve a paused seek and never resume it on reconnection', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      readyState = 3;
+      node.dispatchEvent(new Event('playing'));
+      position = 8;
+      node.dispatchEvent(new Event('waiting'));
+      audioPlayerService.pause();
+      audioPlayerService.setCurrentTime(42.5);
+      window.dispatchEvent(new Event('online'));
+      expect(node.play).toHaveBeenCalledTimes(1);
+      expect(audioPlayerService.getCurrentTimeInSecs()).toBe(42.5);
+      expect(audioPlayerService.isBuffering()).toBeFalse();
+      flushMicrotasks();
+    }));
+
+    it('should never treat disjoint buffered ranges as full coverage', fakeAsync(() => {
+      const fullyBuffered = jasmine.createSpy('fullyBuffered');
+      audioPlayerService.onStreamFullyBuffered.subscribe(fullyBuffered);
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      readyState = 3;
+      ranges = [
+        [0, 5],
+        [40, 60],
+      ];
+      node.dispatchEvent(new Event('canplaythrough'));
+      expect(fullyBuffered).not.toHaveBeenCalled();
+      position = 25;
+      expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
+      ranges = [[0, 60]];
+      node.dispatchEvent(new Event('progress'));
+      expect(fullyBuffered).toHaveBeenCalledWith('test.mp3');
+      expect(fullyBuffered).toHaveBeenCalledTimes(1);
+      ranges = [
+        [0, 5],
+        [40, 60],
+      ];
+      node.dispatchEvent(new Event('progress'));
+      expect(audioPlayerService.needsStreamingBandwidth('test.mp3')).toBeTrue();
+      flushMicrotasks();
+    }));
+
+    it('should release a pending stream and ignore stale media events on clear', fakeAsync(() => {
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      audioPlayerService.clear();
+      readyState = 4;
+      node.dispatchEvent(new Event('playing'));
+      window.dispatchEvent(new Event('online'));
+      expect(node.pause).toHaveBeenCalled();
+      expect(node.load).toHaveBeenCalled();
+      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+      expect(audioPlayerService.isPlaying()).toBeFalse();
+      flushMicrotasks();
+    }));
+
+    it('should release a terminal online error and permit retry', fakeAsync(() => {
+      const errorSpy = jasmine.createSpy('error');
+      audioPlayerService.onPlaybackError.subscribe(errorSpy);
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
+      node.dispatchEvent(new Event('error'));
+      expect(errorSpy).toHaveBeenCalled();
+      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledTimes(
+        2
+      );
+    }));
+  });
+
+  it('should not report a disconnected later buffered range', () => {
+    const node = {
+      currentTime: 20,
+      buffered: {
+        length: 2,
+        start: (index: number) => [0, 40][index],
+        end: (index: number) => [10, 50][index],
+      },
+    };
+    (
+      audioPlayerService as unknown as {
+        _currentTrack: {_sounds: {_node: unknown}[]};
+      }
+    )._currentTrack = {_sounds: [{_node: node}]};
+    expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
+    expect(audioPlayerService.getBufferedRangesInSecs()).toEqual([
+      [0, 10],
+      [40, 50],
+    ]);
+    node.currentTime = 42;
+    expect(audioPlayerService.getBufferedTimeInSecs()).toBe(50);
   });
 
   it('should handle seek grace and buffered fallback', fakeAsync(() => {
@@ -694,7 +849,7 @@ describe('AudioPlayerService', () => {
     audioPlayerService.loadAsync('test.mp3');
     flushMicrotasks();
 
-    expect(audioPlayerService.getBufferedTimeInSecs()).toBe(12.3);
+    expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
 
     audioPlayerService.setCurrentTime(12);
     expect(seekSpy).toHaveBeenCalledWith(12);

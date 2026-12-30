@@ -1065,4 +1065,21 @@ describe('Voiceover card component', () => {
 
     discardPeriodicTasks();
   }));
+
+  it('should clear loading indicator if preview load rejects', fakeAsync(() => {
+    spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    spyOn(audioPlayerService, 'loadAsync').and.returnValue(
+      Promise.reject('cancelled')
+    );
+
+    component.playAndPauseVoiceover(
+      'test.mp3',
+      AppConstants.VOICEOVER_TYPE_MANUAL
+    );
+    expect(component.manualVoiceoverIsLoading).toBe(true);
+
+    flush();
+    expect(component.manualVoiceoverIsLoading).toBe(false);
+  }));
 });
