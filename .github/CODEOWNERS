@@ -7,24 +7,23 @@
 
 # IMPORTANT NOTES FOR DEVELOPERS:
 #
-# - When assigning codeowners for new files, please do so by picking an
-#   appropriate team lead from this page:
+# - When assigning codeowners for new files, please use an appropriate GitHub
+#   team (e.g. `@oppia/<team-name>`) listed on this page:
 #
 #       https://github.com/oppia/oppia/projects
 #
-#   You do not need to assign yourself as a codeowner (unless you are a project
-#   lead listed on the page above).
+#   Individual user handles are not allowed by the CODEOWNERS linter.
 
 # IMPORTANT NOTES FOR CODEOWNERS:
 #
-# - If you will be unavailable for more than 24 hours, please replace your
-#   ownership with a delegate, file an issue, and add a todo above the owner
-#   line like so:
+# - If ownership needs to be reassigned temporarily, please replace the team
+#   owner with a delegate `@oppia/<team-name>`, file an issue, and add a todo
+#   above the owner line like so:
 #
-#     TODO(#ISSUE_NUMBER): Revert ownership to @USERNAME after YYYY-MM-DD.
+#     TODO(#ISSUE_NUMBER): Revert ownership to @oppia/<team-name> after YYYY-MM-DD.
 #
-#   (See #10252 for an example.) Please make sure to restore ownership after
-#   the above date passes.
+#   (See #10252 for an example.) Please make sure to restore team ownership
+#   after the above date passes.
 
 # Blanket codeowners
 # This is for the case when new files are created in any directories that aren't
