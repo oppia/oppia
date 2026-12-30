@@ -47,6 +47,7 @@ export class TranslationTopicSelectorComponent implements OnInit, OnChanges {
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() activeTopicId!: string;
+  @Input() requestedTopicId: string | null = null;
   @Input() activeLanguageCode!: string;
   @Output() setActiveTopicId: EventEmitter<string> = new EventEmitter();
   @ViewChild('dropdown', {static: false}) dropdownRef!: ElementRef;
@@ -68,8 +69,9 @@ export class TranslationTopicSelectorComponent implements OnInit, OnChanges {
   ngOnInit(): void {
     this.fetchTopics();
 
-    // Set the initial active topic to "All".
-    this.activeTopicId = ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL;
+    this.activeTopicId =
+      this.requestedTopicId ??
+      ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL;
     this.setActiveTopicId.emit(this.activeTopicId);
   }
 

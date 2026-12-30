@@ -56,6 +56,9 @@ export class ContributorDashboardPageComponent implements OnInit {
   OPPIA_AVATAR_IMAGE_URL!: string;
   languageCode!: string;
   topicId!: string;
+  requestedTopicId: string | null = null;
+  requestedLanguageCode: string | null = null;
+  private hasUserChangedTopic: boolean = false;
   activeEntityType: string =
     ContributorDashboardConstants.ENTITY_TYPE_SENTINEL_ALL;
   activeTabName!: string;
@@ -95,6 +98,9 @@ export class ContributorDashboardPageComponent implements OnInit {
   }
 
   onChangeLanguage(languageCode: string): void {
+    if (languageCode !== this.requestedLanguageCode) {
+      this.requestedLanguageCode = null;
+    }
     this.languageCode = languageCode;
     this.translationLanguageService.setActiveLanguageCode(this.languageCode);
     this.localStorageService.updateLastSelectedTranslationLanguageCode(
@@ -133,6 +139,12 @@ export class ContributorDashboardPageComponent implements OnInit {
   }
 
   onChangeTopic(topicId: string): void {
+    if (this.topicId !== undefined && topicId !== this.topicId) {
+      this.hasUserChangedTopic = true;
+    }
+    if (topicId !== this.requestedTopicId) {
+      this.requestedTopicId = null;
+    }
     this.topicId = topicId;
     this.translationTopicService.setActiveTopicId(this.topicId);
     this.localStorageService.updateLastSelectedTranslationTopicId(this.topicId);
@@ -225,6 +237,18 @@ export class ContributorDashboardPageComponent implements OnInit {
               .length > 0
         );
         if (openTranslationTab && this.tabsDetails.translateTextTab.enabled) {
+          if (
+            requestedLanguageCode &&
+            userContributionRights.can_submit_translation_for_language_codes.includes(
+              requestedLanguageCode
+            ) &&
+            this.languageUtilService.getSupportedAudioLanguages()[
+              requestedLanguageCode
+            ]
+          ) {
+            this.requestedLanguageCode = requestedLanguageCode;
+            this.onChangeLanguage(requestedLanguageCode);
+          }
           this.onTabClick('translateTextTab');
         }
       });
@@ -255,8 +279,12 @@ export class ContributorDashboardPageComponent implements OnInit {
     this.contributionOpportunitiesService
       .getTranslatableTopicsAsync()
       .then(topics => {
+        if (this.hasUserChangedTopic) {
+          return;
+        }
         // TODO(#15710): Set default active topic to 'All'.
         if (topics.length <= 0) {
+          this.requestedTopicId = null;
           this.translationTopicService.setActiveTopicId(
             ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
           );
@@ -267,6 +295,7 @@ export class ContributorDashboardPageComponent implements OnInit {
           requestedTopicId &&
           topics.some(topic => topic.id === requestedTopicId)
         ) {
+          this.requestedTopicId = requestedTopicId;
           this.topicId = requestedTopicId;
         } else if (
           prevSelectedTopicId &&
@@ -288,13 +317,5 @@ export class ContributorDashboardPageComponent implements OnInit {
         '/avatar/oppia_avatar_100px.svg'
       );
     this.languageCode = this.translationLanguageService.getActiveLanguageCode();
-    if (
-      requestedLanguageCode &&
-      this.languageUtilService.getSupportedAudioLanguages()[
-        requestedLanguageCode
-      ]
-    ) {
-      this.onChangeLanguage(requestedLanguageCode);
-    }
   }
 }

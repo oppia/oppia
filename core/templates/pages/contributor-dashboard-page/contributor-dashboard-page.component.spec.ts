@@ -26,7 +26,11 @@ import {
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ContributorDashboardPageComponent} from 'pages/contributor-dashboard-page/contributor-dashboard-page.component';
+import {FormsModule} from '@angular/forms';
 import {EntityTypeSelectorComponent} from './entity-type-selector/entity-type-selector.component';
+import {TranslationLanguageSelectorComponent} from './translation-language-selector/translation-language-selector.component';
+import {TranslationTopicSelectorComponent} from './translation-topic-selector/translation-topic-selector.component';
+import {ContributionOpportunitiesBackendApiService} from './services/contribution-opportunities-backend-api.service';
 import {ContributionAndReviewService} from './services/contribution-and-review.service';
 import {ContributionOpportunitiesService} from './services/contribution-opportunities.service';
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
@@ -603,5 +607,220 @@ describe('Contributor dashboard page', () => {
       expect(component.activeTabName).toBe(changedTab);
       expect(component.showTopicSelector()).toBe(true);
     });
+
+    it('should apply valid deep-link topic and permitted language', fakeAsync(() => {
+      const urlService = TestBed.inject(UrlService);
+      spyOn(urlService, 'getCurrentQueryString').and.returnValue(
+        '?active_tab=translate-text&topic_id=topic_id_1&language_code=es'
+      );
+      spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+        Promise.resolve({
+          ...userContributionRights,
+          can_submit_translation_for_language_codes: ['hi', 'es'],
+        })
+      );
+
+      component.ngOnInit();
+      flush();
+
+      expect(component.activeTabName).toBe('translateTextTab');
+      expect(component.requestedTopicId).toBe('topic_id_1');
+      expect(component.topicId).toBe('topic_id_1');
+      expect(component.requestedLanguageCode).toBe('es');
+      expect(component.languageCode).toBe('es');
+    }));
+
+    it('should ignore invalid topic and unpermitted or unsupported language', fakeAsync(() => {
+      const urlService = TestBed.inject(UrlService);
+      spyOn(urlService, 'getCurrentQueryString').and.returnValue(
+        '?active_tab=translate-text&topic_id=invalid_topic&language_code=fr'
+      );
+      spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+        Promise.resolve({
+          ...userContributionRights,
+          can_submit_translation_for_language_codes: ['hi'],
+        })
+      );
+      const initialLang = component.languageCode;
+
+      component.ngOnInit();
+      flush();
+
+      expect(component.requestedTopicId).toBeNull();
+      expect(component.topicId).toBe('topic_id_2');
+      expect(component.requestedLanguageCode).toBeNull();
+      expect(component.languageCode).toBe(initialLang);
+    }));
+
+    it('should not overwrite deliberate user topic change when topics resolve late', fakeAsync(() => {
+      let resolveTopics!: (value: {id: string; name: string}[]) => void;
+      getTranslatableTopicsAsyncSpy.and.returnValue(
+        new Promise(resolve => {
+          resolveTopics = resolve;
+        })
+      );
+      spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+        Promise.resolve(userContributionRights)
+      );
+
+      component.ngOnInit();
+      component.onChangeTopic('all');
+      component.onChangeTopic('topic_id_2');
+      resolveTopics([
+        {id: 'topic_id_1', name: 'Topic 1'},
+        {id: 'topic_id_2', name: 'Topic 2'},
+      ]);
+      flush();
+
+      expect(component.topicId).toBe('topic_id_2');
+      expect(translationTopicService.setActiveTopicId).toHaveBeenCalledWith(
+        'topic_id_2'
+      );
+      expect(translationTopicService.setActiveTopicId).not.toHaveBeenCalledWith(
+        'topic_id_1'
+      );
+    }));
+
+    it('should clear requested overrides when user selects a different option and switches tabs', () => {
+      component.requestedTopicId = 'topic_id_1';
+      component.requestedLanguageCode = 'es';
+
+      component.onChangeTopic('topic_id_2');
+      component.onChangeLanguage('hi');
+      component.onTabClick('myContributionTab');
+      component.onTabClick('translateTextTab');
+
+      expect(component.requestedTopicId).toBeNull();
+      expect(component.requestedLanguageCode).toBeNull();
+    });
   });
+});
+
+describe('Contributor dashboard page with real translation selectors', () => {
+  let component: ContributorDashboardPageComponent;
+  let fixture: ComponentFixture<ContributorDashboardPageComponent>;
+  let userService: UserService;
+  let urlService: UrlService;
+  let contributionOpportunitiesService: ContributionOpportunitiesService;
+  let backendApiService: ContributionOpportunitiesBackendApiService;
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, FormsModule],
+      declarations: [
+        ContributorDashboardPageComponent,
+        EntityTypeSelectorComponent,
+        TranslationLanguageSelectorComponent,
+        TranslationTopicSelectorComponent,
+      ],
+      providers: [
+        LocalStorageService,
+        UserService,
+        TranslationLanguageService,
+        TranslationTopicService,
+        ContributionOpportunitiesService,
+        ContributionAndReviewService,
+        {
+          provide: PlatformFeatureService,
+          useValue: new MockPlatformFeatureService(),
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(ContributorDashboardPageComponent);
+    component = fixture.componentInstance;
+    userService = TestBed.inject(UserService);
+    urlService = TestBed.inject(UrlService);
+    contributionOpportunitiesService = TestBed.inject(
+      ContributionOpportunitiesService
+    );
+    backendApiService = TestBed.inject(
+      ContributionOpportunitiesBackendApiService
+    );
+    spyOn(urlService, 'getCurrentQueryString').and.returnValue(
+      '?active_tab=translate-text&topic_id=topic_id_2&language_code=es'
+    );
+    spyOn(
+      backendApiService,
+      'fetchFeaturedTranslationLanguagesAsync'
+    ).and.returnValue(Promise.resolve([]));
+    spyOn(
+      backendApiService,
+      'getPreferredTranslationLanguageAsync'
+    ).and.returnValue(Promise.resolve('hi'));
+    spyOn(
+      backendApiService,
+      'fetchTranslatableTopicsPerClassroomAsync'
+    ).and.returnValue(
+      Promise.resolve([
+        {
+          classroom: 'Math',
+          topics: [
+            {id: 'topic_id_1', name: 'Topic 1', completeness: 20},
+            {id: 'topic_id_2', name: 'Topic 2', completeness: 50},
+          ],
+        },
+      ])
+    );
+  });
+
+  it('should select requested Spanish over preferred Hindi and requested topic when topics resolve before rights', fakeAsync(() => {
+    let resolveRights!: (value: {
+      can_submit_translation_for_language_codes: string[];
+      can_review_translation_for_language_codes: string[];
+      can_review_voiceover_for_language_codes: string[];
+      can_review_questions: boolean;
+      can_suggest_questions: boolean;
+    }) => void;
+    spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+      new Promise(resolve => {
+        resolveRights = resolve;
+      })
+    );
+    spyOn(
+      contributionOpportunitiesService,
+      'getTranslatableTopicsAsync'
+    ).and.returnValue(
+      Promise.resolve([
+        {id: 'topic_id_1', name: 'Topic 1'},
+        {id: 'topic_id_2', name: 'Topic 2'},
+      ])
+    );
+    spyOn(userService, 'getUserInfoAsync').and.returnValue(
+      Promise.resolve({
+        isLoggedIn: () => true,
+        getUsername: () => 'username1',
+      } as UserInfo)
+    );
+
+    fixture.detectChanges();
+    flush();
+
+    resolveRights({
+      can_submit_translation_for_language_codes: ['hi', 'es'],
+      can_review_translation_for_language_codes: [],
+      can_review_voiceover_for_language_codes: [],
+      can_review_questions: false,
+      can_suggest_questions: false,
+    });
+    flush();
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+
+    const langSelectorText = fixture.nativeElement
+      .querySelector('.oppia-language-selector')
+      .textContent.trim();
+    const topicSelectorText = fixture.nativeElement
+      .querySelector('.oppia-topic-selector')
+      .textContent.trim();
+
+    expect(component.languageCode).toBe('es');
+    expect(component.topicId).toBe('topic_id_2');
+    expect(langSelectorText).toContain('español (Spanish)');
+    expect(topicSelectorText).toContain('Topic 2');
+  }));
 });
