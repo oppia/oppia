@@ -2966,8 +2966,8 @@ def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
         logging.error('There were no curriculum admins to notify.')
         return
 
-    oppia_site_url = platform_parameter_services.get_platform_parameter_value(
-        platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
+    oppia_site_url = web_platform_parameter_services.get_web_platform_parameter_value(
+        web_platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
     )
     assert isinstance(oppia_site_url, str)
     story_link = '%s%s/%s' % (
@@ -2991,14 +2991,14 @@ def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
     )
 
     noreply_email_address = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
+        web_platform_parameter_services.get_web_platform_parameter_value(
+            web_platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
         )
     )
     assert isinstance(noreply_email_address, str)
     system_email_name = (
-        platform_parameter_services.get_platform_parameter_value(
-            platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME.value
+        web_platform_parameter_services.get_web_platform_parameter_value(
+            web_platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME.value
         )
     )
     assert isinstance(system_email_name, str)
