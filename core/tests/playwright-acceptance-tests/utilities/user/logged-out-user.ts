@@ -667,7 +667,7 @@ export class LoggedOutUser extends BaseUser {
     // page.evaluate can fail with an execution-context-destroyed
     // error during that navigation. waitForFunction keeps polling
     // in the new document after the reload.
-        const expectedDirection = ['ar', 'prs', 'he', 'fa', 'ps', 'ur'].includes(
+    const expectedDirection = ['ar', 'prs', 'he', 'fa', 'ps', 'ur'].includes(
       langCode.split('-')[0]
     )
       ? 'rtl'
