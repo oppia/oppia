@@ -97,8 +97,8 @@
     },
     {
       "name": "blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/blog-editor/try-to-publish-a-duplicate-blog-post-and-get-blocked.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "curriculum-admin/create-subtopic-study-guide-with-multiple-sections",
@@ -217,8 +217,8 @@
     },
     {
       "name": "logged-out-user/click-all-links-on-get-started-page",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/click-all-links-on-get-started-page.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/click-all-links-on-get-started-page.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-out-user/click-all-buttons-on-donation-thanks-page",
@@ -377,8 +377,8 @@
     },
     {
       "name": "exploration-creator/preview-commonly-used-interactions",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-creator/preview-commonly-used-interactions.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-creator/preview-commonly-used-interactions.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-creator/preview-math-interactions",
@@ -602,8 +602,8 @@
     },
     {
       "name": "voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "blog-admin/assign-and-remove-blog-editor-and-blog-admin-roles",
@@ -707,8 +707,8 @@
     },
     {
       "name": "practice-question-coordinator/manage-contributors-question-review-submission-rights",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/practice-question-coordinator/manage-contributors-question-review-submission-rights.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/practice-question-coordinator/manage-contributors-question-review-submission-rights.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/enable-feature-flag",

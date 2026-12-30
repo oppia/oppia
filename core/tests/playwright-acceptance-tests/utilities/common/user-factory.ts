@@ -27,6 +27,10 @@ import {LoggedOutUser, LoggedOutUserFactory} from '../user/logged-out-user';
 import {LoggedInUser, LoggedInUserFactory} from '../user/logged-in-user';
 import {VoiceoverAdmin, VoiceoverAdminFactory} from '../user/voiceover-admin';
 import {
+  VoiceoverSubmitter,
+  VoiceoverSubmitterFactory,
+} from '../user/voiceover-submitter';
+import {
   ExplorationEditor,
   ExplorationEditorFactory,
 } from '../user/exploration-editor';
@@ -54,6 +58,11 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
+import {
+  ContributorAdmin,
+  ContributorAdminFactory,
+} from '../user/contributor-admin';
+import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -68,9 +77,11 @@ const VIDEO_RECORDING_DIR = `../oppia_full_stack_test_video_recordings/acceptanc
 const USER_ROLE_MAPPING = {
   [ROLES.BLOG_POST_EDITOR]: BlogPostEditorFactory,
   [ROLES.CURRICULUM_ADMIN]: CurriculumAdminFactory,
+  [ROLES.QUESTION_COORDINATOR]: QuestionCoordinatorFactory,
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
+  [ROLES.VOICEOVER_SUBMITTER]: VoiceoverSubmitterFactory,
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
 } as const;
@@ -103,7 +114,9 @@ type BasicRolesUser = LoggedOutUser &
   ExplorationEditor &
   CurriculumAdmin &
   TopicManager &
+  VoiceoverSubmitter &
   Contributor &
+  ContributorAdmin &
   PracticeQuestionSubmitter &
   PracticeQuestionReviewer;
 
@@ -241,6 +254,17 @@ export class UserFactory {
             args as string
           );
           break;
+        case ROLES.VOICEOVER_SUBMITTER:
+          if (typeof args !== 'string') {
+            throw new Error(
+              'Exploration ID is required to assign a voiceover submitter.'
+            );
+          }
+          await superAdminInstance.addVoiceoverArtistToExplorationWithID(
+            args,
+            user.username
+          );
+          break;
         case ROLES.TRANSLATION_REVIEWER: {
           const languageCodes =
             typeof args === 'string' ? [args] : (args as string[] | undefined);
@@ -333,7 +357,9 @@ export class UserFactory {
       ExplorationEditorFactory(page),
       CurriculumAdminFactory(page),
       TopicManagerFactory(page),
+      VoiceoverSubmitterFactory(page),
       ContributorFactory(page),
+      ContributorAdminFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
     ]);
@@ -415,20 +441,23 @@ export class UserFactory {
       TranslationAdminFactory(user.page),
     ]);
 
-    for (const role of [
-      ROLES.BLOG_ADMIN,
-      ROLES.TRANSLATION_ADMIN,
-      ROLES.VOICEOVER_ADMIN,
-    ]) {
-      await superAdmin.assignRoleToUser(
-        superAdmin.username as string,
-        role
-      );
-      await superAdmin.expectUserToHaveRole(
-        superAdmin.username as string,
-        role
-      );
-    }
+    // The super admin needs this role to assign voiceover submitters.
+    await superAdmin.assignRoleToUser(
+      superAdmin.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
+    await superAdmin.expectUserToHaveRole(
+      superAdmin.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
+    await superAdmin.assignRoleToUser(
+      superAdmin.username as string,
+      ROLES.TRANSLATION_ADMIN
+    );
+    await superAdmin.expectUserToHaveRole(
+      superAdmin.username as string,
+      ROLES.TRANSLATION_ADMIN
+    );
 
     superAdminInstance = superAdmin;
 
