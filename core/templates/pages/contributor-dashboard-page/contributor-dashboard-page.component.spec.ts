@@ -837,6 +837,53 @@ describe('Contributor dashboard page with real translation selectors', () => {
     ).toContain('Topic 2');
   }));
 
+  it('should preserve user-selected tab if user switches tabs while topics load', fakeAsync(() => {
+    let resolveTopics: (
+      topics: {id: string; name: string}[]
+    ) => void = () => {};
+    spyOn(userService, 'getUserContributionRightsDataAsync').and.returnValue(
+      Promise.resolve({
+        can_submit_translation_for_language_codes: ['hi', 'es'],
+        can_review_translation_for_language_codes: [],
+        can_review_voiceover_for_language_codes: [],
+        can_review_questions: false,
+        can_suggest_questions: true,
+      })
+    );
+    spyOn(
+      contributionOpportunitiesService,
+      'getTranslatableTopicsAsync'
+    ).and.returnValue(
+      new Promise(resolve => {
+        resolveTopics = resolve;
+      })
+    );
+    spyOn(userService, 'getUserInfoAsync').and.returnValue(
+      Promise.resolve({
+        isLoggedIn: () => true,
+        getUsername: () => 'username1',
+      } as UserInfo)
+    );
+
+    fixture.detectChanges();
+    flush();
+    fixture.detectChanges();
+    expect(component.activeTabName).toBe('myContributionTab');
+
+    component.onTabClick('submitQuestionTab');
+    expect(component.activeTabName).toBe('submitQuestionTab');
+
+    resolveTopics([
+      {id: 'topic_id_1', name: 'Topic 1'},
+      {id: 'topic_id_2', name: 'Topic 2'},
+    ]);
+    flush();
+    fixture.detectChanges();
+
+    expect(component.activeTabName).toBe('submitQuestionTab');
+    expect(component.languageCode).not.toBe('es');
+  }));
+
   it('should select requested Spanish over preferred Hindi and requested topic when topics resolve before rights', fakeAsync(() => {
     let resolveRights!: (value: {
       can_submit_translation_for_language_codes: string[];

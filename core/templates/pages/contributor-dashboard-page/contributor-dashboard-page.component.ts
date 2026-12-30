@@ -59,6 +59,7 @@ export class ContributorDashboardPageComponent implements OnInit {
   requestedTopicId: string | null = null;
   requestedLanguageCode: string | null = null;
   private hasUserChangedTopic: boolean = false;
+  private hasUserChangedTab: boolean = false;
   activeEntityType: string =
     ContributorDashboardConstants.ENTITY_TYPE_SENTINEL_ALL;
   activeTabName!: string;
@@ -84,6 +85,9 @@ export class ContributorDashboardPageComponent implements OnInit {
     activeTabName: string,
     preserveTopicFilter: boolean = false
   ): void {
+    if (!preserveTopicFilter) {
+      this.hasUserChangedTab = true;
+    }
     if (
       this.activeTabName &&
       this.activeTabName !== activeTabName &&
@@ -251,6 +255,9 @@ export class ContributorDashboardPageComponent implements OnInit {
         );
         if (openTranslationTab && this.tabsDetails.translateTextTab.enabled) {
           await topicsRequest;
+          if (this.hasUserChangedTab) {
+            return;
+          }
           if (
             requestedLanguageCode &&
             userContributionRights.can_submit_translation_for_language_codes.includes(
