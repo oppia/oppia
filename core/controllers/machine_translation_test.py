@@ -74,7 +74,7 @@ class MachineTranslationGenerateHandlerTests(test_utils.GenericTestBase):
         self.login(self.CONTRIBUTOR_EMAIL)
         with (
             self.swap(
-                feature_flag_services,
+                web_feature_flag_services,
                 'is_feature_flag_enabled',
                 lambda *args, **kwargs: False,
             ),

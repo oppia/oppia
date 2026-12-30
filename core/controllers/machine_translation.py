@@ -54,8 +54,8 @@ class MachineTranslationGenerateHandler(
     def get(self) -> None:
         """Returns configured translation languages for the contributor UI."""
         enabled = (
-            feature_flag_services.is_feature_flag_enabled(
-                feature_flag_list.FeatureNames.ENABLE_AUTOMATIC_TRANSLATION_SUGGESTIONS.value,
+            web_feature_flag_services.is_feature_flag_enabled(
+                web_feature_flag_list.WebFeatureNames.ENABLE_AUTOMATIC_TRANSLATION_SUGGESTIONS.value,
                 self.user_id,
             )
             and translation_services.is_automatic_translation_enabled()
