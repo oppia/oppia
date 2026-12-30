@@ -49,6 +49,8 @@ import {CodeReplRulesService} from './code-repl-rules.service';
   templateUrl: './code-repl-interaction.component.html',
   // We need ViewEncapsulation.None because CodeMirror creates its own DOM nodes.
   encapsulation: ViewEncapsulation.None,
+  // Keep every selector prefixed with oppia-interactive-code-repl so these
+  // styles only match elements inside the CodeRepl component.
   styleUrls: ['../static/code_repl.css'],
 })
 export class InteractiveCodeReplComponent
