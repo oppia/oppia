@@ -44,6 +44,7 @@ class ContributorDashboardStatsDataHandlerTest(test_utils.GenericTestBase):
         self.assertIn('topic_stats', json_response)
         self.assertIn('summary_stats', json_response)
         self.assertIn('supported_languages', json_response)
+        self.assertEqual(json_response['selected_language_code'], 'hi')
 
     def test_get_data_with_seeded_datastore_returns_accurate_stats(
         self,

@@ -27,6 +27,7 @@ class ContributorDashboardStatsDomainTests(test_utils.GenericTestBase):
 
     def test_stats_typed_dicts_can_be_constructed(self) -> None:
         stats: contributor_dashboard_stats_domain.ContributorDashboardStatsDict = {
+            'selected_language_code': 'hi',
             'topic_stats': [],
             'summary_stats': {
                 'total_topics_count': 0,

@@ -39,6 +39,7 @@ STALLED_DAYS_THRESHOLD = 30
 
 def get_contributor_dashboard_stats(
     language_code: Optional[str] = None,
+    section: str = 'all',
 ) -> contributor_dashboard_stats_domain.ContributorDashboardStatsDict:
     """Aggregates and calculates translation and practice question metrics for
     the public contributor dashboard stats page.
@@ -46,6 +47,7 @@ def get_contributor_dashboard_stats(
     Args:
         language_code: str or None. If provided, filters translation stats to
             this language code; otherwise uses DEFAULT_STATS_LANGUAGE_CODE.
+        section: str. The requested statistics section.
 
     Returns:
         ContributorDashboardStatsDict. All topic, language, and question stats.
@@ -103,67 +105,90 @@ def get_contributor_dashboard_stats(
             for exp_id in exp_ids
         }
     )
-    exp_opps = opportunity_models.ExplorationOpportunitySummaryModel.get_multi(
-        published_exp_ids
-    )
     exp_opps_by_topic: DefaultDict[
         str, List[opportunity_models.ExplorationOpportunitySummaryModel]
     ] = collections.defaultdict(list)
-    for opp in exp_opps:
-        if opp is not None and opp.id in published_exp_ids_by_topic.get(
-            opp.topic_id, set()
-        ):
-            exp_opps_by_topic[opp.topic_id].append(opp)
-
-    source_languages = {
-        summary.id: summary.language_code
-        for summary in exp_models.ExpSummaryModel.get_multi(published_exp_ids)
-        if summary is not None
-    }
-    in_review_trans_by_exp, in_review_questions_by_skill = (
-        _get_in_review_counts(target_lang_code)
-    )
-
-    skill_ids_by_topic = {
-        topic_id: topic_fetchers.get_topic_from_model(topic).get_all_skill_ids()
-        for topic_id, topic in published_topics_by_id.items()
-    }
-    skill_ids = sorted(
-        {
-            skill_id
-            for topic_skill_ids in skill_ids_by_topic.values()
-            for skill_id in topic_skill_ids
-        }
-    )
-    skill_opps = opportunity_models.SkillOpportunityModel.get_multi(skill_ids)
-    skills_by_id = {s.id: s for s in skill_opps if s is not None}
-
-    translation_activity = _get_suggestion_activity(
-        published_exp_ids,
-        feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
-        target_lang_code,
-    )
-    question_activity = _get_suggestion_activity(
-        skill_ids, feconf.SUGGESTION_TYPE_ADD_QUESTION
-    )
-    for skill in skills_by_id.values():
-        if skill.question_count > 0:
-            updated = _to_naive_utc(skill.last_updated)
-            if (
-                skill.id not in question_activity
-                or updated > question_activity[skill.id]
+    source_languages: Dict[str, str] = {}
+    in_review_trans_by_exp: Dict[str, int] = {}
+    translation_activity: Dict[str, datetime.datetime] = {}
+    if section != 'questions':
+        exp_opps = (
+            opportunity_models.ExplorationOpportunitySummaryModel.get_multi(
+                published_exp_ids
+            )
+        )
+        for opp in exp_opps:
+            if opp is not None and opp.id in published_exp_ids_by_topic.get(
+                opp.topic_id, set()
             ):
-                question_activity[skill.id] = updated
+                exp_opps_by_topic[opp.topic_id].append(opp)
+        source_languages = {
+            summary.id: summary.language_code
+            for summary in exp_models.ExpSummaryModel.get_multi(
+                published_exp_ids
+            )
+            if summary is not None
+        }
+        in_review_trans_by_exp = _get_in_review_counts(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT, target_lang_code
+        )
+        translation_activity = _get_suggestion_activity(
+            published_exp_ids,
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            target_lang_code,
+        )
+
+    skill_ids_by_topic: Dict[str, List[str]] = {}
+    skills_by_id: Dict[str, opportunity_models.SkillOpportunityModel] = {}
+    in_review_questions_by_skill: Dict[str, int] = {}
+    question_activity: Dict[str, datetime.datetime] = {}
+    total_questions_overall = 0
+    if section != 'translations':
+        skill_ids_by_topic = {
+            topic_id: topic_fetchers.get_topic_from_model(
+                topic
+            ).get_all_skill_ids()
+            for topic_id, topic in published_topics_by_id.items()
+        }
+        skill_ids = sorted(
+            {
+                skill_id
+                for topic_skill_ids in skill_ids_by_topic.values()
+                for skill_id in topic_skill_ids
+            }
+        )
+        skill_opps = opportunity_models.SkillOpportunityModel.get_multi(
+            skill_ids
+        )
+        skills_by_id = {s.id: s for s in skill_opps if s is not None}
+        in_review_questions_by_skill = _get_in_review_counts(
+            feconf.SUGGESTION_TYPE_ADD_QUESTION
+        )
+        question_activity = _get_suggestion_activity(
+            skill_ids, feconf.SUGGESTION_TYPE_ADD_QUESTION
+        )
+        for skill in skills_by_id.values():
+            if skill.question_count > 0:
+                updated = _to_naive_utc(skill.last_updated)
+                if (
+                    skill.id not in question_activity
+                    or updated > question_activity[skill.id]
+                ):
+                    question_activity[skill.id] = updated
+        total_questions_overall = _count_unique_questions(skill_ids)
 
     topic_stats_list: List[
         contributor_dashboard_stats_domain.TopicStatsDict
     ] = []
     total_chapters_overall = 0
-    total_questions_overall = _count_unique_questions(skill_ids)
 
     for topic_id, topic in published_topics_by_id.items():
         opps = exp_opps_by_topic[topic_id]
-        total_chapters_count = len(opps)
+        total_chapters_count = (
+            len(published_exp_ids_by_topic.get(topic_id, set()))
+            if section == 'questions'
+            else len(opps)
+        )
         total_chapters_overall += total_chapters_count
         topic_cards_count = sum(opp.content_count for opp in opps)
 
@@ -173,23 +198,31 @@ def get_contributor_dashboard_stats(
             if opp.id in source_languages
             and source_languages[opp.id] != target_lang_code
         ]
-        translation_stats_by_lang = {
-            target_lang_code: _build_translation_stats_for_topic(
-                translatable_opps,
-                target_lang_code,
-                lang_name_by_code[target_lang_code],
-                sum(opp.content_count for opp in translatable_opps),
-                translation_activity,
+        translation_stats_by_lang = (
+            {
+                target_lang_code: _build_translation_stats_for_topic(
+                    translatable_opps,
+                    target_lang_code,
+                    lang_name_by_code[target_lang_code],
+                    sum(opp.content_count for opp in translatable_opps),
+                    translation_activity,
+                    now,
+                    in_review_trans_by_exp,
+                )
+            }
+            if section != 'questions'
+            else {}
+        )
+        question_stats = (
+            _build_question_stats_for_topic(
+                skill_ids_by_topic[topic_id],
+                skills_by_id,
+                in_review_questions_by_skill,
+                question_activity,
                 now,
-                in_review_trans_by_exp,
             )
-        }
-        question_stats = _build_question_stats_for_topic(
-            skill_ids_by_topic[topic_id],
-            skills_by_id,
-            in_review_questions_by_skill,
-            question_activity,
-            now,
+            if section != 'translations'
+            else None
         )
 
         topic_stats_list.append(
@@ -203,14 +236,7 @@ def get_contributor_dashboard_stats(
             }
         )
 
-    # Sort topics near-complete first by default (highest non-100% completion first).
-    topic_stats_list.sort(
-        key=lambda t: (
-            t['question_stats']['progress_percentage'] < 100.0,
-            t['question_stats']['progress_percentage'],
-        ),
-        reverse=True,
-    )
+    topic_stats_list.sort(key=lambda topic: topic['topic_name'])
 
     fully_translated_count = sum(
         1
@@ -222,6 +248,7 @@ def get_contributor_dashboard_stats(
     )
 
     return {
+        'selected_language_code': target_lang_code,
         'topic_stats': topic_stats_list,
         'summary_stats': {
             'total_topics_count': len(topic_stats_list),
@@ -298,53 +325,24 @@ def _get_activity_date(
 
 
 def _get_in_review_counts(
-    target_lang_code: str,
-) -> Tuple[Dict[str, int], Dict[str, int]]:
-    """Fetches in-review translation and question suggestion counts.
-
-    Args:
-        target_lang_code: str. Language code to filter translation suggestions.
-
-    Returns:
-        tuple(dict, dict). Mapping of exp_id -> in-review translation count for
-        target_lang_code, and skill_id -> in-review question count.
-    """
-    in_review_trans_by_exp: Dict[str, int] = {}
-    in_review_questions_by_skill: Dict[str, int] = {}
-
-    in_review_trans_sugs: Sequence[suggestion_models.GeneralSuggestionModel] = (
-        suggestion_models.GeneralSuggestionModel.query(
-            suggestion_models.GeneralSuggestionModel.status
-            == suggestion_models.STATUS_IN_REVIEW,
-            suggestion_models.GeneralSuggestionModel.language_code
-            == target_lang_code,
-            suggestion_models.GeneralSuggestionModel.suggestion_type
-            == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
-            suggestion_models.GeneralSuggestionModel.deleted  # pylint: disable=singleton-comparison
-            == False,
-        ).fetch()
+    suggestion_type: str, language_code: Optional[str] = None
+) -> Dict[str, int]:
+    """Counts pending suggestions by target using an indexed projection."""
+    model = suggestion_models.GeneralSuggestionModel
+    query = model.query(
+        model.status == suggestion_models.STATUS_IN_REVIEW,
+        model.suggestion_type == suggestion_type,
+        model.deleted == False,  # pylint: disable=singleton-comparison
     )
-    for sug in in_review_trans_sugs:
-        in_review_trans_by_exp[sug.target_id] = (
-            in_review_trans_by_exp.get(sug.target_id, 0) + 1
-        )
-
-    in_review_q_sugs: Sequence[suggestion_models.GeneralSuggestionModel] = (
-        suggestion_models.GeneralSuggestionModel.query(
-            suggestion_models.GeneralSuggestionModel.status
-            == suggestion_models.STATUS_IN_REVIEW,
-            suggestion_models.GeneralSuggestionModel.suggestion_type
-            == feconf.SUGGESTION_TYPE_ADD_QUESTION,
-            suggestion_models.GeneralSuggestionModel.deleted  # pylint: disable=singleton-comparison
-            == False,
-        ).fetch()
+    if language_code is not None:
+        query = query.filter(model.language_code == language_code)
+    counts: Dict[str, int] = {}
+    suggestions: Sequence[suggestion_models.GeneralSuggestionModel] = (
+        query.fetch(projection=[model.target_id])
     )
-    for sug in in_review_q_sugs:
-        in_review_questions_by_skill[sug.target_id] = (
-            in_review_questions_by_skill.get(sug.target_id, 0) + 1
-        )
-
-    return in_review_trans_by_exp, in_review_questions_by_skill
+    for suggestion in suggestions:
+        counts[suggestion.target_id] = counts.get(suggestion.target_id, 0) + 1
+    return counts
 
 
 def _build_translation_stats_for_topic(

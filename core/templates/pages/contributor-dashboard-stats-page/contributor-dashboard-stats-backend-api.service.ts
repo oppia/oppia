@@ -152,7 +152,7 @@ export interface TopicStatBackendDict {
   topic_name: string;
   total_chapters_count: number;
   total_cards_count: number;
-  question_stats: QuestionTopicStatBackendDict;
+  question_stats: QuestionTopicStatBackendDict | null;
   translation_stats_by_language: Record<
     string,
     TranslationTopicLanguageStatBackendDict
@@ -164,7 +164,7 @@ export interface TopicStat {
   topicName: string;
   totalChaptersCount: number;
   totalCardsCount: number;
-  questionStats: QuestionTopicStat;
+  questionStats: QuestionTopicStat | null;
   translationStatsByLanguage: Record<string, TranslationTopicLanguageStat>;
 }
 
@@ -193,12 +193,14 @@ export interface SupportedLanguage {
 }
 
 export interface ContributorDashboardStatsBackendDict {
+  selected_language_code: string;
   topic_stats: TopicStatBackendDict[];
   summary_stats: SummaryStatsBackendDict;
   supported_languages: SupportedLanguageBackendDict[];
 }
 
 export interface ContributorDashboardStatsData {
+  selectedLanguageCode: string;
   topicStats: TopicStat[];
   summaryStats: SummaryStats;
   supportedLanguages: SupportedLanguage[];
@@ -304,7 +306,9 @@ export class ContributorDashboardStatsBackendApiService {
       topicName: backendDict.topic_name,
       totalChaptersCount: backendDict.total_chapters_count,
       totalCardsCount: backendDict.total_cards_count,
-      questionStats: this.convertQuestionStat(backendDict.question_stats),
+      questionStats: backendDict.question_stats
+        ? this.convertQuestionStat(backendDict.question_stats)
+        : null,
       translationStatsByLanguage,
     };
   }
@@ -313,6 +317,7 @@ export class ContributorDashboardStatsBackendApiService {
     backendDict: ContributorDashboardStatsBackendDict
   ): ContributorDashboardStatsData {
     return {
+      selectedLanguageCode: backendDict.selected_language_code,
       topicStats: backendDict.topic_stats.map(topic =>
         this.convertTopicStat(topic)
       ),
@@ -330,10 +335,22 @@ export class ContributorDashboardStatsBackendApiService {
     };
   }
 
+  fetchQuestionStatsDataAsync(): Promise<ContributorDashboardStatsData> {
+    return this.fetchStatsDataAsync(undefined, 'questions');
+  }
+
   async fetchStatsDataAsync(
-    languageCode?: string
+    languageCode?: string,
+    section?: 'translations' | 'questions'
   ): Promise<ContributorDashboardStatsData> {
-    const options = languageCode ? {params: {language_code: languageCode}} : {};
+    const params: Record<string, string> = {};
+    if (languageCode) {
+      params.language_code = languageCode;
+    }
+    if (section) {
+      params.section = section;
+    }
+    const options = {params};
     return this.http
       .get<ContributorDashboardStatsBackendDict>(
         '/contributordashboardstatshandler/data',

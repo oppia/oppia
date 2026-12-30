@@ -181,6 +181,14 @@ indexes:
   properties:
   - name: deleted
   - name: language_code
+  - name: status
+  - name: suggestion_type
+  - name: target_id
+
+- kind: GeneralSuggestionModel
+  properties:
+  - name: deleted
+  - name: language_code
   - name: suggestion_type
   - name: target_id
   - name: last_updated

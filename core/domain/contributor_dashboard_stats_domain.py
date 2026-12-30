@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from typing import Dict, List, TypedDict
+from typing import Dict, List, Optional, TypedDict
 
 
 class ChapterStatDict(TypedDict):
@@ -102,7 +102,7 @@ class TopicStatsDict(TypedDict):
     topic_name: str
     total_chapters_count: int
     total_cards_count: int
-    question_stats: QuestionTopicStatDict
+    question_stats: Optional[QuestionTopicStatDict]
     translation_stats_by_language: Dict[str, TranslationTopicLanguageStatDict]
 
 
@@ -118,6 +118,7 @@ class SummaryStatsDict(TypedDict):
 class ContributorDashboardStatsDict(TypedDict):
     """Dictionary representing full contributor dashboard statistics payload."""
 
+    selected_language_code: str
     topic_stats: List[TopicStatsDict]
     summary_stats: SummaryStatsDict
     supported_languages: List[Dict[str, str]]

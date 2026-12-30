@@ -231,6 +231,48 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             community_owned=False,
         ).put()
 
+    def test_translation_section_skips_question_lookups(self) -> None:
+        def fail_get_multi(
+            _ids: List[str],
+        ) -> List[Optional[opportunity_models.SkillOpportunityModel]]:
+            self.fail(
+                'Translation requests must not fetch skill opportunities.'
+            )
+
+        with self.swap(
+            opportunity_models.SkillOpportunityModel,
+            'get_multi',
+            fail_get_multi,
+        ):
+            stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+                section='translations'
+            )
+        self.assertIsNone(stats['topic_stats'][0]['question_stats'])
+        self.assertIn(
+            'hi', stats['topic_stats'][0]['translation_stats_by_language']
+        )
+
+    def test_question_section_skips_translation_lookups(self) -> None:
+        def fail_get_multi(
+            _ids: List[str],
+        ) -> List[
+            Optional[opportunity_models.ExplorationOpportunitySummaryModel]
+        ]:
+            self.fail('Question requests must not fetch chapter opportunities.')
+
+        with self.swap(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            'get_multi',
+            fail_get_multi,
+        ):
+            stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+                section='questions'
+            )
+        self.assertIsNotNone(stats['topic_stats'][0]['question_stats'])
+        self.assertEqual(
+            stats['topic_stats'][0]['translation_stats_by_language'], {}
+        )
+
     def test_summary_counts_unique_questions(self) -> None:
         questions = [
             question_models.QuestionModel(
@@ -326,6 +368,11 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         self.assertIn('topic_stats', stats)
         self.assertIn('summary_stats', stats)
         self.assertIn('supported_languages', stats)
+        self.assertEqual(stats['selected_language_code'], 'hi')
+        spanish_stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats(
+            'es'
+        )
+        self.assertEqual(spanish_stats['selected_language_code'], 'es')
 
         self.assertEqual(len(stats['topic_stats']), 1)
         topic_stat = stats['topic_stats'][0]
@@ -344,6 +391,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
         self.assertEqual(len(hi_stats['chapters']), 3)
 
         q_stats = topic_stat['question_stats']
+        assert q_stats is not None
         self.assertEqual(q_stats['total_skills_count'], 3)
         self.assertEqual(q_stats['total_questions_reviewed'], 17)
         self.assertEqual(q_stats['total_questions_submitted'], 18)
@@ -393,6 +441,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             stats = contributor_dashboard_stats_services.get_contributor_dashboard_stats()
 
         q_stats = stats['topic_stats'][0]['question_stats']
+        assert q_stats is not None
         self.assertEqual(q_stats['total_skills_count'], 3)
         self.assertEqual(q_stats['target_questions_count'], 30)
         self.assertEqual(q_stats['total_questions_reviewed'], 17)
@@ -574,6 +623,7 @@ class ContributorDashboardStatsServicesTest(test_utils.GenericTestBase):
             'es'
         )
         question_stats = stats['topic_stats'][0]['question_stats']
+        assert question_stats is not None
         translation_stats = stats['topic_stats'][0][
             'translation_stats_by_language'
         ]['es']

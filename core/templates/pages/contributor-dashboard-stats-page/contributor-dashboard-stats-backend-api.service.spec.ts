@@ -110,6 +110,7 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
       total_questions_count: 14,
       fully_translated_topics_count: 0,
     },
+    selected_language_code: 'hi',
     supported_languages: [
       {
         language_code: 'hi',
@@ -197,6 +198,7 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
       totalQuestionsCount: 14,
       fullyTranslatedTopicsCount: 0,
     },
+    selectedLanguageCode: 'hi',
     supportedLanguages: [
       {
         languageCode: 'hi',
@@ -237,6 +239,21 @@ describe('Contributor Dashboard Stats Backend Api Service', () => {
 
     expect(successHandler).toHaveBeenCalledWith(expectedResponseData);
     expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should request statistics for an explicit language', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    statsApiService.fetchStatsDataAsync('es').then(successHandler);
+    const req = httpTestingController.expectOne(
+      '/contributordashboardstatshandler/data?language_code=es'
+    );
+    expect(req.request.method).toEqual('GET');
+    req.flush({...mockResponseBackendDict, selected_language_code: 'es'});
+    flushMicrotasks();
+    expect(successHandler).toHaveBeenCalledWith({
+      ...expectedResponseData,
+      selectedLanguageCode: 'es',
+    });
   }));
 
   it('should reject when request fails', fakeAsync(() => {

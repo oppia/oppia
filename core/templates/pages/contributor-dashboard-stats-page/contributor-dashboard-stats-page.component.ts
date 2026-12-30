@@ -49,6 +49,10 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   summaryStats: SummaryStats | null = null;
   supportedLanguages: SupportedLanguage[] = [];
 
+  private latestRequestId: number = 0;
+  private questionStatsRequest: Promise<ContributorDashboardStatsData> | null =
+    null;
+
   selectedLanguageCode: string = '';
   searchQuery: string = '';
 
@@ -59,29 +63,55 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     private statsApiService: ContributorDashboardStatsBackendApiService
   ) {}
 
-  ngOnInit(): void {
-    this.loadStatsData();
+  ngOnInit(): Promise<void> {
+    return this.loadStatsData();
   }
 
   async loadStatsData(languageCode?: string): Promise<void> {
+    const requestId = ++this.latestRequestId;
     this.isLoading = true;
     this.hasError = false;
     try {
-      const data: ContributorDashboardStatsData =
-        await this.statsApiService.fetchStatsDataAsync(languageCode);
-      this.topicStats = data.topicStats || [];
-      this.summaryStats = data.summaryStats || null;
-      this.supportedLanguages = data.supportedLanguages || [];
-
-      if (languageCode) {
-        this.selectedLanguageCode = languageCode;
-      } else if (this.supportedLanguages.length > 0) {
-        this.selectedLanguageCode = this.supportedLanguages[0].languageCode;
+      if (!this.questionStatsRequest) {
+        this.questionStatsRequest = this.statsApiService
+          .fetchQuestionStatsDataAsync()
+          .catch(error => {
+            this.questionStatsRequest = null;
+            throw error;
+          });
       }
+      const [data, questionData] = await Promise.all([
+        this.statsApiService.fetchStatsDataAsync(languageCode, 'translations'),
+        this.questionStatsRequest,
+      ]);
+      if (requestId !== this.latestRequestId) {
+        return;
+      }
+      const questionsByTopic = new Map(
+        questionData.topicStats.map(topic => [
+          topic.topicId,
+          topic.questionStats,
+        ])
+      );
+      this.topicStats = data.topicStats.map(topic => ({
+        ...topic,
+        questionStats: questionsByTopic.get(topic.topicId) ?? null,
+      }));
+      this.summaryStats = {
+        ...data.summaryStats,
+        totalQuestionsCount: questionData.summaryStats.totalQuestionsCount,
+      };
+      this.supportedLanguages = data.supportedLanguages;
+
+      this.selectedLanguageCode = data.selectedLanguageCode;
     } catch (error) {
-      this.hasError = true;
+      if (requestId === this.latestRequestId) {
+        this.hasError = true;
+      }
     } finally {
-      this.isLoading = false;
+      if (requestId === this.latestRequestId) {
+        this.isLoading = false;
+      }
     }
   }
 
@@ -135,14 +165,14 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
 
   isTopicStalled(topic: TopicStat): boolean {
     return this.activeTab === 'questions'
-      ? topic.questionStats.isStalled
+      ? topic.questionStats?.isStalled ?? false
       : this.getTranslationStatsForTopic(topic)?.isStalled ?? false;
   }
 
   getTopicLastProgressDate(topic: TopicStat): string {
     return (
       (this.activeTab === 'questions'
-        ? topic.questionStats.lastProgressDate
+        ? topic.questionStats?.lastProgressDate
         : this.getTranslationStatsForTopic(topic)?.lastProgressDate) || '—'
     );
   }
@@ -171,7 +201,7 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
   }
 
   getTranslationStatsForTopic(
-    topic: TopicStat
+    topic: TopicStat | null
   ): TranslationTopicLanguageStat | null {
     if (!topic || !topic.translationStatsByLanguage) {
       return null;

@@ -22,7 +22,6 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
   ContributorDashboardStatsBackendApiService,
   ContributorDashboardStatsData,
-  SupportedLanguage,
   TopicStat,
 } from './contributor-dashboard-stats-backend-api.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -222,7 +221,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
       totalQuestionsCount: 33,
       fullyTranslatedTopicsCount: 1,
     },
+    selectedLanguageCode: 'hi',
     supportedLanguages: [
+      {languageCode: 'en', languageName: 'English'},
       {languageCode: 'hi', languageName: 'Hindi'},
       {languageCode: 'es', languageName: 'Spanish'},
     ],
@@ -242,6 +243,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
     component = fixture.componentInstance;
     statsApiService = TestBed.inject(
       ContributorDashboardStatsBackendApiService
+    );
+    spyOn(statsApiService, 'fetchQuestionStatsDataAsync').and.returnValue(
+      Promise.resolve(mockStatsData)
     );
     spyOn(statsApiService, 'fetchStatsDataAsync').and.returnValue(
       Promise.resolve(mockStatsData)
@@ -265,45 +269,83 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.hasError).toBeTrue();
   });
 
-  it('should fallback to first language when Hindi is not available', async () => {
-    const dataWithoutHindi: ContributorDashboardStatsData = {
+  it('should reuse the question data across language changes', async () => {
+    await component.loadStatsData();
+    await component.loadStatsData('es');
+    expect(statsApiService.fetchQuestionStatsDataAsync).toHaveBeenCalledTimes(
+      1
+    );
+    expect(statsApiService.fetchStatsDataAsync).toHaveBeenCalledWith(
+      'es',
+      'translations'
+    );
+    expect(component.topicStats[0].questionStats).toEqual(
+      mockStatsData.topicStats[0].questionStats
+    );
+  });
+
+  it('should select the language returned by the API', async () => {
+    const data: ContributorDashboardStatsData = {
       ...mockStatsData,
-      supportedLanguages: [{languageCode: 'es', languageName: 'Spanish'}],
+      selectedLanguageCode: 'es',
     };
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
-      Promise.resolve(dataWithoutHindi)
+      Promise.resolve(data)
     );
-    await component.loadStatsData();
+    await component.loadStatsData('es');
     expect(component.selectedLanguageCode).toBe('es');
   });
 
-  it('should handle empty supported languages in loadStatsData', async () => {
-    const dataWithoutLanguages: ContributorDashboardStatsData = {
-      ...mockStatsData,
-      supportedLanguages: [],
+  it('should ignore an older successful response', async () => {
+    let resolveOlder: (data: ContributorDashboardStatsData) => void = () => {
+      throw new Error('The promise resolver is not initialized.');
     };
-    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
-      Promise.resolve(dataWithoutLanguages)
+    const older = new Promise<ContributorDashboardStatsData>(resolve => {
+      resolveOlder = resolve;
+    });
+    const latestData = {...mockStatsData, selectedLanguageCode: 'es'};
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValues(
+      older,
+      Promise.resolve(latestData)
     );
-    component.selectedLanguageCode = '';
-    await component.loadStatsData();
-    expect(component.selectedLanguageCode).toBe('');
+    const olderRequest = component.loadStatsData('hi');
+    await component.loadStatsData('es');
+    resolveOlder(mockStatsData);
+    await olderRequest;
+    expect(component.selectedLanguageCode).toBe('es');
+    expect(component.hasError).toBeFalse();
+    expect(component.isLoading).toBeFalse();
   });
 
-  it('should handle null or undefined fields in API response', async () => {
-    const minimalData = {
-      topicStats: null as unknown as TopicStat[],
-      summaryStats: null,
-      supportedLanguages: null as unknown as SupportedLanguage[],
-    } as unknown as ContributorDashboardStatsData;
-    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValue(
-      Promise.resolve(minimalData)
+  it('should ignore an older failure while the newest request is pending', async () => {
+    let rejectOlder: (reason: Error) => void = () => {
+      throw new Error('The promise rejecter is not initialized.');
+    };
+    let resolveLatest: (data: ContributorDashboardStatsData) => void = () => {
+      throw new Error('The promise resolver is not initialized.');
+    };
+    const older = new Promise<ContributorDashboardStatsData>(
+      (resolve, reject) => {
+        rejectOlder = reject;
+      }
     );
-    await component.loadStatsData();
-    expect(component.topicStats).toEqual([]);
+    const latest = new Promise<ContributorDashboardStatsData>(resolve => {
+      resolveLatest = resolve;
+    });
+    (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.returnValues(
+      older,
+      latest
+    );
+    const olderRequest = component.loadStatsData('hi');
+    const latestRequest = component.loadStatsData('es');
+    rejectOlder(new Error('Stale network error'));
+    await olderRequest;
     expect(component.hasError).toBeFalse();
-    expect(component.summaryStats).toBeNull();
-    expect(component.supportedLanguages).toEqual([]);
+    expect(component.isLoading).toBeTrue();
+    resolveLatest({...mockStatsData, selectedLanguageCode: 'es'});
+    await latestRequest;
+    expect(component.selectedLanguageCode).toBe('es');
+    expect(component.isLoading).toBeFalse();
   });
 
   it('should toggle active tab and reset filters and collapse states', () => {
@@ -494,28 +536,15 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
     expect(component.getTopicSubmissionPct(fractions)).toBe(90.0);
     expect(component.getTopicReviewPct(fractions)).toBe(75.0);
-
-    const emptyTopic: TopicStat = {
-      ...fractions,
-      questionStats: null as unknown as TopicStat['questionStats'],
-      translationStatsByLanguage:
-        null as unknown as TopicStat['translationStatsByLanguage'],
-    };
-    expect(component.getTopicSubmissionPct(emptyTopic)).toBe(0);
-    expect(component.getTopicReviewPct(emptyTopic)).toBe(0);
-    expect(component.getTranslationStatsForTopic(emptyTopic)).toBeNull();
-    expect(component.isTopicComplete(emptyTopic)).toBeFalse();
   });
 
-  it('should handle missing language or null topic when checking translation stats', () => {
+  it('should handle missing language or null topic when checking translation stats', async () => {
+    await component.loadStatsData();
     component.activeTab = 'translations';
     component.selectedLanguageCode = 'non_existent';
     const fractions = component.topicStats[0];
-    if (fractions) {
-      expect(component.isTopicComplete(fractions)).toBeFalse();
-    }
-    const nullTopic = null as unknown as TopicStat;
-    expect(component.getTranslationStatsForTopic(nullTopic)).toBeNull();
+    expect(component.isTopicComplete(fractions)).toBeFalse();
+    expect(component.getTranslationStatsForTopic(null)).toBeNull();
   });
 
   it('should fallback to languageCode when language name is missing', async () => {
