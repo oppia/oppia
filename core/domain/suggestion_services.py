@@ -1420,7 +1420,9 @@ def filter_already_translated_suggestions(
                 )
         elif target_type == feconf.ENTITY_TYPE_SKILL:
             skills = skill_fetchers.get_multi_skills(target_ids, strict=False)
-            for target_id, skill in zip(target_ids, skills):
+            skill_map = {skill.id: skill for skill in skills}
+            for target_id in target_ids:
+                skill = skill_map.get(target_id)
                 entity_versions[(target_type, target_id)] = (
                     skill.version if skill is not None else None
                 )
@@ -1731,10 +1733,9 @@ def get_reviewable_translation_suggestion_target_ids(
     fetch_with_exp_ids = suggestion_model_cls.get_in_review_translation_suggestions_with_exp_ids_by_offset
 
     for chunk_start in range(0, len(candidate_target_ids), max_in_chunk_size):
-        chunk_target_ids = candidate_target_ids[
-            chunk_start : chunk_start + max_in_chunk_size
-        ]
-        remaining_target_ids = set(chunk_target_ids)
+        remaining_target_ids = list(
+            candidate_target_ids[chunk_start : chunk_start + max_in_chunk_size]
+        )
         current_offset = 0
         while remaining_target_ids:
             batch_models, batch_next_offset = fetch_with_exp_ids(
@@ -1743,40 +1744,39 @@ def get_reviewable_translation_suggestion_target_ids(
                 user_id,
                 None,
                 language_codes,
-                chunk_target_ids,
+                remaining_target_ids,
                 target_type=target_type,
             )
             if not batch_models:
                 break
 
-            suggestions_by_target: Dict[
-                str, List[suggestion_registry.SuggestionTranslateContent]
-            ] = collections.defaultdict(list)
+            domain_suggestions = []
             for suggestion_model in batch_models:
-                if suggestion_model.target_id not in remaining_target_ids:
-                    continue
                 suggestion = get_suggestion_from_model(suggestion_model)
                 # Here, we are narrowing down the type from BaseSuggestion to
                 # SuggestionTranslateContent.
                 assert isinstance(
                     suggestion, suggestion_registry.SuggestionTranslateContent
                 )
-                suggestions_by_target[suggestion.target_id].append(suggestion)
+                domain_suggestions.append(suggestion)
 
-            pending_suggestions = [
-                suggestion
-                for target_suggestions in suggestions_by_target.values()
-                for suggestion in target_suggestions
-            ]
-            if pending_suggestions:
-                surviving = filter_already_translated_suggestions(
-                    pending_suggestions,
-                    entity_versions=entity_versions,
-                    entity_translations=entity_translations,
-                )
-                for suggestion in surviving:
-                    valid_target_ids.add(suggestion.target_id)
-                    remaining_target_ids.discard(suggestion.target_id)
+            surviving = filter_already_translated_suggestions(
+                domain_suggestions,
+                entity_versions=entity_versions,
+                entity_translations=entity_translations,
+            )
+            newly_validated = {s.target_id for s in surviving}
+            if newly_validated:
+                valid_target_ids.update(newly_validated)
+                remaining_target_ids = [
+                    target_id
+                    for target_id in remaining_target_ids
+                    if target_id not in newly_validated
+                ]
+                current_offset = 0
+                if len(batch_models) < batch_size:
+                    break
+                continue
 
             if len(batch_models) < batch_size:
                 break
