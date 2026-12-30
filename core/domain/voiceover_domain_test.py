@@ -18,8 +18,14 @@
 
 from __future__ import annotations
 
+import hashlib
+
 from core import feconf, utils
-from core.domain import state_domain, voiceover_domain
+from core.domain import (
+    state_domain,
+    voiceover_domain,
+    voiceover_domain_errors,
+)
 from core.tests import test_utils
 
 
@@ -483,3 +489,82 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         entity_voiceovers_object.mark_voiceovers_as_needing_update(
             'content_1', feconf.VoiceoverType.MANUAL
         )
+
+
+class CachedAutomaticVoiceoverTests(test_utils.GenericTestBase):
+    """Tests for CachedAutomaticVoiceover domain class."""
+
+    def _create_voiceover(
+        self,
+    ) -> voiceover_domain.CachedAutomaticVoiceover:
+        """Creates a valid cached automatic voiceover."""
+        hash_code = hashlib.sha256('Hello world'.encode()).hexdigest()
+        return voiceover_domain.CachedAutomaticVoiceover(
+            'en-US:%s:azure' % hash_code,
+            'en-US',
+            'azure',
+            hash_code,
+            'Hello world',
+            'hello.mp3',
+            [
+                {'token': 'Hello', 'audio_offset_msecs': 0.0},
+                {'token': 'world', 'audio_offset_msecs': 500.0},
+            ],
+        )
+
+    def test_valid_voiceover_passes_validation(self) -> None:
+        self._create_voiceover().validate()
+
+    def test_invalid_hash_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.hash_code = 'invalidhash'
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidCachedVoiceoverHashError,
+            'Expected hash_code',
+        ):
+            voiceover.validate()
+
+    def test_invalid_id_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.id = 'invalid-id'
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidCachedVoiceoverIdError,
+            'Expected id',
+        ):
+            voiceover.validate()
+
+    def test_decreasing_audio_offset_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.audio_offset_list[1]['audio_offset_msecs'] = -1.0
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidAudioOffsetListError,
+            'non-decreasing',
+        ):
+            voiceover.validate()
+
+    def test_empty_plaintext_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.plaintext = ''
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidCachedVoiceoverFieldError,
+            'non-empty string',
+        ):
+            voiceover.validate()
+
+    def test_invalid_provider_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.provider = 'invalid-provider'
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidCachedVoiceoverProviderError,
+            'Expected provider',
+        ):
+            voiceover.validate()
+
+    def test_malformed_audio_offset_entry_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.audio_offset_list = [{'token': 'Hello'}]
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidAudioOffsetListError,
+            'token and',
+        ):
+            voiceover.validate()
