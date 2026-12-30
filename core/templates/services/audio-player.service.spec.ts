@@ -842,7 +842,7 @@ describe('AudioPlayerService', () => {
       expect(audioPlayerService.isPlaying()).toBe(true);
     }));
 
-    it('should ignore rejected native play promise after pause or clear', fakeAsync(() => {
+    it('should ignore rejected native play promise after pause', fakeAsync(() => {
       const errorSpy = jasmine.createSpy('error');
       audioPlayerService.onPlaybackError.subscribe(errorSpy);
       let rejectPlay!: (err: Error) => void;
@@ -852,7 +852,7 @@ describe('AudioPlayerService', () => {
         })
       );
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       audioPlayerService.pause();
@@ -861,12 +861,31 @@ describe('AudioPlayerService', () => {
 
       expect(errorSpy).not.toHaveBeenCalled();
       expect(audioPlayerService.isPlaying()).toBe(false);
+    }));
 
+    it('should ignore rejected native play promise after clear', fakeAsync(() => {
+      const errorSpy = jasmine.createSpy('error');
+      audioPlayerService.onPlaybackError.subscribe(errorSpy);
+      let rejectPlay!: (err: Error) => void;
+      (node.play as jasmine.Spy).and.returnValue(
+        new Promise<void>((_resolve, reject) => {
+          rejectPlay = reject;
+        })
+      );
+
+      audioPlayerService.loadAsync('test.mp3');
+      flushMicrotasks();
+      audioPlayerService.play();
       audioPlayerService.clear();
+      rejectPlay(new Error('cleared'));
+      flushMicrotasks();
+
+      expect(errorSpy).not.toHaveBeenCalled();
+      expect(audioPlayerService.isTrackLoaded()).toBe(false);
     }));
   });
 
-  it('should not report a disconnected later buffered range', () => {
+  it('should not report a disconnected later buffered range', fakeAsync(() => {
     const node = {
       currentTime: 20,
       buffered: {
@@ -875,10 +894,33 @@ describe('AudioPlayerService', () => {
         end: (index: number) => [10, 50][index],
       },
     };
-    const trackFixture: {
-      _sounds: {_node: Partial<HTMLAudioElement>}[];
-    } = {_sounds: [{_node: node}]};
-    Object.assign(audioPlayerService, {_currentTrack: trackFixture});
+    const howlHandlers: Record<string, () => void> = {};
+    spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
+    spyOn(assetsBackendApiService, 'loadAudio').and.returnValue(
+      Promise.resolve({data: new Blob(), filename: 'test.mp3'})
+    );
+    const howlTrack = jasmine.createSpyObj<Howl>('Howl', [
+      'on',
+      'playing',
+      'stop',
+      'unload',
+    ]);
+    howlTrack.on.and.callFake(
+      (event: string, cb: howler.HowlCallback | howler.HowlErrorCallback) => {
+        howlHandlers[event] = cb as () => void;
+        return howlTrack;
+      }
+    );
+    howlTrack.playing.and.returnValue(false);
+    const typedTrack: Howl & {_sounds: {_node: Partial<HTMLAudioElement>}[]} =
+      Object.assign(howlTrack, {_sounds: [{_node: node}]});
+    spyOn(howler, 'Howl').and.returnValue(typedTrack);
+
+    audioPlayerService.loadAsync('test.mp3');
+    flushMicrotasks();
+    howlHandlers.load();
+    flushMicrotasks();
+
     expect(audioPlayerService.getBufferedTimeInSecs()).toBe(0);
     expect(audioPlayerService.getBufferedRangesInSecs()).toEqual([
       [0, 10],
@@ -886,7 +928,7 @@ describe('AudioPlayerService', () => {
     ]);
     node.currentTime = 42;
     expect(audioPlayerService.getBufferedTimeInSecs()).toBe(50);
-  });
+  }));
 
   it('should handle seek grace and buffered fallback', fakeAsync(() => {
     const howlHandlers: Record<string, () => void> = {};
@@ -974,7 +1016,7 @@ describe('AudioPlayerService', () => {
       spyOn(assetsBackendApiService, 'isCached').and.returnValue(true);
       spyOn(howler, 'Howl').and.returnValue({
         on: (evt: string, func: () => void) => {
-          if (evt === 'end') {
+          if (evt === 'load' || evt === 'end') {
             func();
           }
         },
@@ -986,7 +1028,7 @@ describe('AudioPlayerService', () => {
         })
       );
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
     })
   );

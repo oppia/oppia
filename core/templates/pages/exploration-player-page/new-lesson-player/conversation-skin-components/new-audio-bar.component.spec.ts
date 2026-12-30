@@ -20,6 +20,7 @@ import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   ComponentFixture,
+  discardPeriodicTasks,
   fakeAsync,
   TestBed,
   tick,
@@ -824,11 +825,38 @@ describe('NewAudioBarComponent', () => {
     expect(resumeSpy).toHaveBeenCalledWith('State A', 'audio.mp3');
   });
 
-  it('should clear the loading indicator on streaming failure', () => {
-    component.audioLoadingIndicatorIsShown = true;
-    component.isPaused = false;
+  it('should clear the loading indicator on streaming failure and recover on retry', fakeAsync(() => {
+    component.ngOnInit();
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio-en.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    spyOn(audioPreloaderService, 'pausePreloading');
+    spyOn(audioPreloaderService, 'resumePreloading');
+    spyOn(
+      entityVoiceoversService,
+      'getAllContentIdsToVoiceovers'
+    ).and.returnValue({});
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    const loadSpy = spyOn(audioPlayerService, 'loadAsync').and.returnValue(
+      Promise.resolve()
+    );
+    const playSpy = spyOn(audioPlayerService, 'play');
+
+    component.onPlayButtonClicked();
+    tick();
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+
     audioPlayerService.onPlaybackError.emit();
     expect(component.audioLoadingIndicatorIsShown).toBeFalse();
     expect(component.isPaused).toBeTrue();
-  });
+
+    component.onPlayButtonClicked();
+    tick();
+    discardPeriodicTasks();
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(playSpy).toHaveBeenCalledTimes(2);
+  }));
 });

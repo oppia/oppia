@@ -1066,12 +1066,14 @@ describe('Voiceover card component', () => {
     discardPeriodicTasks();
   }));
 
-  it('should clear loading indicator if preview load rejects', fakeAsync(() => {
+  it('should clear loading indicator if preview load rejects and allow retry', fakeAsync(() => {
     spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
     spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
-    spyOn(audioPlayerService, 'loadAsync').and.returnValue(
-      Promise.reject('cancelled')
+    let loadCalls = 0;
+    spyOn(audioPlayerService, 'loadAsync').and.callFake(() =>
+      ++loadCalls === 1 ? Promise.reject('cancelled') : Promise.resolve()
     );
+    const playSpy = spyOn(audioPlayerService, 'play');
 
     component.playAndPauseVoiceover(
       'test.mp3',
@@ -1081,5 +1083,15 @@ describe('Voiceover card component', () => {
 
     flush();
     expect(component.manualVoiceoverIsLoading).toBe(false);
+    expect(playSpy).not.toHaveBeenCalled();
+
+    component.playAndPauseVoiceover(
+      'test.mp3',
+      AppConstants.VOICEOVER_TYPE_MANUAL
+    );
+    flush();
+    expect(component.manualVoiceoverIsLoading).toBe(false);
+    expect(playSpy).toHaveBeenCalledTimes(1);
+    discardPeriodicTasks();
   }));
 });
