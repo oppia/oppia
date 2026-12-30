@@ -162,6 +162,265 @@ describe('Topic editor page', () => {
     spyOn(topicEditorStateService, 'getTopic').and.returnValue(topic);
   });
 
+  it('should render the warnings indicator as an accessible button', () => {
+    spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+    spyOn(topicEditorStateService, 'loadTopic').and.stub();
+    spyOn(component, 'getActiveTabName').and.returnValue('main');
+
+    fixture.detectChanges();
+
+    component.topic = topic;
+    component.validationIssues = ['Example validation warning'];
+    component.prepublishValidationIssues = [];
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const warningButton = element.querySelector<HTMLButtonElement>(
+      'button.oppia-editor-warnings-indicator'
+    );
+
+    if (!warningButton) {
+      throw new Error('Expected a native warnings indicator button.');
+    }
+
+    expect(warningButton.type).toBe('button');
+    expect(warningButton.getAttribute('aria-label')).toBe('1 Warnings');
+    expect(warningButton.hidden).toBeFalse();
+
+    warningButton.dispatchEvent(new FocusEvent('focus'));
+    fixture.detectChanges();
+
+    expect(component.warningsAreShown).toBeTrue();
+
+    const warningList = element.querySelector('.topic-warning-container');
+
+    expect(warningList).not.toBeNull();
+    expect(warningButton.contains(warningList)).toBeFalse();
+  });
+
+  it('should navigate only once when the warnings indicator is clicked', () => {
+    spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+    spyOn(topicEditorStateService, 'loadTopic').and.stub();
+    spyOn(component, 'getActiveTabName').and.returnValue('main');
+    const navigationSpy = spyOn(component, 'selectMainTab');
+
+    fixture.detectChanges();
+
+    component.topic = topic;
+    component.validationIssues = ['Example validation warning'];
+    component.prepublishValidationIssues = [];
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const warningIndicator = element.querySelector<HTMLElement>(
+      '.oppia-editor-warnings-indicator'
+    );
+
+    if (!warningIndicator) {
+      throw new Error('Expected warnings indicator to exist.');
+    }
+
+    warningIndicator.click();
+
+    expect(navigationSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('should retain warnings when focus moves within the warning container', () => {
+    const container = document.createElement('li');
+    const warningList = document.createElement('ul');
+    container.appendChild(warningList);
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: warningList}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeTrue();
+  });
+
+  it('should hide warnings when focus moves outside the warning container', () => {
+    const container = document.createElement('li');
+    const outsideButton = document.createElement('button');
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: outsideButton}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeFalse();
+  });
+
+  it('should hide warnings when focus leaves without a related target', () => {
+    const container = document.createElement('li');
+
+    component.warningsAreShown = true;
+
+    component.onWarningsFocusOut(
+      new FocusEvent('focusout', {relatedTarget: null}),
+      container
+    );
+
+    expect(component.warningsAreShown).toBeFalse();
+  });
+
+  describe('Warning popup mouse-leave behaviour', () => {
+    let container: HTMLElement;
+    let warningButton: HTMLButtonElement;
+    let warningList: HTMLUListElement;
+    let warningChild: HTMLButtonElement;
+    let outsideButton: HTMLButtonElement;
+    let mainEditorButton: HTMLButtonElement;
+
+    beforeEach(() => {
+      container = document.createElement('li');
+
+      warningButton = document.createElement('button');
+      warningButton.className = 'oppia-editor-warnings-indicator';
+
+      warningList = document.createElement('ul');
+      warningList.className = 'topic-warning-container';
+      warningList.tabIndex = 0;
+
+      warningChild = document.createElement('button');
+      warningList.appendChild(warningChild);
+
+      mainEditorButton = document.createElement('button');
+      container.appendChild(mainEditorButton);
+      container.appendChild(warningButton);
+      container.appendChild(warningList);
+
+      outsideButton = document.createElement('button');
+
+      document.body.appendChild(container);
+      document.body.appendChild(outsideButton);
+
+      component.warningsAreShown = true;
+    });
+
+    afterEach(() => {
+      container.remove();
+      outsideButton.remove();
+    });
+
+    it('should retain warnings when the warning button has keyboard focus', () => {
+      warningButton.focus();
+      expect(document.activeElement).toBe(warningButton);
+
+      spyOn(warningButton, 'matches').and.callThrough();
+      (warningButton.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should retain warnings when the warning list has keyboard focus', () => {
+      warningList.focus();
+      expect(document.activeElement).toBe(warningList);
+
+      spyOn(warningList, 'matches').and.callThrough();
+      (warningList.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should retain warnings when a warning descendant has keyboard focus', () => {
+      warningChild.focus();
+      expect(document.activeElement).toBe(warningChild);
+
+      spyOn(warningChild, 'matches').and.callThrough();
+      (warningChild.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(true);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeTrue();
+    });
+
+    it('should hide warnings when the warning button has mouse focus', () => {
+      warningButton.focus();
+      expect(document.activeElement).toBe(warningButton);
+
+      spyOn(warningButton, 'matches').and.callThrough();
+      (warningButton.matches as jasmine.Spy)
+        .withArgs(':focus-visible')
+        .and.returnValue(false);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
+    });
+
+    it('should hide warnings when focus is outside the container', () => {
+      outsideButton.focus();
+      expect(document.activeElement).toBe(outsideButton);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
+    });
+
+    it('should hide warnings when an unrelated editor button is focused', () => {
+      mainEditorButton.focus();
+      expect(document.activeElement).toBe(mainEditorButton);
+
+      component.onWarningsMouseLeave(container);
+
+      expect(component.warningsAreShown).toBeFalse();
+    });
+  });
+
+  it('should render accessible editor navigation buttons', () => {
+    spyOn(urlService, 'getTopicIdFromUrl').and.returnValue('topic_1');
+    spyOn(topicEditorStateService, 'loadTopic').and.stub();
+    component.validationIssues = [];
+    component.prepublishValidationIssues = [];
+    component.warningsAreShown = false;
+    component.topic = topic;
+    spyOn(component, 'getActiveTabName').and.returnValue('main');
+    spyOn(component, 'isInTopicEditorTabs').and.returnValue(true);
+    const navigationSpy0 = spyOn(component, 'selectMainTab');
+    const navigationSpy1 = spyOn(component, 'selectQuestionsTab');
+    const navigationSpy2 = spyOn(component, 'openTopicViewer');
+
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    const navigation = element.querySelector('ul.navbar-icons');
+    expect(navigation).not.toBeNull();
+
+    const buttons = element.querySelectorAll<HTMLButtonElement>(
+      'ul.navbar-icons > li > button.navbar-tab'
+    );
+    expect(buttons.length).toBe(3);
+
+    expect(buttons[0].type).toBe('button');
+    expect(buttons[0].getAttribute('aria-label')).toBe('Main Editor');
+    buttons[0].click();
+    expect(navigationSpy0).toHaveBeenCalledTimes(1);
+
+    expect(buttons[1].type).toBe('button');
+    expect(buttons[1].getAttribute('aria-label')).toBe('Question editor');
+    buttons[1].click();
+    expect(navigationSpy1).toHaveBeenCalledTimes(1);
+
+    expect(buttons[2].type).toBe('button');
+    expect(buttons[2].getAttribute('aria-label')).toBe('Preview button');
+    buttons[2].click();
+    expect(navigationSpy2).toHaveBeenCalledTimes(1);
+  });
+
   it(
     'should load topic based on its id on url when component is initialized' +
       ' and set page title',

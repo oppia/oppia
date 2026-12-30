@@ -40,7 +40,7 @@
 
 .topic-dashboard-link a {
   color: #015f9c;
-  text-decoration: none;
+  text-decoration: underline;
 }
 
 .topic-editor .topic-preview-container {

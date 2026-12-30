@@ -94,6 +94,14 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
   currentLanguageCode!: string;
   supportedSiteLanguages!: LanguageInfo[];
   currentLanguageText!: string;
+
+  get languageSelectorDisplayText(): string {
+    return (
+      (this.windowIsNarrow
+        ? this.currentLanguageCode
+        : this.currentLanguageText) || ''
+    );
+  }
   classroomData: CreatorTopicSummary[] = [];
   topicTitlesTranslationKeys: string[] = [];
   learnDropdownOffset: number = 0;
