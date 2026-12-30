@@ -1070,7 +1070,7 @@ describe('Voiceover card component', () => {
     spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
     spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
     let loadCalls = 0;
-    spyOn(audioPlayerService, 'loadAsync').and.callFake(() =>
+    const loadSpy = spyOn(audioPlayerService, 'loadAsync').and.callFake(() =>
       ++loadCalls === 1 ? Promise.reject('cancelled') : Promise.resolve()
     );
     const playSpy = spyOn(audioPlayerService, 'play');
@@ -1091,6 +1091,8 @@ describe('Voiceover card component', () => {
     );
     flush();
     expect(component.manualVoiceoverIsLoading).toBe(false);
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loadSpy).toHaveBeenCalledWith('test.mp3');
     expect(playSpy).toHaveBeenCalledTimes(1);
     discardPeriodicTasks();
   }));

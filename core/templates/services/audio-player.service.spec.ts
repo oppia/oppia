@@ -113,9 +113,9 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should not load track when a track has already been loaded', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(assetsBackendApiService.loadAudio).toHaveBeenCalledTimes(1);
@@ -124,7 +124,7 @@ describe('AudioPlayerService', () => {
     it('should play audio when user clicks the play button', fakeAsync(() => {
       spyOn(console, 'error');
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.play();
@@ -142,7 +142,7 @@ describe('AudioPlayerService', () => {
       spyOn(console, 'error');
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.play();
@@ -159,7 +159,7 @@ describe('AudioPlayerService', () => {
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
       spyOn(audioPlayerService, 'getCurrentTimeInSecs');
       let subjectNext = spyOn(Subject.prototype, 'next');
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.pause();
@@ -174,7 +174,7 @@ describe('AudioPlayerService', () => {
         spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
         let subjectNext = spyOn(Subject.prototype, 'next');
         spyOn(audioPlayerService, 'getCurrentTimeInSecs');
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         audioPlayerService.pause();
@@ -188,7 +188,7 @@ describe('AudioPlayerService', () => {
       spyOn(audioPlayerService, 'setCurrentTime');
       spyOn(console, 'error');
       let subjectNext = spyOn(Subject.prototype, 'next');
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.stop();
@@ -201,7 +201,7 @@ describe('AudioPlayerService', () => {
       "should rewind the track when user clicks the 'Rewind' " + 'button',
       fakeAsync(() => {
         spyOn(console, 'error');
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         audioPlayerService.rewind(5);
@@ -214,7 +214,7 @@ describe('AudioPlayerService', () => {
       "should forward the track when user clicks the 'forward'" + ' button',
       fakeAsync(() => {
         spyOn(console, 'error');
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         audioPlayerService.forward(5);
@@ -224,7 +224,7 @@ describe('AudioPlayerService', () => {
     );
 
     it('should get the current time of the track when it is being played', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
@@ -232,7 +232,7 @@ describe('AudioPlayerService', () => {
 
     it('should set the time when user clicks on the track', fakeAsync(() => {
       spyOn(console, 'error');
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.setCurrentTime(15);
@@ -245,7 +245,7 @@ describe('AudioPlayerService', () => {
         'of the track',
       fakeAsync(() => {
         spyOn(console, 'error');
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         audioPlayerService.setCurrentTime(31);
@@ -259,7 +259,7 @@ describe('AudioPlayerService', () => {
         'of the track',
       fakeAsync(() => {
         spyOn(console, 'error');
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         audioPlayerService.setCurrentTime(-1);
@@ -269,21 +269,21 @@ describe('AudioPlayerService', () => {
     );
 
     it('should return duration of the track when called', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.getAudioDuration()).toBe(30);
     }));
 
     it('should return buffered time of the track when called', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.getBufferedTimeInSecs()).toBe(30);
     }));
 
     it('should return buffered time from HTML5 audio element when available', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       const mockAudioNode = {
@@ -306,7 +306,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should return 0 when HTML5 audio element has no buffered ranges yet', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       const mockAudioNode = {
@@ -327,7 +327,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should return last seek pos while HTML5 audio element is seeking', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.setCurrentTime(12);
 
@@ -345,7 +345,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should return false when audio is not being played', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isPlaying()).toBe(false);
@@ -354,7 +354,7 @@ describe('AudioPlayerService', () => {
     it('should return whether track is loaded', fakeAsync(() => {
       expect(audioPlayerService.isTrackLoaded()).toBe(false);
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isTrackLoaded()).toBe(true);
@@ -367,7 +367,7 @@ describe('AudioPlayerService', () => {
     it('should clear track when called', fakeAsync(() => {
       spyOn(audioPlayerService, 'isPlaying').and.callThrough();
       const stopSpy = spyOn(audioPlayerService, 'stop').and.callThrough();
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isTrackLoaded()).toBe(true);
@@ -382,7 +382,7 @@ describe('AudioPlayerService', () => {
     it('should stop and clear track when called', fakeAsync(() => {
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
       const stopSpy = spyOn(audioPlayerService, 'stop').and.callThrough();
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isTrackLoaded()).toBe(true);
@@ -445,7 +445,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should not rewind track when seek does not return an number', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.rewind(5);
@@ -461,7 +461,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should not foward track when seek does not return an number', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       audioPlayerService.forward(5);
@@ -481,7 +481,7 @@ describe('AudioPlayerService', () => {
       'should not get the current time of track when seek does not ' +
         'return an number',
       fakeAsync(() => {
-        audioPlayerService.loadAsync('test.mp3').catch(() => {});
+        audioPlayerService.loadAsync('test.mp3');
         flushMicrotasks();
 
         expect(audioPlayerService.getCurrentTimeInSecs()).toBe(0);
@@ -509,7 +509,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should return whether audio is playing', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
 
       expect(audioPlayerService.isPlaying()).toBe(true);
@@ -536,9 +536,11 @@ describe('AudioPlayerService', () => {
       spyOnProperty(node, 'readyState', 'get').and.callFake(() => readyState);
       spyOnProperty(node, 'paused', 'get').and.callFake(() => paused);
       spyOnProperty(node, 'currentTime', 'get').and.callFake(() => position);
-      spyOnProperty(node, 'currentTime', 'set').and.callFake(value => {
-        position = value;
-      });
+      spyOnProperty(node, 'currentTime', 'set').and.callFake(
+        (value: number) => {
+          position = value;
+        }
+      );
       spyOnProperty(node, 'buffered', 'get').and.callFake(() => ({
         length: ranges.length,
         start: (index: number) => ranges[index][0],
@@ -579,18 +581,18 @@ describe('AudioPlayerService', () => {
       );
       audioPlayerService.play();
       expect(node.play).toHaveBeenCalledTimes(1);
-      expect(audioPlayerService.isBuffering()).toBeTrue();
-      expect(audioPlayerService.isPlaying()).toBeFalse();
+      expect(audioPlayerService.isBuffering()).toBe(true);
+      expect(audioPlayerService.isPlaying()).toBe(false);
       readyState = 3;
       node.dispatchEvent(new Event('playing'));
-      expect(audioPlayerService.isPlaying()).toBeTrue();
-      expect(audioPlayerService.isBuffering()).toBeFalse();
+      expect(audioPlayerService.isPlaying()).toBe(true);
+      expect(audioPlayerService.isBuffering()).toBe(false);
       flushMicrotasks();
     }));
 
     it('should keep one active resource for repeated load and play calls', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       audioPlayerService.play();
@@ -602,7 +604,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should continue within the actual buffer offline and reflect waiting at its edge', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -615,26 +617,26 @@ describe('AudioPlayerService', () => {
       window.dispatchEvent(new Event('offline'));
       position = 8;
       node.dispatchEvent(new Event('timeupdate'));
-      expect(audioPlayerService.isPlaying()).toBeTrue();
+      expect(audioPlayerService.isPlaying()).toBe(true);
       expect(audioPlayerService.getBufferedRangesInSecs()).toEqual(ranges);
       expect(audioPlayerService.getBufferedTimeInSecs()).toBe(10);
       position = 10;
       readyState = 2;
       node.dispatchEvent(new Event('waiting'));
-      expect(audioPlayerService.isBuffering()).toBeTrue();
-      expect(audioPlayerService.isPlaying()).toBeFalse();
+      expect(audioPlayerService.isBuffering()).toBe(true);
+      expect(audioPlayerService.isPlaying()).toBe(false);
       expect(audioPlayerService.getCurrentTimeInSecs()).toBe(10);
       isOnline = true;
       window.dispatchEvent(new Event('online'));
       readyState = 3;
       node.dispatchEvent(new Event('playing'));
-      expect(audioPlayerService.isPlaying()).toBeTrue();
+      expect(audioPlayerService.isPlaying()).toBe(true);
       expect(node.load).not.toHaveBeenCalled();
       flushMicrotasks();
     }));
 
     it('should retry a terminal offline error at the last position on reconnection', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -643,7 +645,7 @@ describe('AudioPlayerService', () => {
       node.dispatchEvent(new Event('timeupdate'));
       isOnline = false;
       node.dispatchEvent(new Event('error'));
-      expect(audioPlayerService.isBuffering()).toBeTrue();
+      expect(audioPlayerService.isBuffering()).toBe(true);
       expect(audioPlayerService.getCurrentTimeInSecs()).toBe(17.5);
       expect(node.load).not.toHaveBeenCalled();
       readyState = 0;
@@ -659,7 +661,7 @@ describe('AudioPlayerService', () => {
     }));
 
     it('should retry a stuck resource only after reconnect grace expires', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -682,7 +684,7 @@ describe('AudioPlayerService', () => {
       spyOnProperty(node, 'error', 'get').and.returnValue({
         code: MediaError.MEDIA_ERR_NETWORK,
       } as MediaError);
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -690,19 +692,19 @@ describe('AudioPlayerService', () => {
       position = 13;
       node.dispatchEvent(new Event('timeupdate'));
       node.dispatchEvent(new Event('error'));
-      expect(audioPlayerService.isBuffering()).toBeTrue();
+      expect(audioPlayerService.isBuffering()).toBe(true);
       tick(1000);
       expect(node.load).toHaveBeenCalledTimes(1);
       readyState = 1;
       node.dispatchEvent(new Event('loadedmetadata'));
       expect(position).toBe(13);
       node.dispatchEvent(new Event('error'));
-      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
+      expect(audioPlayerService.isTrackLoaded()).toBe(false);
       flushMicrotasks();
     }));
 
     it('should preserve a paused seek and never resume it on reconnection', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -714,14 +716,14 @@ describe('AudioPlayerService', () => {
       window.dispatchEvent(new Event('online'));
       expect(node.play).toHaveBeenCalledTimes(1);
       expect(audioPlayerService.getCurrentTimeInSecs()).toBe(42.5);
-      expect(audioPlayerService.isBuffering()).toBeFalse();
+      expect(audioPlayerService.isBuffering()).toBe(false);
       flushMicrotasks();
     }));
 
     it('should never treat disjoint buffered ranges as full coverage', fakeAsync(() => {
       const fullyBuffered = jasmine.createSpy('fullyBuffered');
       audioPlayerService.onStreamFullyBuffered.subscribe(fullyBuffered);
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 3;
@@ -742,12 +744,12 @@ describe('AudioPlayerService', () => {
         [40, 60],
       ];
       node.dispatchEvent(new Event('progress'));
-      expect(audioPlayerService.needsStreamingBandwidth('test.mp3')).toBeTrue();
+      expect(audioPlayerService.needsStreamingBandwidth('test.mp3')).toBe(true);
       flushMicrotasks();
     }));
 
     it('should release a pending stream and ignore stale media events on clear', fakeAsync(() => {
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       audioPlayerService.clear();
@@ -756,21 +758,21 @@ describe('AudioPlayerService', () => {
       window.dispatchEvent(new Event('online'));
       expect(node.pause).toHaveBeenCalled();
       expect(node.load).toHaveBeenCalled();
-      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
-      expect(audioPlayerService.isPlaying()).toBeFalse();
+      expect(audioPlayerService.isTrackLoaded()).toBe(false);
+      expect(audioPlayerService.isPlaying()).toBe(false);
       flushMicrotasks();
     }));
 
     it('should release a terminal online error and permit retry', fakeAsync(() => {
       const errorSpy = jasmine.createSpy('error');
       audioPlayerService.onPlaybackError.subscribe(errorSpy);
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       node.dispatchEvent(new Event('error'));
       expect(errorSpy).toHaveBeenCalled();
-      expect(audioPlayerService.isTrackLoaded()).toBeFalse();
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      expect(audioPlayerService.isTrackLoaded()).toBe(false);
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       expect(assetsBackendApiService.getAudioDownloadUrl).toHaveBeenCalledTimes(
         2
@@ -789,7 +791,7 @@ describe('AudioPlayerService', () => {
         return Promise.resolve();
       });
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       flushMicrotasks();
@@ -797,7 +799,7 @@ describe('AudioPlayerService', () => {
       expect(errorSpy).toHaveBeenCalledTimes(1);
       expect(audioPlayerService.isTrackLoaded()).toBe(false);
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       readyState = 4;
@@ -822,7 +824,7 @@ describe('AudioPlayerService', () => {
         return Promise.resolve();
       });
 
-      audioPlayerService.loadAsync('test.mp3').catch(() => {});
+      audioPlayerService.loadAsync('test.mp3');
       flushMicrotasks();
       audioPlayerService.play();
       flushMicrotasks();

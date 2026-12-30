@@ -839,6 +839,7 @@ describe('Audio Bar Component', () => {
     tick();
     discardPeriodicTasks();
     expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loadSpy).toHaveBeenCalledWith('audio-en.mp3');
     expect(playSpy).toHaveBeenCalledTimes(2);
   }));
 });
