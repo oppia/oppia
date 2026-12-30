@@ -2250,15 +2250,20 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Verifies that the shared exploration link contains the exploration player
-   * base URL.
+   * Verifies that the shared exploration link matches the complete expected
+   * exploration player URL for the given exploration ID.
+   * @param {string} expectedExplorationId - The expected exploration ID in the
+   *     shared exploration link.
    */
-  async expectShareExplorationLinkToBeValid(): Promise<void> {
+  async expectShareExplorationLinkToBeValid(
+    expectedExplorationId: string
+  ): Promise<void> {
+    if (!expectedExplorationId.trim()) {
+      throw new Error('Expected exploration ID must be a non-empty string.');
+    }
+    const expectedShareLink = `${testConstants.URLs.BaseExplorationPlayer}/${expectedExplorationId}`;
     await this.expectElementToBeVisible(progressUIDSelector);
-    await this.expectTextContentToContain(
-      progressUIDSelector,
-      testConstants.URLs.BaseExplorationPlayer
-    );
+    await this.expectTextContentToBe(progressUIDSelector, expectedShareLink);
   }
 
   /**

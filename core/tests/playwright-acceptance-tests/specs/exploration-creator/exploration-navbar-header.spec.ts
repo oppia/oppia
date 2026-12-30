@@ -66,6 +66,7 @@ test.describe('Exploration Editor', function () {
   test('should be able to publish an exploration', async function () {
     await explorationEditor.navigateToCreatorDashboardPage();
     await explorationEditor.navigateToExplorationEditorFromCreatorDashboard();
+    const publishedExplorationId = await explorationEditor.getExplorationId();
 
     await explorationEditor.updateCardContent('Hello, World!');
     await explorationEditor.addInteraction(
@@ -106,7 +107,9 @@ test.describe('Exploration Editor', function () {
     );
 
     // Verify the link.
-    await explorationEditor.expectShareExplorationLinkToBeValid();
+    await explorationEditor.expectShareExplorationLinkToBeValid(
+      publishedExplorationId
+    );
   });
 
   test.afterAll(async function () {
