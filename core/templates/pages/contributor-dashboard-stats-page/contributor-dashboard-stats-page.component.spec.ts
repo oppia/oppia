@@ -982,4 +982,182 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.summaryStats?.fullyTranslatedTopicsCount).toBe(77);
   });
 
+  it('should show translate link for 2000/2001 cards and hide for 2001/2001', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const baseTopic = component.topicStats[0];
+    const baseLangStat = baseTopic.translationStatsByLanguage.hi;
+    const almostDoneTopic: TopicStat = {
+      ...baseTopic,
+      topicId: 'almost_done',
+      topicName: 'Almost Done',
+      totalCardsCount: 2001,
+      translationStatsByLanguage: {
+        hi: {
+          ...baseLangStat,
+          totalCardsCount: 2001,
+          submittedCardsCount: 2000,
+          translatedCardsCount: 1999,
+          pendingReviewCount: 1,
+          submissionProgressPercentage: 100,
+          progressPercentage: 99.9,
+          isTopicCompleted: false,
+        },
+      },
+    };
+    const fullyDoneTopic: TopicStat = {
+      ...baseTopic,
+      topicId: 'fully_done',
+      topicName: 'Fully Done',
+      totalCardsCount: 2001,
+      translationStatsByLanguage: {
+        hi: {
+          ...baseLangStat,
+          totalCardsCount: 2001,
+          submittedCardsCount: 2001,
+          translatedCardsCount: 2000,
+          pendingReviewCount: 1,
+          submissionProgressPercentage: 100,
+          progressPercentage: 99.9,
+          isTopicCompleted: false,
+        },
+      },
+    };
+    component.topicStats = [almostDoneTopic, fullyDoneTopic];
+    component.activeTab = 'translations';
+    fixture.detectChanges();
+
+    expect(component.hasRemainingTranslations(almostDoneTopic)).toBeTrue();
+    expect(component.hasRemainingTranslations(fullyDoneTopic)).toBeFalse();
+    const links = fixture.nativeElement.querySelectorAll(
+      '.topic-translate-link'
+    );
+    expect(links.length).toBe(1);
+    expect(links[0].getAttribute('href')).toContain('topic_id=almost_done');
+  });
+
+  it('should render singular, plural, and hidden remaining counts for chapters and skills', async () => {
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const baseTopic = component.topicStats[0];
+    const baseLangStat = baseTopic.translationStatsByLanguage.hi;
+    const baseQStats = baseTopic.questionStats;
+    if (!baseQStats) {
+      fail('Expected question stats');
+      return;
+    }
+    const testTopic: TopicStat = {
+      ...baseTopic,
+      translationStatsByLanguage: {
+        hi: {
+          ...baseLangStat,
+          chapters: [
+            {
+              chapterTitle: 'Ch1',
+              contentCount: 10,
+              submittedCount: 9,
+              reviewedCount: 9,
+              pendingReviewCount: 0,
+              submissionPercentage: 90,
+              reviewPercentage: 90,
+              status: 'In-Progress',
+              lastActivityDate: '2026-11-20',
+            },
+            {
+              chapterTitle: 'Ch2',
+              contentCount: 10,
+              submittedCount: 8,
+              reviewedCount: 8,
+              pendingReviewCount: 0,
+              submissionPercentage: 80,
+              reviewPercentage: 80,
+              status: 'In-Progress',
+              lastActivityDate: '2026-11-20',
+            },
+            {
+              chapterTitle: 'Ch3',
+              contentCount: 10,
+              submittedCount: 10,
+              reviewedCount: 10,
+              pendingReviewCount: 0,
+              submissionPercentage: 100,
+              reviewPercentage: 100,
+              status: 'Completed',
+              lastActivityDate: '2026-11-20',
+            },
+          ],
+        },
+      },
+      questionStats: {
+        ...baseQStats,
+        skills: [
+          {
+            skillId: 's1',
+            skillDescription: 'Skill 1',
+            targetQuestionsCount: 10,
+            submittedQuestionsCount: 9,
+            reviewedQuestionsCount: 9,
+            pendingReviewCount: 0,
+            submissionPercentage: 90,
+            reviewPercentage: 90,
+            status: 'In-Progress',
+            lastActivityDate: '2026-11-20',
+          },
+          {
+            skillId: 's2',
+            skillDescription: 'Skill 2',
+            targetQuestionsCount: 10,
+            submittedQuestionsCount: 8,
+            reviewedQuestionsCount: 8,
+            pendingReviewCount: 0,
+            submissionPercentage: 80,
+            reviewPercentage: 80,
+            status: 'In-Progress',
+            lastActivityDate: '2026-11-20',
+          },
+          {
+            skillId: 's3',
+            skillDescription: 'Skill 3',
+            targetQuestionsCount: 10,
+            submittedQuestionsCount: 10,
+            reviewedQuestionsCount: 10,
+            pendingReviewCount: 0,
+            submissionPercentage: 100,
+            reviewPercentage: 100,
+            status: 'Completed',
+            lastActivityDate: '2026-11-20',
+          },
+        ],
+      },
+    };
+    component.topicStats = [testTopic];
+    component.expandedTopicIds.add(testTopic.topicId);
+    component.activeTab = 'translations';
+    fixture.detectChanges();
+
+    const chapterRows = fixture.nativeElement.querySelectorAll(
+      '.oppia-details-table tbody tr'
+    );
+    expect(chapterRows[0].textContent).toContain(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_TRANSLATION_NEEDED'
+    );
+    expect(chapterRows[1].textContent).toContain(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED'
+    );
+    expect(chapterRows[2].textContent).not.toContain('MORE_TRANSLATION');
+
+    component.activeTab = 'questions';
+    fixture.detectChanges();
+
+    const skillRows = fixture.nativeElement.querySelectorAll(
+      '.oppia-details-table tbody tr'
+    );
+    expect(skillRows[0].textContent).toContain(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_QUESTION_NEEDED'
+    );
+    expect(skillRows[1].textContent).toContain(
+      'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED'
+    );
+    expect(skillRows[2].textContent).not.toContain('MORE_QUESTION');
+  });
 });

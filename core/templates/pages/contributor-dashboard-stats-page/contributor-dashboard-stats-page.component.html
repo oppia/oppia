@@ -222,7 +222,7 @@
         </div>
 
         <a class="topic-translate-link"
-           *ngIf="activeTab === 'translations' && getTopicSubmissionPct(topic) < 100"
+           *ngIf="activeTab === 'translations' && hasRemainingTranslations(topic)"
            [href]="getTranslationTopicUrl(topic)">
           {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_TRANSLATE_TOPIC' | translate }}
         </a>
@@ -271,9 +271,13 @@
                     <div *ngIf="chapter.pendingReviewCount > 0">
                       {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: chapter.pendingReviewCount} }}
                     </div>
-                    <div *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) > 0">
-                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: getRemainingCount(chapter.contentCount, chapter.submittedCount)} }}
-                    </div>
+                    <ng-container *ngIf="getRemainingCount(chapter.contentCount, chapter.submittedCount) as remainingCount">
+                      <div *ngIf="remainingCount > 0">
+                        {{ remainingCount === 1
+                          ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_TRANSLATION_NEEDED' | translate)
+                          : ('I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED' | translate: {count: remainingCount}) }}
+                      </div>
+                    </ng-container>
                   </td>
                 </tr>
               </tbody>
@@ -311,9 +315,13 @@
                     <div *ngIf="skill.pendingReviewCount > 0">
                       {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_AWAITING_REVIEW' | translate: {count: skill.pendingReviewCount} }}
                     </div>
-                    <div *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) > 0">
-                      {{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount)} }}
-                    </div>
+                    <ng-container *ngIf="getRemainingCount(skill.targetQuestionsCount, skill.submittedQuestionsCount) as remainingCount">
+                      <div *ngIf="remainingCount > 0">
+                        {{ remainingCount === 1
+                          ? ('I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_QUESTION_NEEDED' | translate)
+                          : ('I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED' | translate: {count: remainingCount}) }}
+                      </div>
+                    </ng-container>
                   </td>
                 </tr>
               </tbody>

@@ -212,6 +212,11 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     return stats && stats.lastProgressDate ? stats.lastProgressDate : '—';
   }
 
+  hasRemainingTranslations(topic: TopicStat): boolean {
+    const stats = this.getTranslationStatsForTopic(topic);
+    return stats !== null && stats.submittedCardsCount < stats.totalCardsCount;
+  }
+
   getTranslationTopicUrl(topic: TopicStat): string {
     const params = new URLSearchParams({
       active_tab: 'translate-text',

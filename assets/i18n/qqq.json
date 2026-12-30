@@ -422,6 +422,8 @@
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_META_SKILLS": "Meta label displaying the number of skills in a topic on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_QUESTIONS_NEEDED": "Number of additional question submissions needed to reach the skill target.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_MORE_TRANSLATIONS_NEEDED": "Number of additional translation submissions needed to finish the chapter.",
+  "I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_QUESTION_NEEDED": "Message shown when exactly one more question submission is needed to reach the skill target.",
+  "I18N_CONTRIBUTOR_DASHBOARD_STATS_ONE_MORE_TRANSLATION_NEEDED": "Message shown when exactly one more translation submission is needed to finish the chapter.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_PRACTICE_QUESTIONS": "Label for the total practice questions KPI metric on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_COVERAGE": "Section heading for practice questions coverage progress on the contributor dashboard stats page.",
   "I18N_CONTRIBUTOR_DASHBOARD_STATS_QUESTIONS_NEEDED": "Suffix text showing how many more practice questions are needed for a skill on the contributor dashboard stats page.",
