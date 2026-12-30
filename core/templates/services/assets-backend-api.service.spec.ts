@@ -428,6 +428,24 @@ describe('Assets Backend API Service', () => {
       expect(assetsBackendApiService.isCached('myfile.mp3')).toBeFalse();
     }));
 
+    it('should abort only the specified audio file download', fakeAsync(() => {
+      assetsBackendApiService.loadAudio('0', 'myfile.mp3');
+      assetsBackendApiService.loadAudio('0', 'other.mp3');
+      httpTestingController.expectOne(audioRequestUrl);
+      httpTestingController.expectOne(
+        '/assetsdevhandler/exploration/0/assets/audio/other.mp3'
+      );
+
+      assetsBackendApiService.abortAudioDownload('myfile.mp3');
+      expect(
+        assetsBackendApiService
+          .getAssetsFilesCurrentlyBeingRequested()
+          .audio.map(r => r.filename)
+      ).toEqual(['other.mp3']);
+
+      assetsBackendApiService.abortAllCurrentAudioDownloads();
+    }));
+
     it('should successfully abort the download of the all the image files', fakeAsync(() => {
       const successHandler = jasmine.createSpy('success');
       const failHandler = jasmine.createSpy('fail');
