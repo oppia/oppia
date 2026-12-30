@@ -27,15 +27,15 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
-      # Use the verifier from the exact base commit, even for fork PRs.
-      - name: Load the verifier from the base repository
+      # A PR's base commit can predate the verifier. Omit ref to use the
+      # base repository's default branch, even for PRs from forks.
+      - name: Load the verifier from the default branch
         env:
           GH_TOKEN: ${{ github.token }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         shell: bash
         run: |
           gh api -H 'Accept: application/vnd.github.raw+json' \
-            "repos/$GITHUB_REPOSITORY/contents/scripts/verify_coderabbit_approval.py?ref=$BASE_SHA" \
+            "repos/$GITHUB_REPOSITORY/contents/scripts/verify_coderabbit_approval.py" \
             > "$RUNNER_TEMP/verify_coderabbit_approval.py"
 
       - name: Verify the app check and current PR review
