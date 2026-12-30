@@ -26,8 +26,6 @@ import {AlertsService} from 'services/alerts.service';
 import {AppConstants} from 'app.constants';
 import AUTO_TRANSLATION_PROVIDER_MAPPING from 'assets/auto_translation_provider_mapping.json';
 
-import './translation-configuration-tab.component.css';
-
 interface LanguageOption {
   code: string;
   name: string;

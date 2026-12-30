@@ -70,8 +70,6 @@ import {
 } from 'services/rte-helper-modal.component';
 import {RteHelperService} from 'services/rte-helper.service';
 
-import './translation-modal.component.css';
-
 const INTERACTION_SPECS = require('interactions/interaction_specs.json');
 
 const EXPLORATION_TITLE_CONTENT_ID = 'exploration_title';

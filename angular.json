@@ -1,6 +1,9 @@
 {
   "$schema": "./node_modules/@angular/cli/lib/config/schema.json",
   "version": 1,
+  "cli": {
+    "packageManager": "yarn"
+  },
   "newProjectRoot": "projects",
   "projects": {
     "oppia-angular": {
@@ -133,7 +136,10 @@
               },
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
-              "node_modules/ngx-toastr/toastr.css"
+              "node_modules/ngx-toastr/toastr.css",
+              "node_modules/leaflet/dist/leaflet.css",
+              "extensions/interactions/CodeRepl/static/code_repl.css",
+              "extensions/interactions/MusicNotesInput/static/music_notes_input.css"
             ],
             "customWebpackConfig": {
               "path": "./webpack.config.js",
@@ -237,7 +243,10 @@
               },
               "core/templates/css/oppia.css",
               "core/templates/css/oppia-material.css",
-              "node_modules/ngx-toastr/toastr.css"
+              "node_modules/ngx-toastr/toastr.css",
+              "node_modules/leaflet/dist/leaflet.css",
+              "extensions/interactions/CodeRepl/static/code_repl.css",
+              "extensions/interactions/MusicNotesInput/static/music_notes_input.css"
             ]
           },
           "configurations": {
