@@ -105,6 +105,20 @@
             </span>
             {{ lastUpdatedString }}
           </li>
+          <li *ngIf="isMobileScreenSize() && isWebFeedbackModalFeatureFlagEnabled()"
+              tabindex="0"
+              class="row-item"
+              ngbTooltip="{{'I18N_REPORT_LESSON_BUG_TITLE' | translate}}"
+              (click)="showReportAnIssueModal()">
+            <i class="fas fa-flag"></i>
+          </li>
+          <li *ngIf="isMobileScreenSize() && isWebFeedbackModalFeatureFlagEnabled()"
+              tabindex="0"
+              class="row-item"
+              ngbTooltip="{{'I18N_LESSON_FEEDBACK_MODAL_BUTTON' | translate}}"
+              (click)="showSendLessonFeedbackModal()">
+            <i class="fas fa-comment-alt"></i>
+          </li>
           <ul tabindex="0" class="oppia-info-card-exploration-contributors-profile row-item">
             <i class="material-icons oppia-contributors-icon"
                [ngbTooltip]="'I18N_PLAYER_CONTRIBUTORS_TOOLTIP' | translate"
