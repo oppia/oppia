@@ -298,7 +298,7 @@ export class BaseUser {
     if (!isTargetSamePage) {
       showMessage('Anchor target is not the same as the current page.');
       const newTabPromise = context.context().waitForEvent('page');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       const newTabPage = await newTabPromise;
       await newTabPage.waitForLoadState();
       expect(newTabPage).toBeDefined();
@@ -308,7 +308,7 @@ export class BaseUser {
       await newTabPage.close();
     } else {
       showMessage('Anchor target is the same as the current page.');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       await this.expectPageURLToContain(targetPageUrl, context);
       await context.goBack();
     }
@@ -1180,21 +1180,22 @@ export class BaseUser {
    * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to wait for.
    */
   async waitForElementToBeClickable(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element>,
+    targetPage: Page = this.page
   ): Promise<void> {
     const elementDesc = await this.getElementDescription(selector);
     showMessage(`Checking if element ${elementDesc} is clickable...`);
     const element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector)
+        ? await targetPage.waitForSelector(selector)
         : selector;
     try {
-      await this.page.waitForFunction(isElementClickable, element, {
+      await targetPage.waitForFunction(isElementClickable, element, {
         timeout: 10000,
       });
     } catch (error) {
       if (error instanceof Error) {
-        const clickabilityDiagnostics = await this.page.evaluate(
+        const clickabilityDiagnostics = await targetPage.evaluate(
           (targetElement: Element) => {
             const describeElement = (el: Element | null): string => {
               if (!el) {
@@ -1477,10 +1478,11 @@ export class BaseUser {
    */
   async clickOnElement(
     element: ElementHandle<Element>,
-    options: Parameters<ElementHandle['click']>[0] = {}
+    options: Parameters<ElementHandle['click']>[0] = {},
+    targetPage: Page = this.page
   ): Promise<void> {
-    await this.waitForElementToStabilize(element);
-    await this.waitForElementToBeClickable(element);
+    await this.waitForElementToStabilize(element, 5000, targetPage);
+    await this.waitForElementToBeClickable(element, targetPage);
     try {
       await element.click({timeout: 10000, ...options});
     } catch {
@@ -1552,11 +1554,12 @@ export class BaseUser {
    */
   async waitForElementToStabilize(
     selector: string | ElementHandle<Element>,
-    timeout: number = 5000
+    timeout: number = 5000,
+    targetPage: Page = this.page
   ): Promise<void> {
     let element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector, {state: 'visible'})
+        ? await targetPage.waitForSelector(selector, {state: 'visible'})
         : selector;
     if (!element) {
       throw new Error('Element not found');
@@ -1567,12 +1570,12 @@ export class BaseUser {
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeout) {
-      await this.page.waitForTimeout(100);
+      await targetPage.waitForTimeout(100);
 
       // If selector is given, try getting the latest attached element.
       element =
         (typeof selector === 'string'
-          ? await this.page.$(selector)
+          ? await targetPage.$(selector)
           : element) ?? element;
       if (!element) {
         showMessage(`Element ${elementDesc} seems to have detached.`);
