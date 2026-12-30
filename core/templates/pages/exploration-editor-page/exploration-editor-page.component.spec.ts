@@ -28,7 +28,6 @@ import {
   flush,
   ComponentFixture,
 } from '@angular/core/testing';
-import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -155,7 +154,10 @@ describe('Exploration editor page component', () => {
   let mockPlatformFeatureService = new MockPlatformFeatureService();
 
   let explorationId = 'exp1';
-  let explorationData = {
+  // Tests change fields of explorationData (for example, version), and
+  // Karma runs the tests in a random order. A fresh copy is built before
+  // each test so that one test's changes cannot leak into another.
+  const createExplorationData = () => ({
     exploration_is_linked_to_story: true,
     states: {
       Introduction: {
@@ -224,7 +226,8 @@ describe('Exploration editor page component', () => {
     is_version_of_draft_valid: false,
     show_state_editor_tutorial_on_load: true,
     show_state_translation_tutorial_on_load: true,
-  };
+  });
+  let explorationData = createExplorationData();
 
   class MockWindowRef {
     location = {path: '/create/2234'};
@@ -269,6 +272,7 @@ describe('Exploration editor page component', () => {
   }
 
   beforeEach(() => {
+    explorationData = createExplorationData();
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [
@@ -338,14 +342,6 @@ describe('Exploration editor page component', () => {
         },
       ],
       schemas: [NO_ERRORS_SCHEMA],
-    }).overrideModule(BrowserDynamicTestingModule, {
-      set: {
-        entryComponents: [
-          LostChangesModalComponent,
-          WelcomeModalComponent,
-          HelpModalComponent,
-        ],
-      },
     });
   });
 
@@ -500,6 +496,137 @@ describe('Exploration editor page component', () => {
     afterEach(() => {
       component.ngOnDestroy();
     });
+
+    it('should create the preview only after required services initialize', fakeAsync(() => {
+      flushMicrotasks();
+      let finishFeatureFetch!: (features: ExplorationFeatures) => void;
+      const featuresRequest = new Promise<ExplorationFeatures>(resolve => {
+        finishFeatureFetch = resolve;
+      });
+      efbas.fetchExplorationFeaturesAsync.and.returnValue(featuresRequest);
+      spyOn(component, 'getActiveTabName').and.returnValue('preview');
+      component.explorationEditorPageHasInitialized = true;
+      fixture.detectChanges();
+      const previousPreview =
+        fixture.nativeElement.querySelector('oppia-preview-tab');
+      expect(previousPreview).not.toBeNull();
+
+      component.initExplorationPage();
+      fixture.detectChanges();
+
+      expect(component.explorationEditorPageHasInitialized).toBe(false);
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).toBeNull();
+
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).toBeNull();
+
+      finishFeatureFetch({
+        explorationIsCurated: false,
+        alwaysAskLearnersForAnswerDetails: false,
+      } as ExplorationFeatures);
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(component.explorationEditorPageHasInitialized).toBe(true);
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).not.toBeNull();
+      expect(fixture.nativeElement.querySelector('oppia-preview-tab')).not.toBe(
+        previousPreview
+      );
+
+      rs.navigateToMainTab(null);
+      discardPeriodicTasks();
+    }));
+
+    it('should show the preview while improvements are loading', fakeAsync(() => {
+      flushMicrotasks();
+      let finishImprovements!: () => void;
+      const improvementsRequest = new Promise<void>(resolve => {
+        finishImprovements = resolve;
+      });
+      eis.initAsync.and.returnValue(improvementsRequest);
+      spyOn(component, 'getActiveTabName').and.returnValue('preview');
+
+      component.initExplorationPage();
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(component.explorationEditorPageHasInitialized).toBe(true);
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).not.toBeNull();
+
+      finishImprovements();
+      flushMicrotasks();
+      rs.navigateToMainTab(null);
+      discardPeriodicTasks();
+    }));
+
+    it('should keep the preview available if improvements fail to load', fakeAsync(() => {
+      flushMicrotasks();
+      spyOn(as, 'addWarning');
+      eis.initAsync.and.callFake(() =>
+        Promise.reject(new Error('Improvements unavailable.'))
+      );
+      spyOn(component, 'getActiveTabName').and.returnValue('preview');
+
+      component.initExplorationPage();
+      flushMicrotasks();
+      fixture.detectChanges();
+
+      expect(component.explorationEditorPageHasInitialized).toBe(true);
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).not.toBeNull();
+      expect(as.addWarning).toHaveBeenCalledWith(
+        'Unable to load exploration improvements.'
+      );
+
+      rs.navigateToMainTab(null);
+      discardPeriodicTasks();
+    }));
+
+    it('should leave the improvements tab disabled when its check fails', fakeAsync(() => {
+      flushMicrotasks();
+      spyOn(eis, 'isImprovementsTabEnabledAsync').and.callFake(() =>
+        Promise.reject(new Error('Improvements unavailable.'))
+      );
+
+      component.ngOnInit();
+      flushMicrotasks();
+
+      expect(eis.isImprovementsTabEnabledAsync).toHaveBeenCalled();
+      expect(component.improvementsTabIsEnabled).toBe(false);
+      discardPeriodicTasks();
+    }));
+
+    it('should use the initial state when preview opens with an invalid active state', fakeAsync(() => {
+      const stateEditorService = TestBed.inject(StateEditorService);
+      stateEditorService.setActiveStateName('missing-state');
+      isLocationSetToNonStateEditorTabSpy.and.returnValue(true);
+      spyOn(component, 'getActiveTabName').and.returnValue('preview');
+
+      component.initExplorationPage();
+      fixture.detectChanges();
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).toBeNull();
+
+      flushMicrotasks();
+      fixture.detectChanges();
+      expect(stateEditorService.getActiveStateName()).toBe('Introduction');
+      expect(
+        fixture.nativeElement.querySelector('oppia-preview-tab')
+      ).not.toBeNull();
+
+      rs.navigateToMainTab(null);
+      discardPeriodicTasks();
+    }));
 
     it('should start editor tutorial when on main page', fakeAsync(() => {
       explorationData.version = 1;
@@ -737,9 +864,12 @@ describe('Exploration editor page component', () => {
     }));
 
     it('should handle dismissing the help modal', fakeAsync(() => {
-      spyOn(ngbModal, 'open').and.returnValue({
-        result: Promise.reject(),
-      } as NgbModalRef);
+      spyOn(ngbModal, 'open').and.callFake(
+        () =>
+          ({
+            result: Promise.reject(),
+          }) as NgbModalRef
+      );
 
       component.showUserHelpModal();
       tick();
@@ -1172,16 +1302,24 @@ describe('Exploration editor page component', () => {
       'should dismiss tutorial when dismissing welcome exploration' + ' modal',
       fakeAsync(() => {
         spyOn(component, 'startEditorTutorial').and.callThrough();
-        spyOn(ngbModal, 'open').and.returnValue({
-          componentInstance: new MockNgbModalRef(),
-          result: Promise.reject(explorationId),
-        } as NgbModalRef);
+        const modalOpenSpy = spyOn(ngbModal, 'open').and.callFake(
+          () =>
+            ({
+              componentInstance: new MockNgbModalRef(),
+              result: Promise.reject(explorationId),
+            }) as NgbModalRef
+        );
 
         component.showWelcomeExplorationModal();
         tick();
 
         expect(registerDeclineTutorialModalEventSpy).toHaveBeenCalled();
         expect(component.startEditorTutorial).not.toHaveBeenCalled();
+
+        component.showWelcomeExplorationModal();
+        tick();
+
+        expect(modalOpenSpy).toHaveBeenCalledTimes(2);
       })
     );
 

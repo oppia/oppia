@@ -68,12 +68,24 @@ describe('Blog Admin', function () {
       `Role of ${guestUser1.username} successfully updated to ${BLOG_RIGHTS.BLOG_POST_EDITOR}`
     );
 
-    // Assign blog admin role to guestUser1.
-    await blogAdmin.assignUserToRoleFromBlogAdminPage(
+    // Non-superadmin blog admin should not see the blog admin role option.
+    await blogAdmin.expectRoleOptionPresenceInBlogAdminDropdown(
+      BLOG_RIGHTS.BLOG_ADMIN,
+      false
+    );
+
+    // Super admin should see and be able to assign the blog admin role.
+    const superAdmin = await UserFactory.createNewSuperAdmin('superAdm2');
+    await superAdmin.navigateToBlogAdminPage();
+    await superAdmin.expectRoleOptionPresenceInBlogAdminDropdown(
+      BLOG_RIGHTS.BLOG_ADMIN,
+      true
+    );
+    await superAdmin.assignUserToRoleFromBlogAdminPage(
       'guestUser1',
       BLOG_RIGHTS.BLOG_ADMIN
     );
-    await blogAdmin.expectToastMessage(
+    await superAdmin.expectToastMessage(
       `Role of ${guestUser1.username} successfully updated to ${BLOG_RIGHTS.BLOG_ADMIN}`
     );
   });

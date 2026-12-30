@@ -506,7 +506,7 @@ describe('TopNavigationBarComponent', () => {
     expect(languageChangeElement).toBeTruthy();
     expect(
       languageChangeElement.nativeElement.getAttribute('aria-label')
-    ).toContain('I18N_TOPNAV_LANGUAGE_SELECTOR_ARIA_LABEL');
+    ).toContain('I18N_TOPNAV_LANGUAGE_SELECTOR');
 
     component.windowIsNarrow = false;
     component.currentLanguageText = 'English';

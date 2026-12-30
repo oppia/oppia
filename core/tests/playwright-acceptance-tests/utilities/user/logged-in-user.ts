@@ -112,6 +112,7 @@ const contributorDashboardMenuLink =
 const contributorDashboardContainerSelector =
   '.e2e-test-oppia-contributor-home';
 const learnerDashboardMenuLink = '.e2e-test-learner-dashboard-menu-link';
+const blogDashboardMenuLink = '.e2e-test-blog-dashboard-link';
 const learnerDashboardContainerSelector = '.e2e-test-learner-dashboard-page';
 const progressTabSectionInLearnerDashboard =
   '.e2e-test-learner-dash-progress-tab';
@@ -220,6 +221,7 @@ const explorationSummaryTileTitleSpanSelector =
   '.e2e-test-exp-summary-tile-title span span';
 const profileMenuLink = '.e2e-test-profile-link';
 const profileContainerSelector = '.e2e-test-profile-container';
+const latestFeedbackMessageSelector = '.e2e-test-conversation-feedback-latest';
 
 export class LoggedInUser extends BaseUser {
   /**
@@ -1277,6 +1279,19 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
+   * Navigates to the Blog Dashboard using the profile dropdown in the navbar.
+   */
+  async navigateToBlogDashboardUsingProfileDropdown(): Promise<void> {
+    await this.scrollToTopOfPage();
+    await this.expectElementToBeVisible(profileDropdown);
+    await this.clickOnElementWithSelector(profileDropdown);
+
+    await this.expectElementToBeVisible(blogDashboardMenuLink);
+    await this.clickOnElementWithSelector(blogDashboardMenuLink);
+    await this.waitForPageToFullyLoad();
+  }
+
+  /**
    * Navigates to the Contributor Dashboard using the profile dropdown menu.
    */
   async navigateToContributorDashboardUsingProfileDropdown(): Promise<void> {
@@ -1486,6 +1501,18 @@ export class LoggedInUser extends BaseUser {
       );
       expect(bodyText).toEqual(body);
     }
+  }
+
+  /**
+   * Verifies that the feedback and response match the expected values.
+   * @param {string} expectedFeedback - The expected feedback.
+   */
+  async expectResponseFeedbackToBe(expectedFeedback: string): Promise<void> {
+    await this.expectElementToBeVisible(latestFeedbackMessageSelector);
+    await this.expectTextContentToBe(
+      latestFeedbackMessageSelector,
+      expectedFeedback
+    );
   }
 
   /**

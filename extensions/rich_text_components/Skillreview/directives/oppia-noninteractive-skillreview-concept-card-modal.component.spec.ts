@@ -21,6 +21,7 @@ import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {OppiaNoninteractiveSkillreviewConceptCardModalComponent} from './oppia-noninteractive-skillreview-concept-card-modal.component';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 class MockNgbActiveModal {
   dismiss(reason: string): Promise<string> {
     return Promise.reject(reason);
@@ -36,6 +37,7 @@ describe('Oppia Noninteractive Skillreview Concept Card Modal Component', () => 
 
   let component: OppiaNoninteractiveSkillreviewConceptCardModalComponent;
   let fixture: ComponentFixture<OppiaNoninteractiveSkillreviewConceptCardModalComponent>;
+  let i18nLanguageCodeService: I18nLanguageCodeService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -50,6 +52,7 @@ describe('Oppia Noninteractive Skillreview Concept Card Modal Component', () => 
       OppiaNoninteractiveSkillreviewConceptCardModalComponent
     );
     component = fixture.componentInstance;
+    i18nLanguageCodeService = TestBed.inject(I18nLanguageCodeService);
     fixture.detectChanges();
     component.skillId = skillId;
   });
@@ -63,5 +66,29 @@ describe('Oppia Noninteractive Skillreview Concept Card Modal Component', () => 
     expect(component.index).toBe(0);
     expect(component.modalHeader).toBe('Concept Card');
     expect(component.isInTestMode).toBe(false);
+  });
+
+  it('should render the modal in RTL if the selected language is RTL', () => {
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
+      true
+    );
+
+    fixture.detectChanges();
+
+    expect(component.isLanguageRTL()).toBe(true);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('should render the modal in LTR if the selected language is not RTL', () => {
+    spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
+      false
+    );
+
+    fixture.detectChanges();
+
+    expect(component.isLanguageRTL()).toBe(false);
+    const wrapper: HTMLElement = fixture.nativeElement.querySelector('[dir]');
+    expect(wrapper.getAttribute('dir')).toBe('ltr');
   });
 });

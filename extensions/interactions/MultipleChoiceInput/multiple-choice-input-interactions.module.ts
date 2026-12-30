@@ -38,11 +38,6 @@ import {RichTextComponentsModule} from '../../rich_text_components/rich-text-com
     ResponseMultipleChoiceInputComponent,
     ShortResponseMultipleChoiceInputComponent,
   ],
-  entryComponents: [
-    InteractiveMultipleChoiceInputComponent,
-    ResponseMultipleChoiceInputComponent,
-    ShortResponseMultipleChoiceInputComponent,
-  ],
   exports: [
     InteractiveMultipleChoiceInputComponent,
     ResponseMultipleChoiceInputComponent,

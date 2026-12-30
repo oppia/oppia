@@ -3137,6 +3137,7 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
             'can_review_translation_for_language_codes': ['hi', 'en'],
             'can_review_voiceover_for_language_codes': ['hi'],
             'can_review_questions': True,
+            'can_submit_translation_for_language_codes': [],
             'can_submit_questions': False,
         }
         self.assertEqual(user_data, expected_data)
@@ -3156,6 +3157,7 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
                 'can_review_translation_for_language_codes': base_models.EXPORT_POLICY.EXPORTED,
                 'can_review_voiceover_for_language_codes': base_models.EXPORT_POLICY.EXPORTED,
                 'can_review_questions': base_models.EXPORT_POLICY.EXPORTED,
+                'can_submit_translation_for_language_codes': base_models.EXPORT_POLICY.EXPORTED,
                 'can_submit_questions': base_models.EXPORT_POLICY.EXPORTED,
                 'last_updated': base_models.EXPORT_POLICY.NOT_APPLICABLE,
             },
@@ -3187,6 +3189,40 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
         self.assertTrue(self.USER_ID_1 in translation_reviewer_ids)
         self.assertTrue(self.USER_ID_2 in translation_reviewer_ids)
 
+    def test_get_translation_submitter_user_ids(self) -> None:
+        translation_submitter_ids = user_models.UserContributionRightsModel.get_translation_submitter_user_ids(
+            'hi'
+        )
+        self.assertEqual(len(translation_submitter_ids), 0)
+
+        user_models.UserContributionRightsModel(
+            id=self.USER_ID_1,
+            can_review_translation_for_language_codes=[],
+            can_review_voiceover_for_language_codes=[],
+            can_review_questions=False,
+            can_submit_translation_for_language_codes=['hi', 'en'],
+        ).put()
+        user_models.UserContributionRightsModel(
+            id=self.USER_ID_2,
+            can_review_translation_for_language_codes=[],
+            can_review_voiceover_for_language_codes=[],
+            can_review_questions=False,
+            can_submit_translation_for_language_codes=['hi'],
+        ).put()
+
+        translation_submitter_ids = user_models.UserContributionRightsModel.get_translation_submitter_user_ids(
+            'hi'
+        )
+        self.assertEqual(len(translation_submitter_ids), 2)
+        self.assertTrue(self.USER_ID_1 in translation_submitter_ids)
+        self.assertTrue(self.USER_ID_2 in translation_submitter_ids)
+
+        translation_submitter_ids = user_models.UserContributionRightsModel.get_translation_submitter_user_ids(
+            'en'
+        )
+        self.assertEqual(len(translation_submitter_ids), 1)
+        self.assertTrue(self.USER_ID_1 in translation_submitter_ids)
+
     def test_get_voiceover_reviewer_user_ids(self) -> None:
         voiceover_reviewer_ids = user_models.UserContributionRightsModel.get_voiceover_reviewer_user_ids(
             'hi'
@@ -3214,9 +3250,7 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
         self.assertTrue(self.USER_ID_2 in voiceover_reviewer_ids)
 
     def test_get_question_reviewer_user_ids(self) -> None:
-        question_reviewer_ids = (
-            user_models.UserContributionRightsModel.get_question_reviewer_user_ids()
-        )
+        question_reviewer_ids = user_models.UserContributionRightsModel.get_question_reviewer_user_ids()
         self.assertEqual(len(question_reviewer_ids), 0)
 
         user_models.UserContributionRightsModel(
@@ -3232,17 +3266,13 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
             can_review_questions=True,
         ).put()
 
-        question_reviewer_ids = (
-            user_models.UserContributionRightsModel.get_question_reviewer_user_ids()
-        )
+        question_reviewer_ids = user_models.UserContributionRightsModel.get_question_reviewer_user_ids()
         self.assertEqual(len(question_reviewer_ids), 1)
         self.assertFalse(self.USER_ID_1 in question_reviewer_ids)
         self.assertTrue(self.USER_ID_2 in question_reviewer_ids)
 
     def test_get_question_submitter_user_ids(self) -> None:
-        question_submitter_ids = (
-            user_models.UserContributionRightsModel.get_question_submitter_user_ids()
-        )
+        question_submitter_ids = user_models.UserContributionRightsModel.get_question_submitter_user_ids()
         self.assertEqual(len(question_submitter_ids), 0)
 
         user_models.UserContributionRightsModel(
@@ -3260,9 +3290,7 @@ class UserContributionRightsModelTests(test_utils.GenericTestBase):
             can_submit_questions=True,
         ).put()
 
-        question_submitter_ids = (
-            user_models.UserContributionRightsModel.get_question_submitter_user_ids()
-        )
+        question_submitter_ids = user_models.UserContributionRightsModel.get_question_submitter_user_ids()
         self.assertEqual(len(question_submitter_ids), 1)
         self.assertFalse(self.USER_ID_1 in question_submitter_ids)
         self.assertTrue(self.USER_ID_2 in question_submitter_ids)
@@ -3715,9 +3743,9 @@ class PinnedOpportunityModelTest(test_utils.GenericTestBase):
         fetched_model = user_models.PinnedOpportunityModel.get_model(
             self.user_id, self.language_code, self.topic_id
         )
-        assert (
-            fetched_model is not None
-        ), 'Expected fetched_model to be not None'
+        assert fetched_model is not None, (
+            'Expected fetched_model to be not None'
+        )
         self.assertEqual(fetched_model.opportunity_id, self.opportunity_id_1)
         self.assertEqual(fetched_model.entity_type, 'exploration')
 
@@ -3728,9 +3756,9 @@ class PinnedOpportunityModelTest(test_utils.GenericTestBase):
         fetched_model = user_models.PinnedOpportunityModel.get_model(
             'user_id_2', 'en', 'topic_id_1'
         )
-        assert (
-            fetched_model is not None
-        ), 'Expected fetched_model to be not None'
+        assert fetched_model is not None, (
+            'Expected fetched_model to be not None'
+        )
         self.assertEqual(fetched_model.opportunity_id, 'opportunity_id_2')
         self.assertEqual(fetched_model.entity_type, 'skill')
 
