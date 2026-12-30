@@ -73,6 +73,21 @@ describe('AppErrorHandler', () => {
     expect(superHandleErrorSpy).not.toHaveBeenCalled();
   });
 
+  it('should warn when the server rejects an error report', fakeAsync(() => {
+    spyOn(loggerService, 'warn');
+    const error = new Error('Original error');
+
+    handler.handleError(error);
+    httpTestingController.expectOne('/frontend_errors').flush('Unavailable', {
+      status: 503,
+      statusText: 'Service Unavailable',
+    });
+    tick();
+
+    expect(loggerService.warn).toHaveBeenCalledWith('Error logging failed.');
+    expect(superHandleErrorSpy).toHaveBeenCalledOnceWith(error);
+  }));
+
   it('should normalize null throws before logging and posting', fakeAsync(() => {
     Reflect.apply(handler.handleError, handler, [null]);
 
