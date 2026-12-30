@@ -956,8 +956,13 @@ export class ExplorationEditor extends BaseUser {
 
     // Math Formula.
     await rteEditor.clickOnRTEOptionWithTitle('Insert mathematical formula');
-    await this.waitForNetworkIdle();
-    await this.typeInInputField(mathExpressionInput, 'x^2 + y^2 = z^2');
+    // Retry because the editor ignores input until MathJax has loaded.
+    await expect(async () => {
+      await this.page.locator(mathExpressionInput).fill('x^2 + y^2 = z^2');
+      await expect(this.page.locator(closeButtonForExtraModel)).toBeEnabled({
+        timeout: 5000,
+      });
+    }).toPass({timeout: 60000});
     await this.clickOnElementWithSelector(closeButtonForExtraModel);
     await this.expectElementToBeVisible(closeButtonForExtraModel, false);
     await this.page.keyboard.press('Enter');
