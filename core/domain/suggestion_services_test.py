@@ -4280,7 +4280,178 @@ class SuggestionGetServicesUnitTests(test_utils.GenericTestBase):
             )
 
         self.assertEqual(target_ids, [exp_id])
-        self.assertEqual(filtered_batch_sizes, [1])
+        self.assertEqual(len(filtered_batch_sizes), 1)
+
+    def test_filter_already_translated_suggestions_keeps_suggestion_for_missing_skill(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        suggestion = self._create_translation_suggestion('hi', 'exp1')
+        suggestion.target_type = feconf.ENTITY_TYPE_SKILL
+        suggestion.target_id = 'missing_skill_id'
+
+        filtered = suggestion_services.filter_already_translated_suggestions(
+            [suggestion]
+        )
+
+        self.assertEqual(filtered, [suggestion])
+
+    def test_get_reviewable_translation_suggestion_target_ids_chunks_many_stale_suggestions(  # pylint: disable=line-too-long
+        self,
+    ) -> None:
+        exp_id = 'exp_many_stale'
+        exp = self.save_new_valid_exploration(
+            exp_id, self.author_id_1, end_state_name='End'
+        )
+        caching_services.flush_memory_caches()
+
+        # Create 10 stale (already-translated) suggestions to match
+        # OPPORTUNITIES_PAGE_SIZE, then verify empty-batch termination.
+        batch_size = constants.OPPORTUNITIES_PAGE_SIZE
+        for i in range(batch_size):
+            content_id = 'content_%d' % i
+            suggestion_models.GeneralSuggestionModel.create(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                suggestion_models.STATUS_IN_REVIEW,
+                self.author_id_1,
+                None,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': '<p>Content %d</p>' % i,
+                    'translation_html': '<p>Translated %d</p>' % i,
+                    'data_format': 'html',
+                },
+                'translation.hi',
+                'exploration.%s.stale_%d' % (exp_id, i),
+                'hi',
+            )
+            translation_services.add_new_translation(
+                feconf.TranslatableEntityType.EXPLORATION,
+                exp_id,
+                exp.version,
+                'hi',
+                content_id,
+                translation_domain.TranslatedContent(
+                    '<p>Up-to-date %d</p>' % i,
+                    translation_domain.TranslatableContentFormat.HTML,
+                    False,
+                ),
+            )
+
+        user_services.allow_user_to_review_translation_in_language(
+            self.reviewer_id_1, 'hi'
+        )
+
+        # With exactly batch_size stale suggestions and 0 eligible, the second
+        # batch returns empty and terminates cleanly with [].
+        self.assertEqual(
+            suggestion_services.get_reviewable_translation_suggestion_target_ids(
+                self.reviewer_id_1, 'hi'
+            ),
+            [],
+        )
+
+        # Add 2 more stale suggestions (12 total stale) plus 1 eligible
+        # suggestion (13 total). Chunked scan should find the eligible one in
+        # at most 2 batch queries instead of 13 per-suggestion queries.
+        for i in range(batch_size, batch_size + 2):
+            content_id = 'content_%d' % i
+            suggestion_models.GeneralSuggestionModel.create(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp_id,
+                exp.version,
+                suggestion_models.STATUS_IN_REVIEW,
+                self.author_id_1,
+                None,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': '<p>Content %d</p>' % i,
+                    'translation_html': '<p>Translated %d</p>' % i,
+                    'data_format': 'html',
+                },
+                'translation.hi',
+                'exploration.%s.stale_%d' % (exp_id, i),
+                'hi',
+            )
+            translation_services.add_new_translation(
+                feconf.TranslatableEntityType.EXPLORATION,
+                exp_id,
+                exp.version,
+                'hi',
+                content_id,
+                translation_domain.TranslatedContent(
+                    '<p>Up-to-date %d</p>' % i,
+                    translation_domain.TranslatableContentFormat.HTML,
+                    False,
+                ),
+            )
+
+        suggestion_models.GeneralSuggestionModel.create(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            exp_id,
+            exp.version,
+            suggestion_models.STATUS_IN_REVIEW,
+            self.author_id_1,
+            None,
+            {
+                'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                'state_name': 'Introduction',
+                'content_id': 'eligible_content',
+                'language_code': 'hi',
+                'content_html': '<p>Eligible content</p>',
+                'translation_html': '<p>Translated eligible</p>',
+                'data_format': 'html',
+            },
+            'translation.hi',
+            'exploration.%s.eligible' % exp_id,
+            'hi',
+        )
+
+        orig_fetch = suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset
+        fetch_calls = 0
+
+        def counting_fetch(
+            limit: Optional[int],
+            offset: int,
+            user_id: str,
+            sort_key: Optional[str],
+            language_codes: List[str],
+            exp_ids: List[str],
+            target_type: Optional[str] = None,
+        ) -> Tuple[Sequence[suggestion_models.GeneralSuggestionModel], int]:
+            nonlocal fetch_calls
+            fetch_calls += 1
+            return orig_fetch(
+                limit,
+                offset,
+                user_id,
+                sort_key,
+                language_codes,
+                exp_ids,
+                target_type=target_type,
+            )
+
+        with self.swap(
+            suggestion_models.GeneralSuggestionModel,
+            'get_in_review_translation_suggestions_with_exp_ids_by_offset',
+            counting_fetch,
+        ):
+            target_ids = suggestion_services.get_reviewable_translation_suggestion_target_ids(
+                self.reviewer_id_1, 'hi'
+            )
+
+        self.assertEqual(target_ids, [exp_id])
+        self.assertLessEqual(fetch_calls, 2)
 
     def test_get_reviewable_question_suggestions(self) -> None:
         # Add a few translation suggestions in different languages.

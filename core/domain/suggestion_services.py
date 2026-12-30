@@ -1404,16 +1404,26 @@ def filter_already_translated_suggestions(
 
         entity_key = (target_type, target_id)
         if entity_key not in entity_versions:
-            try:
-                target_entity = opportunity_services.get_entity_by_type_and_id(
-                    target_type, target_id
+            if target_type == feconf.ENTITY_TYPE_SKILL:
+                target_skill = skill_fetchers.get_skill_by_id(
+                    target_id, strict=False
                 )
-                entity_versions[entity_key] = target_entity.version
-            except (
-                ValueError,
-                suggestion_models.GeneralSuggestionModel.EntityNotFoundError,
-            ):
-                entity_versions[entity_key] = None
+                entity_versions[entity_key] = (
+                    target_skill.version if target_skill is not None else None
+                )
+            else:
+                try:
+                    target_entity = (
+                        opportunity_services.get_entity_by_type_and_id(
+                            target_type, target_id
+                        )
+                    )
+                    entity_versions[entity_key] = target_entity.version
+                except (
+                    ValueError,
+                    suggestion_models.GeneralSuggestionModel.EntityNotFoundError,
+                ):
+                    entity_versions[entity_key] = None
 
         entity_version = entity_versions[entity_key]
         if entity_version is None:
@@ -1617,19 +1627,48 @@ def get_reviewable_translation_suggestion_target_ids(
     if not candidate_target_ids:
         return []
 
+    entity_versions: Dict[Tuple[str, str], Optional[int]] = {}
+    entity_translations: Dict[
+        Tuple[str, str, str], translation_domain.EntityTranslation
+    ] = {}
+    batch_size = constants.OPPORTUNITIES_PAGE_SIZE
     valid_target_ids: List[str] = []
     for target_id in candidate_target_ids:
-        valid_suggestions, _ = get_reviewable_translation_suggestions_by_offset(
-            user_id,
-            [target_id],
-            1,
-            0,
-            None,
-            language=language_code,
-            target_type=target_type,
-        )
-        if valid_suggestions:
-            valid_target_ids.append(target_id)
+        current_offset = 0
+        while True:
+            batch_models, batch_next_offset = (
+                suggestion_models.GeneralSuggestionModel.get_in_review_translation_suggestions_with_exp_ids_by_offset(
+                    batch_size,
+                    current_offset,
+                    user_id,
+                    None,
+                    language_codes,
+                    [target_id],
+                    target_type=target_type,
+                )
+            )
+            if not batch_models:
+                break
+            domain_suggestions = []
+            for suggestion_model in batch_models:
+                suggestion = get_suggestion_from_model(suggestion_model)
+                # Here, we are narrowing down the type from BaseSuggestion to
+                # SuggestionTranslateContent.
+                assert isinstance(
+                    suggestion, suggestion_registry.SuggestionTranslateContent
+                )
+                domain_suggestions.append(suggestion)
+            if filter_already_translated_suggestions(
+                domain_suggestions,
+                entity_versions=entity_versions,
+                entity_translations=entity_translations,
+            ):
+                valid_target_ids.append(target_id)
+                break
+            if len(batch_models) < batch_size:
+                break
+            current_offset = batch_next_offset
+
     return valid_target_ids
 
 
