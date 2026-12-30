@@ -910,9 +910,10 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(pendingKpiText).toContain('-');
     expect(pendingKpiText).not.toContain('987');
 
-    await (fetchSpy.calls.mostRecent().returnValue as Promise<unknown>).catch(
-      () => {}
-    );
+    await (
+      fetchSpy.calls.mostRecent()
+        .returnValue as Promise<ContributorDashboardStatsData>
+    ).catch(() => {});
     await Promise.resolve();
     fixture.detectChanges();
 
