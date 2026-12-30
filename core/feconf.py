@@ -408,6 +408,10 @@ EXPLORATION_TITLE_CONTENT_ID = 'exploration_title'
 EXPLORATION_OBJECTIVE_CONTENT_ID = 'exploration_objective'
 EXPLORATION_TAG_CONTENT_ID_PREFIX = 'exploration_tag'
 
+# Content IDs for topic metadata translations.
+TOPIC_NAME_CONTENT_ID = 'topic_name'
+TOPIC_DESCRIPTION_CONTENT_ID = 'topic_description'
+
 # Character limit for exploration title translation.
 EXPLORATION_TITLE_TRANSLATION_CHAR_LIMIT = 36
 
@@ -686,6 +690,9 @@ EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_CHAPTERS = (
     'notify_curriculum_admins_chapters'
 )
 EMAIL_INTENT_VOICEOVER_REGENERATION = 'voiceover_regeneration'
+EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED = (
+    'notify_curriculum_admins_story_temporarily_unpublished'
+)
 
 MESSAGE_TYPE_FEEDBACK = 'feedback'
 MESSAGE_TYPE_SUGGESTION = 'suggestion'
