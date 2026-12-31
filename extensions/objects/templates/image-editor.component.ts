@@ -700,6 +700,8 @@ export class ImageEditorComponent implements OnInit, OnChanges {
       crop: true,
     };
     this.imageIsUploading = false;
+    // The discarded image may be a GIF that is still being processed.
+    document.body.style.cursor = 'default';
     this.imageResizeRatio = 1;
     this.invalidTagsAndAttributes = {
       tags: [],
@@ -1221,6 +1223,7 @@ export class ImageEditorComponent implements OnInit, OnChanges {
     // especially if there are a lot. Changing the cursor will let the
     // user know that something is happening.
     document.body.style.cursor = 'wait';
+    const processedData = this.data;
     this.gifFramesService
       .getFrames({
         url: imageDataURI,
@@ -1269,6 +1272,11 @@ export class ImageEditorComponent implements OnInit, OnChanges {
         );
       })
       .catch(() => {
+        // The user has discarded this image in the meantime, so the current
+        // state belongs to another image.
+        if (this.data !== processedData) {
+          return;
+        }
         // This can happen if the GIF libraries, which are loaded on first use,
         // cannot be fetched. The state is reset so that the user can try again.
         this.alertsService.addWarning(

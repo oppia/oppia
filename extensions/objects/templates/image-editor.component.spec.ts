@@ -2797,6 +2797,41 @@ describe('ImageEditor', () => {
     expect(component.saveImage).toHaveBeenCalledTimes(1);
   }));
 
+  it('should ignore a gif failure after the gif is discarded', fakeAsync(() => {
+    spyOn(alertsService, 'addWarning');
+    spyOn(component, 'saveImage');
+    spyOn(component, 'validateProcessedFilesize').and.stub();
+    let rejectFrames!: (error: Error) => void;
+    spyOn(gifFrames, 'getFrames').and.returnValue(
+      new Promise((resolve, reject) => {
+        rejectFrames = reject;
+      })
+    );
+    // This throws an error "Type '{ lastModified: number; name:
+    // string; size: number; type: string; }' is missing the following
+    // properties from type 'File': arrayBuffer, slice, stream, text"
+    // We need to suppress this error because we only need the values given
+    // below.
+    // @ts-expect-error
+    component.data.metadata = dataGif;
+    component.saveUploadedFile();
+    expect(document.body.style.cursor).toBe('wait');
+
+    component.discardUploadedFile();
+    expect(document.body.style.cursor).toBe('default');
+
+    // The error is suppressed for the same reason as above.
+    // @ts-expect-error
+    component.data.metadata = dataPng;
+    component.saveUploadedFile();
+    rejectFrames(new Error('Loading chunk failed.'));
+    tick();
+
+    expect(component.imageIsUploading).toBeTrue();
+    expect(alertsService.addWarning).not.toHaveBeenCalled();
+    expect(component.saveImage).toHaveBeenCalledTimes(1);
+  }));
+
   it(
     'should handle canvas context null when processing GIF frames' +
       ' in processGIFImage',
