@@ -21,6 +21,7 @@ import {MatChipInputEvent} from '@angular/material/chips';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
 import {NgbModalRef, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';
+import isEmpty from 'lodash/isEmpty';
 import {DeleteExplorationModalComponent} from './templates/delete-exploration-modal.component';
 import {RemoveRoleConfirmationModalComponent} from './templates/remove-role-confirmation-modal.component';
 import {ModeratorUnpublishExplorationModalComponent} from './templates/moderator-unpublish-exploration-modal.component';
@@ -133,6 +134,12 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
       value: 'viewer',
     },
   ];
+
+  // Anyone can play a public exploration, so the playtester (viewer) role is
+  // only offered while the exploration is private.
+  PUBLIC_ROLES = this.ROLES.filter(
+    role => role.value !== AppConstants.ROLE_VIEWER
+  );
 
   CATEGORY_LIST_FOR_SELECT2!: {
     id: string;
@@ -499,6 +506,15 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
   }
 
   // Methods for rights management.
+  /**
+   * Returns the roles that can be given to a new member.
+   */
+  getAssignableRoles(): {name: string; value: string}[] {
+    return this.explorationRightsService.isPrivate()
+      ? this.ROLES
+      : this.PUBLIC_ROLES;
+  }
+
   openEditRolesForm(): void {
     this.isRolesFormOpen = true;
     this.newMemberUsername = '';
@@ -756,10 +772,16 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
   }
 
   isTitlePresent(): boolean {
-    return (this.explorationTitleService.savedMemento as string).length > 0;
+    return !isEmpty(this.explorationTitleService.savedMemento);
   }
 
   onRolesFormUsernameBlur(): void {
+    if (!this.isTitlePresent()) {
+      this.rolesSaveButtonEnabled = false;
+      this.errorMessage = 'Please provide a title before inviting.';
+      return;
+    }
+
     this.rolesSaveButtonEnabled = true;
     this.errorMessage = '';
 

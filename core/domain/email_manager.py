@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import html
 import logging
 import pathlib
 import tempfile
@@ -103,6 +104,15 @@ NEW_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
         'description': 'questions',
         'rights_message': 'submit question suggestions',
     },
+    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION: {
+        'task': 'submit',
+        'category': 'translations',
+        'to_submit': 'translation suggestions',
+        'description_template': '%s language translations',
+        'rights_message_template': (
+            'submit translation suggestions in the %s language'
+        ),
+    },
 }
 
 REMOVED_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
@@ -125,6 +135,15 @@ REMOVED_CD_USER_EMAIL_DATA: Dict[str, Dict[str, str]] = {
         'category': 'question',
         'role_description': 'question submitter role',
         'rights_message': 'submit question suggestions',
+    },
+    constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION: {
+        'category': 'translation',
+        'role_description_template': (
+            'translation submitter role in the %s language'
+        ),
+        'rights_message_template': (
+            'submit translation suggestions in the %s language'
+        ),
     },
 }
 
@@ -501,6 +520,9 @@ SENDER_VALIDATORS: Dict[str, Union[bool, Callable[[str], bool]]] = {
         lambda x: x == feconf.SYSTEM_COMMITTER_ID
     ),
     feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_CHAPTERS: (
+        lambda x: x == feconf.SYSTEM_COMMITTER_ID
+    ),
+    feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED: (
         lambda x: x == feconf.SYSTEM_COMMITTER_ID
     ),
     feconf.EMAIL_INTENT_ADDRESS_CONTRIBUTOR_DASHBOARD_SUGGESTIONS: (
@@ -2930,6 +2952,81 @@ def send_reminder_mail_to_notify_curriculum_admins(
             )
 
 
+def send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+    curriculum_admin_ids: List[str],
+    story_id: str,
+    story_title: str,
+    topic_name: str,
+    unpublisher_username: str,
+) -> None:
+    """Sends an email to curriculum admins to tell them that a story was
+    temporarily unpublished and should be republished within 24 hours.
+
+    Args:
+        curriculum_admin_ids: list(str). The user ids of the admins to notify.
+        story_id: str. The id of the story.
+        story_title: str. The title of the story.
+        topic_name: str. The name of the topic the story belongs to.
+        unpublisher_username: str. The username of the user who unpublished
+            the story.
+    """
+
+    if not feconf.CAN_SEND_TRANSACTIONAL_EMAILS:
+        logging.error('This app cannot send emails to users.')
+        return
+    if len(curriculum_admin_ids) == 0:
+        logging.error('There were no curriculum admins to notify.')
+        return
+
+    oppia_site_url = platform_parameter_services.get_platform_parameter_value(
+        platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
+    )
+    assert isinstance(oppia_site_url, str)
+    story_link = '%s%s/%s' % (
+        oppia_site_url,
+        str(feconf.STORY_EDITOR_URL_PREFIX),
+        story_id,
+    )
+
+    email_subject = 'Story temporarily unpublished: %s' % story_title
+    email_body = (
+        'Dear Curriculum Admin, <br><br>'
+        'The story <a href="%s">%s</a> in the topic %s was temporarily '
+        'unpublished by %s. Please make sure it is republished within '
+        '24 hours.<br><br>'
+        'Regards,<br> Oppia Foundation'
+    ) % (
+        story_link,
+        html.escape(story_title),
+        html.escape(topic_name),
+        unpublisher_username,
+    )
+
+    noreply_email_address = (
+        platform_parameter_services.get_platform_parameter_value(
+            platform_parameter_list.ParamName.NOREPLY_EMAIL_ADDRESS.value
+        )
+    )
+    assert isinstance(noreply_email_address, str)
+    system_email_name = (
+        platform_parameter_services.get_platform_parameter_value(
+            platform_parameter_list.ParamName.SYSTEM_EMAIL_NAME.value
+        )
+    )
+    assert isinstance(system_email_name, str)
+
+    for curriculum_admin_id in curriculum_admin_ids:
+        _send_email(
+            curriculum_admin_id,
+            feconf.SYSTEM_COMMITTER_ID,
+            feconf.EMAIL_INTENT_NOTIFY_CURRICULUM_ADMINS_STORY_TEMPORARILY_UNPUBLISHED,
+            email_subject,
+            email_body,
+            noreply_email_address,
+            sender_name=system_email_name,
+        )
+
+
 def send_account_deleted_email(user_id: str, user_email: str) -> None:
     """Sends an email to user whose account was deleted.
 
@@ -3018,6 +3115,7 @@ def send_email_to_new_cd_user(
 
     if category in [
         constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
     ]:
         if language_code is None:
             raise Exception(
@@ -3063,7 +3161,10 @@ def send_email_to_new_cd_user(
             to_review,
         )
 
-    elif category in [constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION]:
+    elif category in [
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
         email_body_template = (
             'Hi %s,<br><br>'
             'This is to let you know that the Oppia team has added you as a '
@@ -3129,7 +3230,10 @@ def send_email_to_removed_cd_user(
         raise Exception('Invalid category: %s' % category)
 
     category_data = REMOVED_CD_USER_EMAIL_DATA[category]
-    if category == constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION:
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
         email_subject = (
             'You have been unassigned as a %s submitter'
             % (category_data['category'])
@@ -3140,7 +3244,10 @@ def send_email_to_removed_cd_user(
             % (category_data['category'])
         )
 
-    if category == constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION:
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
         if language_code is None:
             raise Exception(
                 'The language_code cannot be None if the review category is'
@@ -3159,12 +3266,24 @@ def send_email_to_removed_cd_user(
         role_description = category_data['role_description']
         rights_message = category_data['rights_message']
 
-    email_body_template = (
-        'Hi %s,<br><br>'
-        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+    remaining_permissions_message = (
         'any more, but you can still contribute %ss through the '
         '<a href="https://www.oppia.org/contributor-dashboard">'
         'Contributor Dashboard</a>.<br><br>'
+    ) % category_data['category']
+    if category in [
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
+        constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
+    ]:
+        remaining_permissions_message = (
+            'any more. Any permissions you have for other languages or roles '
+            'are unchanged.<br><br>'
+        )
+
+    email_body_template = (
+        'Hi %s,<br><br>'
+        'The Oppia team has removed you from the %s. You won\'t be able to %s '
+        '%s'
         'Thanks, and happy contributing!<br><br>'
         'Best wishes,<br>'
         'The Oppia Community'
@@ -3181,7 +3300,7 @@ def send_email_to_removed_cd_user(
             recipient_username,
             role_description,
             rights_message,
-            category_data['category'],
+            remaining_permissions_message,
         )
         noreply_email_address = (
             platform_parameter_services.get_platform_parameter_value(
