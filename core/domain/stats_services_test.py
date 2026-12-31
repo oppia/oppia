@@ -2176,7 +2176,12 @@ class AnswerEventTests(test_utils.GenericTestBase):
                         'new_value': {
                             'placeholder': {
                                 'value': {
-                                    'content_id': 'ca_placeholder_0',
+                                    'content_id': (
+                                        content_id_generator.generate(
+                                            translation_domain.ContentType.CUSTOMIZATION_ARG,
+                                            extra_prefix='placeholder',
+                                        )
+                                    ),
                                     'unicode_str': 'Enter here',
                                 }
                             },
@@ -2219,13 +2224,6 @@ class AnswerEventTests(test_utils.GenericTestBase):
                 ),
                 exp_domain.ExplorationChange(
                     {
-                        'cmd': 'edit_exploration_property',
-                        'property_name': 'next_content_id_index',
-                        'new_value': content_id_generator.next_content_id_index,
-                    }
-                ),
-                exp_domain.ExplorationChange(
-                    {
                         'cmd': exp_domain.CMD_EDIT_STATE_PROPERTY,
                         'state_name': second_state_name,
                         'property_name': exp_domain.STATE_PROPERTY_INTERACTION_ID,
@@ -2240,7 +2238,12 @@ class AnswerEventTests(test_utils.GenericTestBase):
                         'new_value': {
                             'placeholder': {
                                 'value': {
-                                    'content_id': 'ca_placeholder_0',
+                                    'content_id': (
+                                        content_id_generator.generate(
+                                            translation_domain.ContentType.CUSTOMIZATION_ARG,
+                                            extra_prefix='placeholder',
+                                        )
+                                    ),
                                     'unicode_str': 'Enter here',
                                 }
                             },
@@ -2265,11 +2268,23 @@ class AnswerEventTests(test_utils.GenericTestBase):
                         'new_value': {
                             'buttonText': {
                                 'value': {
-                                    'content_id': 'ca_buttonText_1',
+                                    'content_id': (
+                                        content_id_generator.generate(
+                                            translation_domain.ContentType.CUSTOMIZATION_ARG,
+                                            extra_prefix='buttonText',
+                                        )
+                                    ),
                                     'unicode_str': 'Continue',
                                 }
                             },
                         },
+                    }
+                ),
+                exp_domain.ExplorationChange(
+                    {
+                        'cmd': 'edit_exploration_property',
+                        'property_name': 'next_content_id_index',
+                        'new_value': content_id_generator.next_content_id_index,
                     }
                 ),
             ],

@@ -21,6 +21,7 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {AlertsService} from 'services/alerts.service';
 import {TrainingModalService} from './training-modal.service';
 import {ExternalSaveService} from 'services/external-save.service';
+import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EventEmitter} from '@angular/core';
 
@@ -28,6 +29,7 @@ describe('Training Modal Service', () => {
   let trainingModalService: TrainingModalService;
   let alertsService: AlertsService;
   let ngbModal: NgbModal;
+  let generateContentIdService: GenerateContentIdService;
 
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -36,6 +38,7 @@ describe('Training Modal Service', () => {
         TrainingModalService,
         AlertsService,
         ExternalSaveService,
+        GenerateContentIdService,
         NgbModal,
       ],
     });
@@ -43,6 +46,7 @@ describe('Training Modal Service', () => {
     trainingModalService = TestBed.inject(TrainingModalService);
     alertsService = TestBed.inject(AlertsService);
     ngbModal = TestBed.inject(NgbModal);
+    generateContentIdService = TestBed.inject(GenerateContentIdService);
   });
 
   it('should open NgbModal', fakeAsync(() => {
@@ -54,6 +58,7 @@ describe('Training Modal Service', () => {
 
     spyOn(trainingModalService.onFinishTrainingCallback, 'emit');
     spyOn(alertsService, 'clearWarnings').and.stub();
+    spyOn(generateContentIdService, 'revertUnusedContentIdIndex');
     spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockComponentInstance,
@@ -71,5 +76,32 @@ describe('Training Modal Service', () => {
       trainingModalService.onFinishTrainingCallback.emit
     ).toHaveBeenCalled();
     expect(ngbModal.open).toHaveBeenCalled();
+    expect(
+      generateContentIdService.revertUnusedContentIdIndex
+    ).not.toHaveBeenCalled();
+  }));
+
+  it('should revert unused content id index when modal is dismissed', fakeAsync(() => {
+    let emitter = new EventEmitter<void>();
+    let MockComponentInstance = {
+      unhandledAnswer: 'unhandledAnswer',
+      finishTrainingCallback: emitter,
+    };
+
+    spyOn(alertsService, 'clearWarnings').and.stub();
+    spyOn(generateContentIdService, 'revertUnusedContentIdIndex');
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: MockComponentInstance,
+        result: Promise.reject(),
+      } as NgbModalRef;
+    });
+
+    trainingModalService.openTrainUnresolvedAnswerModal('Test', 'TextInput', 2);
+    tick();
+
+    expect(
+      generateContentIdService.revertUnusedContentIdIndex
+    ).toHaveBeenCalled();
   }));
 });

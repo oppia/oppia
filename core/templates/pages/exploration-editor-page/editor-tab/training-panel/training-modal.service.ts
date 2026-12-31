@@ -20,6 +20,7 @@
 import {EventEmitter, Injectable} from '@angular/core';
 import {AlertsService} from 'services/alerts.service';
 import {ExternalSaveService} from 'services/external-save.service';
+import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {TrainingModalComponent} from './training-modal.component';
 import {InteractionAnswer} from 'interactions/answer-defs';
@@ -38,7 +39,8 @@ export class TrainingModalService {
   constructor(
     private alertsService: AlertsService,
     private externalSaveService: ExternalSaveService,
-    private ngbModal: NgbModal
+    private ngbModal: NgbModal,
+    private generateContentIdService: GenerateContentIdService
   ) {}
 
   private _finishTrainingCallbackEmitter = new EventEmitter();
@@ -79,7 +81,9 @@ export class TrainingModalService {
 
     modalRef.result.then(
       () => {},
-      () => {}
+      () => {
+        this.generateContentIdService.revertUnusedContentIdIndex();
+      }
     );
 
     // Save the modified training data externally in state content.
