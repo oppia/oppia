@@ -96,14 +96,15 @@ export class NoninteractiveTabs implements OnInit, OnChanges, AfterViewChecked {
   }
 
   ngAfterViewChecked(): void {
-    if (!this.nav || !this.tabLinks) {
+    const nav = this.nav;
+    if (!nav || !this.tabLinks) {
       return;
     }
     this.tabLinks.forEach((tabLink, idx) => {
       this.renderer.setAttribute(
         tabLink.nativeElement,
         'tabindex',
-        this.nav?.activeId === idx ? '0' : '-1'
+        nav.activeId === idx ? '0' : '-1'
       );
     });
   }

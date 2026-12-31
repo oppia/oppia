@@ -193,4 +193,13 @@ describe('NoninteractiveTabs', () => {
     expect(space.defaultPrevented).toBeTrue();
     expect(tabs[0].nativeElement.getAttribute('aria-selected')).toBe('true');
   });
+
+  it('should not update tab contents or tabindex when inputs or views are missing', () => {
+    component.ngOnChanges({});
+    expect(component.tabContents).toEqual([]);
+
+    component.nav = undefined;
+    component.tabLinks = undefined;
+    expect(() => component.ngAfterViewChecked()).not.toThrowError();
+  });
 });

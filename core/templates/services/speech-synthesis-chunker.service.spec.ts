@@ -195,6 +195,18 @@ describe('Speech Synthesis Chunker Service', () => {
       expect(math.formatLatexToSpeakableText('\\sin\\,')).toEqual('\\sin\\,');
     });
 
+    it('should handle braced groups, compound roots, and unmatched braces', () => {
+      const math = speechSynthesisChunkerService;
+      expect(math.formatLatexToSpeakableText('{a + b}')).toEqual(
+        'open group a plus b close group'
+      );
+      expect(math.formatLatexToSpeakableText('{a + b')).toEqual('{a + b');
+      expect(math.formatLatexToSpeakableText('a + b}')).toEqual('a + b}');
+      expect(math.formatLatexToSpeakableText('\\sqrt{x + 1}')).toEqual(
+        'the square root of open group x plus 1 close group end root'
+      );
+    });
+
     it('should read full numeric arguments of trigonometric functions', () => {
       const math = speechSynthesisChunkerService;
       const cases: [string, string][] = [
