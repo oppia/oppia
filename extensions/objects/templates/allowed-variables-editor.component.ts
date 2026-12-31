@@ -100,6 +100,9 @@ export class AllowedVariablesEditorComponent implements OnInit {
 
   keyDownCallBack(e: KeyboardEvent): void {
     if (this.isCustomizationArgOpen()) {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
       let keyPressed = e.key;
       if (keyPressed === 'Shift') {
         this.lettersAreLowercase = false;

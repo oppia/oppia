@@ -77,4 +77,26 @@ describe('OnScreenKeyboard', function () {
     window.dispatchEvent(event);
     fixture.detectChanges();
   });
+
+  it('should ignore keyboard shortcuts with modifier keys', function () {
+    component.value = ['x'];
+
+    component.keyDownCallBack({key: 'c', ctrlKey: true} as KeyboardEvent);
+    expect(component.value).toEqual(['x']);
+
+    component.keyDownCallBack({key: 'c', metaKey: true} as KeyboardEvent);
+    expect(component.value).toEqual(['x']);
+
+    component.keyDownCallBack({
+      key: 'Backspace',
+      altKey: true,
+    } as KeyboardEvent);
+    expect(component.value).toEqual(['x']);
+
+    component.keyDownCallBack({
+      key: 'Backspace',
+      ctrlKey: true,
+    } as KeyboardEvent);
+    expect(component.value).toEqual(['x']);
+  });
 });
