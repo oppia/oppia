@@ -272,7 +272,7 @@ describe('Stats reporting service ', () => {
     expect(recordSolutionHitSpy).toHaveBeenCalled();
   });
 
-  it('should record stats when refresher exploration is opened', () => {
+  it('should record stats when refresher exploration is opened', async () => {
     spyOn(urlService, 'getUrlParams').and.returnValue({
       classroom_url_fragment: 'classroom',
     });
@@ -282,13 +282,42 @@ describe('Stats reporting service ', () => {
     ).and.returnValue(Promise.resolve({}));
     expect(statsReportingService.nextExpId).toBeUndefined();
 
-    statsReportingService.recordLeaveForRefresherExp(
+    await statsReportingService.recordLeaveForRefresherExp(
       'firstState',
       'refresherExp'
     );
 
     expect(statsReportingService.nextExpId).toBe('refresherExp');
     expect(recordLeaveForRefresherExpSpy).toHaveBeenCalled();
+  });
+
+  it('should resolve only after the leave event is recorded', async () => {
+    spyOn(urlService, 'getUrlParams').and.returnValue({
+      classroom_url_fragment: 'classroom',
+    });
+    let finishRequest!: (value: Object) => void;
+    spyOn(
+      statsReportingBackendApiService,
+      'recordLeaveForRefresherExpAsync'
+    ).and.returnValue(
+      new Promise<Object>(resolve => {
+        finishRequest = resolve;
+      })
+    );
+    let isRecorded = false;
+
+    const recordPromise = statsReportingService
+      .recordLeaveForRefresherExp('firstState', 'refresherExp')
+      .then(() => {
+        isRecorded = true;
+      });
+    await Promise.resolve();
+    expect(isRecorded).toBeFalse();
+
+    finishRequest({});
+    await recordPromise;
+
+    expect(isRecorded).toBeTrue();
   });
 
   it('should record stats for community exp when state is changed', () => {

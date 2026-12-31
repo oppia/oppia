@@ -273,26 +273,27 @@ export class StatsReportingService {
       });
   }
 
-  recordLeaveForRefresherExp(stateName: string, refresherExpId: string): void {
+  async recordLeaveForRefresherExp(
+    stateName: string,
+    refresherExpId: string
+  ): Promise<void> {
     this.currentStateName = stateName;
     this.nextExpId = refresherExpId;
 
-    this.statsReportingBackendApiService
-      .recordLeaveForRefresherExpAsync(
-        this.explorationVersion,
-        refresherExpId,
-        stateName,
-        this.sessionId,
-        this.stateStopwatch.getTimeInSecs(),
-        this.explorationId,
-        this.currentStateName,
-        this.nextExpId,
-        this.previousStateName,
-        this.nextStateName
-      )
-      .then(() => {
-        // Required for the post operation to deliver data to backend.
-      });
+    // The returned promise resolves once the backend has received the event,
+    // so callers that are about to leave the page can wait for it.
+    await this.statsReportingBackendApiService.recordLeaveForRefresherExpAsync(
+      this.explorationVersion,
+      refresherExpId,
+      stateName,
+      this.sessionId,
+      this.stateStopwatch.getTimeInSecs(),
+      this.explorationId,
+      this.currentStateName,
+      this.nextExpId,
+      this.previousStateName,
+      this.nextStateName
+    );
   }
 
   // Note that this also resets the stateStopwatch.

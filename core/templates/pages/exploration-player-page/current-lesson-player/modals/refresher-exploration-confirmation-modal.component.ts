@@ -16,7 +16,7 @@
  * @fileoverview Component for refresher exploration confirmation modal.
  */
 
-import {Component, EventEmitter} from '@angular/core';
+import {Component} from '@angular/core';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -30,11 +30,14 @@ import {PageContextService} from 'services/page-context.service';
   styleUrls: ['./refresher-exploration-confirmation-modal.component.css'],
 })
 export class RefresherExplorationConfirmationModal extends ConfirmOrCancelModal {
-  confirmRedirectEventEmitter: EventEmitter<void> = new EventEmitter();
-  // This property is initialized using Angular lifecycle hooks
+  // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   refresherExplorationId!: string;
+  // Called when the learner confirms the redirection. The page is only
+  // redirected once the returned promise settles, so that tasks started by
+  // the callback (e.g. event recording) are not cancelled by the redirection.
+  confirmRedirectCallback!: () => Promise<void>;
   constructor(
     private ngbActiveModal: NgbActiveModal,
     private windowRef: WindowRef,
@@ -45,9 +48,7 @@ export class RefresherExplorationConfirmationModal extends ConfirmOrCancelModal 
     super(ngbActiveModal);
   }
 
-  confirmRedirect(): void {
-    this.confirmRedirectEventEmitter.emit();
-
+  async confirmRedirect(): Promise<void> {
     let collectionId: string = this.urlService.getUrlParams().collection_id;
     let parentIdList: string[] =
       this.urlService.getQueryFieldValuesAsList('parent');
@@ -72,17 +73,17 @@ export class RefresherExplorationConfirmationModal extends ConfirmOrCancelModal 
       this.pageContextService.getExplorationId()
     );
 
-    // Wait a little before redirecting the page to ensure other
-    // tasks started here (e.g. event recording) have sufficient
-    // time to complete.
-    // TODO(#20446): Find a reliable way to send events that
-    // does not get interrupted with browser redirection.
-    setTimeout(() => {
-      this.windowRef.nativeWindow.open(url, '_self');
-    }, 150);
-
     // Close the dialog to ensure the confirmation cannot be
     // called multiple times.
     this.ngbActiveModal.close();
+
+    try {
+      await this.confirmRedirectCallback();
+    } catch (error) {
+      // A failure to record the event should not prevent the learner from
+      // being redirected, so the error is intentionally not rethrown.
+    } finally {
+      this.windowRef.nativeWindow.open(url, '_self');
+    }
   }
 }

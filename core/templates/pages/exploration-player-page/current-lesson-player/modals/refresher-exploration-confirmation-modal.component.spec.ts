@@ -20,8 +20,8 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   ComponentFixture,
   fakeAsync,
+  flushMicrotasks,
   TestBed,
-  tick,
   waitForAsync,
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
@@ -96,18 +96,60 @@ describe('Refresher Exploration Confirmation Modal', () => {
   });
 
   it('should confirm redirect', fakeAsync(() => {
-    let callbackSpy = jasmine.createSpy();
-    componentInstance.confirmRedirectEventEmitter.subscribe(() => {
-      callbackSpy();
-    });
+    const callbackSpy = jasmine
+      .createSpy('confirmRedirectCallback')
+      .and.returnValue(Promise.resolve());
+    componentInstance.confirmRedirectCallback = callbackSpy;
+    spyOn(mockUrlService, 'addField').and.callFake(() => 'redirect_url');
+    spyOn(windowRef.nativeWindow, 'open');
+    spyOn(ngbActiveModal, 'close');
+
+    componentInstance.confirmRedirect();
+    flushMicrotasks();
+
+    expect(callbackSpy).toHaveBeenCalled();
+    expect(mockUrlService.addField).toHaveBeenCalledTimes(4);
+    expect(windowRef.nativeWindow.open).toHaveBeenCalledWith(
+      'redirect_url',
+      '_self'
+    );
+    expect(ngbActiveModal.close).toHaveBeenCalled();
+  }));
+
+  it('should wait for the callback to finish before redirecting', fakeAsync(() => {
+    let finishCallback!: () => void;
+    componentInstance.confirmRedirectCallback = () =>
+      new Promise<void>(resolve => {
+        finishCallback = resolve;
+      });
     spyOn(mockUrlService, 'addField');
     spyOn(windowRef.nativeWindow, 'open');
     spyOn(ngbActiveModal, 'close');
+
     componentInstance.confirmRedirect();
-    tick(500);
-    expect(callbackSpy).toHaveBeenCalled();
-    expect(mockUrlService.addField).toHaveBeenCalledTimes(4);
-    expect(windowRef.nativeWindow.open).toHaveBeenCalled();
+    flushMicrotasks();
+
+    // The modal is closed straight away, but the page must not be redirected
+    // while the callback is still pending.
     expect(ngbActiveModal.close).toHaveBeenCalled();
+    expect(windowRef.nativeWindow.open).not.toHaveBeenCalled();
+
+    finishCallback();
+    flushMicrotasks();
+
+    expect(windowRef.nativeWindow.open).toHaveBeenCalledTimes(1);
+  }));
+
+  it('should still redirect when the callback fails', fakeAsync(() => {
+    componentInstance.confirmRedirectCallback = () =>
+      Promise.reject(new Error('Request failed'));
+    spyOn(mockUrlService, 'addField');
+    spyOn(windowRef.nativeWindow, 'open');
+    spyOn(ngbActiveModal, 'close');
+
+    componentInstance.confirmRedirect();
+    flushMicrotasks();
+
+    expect(windowRef.nativeWindow.open).toHaveBeenCalledTimes(1);
   }));
 });

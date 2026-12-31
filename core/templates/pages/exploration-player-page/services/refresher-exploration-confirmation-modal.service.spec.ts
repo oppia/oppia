@@ -16,7 +16,6 @@
  * @fileoverview Unit tests for refresher exploration confirmation modal service
  */
 
-import {EventEmitter} from '@angular/core';
 import {TestBed} from '@angular/core/testing';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {RefresherExplorationConfirmationModalService} from './refresher-exploration-confirmation-modal.service';
@@ -31,12 +30,11 @@ describe('Refresher exploration confirmation modal service', () => {
   });
 
   it('should display redirect confirmation modal', () => {
-    const redirectConfirmationCallback = jasmine.createSpy(
-      'redirectConfirmationCallback',
-      () => {}
-    );
+    const redirectConfirmationCallback = jasmine
+      .createSpy('redirectConfirmationCallback')
+      .and.returnValue(Promise.resolve());
     const mockComponentInstance = {
-      confirmRedirectEventEmitter: new EventEmitter(),
+      confirmRedirectCallback: undefined,
       refresherExplorationId: '',
     };
     const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
@@ -49,8 +47,9 @@ describe('Refresher exploration confirmation modal service', () => {
     recms.displayRedirectConfirmationModal('abc', redirectConfirmationCallback);
     expect(modalSpy).toHaveBeenCalled();
 
-    mockComponentInstance.confirmRedirectEventEmitter.emit();
-    expect(redirectConfirmationCallback).toHaveBeenCalled();
+    expect(mockComponentInstance.confirmRedirectCallback).toBe(
+      redirectConfirmationCallback
+    );
     expect(mockComponentInstance.refresherExplorationId).toEqual('abc');
   });
 });

@@ -1151,10 +1151,12 @@ describe('Conversation flow service', () => {
     spyOn(
       refresherExplorationConfirmationModalService,
       'displayRedirectConfirmationModal'
-    ).and.callFake((_id: string, callback: () => void) => {
+    ).and.callFake((_id: string, callback: () => Promise<void>) => {
       callback();
     });
-    spyOn(statsReportingService, 'recordLeaveForRefresherExp');
+    spyOn(statsReportingService, 'recordLeaveForRefresherExp').and.returnValue(
+      Promise.resolve()
+    );
     spyOn(playerTranscriptService, 'hasEncounteredStateBefore').and.returnValue(
       true
     );
@@ -1163,6 +1165,10 @@ describe('Conversation flow service', () => {
 
     conversationFlowService.submitAnswer('', mockInteractionRulesService);
     tick(2000);
+
+    expect(
+      statsReportingService.recordLeaveForRefresherExp
+    ).toHaveBeenCalledWith('oldState', 'refresherId');
   }));
 
   it('should handle answer response when next card is null', fakeAsync(() => {

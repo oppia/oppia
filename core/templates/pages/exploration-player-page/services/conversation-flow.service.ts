@@ -752,10 +752,12 @@ export class ConversationFlowService {
    * @param {string} refresherExpId - The ID of the refresher exploration
    *   the learner is navigating to.
    */
-  private _recordLeaveForRefresherExp(refresherExpId: string): void {
+  private async _recordLeaveForRefresherExp(
+    refresherExpId: string
+  ): Promise<void> {
     let editorPreviewMode = this.pageContextService.isInExplorationEditorPage();
     if (!editorPreviewMode) {
-      this.statsReportingService.recordLeaveForRefresherExp(
+      await this.statsReportingService.recordLeaveForRefresherExp(
         this.playerPositionService.getCurrentStateName(),
         refresherExpId
       );
@@ -820,11 +822,9 @@ export class ConversationFlowService {
     this.redirectToRefresherExplorationConfirmed = false;
 
     if (refresherExplorationId) {
-      // TODO(bhenning): Add tests to verify the event is
-      // properly recorded.
-      const confirmRedirection = () => {
+      const confirmRedirection = async (): Promise<void> => {
         this.redirectToRefresherExplorationConfirmed = true;
-        this._recordLeaveForRefresherExp(refresherExplorationId);
+        await this._recordLeaveForRefresherExp(refresherExplorationId);
       };
       this.explorationSummaryBackendApiService
         .loadPublicExplorationSummariesAsync([refresherExplorationId])

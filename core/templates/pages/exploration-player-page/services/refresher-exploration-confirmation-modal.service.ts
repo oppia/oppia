@@ -29,7 +29,7 @@ export class RefresherExplorationConfirmationModalService {
 
   displayRedirectConfirmationModal(
     refresherExplorationId: string,
-    redirectConfirmationCallback: () => void
+    redirectConfirmationCallback: () => Promise<void>
   ): void {
     let modalRef: NgbModalRef = this.ngbModal.open(
       RefresherExplorationConfirmationModal,
@@ -37,9 +37,8 @@ export class RefresherExplorationConfirmationModalService {
         backdrop: 'static',
       }
     );
-    modalRef.componentInstance.confirmRedirectEventEmitter.subscribe(() => {
-      redirectConfirmationCallback();
-    });
+    modalRef.componentInstance.confirmRedirectCallback =
+      redirectConfirmationCallback;
     modalRef.componentInstance.refresherExplorationId = refresherExplorationId;
 
     modalRef.result.then(
