@@ -3446,7 +3446,7 @@ export class LoggedOutUser extends BaseUser {
     );
 
     await this.dismissMobileEditorNavbarOverlayIfOpen();
-    const hintButton = this.page.locator(hintButtonSelector);
+    const hintButton = this.page.locator(hintButtonSelector).first();
     await hintButton.evaluate(el =>
       el.scrollIntoView({block: 'center', inline: 'center'})
     );
