@@ -20,10 +20,12 @@ import {getMathjs} from './mathjs-loader';
 
 describe('Mathjs loader', () => {
   it('should provide the mathjs functions for working with units', () => {
+    // The createUnit() function is not called here, because the units it creates
+    // would stay registered for the other tests.
     const {createUnit, unit} = getMathjs();
-    createUnit('mathjsLoaderTestUnit', {definition: '3 m'});
 
-    expect(unit('6 m').equals(unit('2 mathjsLoaderTestUnit'))).toBeTrue();
+    expect(unit('6 m').equals(unit('600 cm'))).toBeTrue();
+    expect(createUnit).toEqual(jasmine.any(Function));
   });
 
   it('should return the same functions on every call', () => {

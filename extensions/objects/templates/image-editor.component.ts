@@ -75,6 +75,7 @@ interface GifFrameData {
   };
 }
 import {WindowRef} from 'services/contextual/window-ref.service';
+import {GifshotCallbackObject} from 'gifshot';
 
 // We attach GifFrames to the window and use it in our codebase and the
 // default Window interface doesn't contain "GifFrames" property. Hence we want
@@ -129,16 +130,6 @@ type GifFrameProcessor = (dataUrl: string) => Promise<string>;
 type GifshotSuccessCallback = (
   gifshotCallbackObject: GifshotCallbackObject
 ) => void;
-
-// Reference: https://github.com/yahoo/gifshot#creategifoptions-callback.
-interface GifshotCallbackObject {
-  image: string;
-  cameraStream: MediaStream;
-  error: boolean;
-  errorCode: string;
-  errorMsg: string;
-  savedRenderingContexts: ImageData;
-}
 
 interface ImageUploadBackendResponse {
   filename: string;
@@ -1276,6 +1267,15 @@ export class ImageEditorComponent implements OnInit, OnChanges {
           },
           successCallback
         );
+      })
+      .catch(() => {
+        // This can happen if the GIF libraries, which are loaded on first use,
+        // cannot be fetched. The state is reset so that the user can try again.
+        this.alertsService.addWarning(
+          'Could not process the GIF. Please check your connection and try again.'
+        );
+        document.body.style.cursor = 'default';
+        this.imageIsUploading = false;
       });
   }
 

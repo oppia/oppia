@@ -374,13 +374,6 @@ describe('ImageEditor', () => {
     return imageElement;
   };
 
-  beforeAll(async () => {
-    // The image editor loads these libraries on first use. They are loaded here
-    // so that the tests below, which wait for a fixed time, do not depend on how
-    // long that takes.
-    await Promise.all([import('gif-frames'), import('gifshot')]);
-  });
-
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
@@ -1966,13 +1959,15 @@ describe('ImageEditor', () => {
     expect(component.data.metadata.originalWidth).toBe(260);
     expect(component.data.metadata.originalHeight).toBe(200);
 
-    component.confirmCropImage();
-
-    setTimeout(() => {
+    const updateDimensions = component.updateDimensions.bind(component);
+    spyOn(component, 'updateDimensions').and.callFake((...args) => {
+      updateDimensions(...args);
       expect(component.data.metadata.originalWidth).toBe(140);
       expect(component.data.metadata.originalHeight).toBe(120);
       done();
-    }, 150);
+    });
+
+    component.confirmCropImage();
   });
 
   it("should cancel cropping image when user click the 'cancel' button", () => {
@@ -2415,7 +2410,10 @@ describe('ImageEditor', () => {
           func(obj);
         }
       );
-      spyOn(component, 'validateProcessedFilesize').and.stub();
+      spyOn(component, 'validateProcessedFilesize').and.callFake(() => {
+        expect(component.imageResizeRatio).toBe(0.8);
+        done();
+      });
       // This throws an error "Type '{ lastModified: number; name:
       // string; size: number; type: string; }' is missing the following
       // properties from type 'File': arrayBuffer, slice, stream, text"
@@ -2425,12 +2423,6 @@ describe('ImageEditor', () => {
       component.data.metadata = dataGif;
 
       component.decreaseResizePercent(20);
-
-      setTimeout(() => {
-        expect(component.imageResizeRatio).toBe(0.8);
-        expect(component.validateProcessedFilesize).toHaveBeenCalled();
-        done();
-      }, 150);
     }
   );
 
@@ -2748,6 +2740,11 @@ describe('ImageEditor', () => {
           image: btoa('data:image/gif;base64,' + Array(102410).join('a')),
           error: false,
         });
+        expect(component.validateProcessedFilesize).toHaveBeenCalled();
+        expect(document.body.style.cursor).toBe('default');
+        expect(component.saveImage).not.toHaveBeenCalled();
+        expect(component.data.mode).toBe(component.MODE_UPLOADED);
+        done();
       }
     );
     spyOn(component, 'saveImage');
@@ -2761,15 +2758,44 @@ describe('ImageEditor', () => {
     component.data.metadata = dataGif;
 
     component.saveUploadedFile();
-
-    setTimeout(() => {
-      expect(component.validateProcessedFilesize).toHaveBeenCalled();
-      expect(document.body.style.cursor).toBe('default');
-      expect(component.saveImage).not.toHaveBeenCalled();
-      expect(component.data.mode).toBe(component.MODE_UPLOADED);
-      done();
-    }, 150);
   });
+
+  it('should let the user retry when a gif cannot be processed', fakeAsync(() => {
+    spyOn(alertsService, 'addWarning');
+    spyOn(component, 'saveImage');
+    spyOn(gifshot, 'createGIF').and.callFake(
+      (obj: object, func: (response: object) => void) => {
+        func({image: dataGif.uploadedImageData, error: false});
+      }
+    );
+    const getFramesSpy = spyOn(gifFrames, 'getFrames').and.rejectWith(
+      new Error('Loading chunk failed.')
+    );
+    // This throws an error "Type '{ lastModified: number; name:
+    // string; size: number; type: string; }' is missing the following
+    // properties from type 'File': arrayBuffer, slice, stream, text"
+    // We need to suppress this error because we only need the values given
+    // below.
+    // @ts-expect-error
+    component.data.metadata = dataGif;
+
+    component.saveUploadedFile();
+    expect(component.imageIsUploading).toBeTrue();
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Could not process the GIF. Please check your connection and try again.'
+    );
+    expect(document.body.style.cursor).toBe('default');
+    expect(component.imageIsUploading).toBeFalse();
+    expect(component.saveImage).not.toHaveBeenCalled();
+
+    getFramesSpy.and.resolveTo([]);
+    component.saveUploadedFile();
+    tick(200);
+
+    expect(component.saveImage).toHaveBeenCalledTimes(1);
+  }));
 
   it(
     'should handle canvas context null when processing GIF frames' +
