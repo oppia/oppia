@@ -25,6 +25,8 @@ import {
 } from '@angular/core/testing';
 import {AlertsService} from 'services/alerts.service';
 import {ExplorationModeService} from './services/exploration-mode.service';
+import {LearnerViewRatingBackendApiService} from './services/learner-view-rating-backend-api.service';
+import {LearnerViewRatingService} from './services/learner-view-rating.service';
 
 interface RatingPlayer {
   userIsLoggedIn: boolean;
@@ -58,11 +60,16 @@ export const testRatingSaveOrder = (
     stars = fixture.nativeElement.querySelectorAll('.oppia-rating-star');
   }));
 
-  const submitRating = (rating: number): TestRequest => {
+  const selectRating = (rating: number): void => {
     stars[rating - 1].dispatchEvent(
       new KeyboardEvent('keydown', {key: 'Enter'})
     );
-    return http.expectOne(ratingUrl);
+  };
+
+  const expectSave = (rating: number): TestRequest => {
+    const request = http.expectOne(ratingUrl);
+    expect(request.request.body).toEqual({user_rating: rating});
+    return request;
   };
 
   const failSave = (request: TestRequest): void => {
@@ -77,38 +84,83 @@ export const testRatingSaveOrder = (
     fixture.detectChanges();
   };
 
-  it('should ignore a failed save for an earlier selection of the same star', fakeAsync(() => {
-    const firstSave = submitRating(3);
-    const secondSave = submitRating(4);
-    const latestSave = submitRating(3);
+  it('should show the saved rating when tabbing out after a failed save', fakeAsync(() => {
+    stars[3].focus();
+    selectRating(4);
+    failSave(expectSave(4));
 
-    finishSave(secondSave);
-    failSave(firstSave);
+    stars[4].focus();
+    fixture.detectChanges();
+    expect(stars[4].classList.contains('fas')).toBeTrue();
+
+    stars[4].blur();
+    fixture.detectChanges();
+    expect(stars[1].classList.contains('fas')).toBeTrue();
+    expect(stars[2].classList.contains('far')).toBeTrue();
+    expect(stars[4].classList.contains('far')).toBeTrue();
+  }));
+
+  it('should keep the final selection when save responses resolve in reverse order', fakeAsync(() => {
+    const service = TestBed.inject(LearnerViewRatingService);
+    const backend = TestBed.inject(LearnerViewRatingBackendApiService);
+    let finishFirstSave!: () => void;
+    const firstSave = new Promise<{user_rating: number}>(resolve => {
+      finishFirstSave = () => resolve({user_rating: 3});
+    });
+    // Make the second response ready before the first save finishes.
+    const save = spyOn(backend, 'submitUserRatingAsync').and.returnValues(
+      firstSave,
+      Promise.resolve({user_rating: 4})
+    );
+
+    selectRating(3);
+    selectRating(4);
+    tick();
+    expect(save).toHaveBeenCalledOnceWith(3);
+
+    finishFirstSave();
+    tick();
+    fixture.detectChanges();
+    selectRating(4);
+    tick();
+
+    expect(save.calls.allArgs()).toEqual([[3], [4]]);
+    expect(service.getUserRating()).toBe(4);
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+  }));
+
+  it('should ignore a failed save for an earlier selection of the same star', fakeAsync(() => {
+    selectRating(3);
+    selectRating(4);
+    selectRating(3);
+
+    failSave(expectSave(3));
+    finishSave(expectSave(4));
     expect(stars[2].classList.contains('fas')).toBeTrue();
     expect(stars[3].classList.contains('far')).toBeTrue();
     expect(alertsService.addWarning).not.toHaveBeenCalled();
-    finishSave(latestSave);
+    finishSave(expectSave(3));
   }));
 
   it('should restore an earlier save when the latest rating fails', fakeAsync(() => {
-    const firstSave = submitRating(3);
-    const latestSave = submitRating(4);
+    selectRating(3);
+    selectRating(4);
 
-    finishSave(firstSave);
-    failSave(latestSave);
+    finishSave(expectSave(3));
+    failSave(expectSave(4));
     expect(stars[2].classList.contains('fas')).toBeTrue();
     expect(stars[3].classList.contains('far')).toBeTrue();
     expect(alertsService.addWarning).toHaveBeenCalledTimes(1);
   }));
 
-  it('should redraw an earlier save that completes after the latest rating fails', fakeAsync(() => {
-    const firstSave = submitRating(3);
-    const latestSave = submitRating(4);
+  it('should save the latest selection after an earlier save fails', fakeAsync(() => {
+    selectRating(3);
+    selectRating(4);
 
-    failSave(latestSave);
-    expect(stars[2].classList.contains('far')).toBeTrue();
-    finishSave(firstSave);
-    expect(stars[2].classList.contains('fas')).toBeTrue();
-    expect(stars[3].classList.contains('far')).toBeTrue();
+    failSave(expectSave(3));
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+    expect(alertsService.addWarning).not.toHaveBeenCalled();
+    finishSave(expectSave(4));
+    expect(TestBed.inject(LearnerViewRatingService).getUserRating()).toBe(4);
   }));
 };

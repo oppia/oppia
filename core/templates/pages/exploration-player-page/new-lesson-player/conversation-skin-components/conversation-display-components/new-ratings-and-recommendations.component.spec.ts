@@ -574,12 +574,13 @@ describe('New Ratings and recommendations component', () => {
     const firstSave = http.expectOne(ratingUrl);
     expect(firstSave.request.body).toEqual({user_rating: 3});
     stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
-    const secondSave = http.expectOne(ratingUrl);
-    expect(secondSave.request.body).toEqual({user_rating: 4});
+    http.expectNone(ratingUrl);
 
     firstSave.flush({});
     tick();
     fixture.detectChanges();
+    const secondSave = http.expectOne(ratingUrl);
+    expect(secondSave.request.body).toEqual({user_rating: 4});
     expect(componentInstance.userRating).toBe(3);
     componentInstance.ratingDisplay?.leaveArea();
     fixture.detectChanges();
@@ -588,10 +589,12 @@ describe('New Ratings and recommendations component', () => {
     stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
     http.expectNone(ratingUrl);
     stars[2].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
-    const thirdSave = http.expectOne(ratingUrl);
-    expect(thirdSave.request.body).toEqual({user_rating: 3});
+    http.expectNone(ratingUrl);
 
     secondSave.flush({});
+    tick();
+    const thirdSave = http.expectOne(ratingUrl);
+    expect(thirdSave.request.body).toEqual({user_rating: 3});
     thirdSave.flush({});
     tick();
     expect(learnerViewRatingService.getUserRating()).toBe(3);
@@ -614,6 +617,7 @@ describe('New Ratings and recommendations component', () => {
     expect(alertsService.addSuccessMessage).not.toHaveBeenCalled();
 
     stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    tick();
     const retry = http.expectOne(ratingUrl);
     expect(retry.request.body).toEqual({user_rating: 4});
     retry.flush({});

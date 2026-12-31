@@ -1,4 +1,6 @@
-<span [ngStyle]="{'cursor': isEditable ? 'pointer' : 'auto'}" (mouseleave)="leaveArea()">
+<span [ngStyle]="{'cursor': isEditable ? 'pointer' : 'auto'}"
+      (mouseleave)="leaveArea()"
+      (focusout)="onFocusOut($event)">
   <ng-container *ngIf="ratingValue || isEditable">
     <span *ngFor="let star of stars; index as idx"
           tabindex="0"

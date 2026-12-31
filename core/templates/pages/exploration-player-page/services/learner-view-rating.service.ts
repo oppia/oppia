@@ -30,6 +30,7 @@ export class LearnerViewRatingService {
   // non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   userRating!: number;
+  private lastSave?: Promise<void>;
   private _ratingUpdatedEventEmitter: EventEmitter<void> = new EventEmitter();
 
   constructor(
@@ -47,12 +48,17 @@ export class LearnerViewRatingService {
   }
 
   submitUserRating(ratingValue: number): Promise<void> {
-    return this.learnerViewRatingBackendApiService
-      .submitUserRatingAsync(ratingValue)
-      .then(() => {
-        this.userRating = ratingValue;
-        this._ratingUpdatedEventEmitter.emit();
-      });
+    const save = async (): Promise<void> => {
+      await this.learnerViewRatingBackendApiService.submitUserRatingAsync(
+        ratingValue
+      );
+      this.userRating = ratingValue;
+      this._ratingUpdatedEventEmitter.emit();
+    };
+
+    // Preserve selection order even when an earlier save fails.
+    this.lastSave = this.lastSave ? this.lastSave.then(save, save) : save();
+    return this.lastSave;
   }
 
   getUserRating(): number {

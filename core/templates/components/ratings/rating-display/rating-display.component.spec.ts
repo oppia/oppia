@@ -136,12 +136,12 @@ describe('Rating display component', () => {
     fixture.detectChanges();
 
     const stars = fixture.debugElement.queryAll(By.css('.oppia-rating-star'));
-    stars[2].triggerEventHandler('focus', null);
+    stars[2].nativeElement.focus();
     stars[2].triggerEventHandler(
       'keydown.enter',
       new KeyboardEvent('keydown', {key: 'Enter'})
     );
-    stars[3].triggerEventHandler('focus', null);
+    stars[3].nativeElement.focus();
     fixture.detectChanges();
 
     expect(componentInstance.status).toEqual(

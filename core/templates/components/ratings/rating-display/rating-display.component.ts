@@ -121,6 +121,16 @@ export class RatingDisplayComponent {
     }
   }
 
+  onFocusOut(event: FocusEvent): void {
+    const group = event.currentTarget as HTMLElement;
+    if (
+      !(event.relatedTarget instanceof Node) ||
+      !group.contains(event.relatedTarget)
+    ) {
+      this.leaveArea();
+    }
+  }
+
   leaveArea(): void {
     this.status = this.STATUS_INACTIVE;
     this.displayValue(this.lastSelectedRating ?? this.ratingValue);
