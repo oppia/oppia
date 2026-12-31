@@ -1198,12 +1198,11 @@ class LearnerGoals:
 
         Args:
             strict: bool. Whether to also check that no list contains
-                duplicates and that there are at most
-                feconf.MAX_CURRENT_GOALS_COUNT topics to learn. Rows saved
-                before this validation existed may break these two rules, so
-                removing topics uses strict=False. That way such a row can
-                still be saved while it is cleaned up, instead of blocking
-                the learner dashboard.
+                duplicates and that the number of topics to learn is within
+                the limit. Rows saved before this validation existed may
+                break these two rules, so removing topics uses strict=False.
+                That way such a row can still be saved while it is cleaned
+                up, instead of blocking the learner dashboard.
 
         Raises:
             InvalidLearnerGoalsUserIdError. The id is not a valid user ID.
@@ -1214,8 +1213,8 @@ class LearnerGoals:
             DuplicateLearnerGoalsTopicIdError. A list contains the same topic
                 ID more than once. Only raised when strict is True.
             TooManyTopicsToLearnError. There are more topics to learn than
-                feconf.MAX_CURRENT_GOALS_COUNT. Only raised when strict is
-                True.
+                feconf.MAX_CURRENT_GOALS_COUNT allows. Only raised when
+                strict is True.
         """
         if not isinstance(self.id, str) or not utils.is_user_id_valid(self.id):
             raise user_domain_errors.InvalidLearnerGoalsUserIdError(self.id)
