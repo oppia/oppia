@@ -474,14 +474,39 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
     );
   }
 
+  get isPaginationLoading(): boolean {
+    return this.questionsListService.isLoading;
+  }
+
   goToNextPage(): void {
+    if (this.isPaginationLoading || this.isLastPage()) {
+      return;
+    }
+    const generation = this.questionsListService.listGeneration;
     this.questionsListService.incrementPageNumber();
     this.questionsListService
       .getQuestionSummariesAsync(this.selectedSkillId, true, false)
-      .then(() => this.getQuestionSummariesForOneSkill());
+      .then(
+        () => {
+          if (generation === this.questionsListService.listGeneration) {
+            this.getQuestionSummariesForOneSkill();
+          }
+        },
+        () => {
+          if (generation === this.questionsListService.listGeneration) {
+            this.questionsListService.decrementPageNumber();
+            this.alertsService.addWarning(
+              'Could not load questions. Please try again.'
+            );
+          }
+        }
+      );
   }
 
   goToPreviousPage(): void {
+    if (this.isPaginationLoading) {
+      return;
+    }
     this.questionsListService.decrementPageNumber();
     this.getQuestionSummariesForOneSkill();
   }

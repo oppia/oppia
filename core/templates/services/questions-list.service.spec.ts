@@ -150,6 +150,67 @@ describe('Questions List Service', () => {
     })
   );
 
+  it('should ignore a pending page response after switching skills', fakeAsync(() => {
+    const firstPage = {
+      question_summary_dicts: Array.from({length: 10}, (_, index) => ({
+        ...sampleResponse.question_summary_dicts[0],
+        summary: {
+          ...sampleResponse.question_summary_dicts[0].summary,
+          id: String(index),
+        },
+      })),
+      more: true,
+    };
+    qls.getQuestionSummariesAsync('1', true, true);
+    httpTestingController
+      .expectOne('/questions_list_handler/1?offset=0')
+      .flush(firstPage);
+    flushMicrotasks();
+    qls.incrementPageNumber();
+    qls.getQuestionSummariesAsync('1', true, false);
+    const pendingPage = httpTestingController.expectOne(
+      '/questions_list_handler/1?offset=10'
+    );
+
+    qls.resetPageNumber();
+    qls.getQuestionSummariesAsync('2', true, true);
+    httpTestingController
+      .expectOne('/questions_list_handler/2?offset=0')
+      .flush(firstPage);
+    flushMicrotasks();
+
+    // The old skill's last page must not populate or end the new list.
+    pendingPage.flush(sampleResponse);
+    flushMicrotasks();
+    expect(quesionSummariesInitializedSpy).toHaveBeenCalledTimes(2);
+    qls.incrementPageNumber();
+    expect(qls.getCachedQuestionSummaries()).toEqual([]);
+    expect(qls.isLastQuestionBatch()).toBeFalse();
+    qls.getQuestionSummariesAsync('2', true, false);
+    httpTestingController
+      .expectOne('/questions_list_handler/2?offset=10')
+      .flush(sampleResponse);
+    flushMicrotasks();
+  }));
+
+  it('should keep the new request pending when the same skill is reloaded', fakeAsync(() => {
+    const url = '/questions_list_handler/1?offset=0';
+    qls.getQuestionSummariesAsync('1', true, true);
+    const oldRequest = httpTestingController.expectOne(url);
+    qls.getQuestionSummariesAsync('1', true, true);
+    const newRequest = httpTestingController.expectOne(url);
+
+    oldRequest.flush(sampleResponse);
+    flushMicrotasks();
+    expect(qls.isLoading).toBeTrue();
+    expect(quesionSummariesInitializedSpy).not.toHaveBeenCalled();
+
+    newRequest.flush(sampleResponse);
+    flushMicrotasks();
+    expect(qls.isLoading).toBeFalse();
+    expect(quesionSummariesInitializedSpy).toHaveBeenCalledTimes(1);
+  }));
+
   it('should get cached question summaries', fakeAsync(() => {
     qls.getQuestionSummariesAsync('1', true, true);
     const req = httpTestingController.expectOne(
