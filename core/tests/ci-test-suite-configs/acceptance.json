@@ -637,8 +637,8 @@
     },
     {
       "name": "topic-manager/assign-unassign-and-merge-skills-in-skill-dashboard",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/topic-manager/assign-unassign-and-merge-skills-in-skill-dashboard.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/topic-manager/assign-unassign-and-merge-skills-in-skill-dashboard.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/edit-and-republish-the-skill",

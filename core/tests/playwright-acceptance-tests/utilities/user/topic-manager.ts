@@ -15,7 +15,7 @@
 /**
  * @fileoverview Topic manager utility file.
  */
-import {Page, ElementHandle, expect} from '@playwright/test';
+import {Page, ElementHandle, expect, Locator} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -193,6 +193,24 @@ const mobileCreateNewSkillButton =
 const desktopSkillEditBox = '.e2e-test-skill-edit-box p.skill-edit-box-icon';
 const mobileSkillEditBox =
   '.e2e-test-mobile-skills-option p.skill-edit-box-icon';
+const desktopSkillItemSelector = '.e2e-test-skill-item';
+const mobileSkillItemSelector = '.e2e-test-mobile-skill-item';
+const desktopSkillsTableSelector = '.e2e-test-skills-table';
+const mobileSkillsTableSelector = '.e2e-test-mobile-skills-table';
+const unassignSkillButtonDesktop = '.e2e-test-unassign-skill-button';
+const unassignSkillButtonMobile = '.e2e-test-mobile-unassign-skill-button';
+const confirmUnassignSkillButton = '.e2e-test-confirm-unassign-skill-button';
+const unassignTopicLabel = '.e2e-test-unassign-topic-label';
+const unassignTopicCheckbox = '.e2e-test-unassign-topic';
+const topicNameSpan = '.topic-name';
+const assignSkillButtonDesktop = '.e2e-test-assign-skill-to-topic-button';
+const assignSkillButtonMobile = '.e2e-test-mobile-assign-skill-to-topic-button';
+const topicNameInSelectModalSelector =
+  '.e2e-test-topic-name-in-topic-select-modal';
+const confirmMoveButton = '.e2e-test-confirm-move-button';
+const mergeSkillsButtonMobile = '.e2e-test-mobile-merge-skills-button';
+const mergeSkillsButtonDesktop = '.e2e-test-merge-skills-button';
+const skillsAssignmentSelector = '.e2e-test-skill-assignments';
 const desktopDeleteSkillButton = '.e2e-test-delete-skill-button';
 const mobileDeleteSkillButton = '.e2e-test-mobile-delete-skill-button';
 const insertWorkedExampleButton = '.cke_button__oppiaworkedexample';
@@ -2033,6 +2051,199 @@ export class TopicManager extends BaseUser {
       .locator(isMobile ? mobileDeleteSkillButton : desktopDeleteSkillButton);
     await expect(deleteButtonLocator).toHaveCount(0);
     showMessage(`Delete button is not available in the skill "${skillName}".`);
+  }
+
+  /**
+   * Escapes special regular expression characters in a string.
+   * @param {string} value - The string to escape.
+   * @returns {string} The escaped string safe for use in a RegExp.
+   */
+  private escapeRegExp(value: string): string {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  }
+
+  /**
+   * Returns a locator for the skill card matching the exact skill description.
+   * @param {string} skillName - The skill description to match.
+   */
+  private getSkillItemLocator(skillName: string): Locator {
+    const isMobile = this.isViewportAtMobileWidth();
+    const escapedName = this.escapeRegExp(skillName);
+    const exactTextPattern = new RegExp(`^\\s*${escapedName}\\s*$`);
+    return this.page
+      .locator(isMobile ? mobileSkillItemSelector : desktopSkillItemSelector)
+      .filter({
+        has: this.page.locator(
+          isMobile ? mobileSkillSelector : desktopSkillSelector,
+          {hasText: exactTextPattern}
+        ),
+      })
+      .first();
+  }
+
+  /**
+   * Navigates to the skills tab, locates the given skill item, and opens its
+   * options menu.
+   * @param {string} skillName - The name of the skill.
+   */
+  private async openSkillOptionsMenu(skillName: string): Promise<Locator> {
+    const isMobile = this.isViewportAtMobileWidth();
+    await this.navigateToTopicAndSkillsDashboardPage();
+    await this.navigateToSkillsTab();
+
+    const skillItem = this.getSkillItemLocator(skillName);
+    await expect(skillItem).toBeVisible();
+
+    const optionsButton = skillItem.locator(
+      isMobile ? mobileSkillEditBox : desktopSkillEditBox
+    );
+    await expect(optionsButton).toBeVisible();
+    await optionsButton.click();
+
+    return skillItem;
+  }
+
+  /**
+   * Assigns a skill to a topic from the skills dashboard.
+   * @param {string} skillName - The name of the skill to assign.
+   * @param {string} topicName - The name of the topic to assign the skill to.
+   */
+  async assignSkillToTopic(
+    skillName: string,
+    topicName: string
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const skillItem = await this.openSkillOptionsMenu(skillName);
+
+    const assignButton = isMobile
+      ? skillItem.locator(assignSkillButtonMobile).first()
+      : skillItem
+          .locator(`.skill-edit-options ${assignSkillButtonDesktop}`)
+          .first();
+    await expect(assignButton).toBeVisible();
+    await assignButton.click();
+
+    const escapedTopic = this.escapeRegExp(topicName);
+    const topicOption = this.page
+      .locator(topicNameInSelectModalSelector)
+      .filter({hasText: new RegExp(`^\\s*${escapedTopic}\\s*$`)})
+      .first();
+    await expect(topicOption).toBeVisible();
+    await topicOption.click();
+
+    const confirmButton = this.page.locator(confirmMoveButton);
+    await expect(confirmButton).toBeVisible();
+    await confirmButton.click();
+    await expect(confirmButton).toBeHidden();
+  }
+
+  /**
+   * Unassigns a skill from a topic in the skills dashboard.
+   * @param {string} skillName - The name of the skill to unassign.
+   * @param {string} topicName - The name of the topic to unassign from.
+   */
+  async unassignSkillFromTopic(
+    skillName: string,
+    topicName: string
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const skillItem = await this.openSkillOptionsMenu(skillName);
+
+    const unassignButton = skillItem
+      .locator(
+        isMobile ? unassignSkillButtonMobile : unassignSkillButtonDesktop
+      )
+      .first();
+    await expect(unassignButton).toBeVisible();
+    await unassignButton.click();
+
+    const escapedTopic = this.escapeRegExp(topicName);
+    const topicLabel = this.page
+      .locator(unassignTopicLabel)
+      .filter({
+        has: this.page.locator(topicNameSpan, {
+          hasText: new RegExp(`^\\s*${escapedTopic}\\s*$`),
+        }),
+      })
+      .first();
+    await expect(topicLabel).toBeVisible();
+
+    const checkbox = topicLabel.locator(unassignTopicCheckbox);
+    await expect(checkbox).toBeVisible();
+    await checkbox.click();
+
+    const confirmButton = this.page.locator(confirmUnassignSkillButton);
+    await expect(confirmButton).toBeVisible();
+    await confirmButton.click();
+    await expect(confirmButton).toBeHidden();
+  }
+
+  /**
+   * Verifies that a skill displays the expected assigned topic text.
+   * @param {string} skillName - The name of the skill.
+   * @param {string} topicName - The expected assigned topic text (or 'Unassigned').
+   */
+  async expectSkillAssignedToTopic(
+    skillName: string,
+    topicName: string
+  ): Promise<void> {
+    const skillItem = this.getSkillItemLocator(skillName);
+    await expect(skillItem).toBeVisible();
+    const escapedTopic = this.escapeRegExp(topicName);
+    await expect(skillItem.locator(skillsAssignmentSelector)).toHaveText(
+      new RegExp(`^\\s*${escapedTopic}\\s*$`)
+    );
+  }
+
+  /**
+   * Opens the Merge Skills modal for the given skill.
+   * @param {string} skillName - The name of the skill to merge.
+   */
+  async clickOnMergeSkill(skillName: string): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const skillItem = await this.openSkillOptionsMenu(skillName);
+
+    const mergeButton = skillItem
+      .locator(isMobile ? mergeSkillsButtonMobile : mergeSkillsButtonDesktop)
+      .first();
+    await expect(mergeButton).toBeVisible();
+    await mergeButton.click();
+
+    await expect(this.page.locator(skillNameInputSelector)).toBeVisible();
+  }
+
+  /**
+   * Verifies whether the given skills are visible in the filtered skills list.
+   * @param {string[]} expectedSkills - The skills to check.
+   * @param {boolean} visible - Whether the skills should be visible.
+   */
+  async expectFilteredSkills(
+    expectedSkills: string[],
+    visible: boolean = true
+  ): Promise<void> {
+    const isMobile = this.isViewportAtMobileWidth();
+    const skillsTableSelector = isMobile
+      ? mobileSkillsTableSelector
+      : desktopSkillsTableSelector;
+    await expect(this.page.locator(skillsTableSelector)).toBeVisible();
+
+    const skillNameSelector = isMobile
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+
+    for (const skill of expectedSkills) {
+      const escapedSkill = this.escapeRegExp(skill);
+      const skillLocator = this.page
+        .locator(skillNameSelector)
+        .filter({hasText: new RegExp(`^\\s*${escapedSkill}\\s*$`)});
+      if (visible) {
+        await expect(skillLocator.first()).toBeVisible();
+      } else {
+        await expect(skillLocator).toHaveCount(0);
+      }
+    }
+
+    showMessage('Filtered skills match the expected skills.');
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {

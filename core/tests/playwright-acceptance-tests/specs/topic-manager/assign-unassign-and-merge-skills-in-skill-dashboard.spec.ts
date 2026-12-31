@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
  * TM.SE Assign, unassign, merge skills in skills dashboard.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -27,14 +28,17 @@ import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
+test.describe('Topic Manager', function () {
+  test.describe.configure({mode: 'serial'});
+
   let topicManager: TopicManager;
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -46,7 +50,8 @@ describe('Topic Manager', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Arithmetic Operations',
       'Addition',
-      'Addition'
+      'Addition',
+      true
     );
     await curriculumAdmin.addStoryToTopic(
       'The Broken Calculator',
@@ -78,19 +83,20 @@ describe('Topic Manager', function () {
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 600000);
+  });
 
-  it('should be able to assign a skill to topic', async function () {
+  test('should be able to assign a skill to topic', async function () {
     await topicManager.navigateToTopicAndSkillsDashboardPage();
     await topicManager.navigateToSkillsTab();
     await topicManager.assignSkillToTopic(
       'Subtraction',
       'Arithmetic Operations'
     );
-    await topicManager.expectToastMessageToBe(
+    await topicManager.expectToastMessage(
       'The skill has been assigned to the topic.'
     );
     await topicManager.expectSkillAssignedToTopic(
@@ -99,19 +105,19 @@ describe('Topic Manager', function () {
     );
   });
 
-  it('should be able to unassign a skill from a topic', async function () {
+  test('should be able to unassign a skill from a topic', async function () {
     await topicManager.unassignSkillFromTopic(
       'Subtraction',
       'Arithmetic Operations'
     );
-    await topicManager.expectToastMessageToBe(
+    await topicManager.expectToastMessage(
       'The skill has been unassigned to the topic.'
     );
 
     await topicManager.expectSkillAssignedToTopic('Subtraction', 'Unassigned');
   });
 
-  it('should be able to merge skills', async function () {
+  test('should be able to merge skills', async function () {
     await topicManager.clickOnMergeSkill('Subtraction');
     await topicManager.fillSkillNameInSkillSelectionModal('Addition');
     await topicManager.expectSkillInSkillSelectionModalToBeVisible('Addition');
@@ -122,12 +128,12 @@ describe('Topic Manager', function () {
     await topicManager.selectSkillAndClickOnDoneInSkillSelectionModal(
       'Addition'
     );
-    await topicManager.expectToastMessageToBe('Merged Skills.');
+    await topicManager.expectToastMessage('Merged Skills.');
     await topicManager.expectFilteredSkills(['Addition']);
-    await topicManager.expectFilteredSkills(['Subtration'], false);
+    await topicManager.expectFilteredSkills(['Subtraction'], false);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
