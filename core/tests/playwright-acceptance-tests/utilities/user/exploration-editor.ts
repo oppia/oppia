@@ -3972,11 +3972,7 @@ export class ExplorationEditor extends BaseUser {
       if (!inputElement) {
         throw new Error(`Option ${optionText} not found.`);
       }
-      await inputElement.click();
-      await this.page.waitForFunction(
-        (element: HTMLInputElement) => element.checked,
-        inputElement
-      );
+      await inputElement.check();
     }
   }
 
