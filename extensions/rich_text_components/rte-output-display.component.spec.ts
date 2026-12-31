@@ -1169,4 +1169,18 @@ describe('RTE display component', () => {
     expect(mockNode.portal).toBeUndefined();
     discardPeriodicTasks();
   }));
+
+  it('should toggle oppia-blog-post-rte-display host class via isBlogPostContent', () => {
+    expect(component.isBlogPostContent).toBe(false);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.classList).not.toContain(
+      'oppia-blog-post-rte-display'
+    );
+
+    component.isBlogPostContent = true;
+    fixture.detectChanges();
+    expect(fixture.nativeElement.classList).toContain(
+      'oppia-blog-post-rte-display'
+    );
+  });
 });

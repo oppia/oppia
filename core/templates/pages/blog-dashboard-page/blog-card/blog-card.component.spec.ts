@@ -99,6 +99,20 @@ describe('Blog Dashboard Tile Component', () => {
     expect(component.isInPreviewModal).toBe(false);
   });
 
+  it('should apply preview modal class only when isInPreviewModal is true', () => {
+    spyOn(pageContextService, 'isInBlogPostEditorPage').and.returnValue(false);
+    component.blogPostSummary = BlogPostSummary.createFromBackendDict(
+      sampleBlogPostSummary
+    );
+    fixture.detectChanges();
+    const cardEl = fixture.nativeElement.querySelector('.blog-card');
+    expect(cardEl.classList).not.toContain('oppia-blog-card-in-preview-modal');
+
+    component.isInPreviewModal = true;
+    fixture.detectChanges();
+    expect(cardEl.classList).toContain('oppia-blog-card-in-preview-modal');
+  });
+
   it('should get formatted date string from the timestamp in milliseconds', () => {
     // This corresponds to Fri, 21 Nov 2014 09:45:00 GMT.
     let DATE = '11/21/2014';
