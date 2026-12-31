@@ -192,17 +192,9 @@ describe('InsertScriptService', () => {
       return node;
     });
 
-    let hasLoadCallbackRun = false;
     const result = insertScriptService.loadScript(
       KNOWN_SCRIPTS.PENCILCODE,
       () => {
-        // The service invokes the on-load callback from both the script's
-        // load handler and the load promise, so ignore repeat invocations to
-        // avoid calling done() twice.
-        if (hasLoadCallbackRun) {
-          return;
-        }
-        hasLoadCallbackRun = true;
         expect(mockScriptElement.src).toContain(
           'https://pencilcode.net/lib/pencilcodeembed.js'
         );
@@ -232,4 +224,30 @@ describe('InsertScriptService', () => {
       done();
     });
   });
+
+  it(
+    'should invoke onLoadCb only once when loading a script for the first time',
+    (done: DoneFn) => {
+      const mockScriptElement = document.createElement('script');
+      spyOn(document, 'createElement').and.returnValue(mockScriptElement);
+      spyOn(document.body, 'appendChild').and.callFake(node => {
+        setTimeout(() => {
+          mockScriptElement.onload?.(new Event('load'));
+        }, 10);
+        return node;
+      });
+      const onLoadCb = jasmine.createSpy('onLoadCb');
+
+      const result = insertScriptService.loadScript(
+        KNOWN_SCRIPTS.DONORBOX,
+        onLoadCb
+      );
+      expect(result).toBe(true);
+
+      setTimeout(() => {
+        expect(onLoadCb).toHaveBeenCalledTimes(1);
+        done();
+      }, 25);
+    }
+  );
 });
