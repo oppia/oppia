@@ -17,8 +17,8 @@
  */
 
 import {NgModule} from '@angular/core';
-import {MatTabsModule} from '@angular/material/tabs';
-import {MatMenuModule} from '@angular/material/menu';
+import {MatLegacyTabsModule as MatTabsModule} from '@angular/material/legacy-tabs';
+import {MatLegacyMenuModule as MatMenuModule} from '@angular/material/legacy-menu';
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
 import {SharedComponentsModule} from 'components/shared-component.module';
 

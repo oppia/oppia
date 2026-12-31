@@ -29,7 +29,7 @@ import {
   FormControl,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import {MatChipList} from '@angular/material/chips';
+import {MatLegacyChipList as MatChipList} from '@angular/material/legacy-chips';
 import cloneDeep from 'lodash/cloneDeep';
 import {Observable} from 'rxjs';
 import {map, startWith} from 'rxjs/operators';

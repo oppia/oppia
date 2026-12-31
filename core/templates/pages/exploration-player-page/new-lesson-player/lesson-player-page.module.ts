@@ -21,7 +21,7 @@ import {NgbModalModule, NgbPopoverModule} from '@ng-bootstrap/ng-bootstrap';
 import {CommonModule} from '@angular/common';
 import {SharedComponentsModule} from 'components/shared-component.module';
 import {InteractionExtensionsModule} from 'interactions/interactions.module';
-import {MatButtonModule} from '@angular/material/button';
+import {MatLegacyButtonModule as MatButtonModule} from '@angular/material/legacy-button';
 import {MaterialModule} from 'modules/material.module';
 import {NewLessonPlayerPageComponent} from './lesson-player-page.component';
 import {NewLessonPlayerPageRoutingModule} from './lesson-player-page-routing.module';

@@ -26,7 +26,7 @@ import {
   EventEmitter,
 } from '@angular/core';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
-import {MatAutocompleteTrigger} from '@angular/material/autocomplete';
+import {MatLegacyAutocompleteTrigger as MatAutocompleteTrigger} from '@angular/material/legacy-autocomplete';
 import {FormControl} from '@angular/forms';
 import {
   debounceTime,

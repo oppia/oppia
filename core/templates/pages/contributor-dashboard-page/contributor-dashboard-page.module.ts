@@ -46,7 +46,7 @@ import {CertificateDownloadModalComponent} from './modal-templates/certificate-d
 import {ContributorBadgesComponent} from './contributor-badges/contributor-badges.component';
 import {BadgeComponent} from './badge/badge.component';
 import {ContributorDashboardPageRootComponent} from './contributor-dashboard-page-root.component';
-import {MatSnackBarModule} from '@angular/material/snack-bar';
+import {MatLegacySnackBarModule as MatSnackBarModule} from '@angular/material/legacy-snack-bar';
 import {RteHelperService} from 'services/rte-helper.service';
 
 @NgModule({

@@ -40,10 +40,10 @@ import {UserInfo} from 'domain/user/user-info.model';
 import {OverlayModule} from '@angular/cdk/overlay';
 import cloneDeep from 'lodash/cloneDeep';
 import {
-  MatSnackBar,
-  MatSnackBarModule,
-  MatSnackBarRef,
-} from '@angular/material/snack-bar';
+  MatLegacySnackBar as MatSnackBar,
+  MatLegacySnackBarModule as MatSnackBarModule,
+  MatLegacySnackBarRef as MatSnackBarRef,
+} from '@angular/material/legacy-snack-bar';
 import {of} from 'rxjs';
 // This throws "TS2307". We need to
 // suppress this error because rte-output-display is not strictly typed yet.

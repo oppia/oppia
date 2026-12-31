@@ -31,7 +31,7 @@ import {MergeSkillModalComponent} from 'components/skill-selector/merge-skill-mo
 import {DynamicContentModule} from 'components/interaction-display/dynamic-content.module';
 import {TopicsAndSkillsDashboardPageComponent} from './topics-and-skills-dashboard-page.component';
 import {FormsModule} from '@angular/forms';
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatLegacyProgressSpinnerModule as MatProgressSpinnerModule} from '@angular/material/legacy-progress-spinner';
 
 import {CreateNewTopicModalComponent} from './modals/create-new-topic-modal.component';
 import {ToastrModule} from 'ngx-toastr';

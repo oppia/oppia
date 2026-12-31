@@ -30,11 +30,11 @@ import {GoalsTabComponent} from './goals-tab.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {
-  MatDialog,
-  MatDialogConfig,
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-} from '@angular/material/dialog';
+  MatLegacyDialog as MatDialog,
+  MatLegacyDialogConfig as MatDialogConfig,
+  MatLegacyDialogRef as MatDialogRef,
+  MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA,
+} from '@angular/material/legacy-dialog';
 import {AddGoalsModalComponent} from './add-goals-modal/add-goals-modal.component';
 import {By} from '@angular/platform-browser';
 import {of} from 'rxjs';

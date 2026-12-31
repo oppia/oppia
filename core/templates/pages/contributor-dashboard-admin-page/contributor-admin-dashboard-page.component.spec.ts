@@ -39,8 +39,8 @@ import {CdAdminQuestionRoleEditorModal} from './question-role-editor-modal/cd-ad
 import {UsernameInputModal} from './username-input-modal/username-input-modal.component';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ContributorAdminStatsTable} from './contributor-dashboard-tables/contributor-admin-stats-table.component';
-import {MatTooltipModule} from '@angular/material/tooltip';
-import {MatTableModule} from '@angular/material/table';
+import {MatLegacyTooltipModule as MatTooltipModule} from '@angular/material/legacy-tooltip';
+import {MatLegacyTableModule as MatTableModule} from '@angular/material/legacy-table';
 import {By} from '@angular/platform-browser';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {AlertsService} from 'services/alerts.service';

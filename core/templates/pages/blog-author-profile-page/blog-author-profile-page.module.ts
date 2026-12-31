@@ -27,7 +27,7 @@ import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {BlogAuthorProfilePageRootComponent} from './blog-author-profile-page-root.component';
 import {BlogAuthorProfilePageComponent} from './blog-author-profile-page.component';
 import {CommonModule} from '@angular/common';
-import {MatMenuModule} from '@angular/material/menu';
+import {MatLegacyMenuModule as MatMenuModule} from '@angular/material/legacy-menu';
 import {BlogAuthorProfilePageRoutingModule} from './blog-author-profile-page-routing.module';
 import {StringUtilityPipesModule} from 'filters/string-utility-filters/string-utility-pipes.module';
 import {Error404PageModule} from 'pages/error-pages/error-404/error-404-page.module';

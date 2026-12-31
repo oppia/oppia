@@ -29,9 +29,9 @@ import {RichTextComponentsModule} from 'rich_text_components/rich-text-component
 import {Pipe, PipeTransform} from '@angular/core';
 import {BlogPostBackendDict, BlogPostData} from 'domain/blog/blog-post.model';
 import {BlogPostSummary} from 'domain/blog/blog-post-summary.model';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {MatIconModule} from '@angular/material/icon';
-import {MatTabsModule} from '@angular/material/tabs';
+import {MatLegacyTabsModule as MatTabsModule} from '@angular/material/legacy-tabs';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {BlogCardComponent} from '../blog-card/blog-card.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';

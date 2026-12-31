@@ -14,7 +14,10 @@
 
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {MatRadioChange, _MatRadioButtonBase} from '@angular/material/radio';
+import {
+  MatLegacyRadioChange as MatRadioChange,
+  _MatLegacyRadioButtonBase as _MatRadioButtonBase,
+} from '@angular/material/legacy-radio';
 import {Rubric} from 'domain/skill/rubric.model';
 import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
 import {QuestionDifficultySelectorComponent} from './question-difficulty-selector.component';

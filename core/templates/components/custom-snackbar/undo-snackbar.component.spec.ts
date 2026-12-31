@@ -17,7 +17,7 @@
  */
 
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {MatSnackBarRef} from '@angular/material/snack-bar';
+import {MatLegacySnackBarRef as MatSnackBarRef} from '@angular/material/legacy-snack-bar';
 import {UndoSnackbarComponent} from './undo-snackbar.component';
 
 describe('CustomSnackbarComponent', () => {

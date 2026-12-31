@@ -32,7 +32,7 @@ import {ObjectEditorComponent} from './custom-forms-directives/object-editor.dir
 import {DirectivesModule} from 'directives/directives.module';
 import {SchemaBasedIntEditorComponent} from './schema-based-editors/schema-based-int-editor.component';
 import {ApplyValidationDirective} from './custom-forms-directives/apply-validation.directive';
-import {MatInputModule} from '@angular/material/input';
+import {MatLegacyInputModule as MatInputModule} from '@angular/material/legacy-input';
 import {SchemaBasedFloatEditorComponent} from './schema-based-editors/schema-based-float-editor.component';
 import {SchemaBasedBoolEditorComponent} from './schema-based-editors/schema-based-bool-editor.component';
 import {SchemaBasedChoicesEditorComponent} from './schema-based-editors/schema-based-choices-editor.component';

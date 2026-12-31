@@ -47,7 +47,10 @@ import {UserContributionRightsDataBackendDict} from 'services/user-backend-api.s
 // @ts-ignore
 import {RteOutputDisplayComponent} from 'rich_text_components/rte-output-display.component';
 import {UndoSnackbarComponent} from 'components/custom-snackbar/undo-snackbar.component';
-import {MatSnackBar, MatSnackBarRef} from '@angular/material/snack-bar';
+import {
+  MatLegacySnackBar as MatSnackBar,
+  MatLegacySnackBarRef as MatSnackBarRef,
+} from '@angular/material/legacy-snack-bar';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 
 interface HTMLSchema {

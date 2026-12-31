@@ -25,7 +25,10 @@ import {
   Pipe,
   PipeTransform,
 } from '@angular/core';
-import {MatChipInput, MatChipInputEvent} from '@angular/material/chips';
+import {
+  MatLegacyChipInput as MatChipInput,
+  MatLegacyChipInputEvent as MatChipInputEvent,
+} from '@angular/material/legacy-chips';
 
 export const createChipInputEvent = (value: string): MatChipInputEvent => {
   const input = document.createElement('input');

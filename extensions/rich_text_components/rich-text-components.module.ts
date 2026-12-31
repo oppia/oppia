@@ -19,7 +19,7 @@ import 'zone.js';
 
 import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
+import {MatLegacyButtonModule as MatButtonModule} from '@angular/material/legacy-button';
 import {YouTubePlayerModule} from '@angular/youtube-player';
 import {
   NgbAccordionModule,

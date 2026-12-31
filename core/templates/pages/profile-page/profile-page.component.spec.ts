@@ -34,7 +34,7 @@ import {CsrfTokenService} from 'services/csrf-token.service';
 import {DateTimeFormatService} from 'services/date-time-format.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {UserProfile} from 'domain/user/user-profile.model';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
 import {LoaderService} from 'services/loader.service';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';

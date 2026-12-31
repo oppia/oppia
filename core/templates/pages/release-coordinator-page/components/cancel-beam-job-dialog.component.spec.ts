@@ -17,13 +17,13 @@
  */
 
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {MatButtonModule} from '@angular/material/button';
+import {MatLegacyButtonModule as MatButtonModule} from '@angular/material/legacy-button';
 import {
-  MatDialogModule,
-  MatDialogRef,
-  MAT_DIALOG_DATA,
-} from '@angular/material/dialog';
-import {MatProgressBarModule} from '@angular/material/progress-bar';
+  MatLegacyDialogModule as MatDialogModule,
+  MatLegacyDialogRef as MatDialogRef,
+  MAT_LEGACY_DIALOG_DATA as MAT_DIALOG_DATA,
+} from '@angular/material/legacy-dialog';
+import {MatLegacyProgressBarModule as MatProgressBarModule} from '@angular/material/legacy-progress-bar';
 import {BrowserDynamicTestingModule} from '@angular/platform-browser-dynamic/testing';
 import {of, throwError} from 'rxjs';
 
@@ -32,9 +32,9 @@ import {CancelBeamJobDialogComponent} from 'pages/release-coordinator-page/compo
 import {BeamJobRun} from 'domain/jobs/beam-job-run.model';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {AlertsService} from 'services/alerts.service';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {MatIconModule} from '@angular/material/icon';
-import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatLegacyTooltipModule as MatTooltipModule} from '@angular/material/legacy-tooltip';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 
 describe('Cancel beam job dialog', () => {

@@ -19,7 +19,7 @@
 import {NgModule} from '@angular/core';
 import {SharedComponentsModule} from 'components/shared-component.module';
 import {InfiniteScrollModule} from 'ngx-infinite-scroll';
-import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatLegacyTooltipModule as MatTooltipModule} from '@angular/material/legacy-tooltip';
 import {FormsModule} from '@angular/forms';
 import {ReactiveFormsModule} from '@angular/forms';
 import {TranslateModule} from '@ngx-translate/core';
@@ -28,7 +28,7 @@ import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {BlogPostPageRootComponent} from './blog-post-page-root.component';
 import {BlogPostPageComponent} from './blog-post-page.component';
 import {CommonModule} from '@angular/common';
-import {MatMenuModule} from '@angular/material/menu';
+import {MatLegacyMenuModule as MatMenuModule} from '@angular/material/legacy-menu';
 import {BlogPostPageRoutingModule} from './blog-post-page-routing.module';
 import {StringUtilityPipesModule} from 'filters/string-utility-filters/string-utility-pipes.module';
 import {Error404PageModule} from 'pages/error-pages/error-404/error-404-page.module';

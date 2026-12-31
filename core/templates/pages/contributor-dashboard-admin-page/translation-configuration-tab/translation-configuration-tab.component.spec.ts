@@ -29,9 +29,9 @@ import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {TranslationAdminConfig} from 'domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
 import {AlertsService} from 'services/alerts.service';
 import {FormsModule} from '@angular/forms';
-import {MatSlideToggleModule} from '@angular/material/slide-toggle';
+import {MatLegacySlideToggleModule as MatSlideToggleModule} from '@angular/material/legacy-slide-toggle';
 import {MatIconModule} from '@angular/material/icon';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 
 describe('TranslationConfigurationTabComponent', () => {

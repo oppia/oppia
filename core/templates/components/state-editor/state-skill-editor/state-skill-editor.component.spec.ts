@@ -23,7 +23,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {
   NgbModal,
   NgbModalOptions,
@@ -41,8 +41,8 @@ import {
 } from 'pages/exploration-editor-page/editor-tab/templates/modal-templates/delete-state-skill-modal.component';
 import {StateLinkedSkillIdService} from '../state-editor-properties-services/state-skill.service';
 import {StateSkillEditorComponent} from './state-skill-editor.component';
-import {MatCheckboxModule} from '@angular/material/checkbox';
-import {MatRadioModule} from '@angular/material/radio';
+import {MatLegacyCheckboxModule as MatCheckboxModule} from '@angular/material/legacy-checkbox';
+import {MatLegacyRadioModule as MatRadioModule} from '@angular/material/legacy-radio';
 import {FormsModule} from '@angular/forms';
 import {
   SkillSummary,

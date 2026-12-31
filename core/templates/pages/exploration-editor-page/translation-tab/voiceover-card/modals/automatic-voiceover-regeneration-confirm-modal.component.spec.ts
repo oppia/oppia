@@ -24,7 +24,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
-import {MatTooltipModule} from '@angular/material/tooltip';
+import {MatLegacyTooltipModule as MatTooltipModule} from '@angular/material/legacy-tooltip';
 import {AutomaticVoiceoverRegenerationConfirmModalComponent} from './automatic-voiceover-regeneration-confirm-modal.component';
 import {LoadingDotsComponent} from 'components/common-layout-directives/common-elements/loading-dots.component';
 import {HttpClientTestingModule} from '@angular/common/http/testing';

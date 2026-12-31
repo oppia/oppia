@@ -17,7 +17,7 @@
  */
 
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
-import {MatChipInputEvent} from '@angular/material/chips';
+import {MatLegacyChipInputEvent as MatChipInputEvent} from '@angular/material/legacy-chips';
 import {COMMA, ENTER} from '@angular/cdk/keycodes';
 import {NgbModalRef, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {Subscription} from 'rxjs';

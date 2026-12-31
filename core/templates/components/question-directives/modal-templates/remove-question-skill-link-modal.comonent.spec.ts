@@ -30,7 +30,7 @@ import {
 } from 'domain/skill/assigned-skill.model';
 import {TopicsAndSkillsDashboardBackendApiService} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {RemoveQuestionSkillLinkModalComponent} from './remove-question-skill-link-modal.component';
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatLegacyProgressSpinnerModule as MatProgressSpinnerModule} from '@angular/material/legacy-progress-spinner';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
 
 describe('Question deletion modal', () => {

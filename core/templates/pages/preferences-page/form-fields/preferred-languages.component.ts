@@ -30,7 +30,7 @@ import {
   FormControl,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import {MatChipList} from '@angular/material/chips';
+import {MatLegacyChipList as MatChipList} from '@angular/material/legacy-chips';
 import {LanguageIdAndText} from 'domain/utilities/language-util.service';
 
 @Component({

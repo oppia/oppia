@@ -32,7 +32,7 @@ import {
   TopicAssignmentsSummary,
 } from './unassign-skill-from-topics-modal.component';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatLegacyProgressSpinnerModule as MatProgressSpinnerModule} from '@angular/material/legacy-progress-spinner';
 
 describe('Skill unassignment modal', () => {
   let fixture: ComponentFixture<UnassignSkillFromTopicsModalComponent>;

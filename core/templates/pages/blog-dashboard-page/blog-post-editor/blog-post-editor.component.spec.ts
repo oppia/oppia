@@ -26,7 +26,7 @@ import {
   tick,
 } from '@angular/core/testing';
 import {MatButtonToggleModule} from '@angular/material/button-toggle';
-import {MatCardModule} from '@angular/material/card';
+import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
 import {
   NgbModal,
   NgbModalModule,
