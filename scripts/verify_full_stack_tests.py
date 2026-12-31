@@ -214,7 +214,11 @@ def verify() -> None:
         ValueError. The selection is stale or required work did not pass.
     """
     needs = json.loads(os.environ['NEEDS'])
-    for key in ('acceptance_coverage', 'check_test_suites_to_run'):
+    for key in (
+        'setup_merge_sha',
+        'acceptance_coverage',
+        'check_test_suites_to_run',
+    ):
         result = needs[key]['result']
         if result != 'success':
             raise ValueError(f'{key} was {result}, expected success.')
