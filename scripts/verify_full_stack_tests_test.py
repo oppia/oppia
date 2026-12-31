@@ -93,6 +93,7 @@ class VerifyFullStackTests(unittest.TestCase):
     def _needs(self, plan: object, **results: str) -> None:
         """Simulate dependency results and the selector output."""
         jobs = (
+            'setup_merge_sha',
             'acceptance_coverage',
             'check_test_suites_to_run',
             'build',
@@ -216,6 +217,7 @@ class VerifyFullStackTests(unittest.TestCase):
 
     def test_rejects_unsuccessful_dependencies(self) -> None:
         for job, result in (
+            ('setup_merge_sha', 'failure'),
             ('acceptance_coverage', 'failure'),
             ('check_test_suites_to_run', 'cancelled'),
             ('build', 'failure'),
