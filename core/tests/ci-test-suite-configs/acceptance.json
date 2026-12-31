@@ -542,8 +542,8 @@
     },
     {
       "name": "translation-submitter/auto-translate-feature",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/translation-submitter/auto-translate-feature.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/translation-submitter/auto-translate-feature.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "translation-submitter/feature-translation-opps-with-new-opps-model/translate-exploration-in-target-language",
