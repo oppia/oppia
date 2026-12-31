@@ -49,6 +49,7 @@ import {EntityTranslationsService} from 'services/entity-translations.services';
 import {VoiceoverLanguageManagementService} from 'services/voiceover-language-management-service';
 import {AppConstants} from 'app.constants';
 import {PlatformFeatureService} from 'services/platform-feature.service';
+import {ExplorationLanguageCodeService} from 'pages/exploration-editor-page/services/exploration-language-code.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {VoiceoverPlayerService} from 'pages/exploration-player-page/services/voiceover-player.service';
@@ -129,6 +130,7 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
     private entityTranslationsService: EntityTranslationsService,
     private voiceoverLanguageManagementService: VoiceoverLanguageManagementService,
     private platformFeatureService: PlatformFeatureService,
+    private explorationLanguageCodeService: ExplorationLanguageCodeService,
     private explorationStatesService: ExplorationStatesService,
     private voiceoverPlayerService: VoiceoverPlayerService,
     private automaticVoiceoverHighlightService: AutomaticVoiceoverHighlightService,
@@ -793,7 +795,7 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
   }
 
   isContentAvaiableForVoiceover(): boolean {
-    if (this.languageCode === 'en') {
+    if (this.languageCode === this.explorationLanguageCodeService.displayed) {
       let activeStateName = this.stateEditorService.getActiveStateName();
       let state = this.explorationStatesService.getState(
         activeStateName as string
