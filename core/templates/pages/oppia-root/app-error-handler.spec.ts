@@ -166,6 +166,7 @@ describe('AppErrorHandler', () => {
     }
     const iframeGlobal = iframeWindow as Window & typeof globalThis;
     const crossRealmError = new iframeGlobal.Error('Cross-realm failure');
+    const originalStack = crossRealmError.stack;
 
     expect(crossRealmError instanceof Error).toBe(false);
     expect(Object.prototype.toString.call(crossRealmError)).toBe(
@@ -184,7 +185,7 @@ describe('AppErrorHandler', () => {
       expect(superHandleErrorSpy).toHaveBeenCalled();
       const forwardedError = superHandleErrorSpy.calls.mostRecent().args[0];
       expect(forwardedError).toBe(crossRealmError);
-      expect(forwardedError.stack).toBe(crossRealmError.stack);
+      expect(forwardedError.stack).toBe(originalStack);
     } finally {
       iframe.remove();
     }
