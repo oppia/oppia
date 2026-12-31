@@ -344,9 +344,18 @@ def export_to_zip_file(
         fs = fs_services.GcsFileSystem(
             feconf.ENTITY_TYPE_EXPLORATION, exploration_id
         )
-        html_string_list = exploration.get_all_html_content_strings()
-        image_filenames = html_cleaner.get_image_filenames_from_html_strings(
-            html_string_list
+        # An Image Region interaction has an empty image path until the
+        # creator picks an image, so empty filenames are skipped. Duplicates
+        # are removed (preserving order), since the same image can be used in
+        # several places and a zip archive should not contain a file twice.
+        image_filenames = list(
+            dict.fromkeys(
+                filename
+                for filename in get_image_filenames_from_exploration(
+                    exploration
+                )
+                if filename
+            )
         )
 
         for filename in image_filenames:

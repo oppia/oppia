@@ -3034,6 +3034,106 @@ version: 3
             self.SAMPLE_YAML_CONTENT,
         )
 
+    def _export_exploration_with_image_region(
+        self, image_path: str, html: str = '<p>Hello</p>'
+    ) -> zipfile.ZipFile:
+        """Exports an exploration whose first state has an Image Region
+        interaction with the given image path, and returns the zip file.
+
+        Args:
+            image_path: str. The image path to set in the 'imageAndRegions'
+                customization argument.
+            html: str. The content html of the first state.
+
+        Returns:
+            ZipFile. The exported zip archive of the exploration.
+        """
+        exploration = self.save_new_valid_exploration(
+            self.EXP_0_ID,
+            self.owner_id,
+            objective='The objective',
+            category='Algebra',
+        )
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        init_state = exploration.states[exploration.init_state_name]
+        init_state.update_content(
+            state_domain.SubtitledHtml(init_state.content.content_id, html)
+        )
+        self.set_interaction_for_state(
+            init_state, 'ImageClickInput', content_id_generator
+        )
+        init_state.interaction.customization_args['imageAndRegions'].value = {
+            'imagePath': image_path,
+            'labeledRegions': [],
+        }
+
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'img.png'), 'rb', encoding=None
+        ) as f:
+            raw_image = f.read()
+        fs = fs_services.GcsFileSystem(
+            feconf.ENTITY_TYPE_EXPLORATION, self.EXP_0_ID
+        )
+        fs.commit('image/abc.png', raw_image)
+        fs.commit('image/region.png', raw_image)
+
+        with self.swap_to_always_return(
+            exp_fetchers, 'get_exploration_by_id', exploration
+        ):
+            zip_file_output = exp_services.export_to_zip_file(self.EXP_0_ID)
+        return zipfile.ZipFile(zip_file_output)
+
+    def test_export_to_zip_file_includes_image_region_image(self) -> None:
+        zf = self._export_exploration_with_image_region('region.png')
+
+        self.assertEqual(
+            zf.namelist(), ['A title.yaml', 'assets/image/region.png']
+        )
+
+    def test_export_to_zip_file_includes_html_and_image_region_images(
+        self,
+    ) -> None:
+        zf = self._export_exploration_with_image_region(
+            'region.png',
+            html=(
+                '<oppia-noninteractive-image alt-with-value="&quot;Image'
+                '&quot;" caption-with-value="&quot;&quot;" '
+                'filepath-with-value="&quot;abc.png&quot;">'
+                '</oppia-noninteractive-image>'
+            ),
+        )
+
+        self.assertItemsEqual(
+            zf.namelist(),
+            [
+                'A title.yaml',
+                'assets/image/abc.png',
+                'assets/image/region.png',
+            ],
+        )
+
+    def test_export_to_zip_file_does_not_repeat_shared_images(self) -> None:
+        zf = self._export_exploration_with_image_region(
+            'abc.png',
+            html=(
+                '<oppia-noninteractive-image alt-with-value="&quot;Image'
+                '&quot;" caption-with-value="&quot;&quot;" '
+                'filepath-with-value="&quot;abc.png&quot;">'
+                '</oppia-noninteractive-image>'
+            ),
+        )
+
+        self.assertEqual(
+            zf.namelist(), ['A title.yaml', 'assets/image/abc.png']
+        )
+
+    def test_export_to_zip_file_skips_empty_image_region_path(self) -> None:
+        zf = self._export_exploration_with_image_region('')
+
+        self.assertEqual(zf.namelist(), ['A title.yaml'])
+
     def test_export_to_zip_file_with_unpublished_exploration(self) -> None:
         """Test the export_to_zip_file() method."""
         self.save_new_default_exploration(
