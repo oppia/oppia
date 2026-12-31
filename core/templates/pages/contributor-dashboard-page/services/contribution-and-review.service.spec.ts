@@ -141,12 +141,12 @@ describe('Contribution and review service', () => {
       AppConstants.OPPORTUNITIES_PAGE_SIZE = defaultOpportunitiesPageSize;
     });
 
-    it('should return available question suggestions and opportunity details', () => {
+    it('should return available question suggestions and opportunity details', async () => {
       fetchSuggestionsAsyncSpy.and.returnValue(
         Promise.resolve(backendFetchResponse)
       );
 
-      cars
+      await cars
         .getUserCreatedQuestionSuggestionsAsync(true, 'sort_key')
         .then(response => {
           expect(response.suggestionIdToDetails.suggestion_id_1).toEqual(
@@ -390,12 +390,12 @@ describe('Contribution and review service', () => {
   });
 
   describe('getReviewableQuestionSuggestionsAsync', () => {
-    it('should return available question suggestions and opportunity details', () => {
+    it('should return available question suggestions and opportunity details', async () => {
       fetchSuggestionsAsyncSpy.and.returnValue(
         Promise.resolve(backendFetchResponse)
       );
 
-      cars
+      await cars
         .getReviewableQuestionSuggestionsAsync(true, 'sort_key', 'topicName')
         .then(response => {
           expect(response.suggestionIdToDetails.suggestion_id_1).toEqual(
@@ -418,12 +418,12 @@ describe('Contribution and review service', () => {
   });
 
   describe('getUserCreatedTranslationSuggestionsAsync', () => {
-    it('should return translation suggestions and opportunity details', () => {
+    it('should return translation suggestions and opportunity details', async () => {
       fetchSuggestionsAsyncSpy.and.returnValue(
         Promise.resolve(backendFetchResponse)
       );
 
-      cars
+      await cars
         .getUserCreatedTranslationSuggestionsAsync(true, 'sort_key')
         .then(response => {
           expect(response.suggestionIdToDetails.suggestion_id_1).toEqual(
@@ -451,12 +451,12 @@ describe('Contribution and review service', () => {
       );
       mockSortTranslationSpy = spyOn(cars, 'sortTranslationSuggestionsByState');
     });
-    it('should return translation suggestions and opportunity details', () => {
+    it('should return translation suggestions and opportunity details', async () => {
       fetchSuggestionsAsyncSpy.and.returnValue(
         Promise.resolve(backendFetchResponse)
       );
 
-      cars
+      await cars
         .getReviewableTranslationSuggestionsAsync(
           /* ShouldResetOffset= */ true,
           'skill_id_1'
@@ -491,7 +491,7 @@ describe('Contribution and review service', () => {
           } as unknown as FetchSuggestionsResponse)
         );
 
-        cars
+        await cars
           .getReviewableTranslationSuggestionsAsync(true, 'skill_id_1', '1')
           .then(response => {
             expect(response.suggestionIdToDetails.skill_id_1).toEqual({

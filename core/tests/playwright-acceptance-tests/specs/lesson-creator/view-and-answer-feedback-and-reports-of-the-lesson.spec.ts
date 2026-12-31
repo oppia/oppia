@@ -19,7 +19,8 @@
  * LC.6. view-and-answer-feedback-and-reports-of-the-lesson.
  */
 
-import {test} from '@playwright/test';
+import {expect, test} from '@playwright/test';
+import {doesDestinationUrlMatch} from '../../utilities/common/playwright-utils';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants, {FILEPATHS} from '../../utilities/common/test-constants';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
@@ -385,5 +386,124 @@ test.describe('Lesson Creator', function () {
 
   test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
+  });
+});
+
+test.describe('doesDestinationUrlMatch', () => {
+  test('matches exact URLs', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?v=4#section',
+        'http://localhost:8181/explore/exp123?v=4#section'
+      )
+    ).toBe(true);
+  });
+
+  test('matches valid /explore/{expId} to /lesson/{expId} redirect with query and hash', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/lesson/exp123?v=4&mode=play#top',
+        'http://localhost:8181/explore/exp123?mode=play&v=4#top'
+      )
+    ).toBe(true);
+  });
+
+  test('rejects invalid URLs', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'not-a-valid-url',
+        'http://localhost:8181/explore/1'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/1',
+        'not-a-valid-url'
+      )
+    ).toBe(false);
+  });
+
+  test('rejects mismatched origins and hashes', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'https://example.com/explore/exp123',
+        'http://localhost:8181/explore/exp123'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123#other',
+        'http://localhost:8181/explore/exp123#section'
+      )
+    ).toBe(false);
+  });
+
+  test('rejects empty or mismatched exploration IDs and non-matching paths', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/lesson/exp123',
+        'http://localhost:8181/explore/'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/lesson/exp999',
+        'http://localhost:8181/explore/exp123'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp999',
+        'http://localhost:8181/explore/exp123'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/collection/col2',
+        'http://localhost:8181/collection/col1'
+      )
+    ).toBe(false);
+  });
+
+  test('rejects missing, extra, or different query parameter keys', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?v=4&extra=1',
+        'http://localhost:8181/explore/exp123?v=4'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?v=4',
+        'http://localhost:8181/explore/exp123?v=4&extra=1'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?other=4',
+        'http://localhost:8181/explore/exp123?v=4'
+      )
+    ).toBe(false);
+  });
+
+  test('rejects mismatched query parameter values and duplicate value counts', () => {
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?v=40',
+        'http://localhost:8181/explore/exp123?v=4'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?tag=a&tag=a',
+        'http://localhost:8181/explore/exp123?tag=a'
+      )
+    ).toBe(false);
+    expect(
+      doesDestinationUrlMatch(
+        'http://localhost:8181/explore/exp123?tag=a&tag=c',
+        'http://localhost:8181/explore/exp123?tag=a&tag=b'
+      )
+    ).toBe(false);
   });
 });

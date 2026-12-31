@@ -336,6 +336,7 @@ const explorationSummaryTileTitleSpanSelector =
   '.e2e-test-exp-summary-tile-title span span';
 const profileMenuLink = '.e2e-test-profile-link';
 const profileContainerSelector = '.e2e-test-profile-container';
+const latestFeedbackMessageSelector = '.e2e-test-conversation-feedback-latest';
 
 export class LoggedInUser extends BaseUser {
   /**
@@ -1615,6 +1616,18 @@ export class LoggedInUser extends BaseUser {
       );
       expect(bodyText).toEqual(body);
     }
+  }
+
+  /**
+   * Verifies that the feedback and response match the expected values.
+   * @param {string} expectedFeedback - The expected feedback.
+   */
+  async expectResponseFeedbackToBe(expectedFeedback: string): Promise<void> {
+    await this.expectElementToBeVisible(latestFeedbackMessageSelector);
+    await this.expectTextContentToBe(
+      latestFeedbackMessageSelector,
+      expectedFeedback
+    );
   }
 
   /**
@@ -3281,10 +3294,9 @@ export class LoggedInUser extends BaseUser {
         feedbackDetailPageActionReplyTextarea,
         'Write a reply the reporter will see...'
       );
-      await this.expectElementToBeClickable(
-        feedbackDetailPageActionSubmitButton,
-        false
-      );
+      await expect(
+        this.page.locator(feedbackDetailPageActionSubmitButton)
+      ).toBeDisabled();
     } else {
       await this.expectElementToBeVisible(feedbackDetailPageActionLabel, false);
       await this.expectElementToBeVisible(
@@ -3310,20 +3322,18 @@ export class LoggedInUser extends BaseUser {
       feedbackDetailPageActionReplyTextarea,
       feedbackReply
     );
-    await this.expectElementToBeClickable(
-      feedbackDetailPageActionSubmitButton,
-      true
-    );
+    await expect(
+      this.page.locator(feedbackDetailPageActionSubmitButton)
+    ).toBeEnabled();
   }
 
   /**
    * Clicks the send button to submit a reply on the feedback detail page.
    */
   async sendFeedbackDetailReply(): Promise<void> {
-    await this.expectElementToBeClickable(
-      feedbackDetailPageActionSubmitButton,
-      true
-    );
+    await expect(
+      this.page.locator(feedbackDetailPageActionSubmitButton)
+    ).toBeEnabled();
     await this.clickOnElementWithSelector(feedbackDetailPageActionSubmitButton);
     await this.waitForNetworkIdle();
     showMessage('Sent Reply to Learner');
