@@ -18,6 +18,9 @@
 
 import {Injectable, Renderer2, RendererFactory2} from '@angular/core';
 
+const LEAFLET_RETRY_LIMIT = 2;
+const LEAFLET_RETRY_DELAY_MS = 1000;
+
 export enum KNOWN_CSS {
   GUPPY = 'GUPPY',
   CROPPER = 'CROPPER',
@@ -87,7 +90,7 @@ export class LazyCssLoaderService {
     this.cssGroupsCurrentlyLoading.add(css);
     let linksStillLoading = cssHrefs.length;
     let loadHasFailed = false;
-    cssHrefs.forEach((cssHref: string) => {
+    const loadStylesheet = (cssHref: string, retriesLeft: number): void => {
       const linkElement = this.renderer.createElement('link');
       linkElement.rel = 'stylesheet';
       // The stylesheet is requested with media="print" so the browser fetches
@@ -105,6 +108,15 @@ export class LazyCssLoaderService {
         }
       };
       linkElement.onerror = () => {
+        if (retriesLeft > 0) {
+          // Keep the group in flight so maps created during the delay share
+          // the same retry instead of starting another request.
+          linkElement.remove();
+          setTimeout(() => {
+            loadStylesheet(cssHref, retriesLeft - 1);
+          }, LEAFLET_RETRY_DELAY_MS);
+          return;
+        }
         // If any stylesheet in the group fails to load, clear the in-flight
         // marker so a later call can retry loading the entire group.
         loadHasFailed = true;
@@ -112,7 +124,10 @@ export class LazyCssLoaderService {
       };
       linkElement.href = cssHref;
       this.renderer.appendChild(document.head, linkElement);
-    });
+    };
+
+    const retries = css === KNOWN_CSS.LEAFLET ? LEAFLET_RETRY_LIMIT : 0;
+    cssHrefs.forEach(cssHref => loadStylesheet(cssHref, retries));
 
     return true;
   }

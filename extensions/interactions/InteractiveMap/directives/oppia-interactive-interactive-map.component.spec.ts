@@ -22,7 +22,13 @@ import {
   LazyCssLoaderService,
 } from 'services/lazy-css-loader.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
+import {
+  waitForAsync,
+  ComponentFixture,
+  fakeAsync,
+  TestBed,
+  tick,
+} from '@angular/core/testing';
 import {InteractiveMapAnswer} from 'interactions/answer-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
 import {icon, LatLng, LeafletMouseEvent, tileLayer} from 'leaflet';
@@ -34,6 +40,7 @@ import {InteractiveInteractiveMapComponent} from './oppia-interactive-interactiv
 describe('InteractiveInteractiveMapComponent', () => {
   let component: InteractiveInteractiveMapComponent;
   let fixture: ComponentFixture<InteractiveInteractiveMapComponent>;
+  let loadCssSpy: jasmine.Spy;
   let playerPositionService: PlayerPositionService;
   let currentInteractionService: CurrentInteractionService;
   let interactionAttributesExtractorService: InteractionAttributesExtractorService;
@@ -92,7 +99,7 @@ describe('InteractiveInteractiveMapComponent', () => {
     );
     currentInteractionService = TestBed.inject(CurrentInteractionService);
     playerPositionService = TestBed.inject(PlayerPositionService);
-    spyOn(TestBed.inject(LazyCssLoaderService), 'loadCss');
+    loadCssSpy = spyOn(TestBed.inject(LazyCssLoaderService), 'loadCss');
     fixture = TestBed.createComponent(InteractiveInteractiveMapComponent);
     component = fixture.componentInstance;
 
@@ -106,12 +113,34 @@ describe('InteractiveInteractiveMapComponent', () => {
     component.ngOnDestroy();
   });
 
+  it('should apply Leaflet styles to the existing map after a failed request', fakeAsync(() => {
+    loadCssSpy.and.callThrough();
+    const appendChildSpy = spyOn(document.head, 'appendChild');
+    fixture.detectChanges();
+    const map = fixture.nativeElement.querySelector('#interactiveMap');
+    expect(map).not.toBeNull();
+    const failedLink = appendChildSpy.calls.first().args[0] as HTMLLinkElement;
+    failedLink.dispatchEvent(new Event('error'));
+
+    tick(999);
+    const loader = TestBed.inject(LazyCssLoaderService);
+    expect(loader.loadCss(KNOWN_CSS.LEAFLET)).toBe(false);
+    expect(appendChildSpy).toHaveBeenCalledTimes(1);
+
+    tick(1);
+    expect(appendChildSpy).toHaveBeenCalledTimes(2);
+    const retry = appendChildSpy.calls.mostRecent().args[0] as HTMLLinkElement;
+    expect(retry.href).toBe(failedLink.href);
+    retry.dispatchEvent(new Event('load'));
+    expect(retry.media).toBe('all');
+    expect(fixture.nativeElement.querySelector('#interactiveMap')).toBe(map);
+    expect(loader.loadCss(KNOWN_CSS.LEAFLET)).toBe(false);
+  }));
+
   it('should initialise component when user adds interaction', () => {
     component.ngOnInit();
 
-    expect(
-      TestBed.inject(LazyCssLoaderService).loadCss
-    ).toHaveBeenCalledOnceWith(KNOWN_CSS.LEAFLET);
+    expect(loadCssSpy).toHaveBeenCalledOnceWith(KNOWN_CSS.LEAFLET);
 
     expect(component.coords).toEqual([45, 50]);
     expect(component.zoomLevel).toBe(10);
