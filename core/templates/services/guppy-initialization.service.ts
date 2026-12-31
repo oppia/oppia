@@ -16,7 +16,7 @@
  * @fileoverview Service for initializing guppy instances.
  */
 
-import {Injectable} from '@angular/core';
+import {Injectable, OnDestroy} from '@angular/core';
 
 import {MathInteractionsService} from 'services/math-interactions.service';
 import {
@@ -39,17 +39,71 @@ export class GuppyObject {
 @Injectable({
   providedIn: 'root',
 })
-export class GuppyInitializationService {
+export class GuppyInitializationService implements OnDestroy {
   private guppyInstances: GuppyObject[] = [];
   // The latest Guppy instance created for each div, so that re-initializing
   // a div doesn't add another focus listener to it.
   private guppyInstanceForDiv = new WeakMap<HTMLElement, Guppy>();
   private onScreenKeyboardShown = false;
+  private helpPanelListenersAdded = false;
   static interactionType: string;
   private static allowedVariables: string[] = [];
   private static tabKeyListenerIsAdded = false;
 
   constructor(private lazyCssLoaderService: LazyCssLoaderService) {}
+
+  private hideHelpPanels(): void {
+    document
+      .querySelectorAll<HTMLElement>('.guppy_help')
+      .forEach((helpPanel: HTMLElement) => {
+        // The scroll position can't be changed once the panel is hidden.
+        helpPanel.scrollTop = 0;
+        helpPanel.style.display = 'none';
+      });
+  }
+
+  // The listeners are kept in fields so that ngOnDestroy can remove them.
+  private readonly hideHelpPanelsOnResize = (): void => {
+    this.hideHelpPanels();
+  };
+
+  private readonly hideHelpPanelsOnScroll = (event: Event): void => {
+    const scrolledElement = event.target;
+    if (scrolledElement === document) {
+      // A panel moves with the page, so it stays under its editor when the
+      // page is scrolled. A modal does not move with the page, though, so the
+      // panel is hidden if a modal is open.
+      if (document.body.classList.contains('modal-open')) {
+        this.hideHelpPanels();
+      }
+      return;
+    }
+    if (
+      !(scrolledElement instanceof Element) ||
+      scrolledElement.querySelector('.guppy_active, .guppy_inactive') === null
+    ) {
+      return;
+    }
+    this.hideHelpPanels();
+  };
+
+  // Guppy positions a help panel only once, when it is opened, so the panel is
+  // hidden if its editor moves afterwards.
+  private hideHelpPanelsWhenEditorMoves(): void {
+    if (this.helpPanelListenersAdded) {
+      return;
+    }
+    window.addEventListener('resize', this.hideHelpPanelsOnResize);
+    // Scroll events do not bubble, so they are caught in the capture phase.
+    document.addEventListener('scroll', this.hideHelpPanelsOnScroll, true);
+    this.helpPanelListenersAdded = true;
+  }
+
+  ngOnDestroy(): void {
+    window.removeEventListener('resize', this.hideHelpPanelsOnResize);
+    document.removeEventListener('scroll', this.hideHelpPanelsOnScroll, true);
+    this.helpPanelListenersAdded = false;
+  }
 
   init(
     guppyDivClassName: string,
@@ -66,6 +120,7 @@ export class GuppyInitializationService {
     // Guppy instances are created, keeps those pages styled without having to
     // load the CSS on every page root. The loader deduplicates repeated calls.
     this.lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);
+    this.hideHelpPanelsWhenEditorMoves();
     for (let i = 0; i < guppyDivs.length; i++) {
       divId = 'guppy_' + Math.floor(Math.random() * 100000000);
       // Dynamically assigns a unique id to the guppy div.
