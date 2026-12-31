@@ -2511,6 +2511,24 @@ class TopicCommitLogEntryTests(test_utils.GenericTestBase):
             'Expected last_updated to be a datetime, received today',
         )
 
+    def test_naive_created_on_and_aware_last_updated_passes_validation(
+        self,
+    ) -> None:
+        self.commit_log_entry.created_on = datetime.datetime(2026, 1, 1)
+        self.commit_log_entry.last_updated = datetime.datetime(
+            2026, 1, 2, tzinfo=datetime.timezone.utc
+        )
+        self.commit_log_entry.validate()
+
+    def test_aware_created_on_and_naive_last_updated_passes_validation(
+        self,
+    ) -> None:
+        self.commit_log_entry.created_on = datetime.datetime(
+            2026, 1, 1, tzinfo=datetime.timezone.utc
+        )
+        self.commit_log_entry.last_updated = datetime.datetime(2026, 1, 2)
+        self.commit_log_entry.validate()
+
     def test_last_updated_before_created_on_fails_validation(self) -> None:
         self.commit_log_entry.last_updated = datetime.datetime(2025, 1, 1)
         self._assert_validation_error(

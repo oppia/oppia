@@ -3057,7 +3057,11 @@ class TopicCommitLogEntry:
                 'Expected last_updated to be a datetime, received %s'
                 % self.last_updated
             )
-        if self.last_updated < self.created_on:
+        # A naive datetime cannot be compared with a timezone-aware one, so
+        # both are converted to UTC first.
+        if utils.normalize_datetime_to_utc(
+            self.last_updated
+        ) < utils.normalize_datetime_to_utc(self.created_on):
             raise utils.ValidationError(
                 'Expected last_updated %s to not be earlier than created_on %s'
                 % (self.last_updated, self.created_on)
