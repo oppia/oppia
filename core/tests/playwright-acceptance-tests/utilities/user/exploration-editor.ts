@@ -228,6 +228,18 @@ const historyTableIndex = '.e2e-test-history-table-index';
 const historyListOptions = '.e2e-test-history-table-option';
 const downloadExplorationButton =
   'a.dropdown-item.e2e-test-download-exploration';
+const historyUserFilterSelector = 'oppia-history-tab input';
+const historyPaginationDesktopSelector =
+  '.e2e-test-desktop-history-pagination mat-select';
+const historyPaginationMobileSelector =
+  '.e2e-test-mobile-history-pagination mat-select';
+const versionComparisonSelect = '.e2e-test-version-comparasion-select';
+const graphDifferencesSelector = '.e2e-test-graph-diff-container';
+const resetGraphButton = '.e2e-test-reset-graph';
+const revertVersionButtonSelector = '.e2e-test-revert-version';
+const confirmRevertButtonSelector = '.e2e-test-confirm-revert';
+const dropdownMenuShown = '.dropdown-menu.show';
+const historyDateSelector = '.e2e-test-history-tab-commit-date';
 
 const totalPlaysCardSelector = '.total-plays';
 const openFeedbackCardSelector = '.total-open-feedback';
@@ -367,6 +379,25 @@ const confirmDeleteExplorationButton =
   '.e2e-test-really-delete-exploration-button';
 const creatorDashboardContainerSelector =
   '.e2e-test-creator-dashboard-container';
+
+// Help modal.
+const helpButtonSelector = '.e2e-test-help-button';
+const helpModalContainerSelector = '.e2e-test-help-modal-container';
+const helpModalHeaderSelector = '.e2e-test-help-modal-header';
+const helpPageLinkSelector = '.e2e-test-help-page-link';
+const editorTourButtonSelector = '.e2e-test-tour-button';
+const translationTourButtonSelector = '.e2e-test-translation-tour-button';
+
+// Shepherd (editor and translation tours). Steps that were already shown stay
+// in the DOM with the hidden attribute.
+const shepherdStepSelector = '.shepherd-element:not([hidden])';
+const shepherdTitleSelector = `${shepherdStepSelector} .shepherd-title`;
+const shepherdContentSelector = `${shepherdStepSelector} .shepherd-text`;
+const shepherdPrimaryButtonSelector = `${shepherdStepSelector} button.shepherd-button-primary`;
+const shepherdPreviousButtonSelector = `${shepherdStepSelector} button.shepherd-button-secondary`;
+// Shepherd adds the shepherd-target class to the element of the current step.
+const lastTranslationStepTargetSelector =
+  '#translationTabTutorialComplete.shepherd-target';
 
 export class ExplorationEditor extends BaseUser {
   private lostChangesDownload?: Download;
@@ -1560,6 +1591,67 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * This function creates an exploration with an interaction that is not
+   * supported on the mobile app (e.g. SetInput). This is useful for testing
+   * validation errors when adding mobile-unsupported explorations to stories.
+   * Starts at new Exploration Editor Page.
+   * Ends at same page, after adding the unsupported interaction and saving the
+   * draft.
+   */
+  async createSimpleUnsupportedExploration(): Promise<string> {
+    // Check if element to add interaction is visible (pre-check)
+    await this.expectElementToBeVisible(stateEditSelector);
+
+    await this.createMinimalExploration(
+      'This is a test Math Exploration',
+      INTERACTION_TYPES.SET_INPUT
+    );
+
+    const lastInteraction = 'Last Card';
+    await this.waitForElementToBeClickable(destinationCardSelector);
+    await this.select(destinationCardSelector, '/');
+    await this.expectElementToBeVisible(addStateInput);
+    await this.typeInInputField(addStateInput, lastInteraction);
+    await this.clickOnElementWithSelector(addNewResponseButton);
+    await this.expectElementToBeVisible(correctAnswerInTheGroupSelector);
+    await this.clickOnElementWithSelector(correctAnswerInTheGroupSelector);
+
+    await this.editDefaultResponseFeedbackInExplorationEditorPage(
+      'Wrong Answer. Please try again'
+    );
+    await this.navigateToCard(lastInteraction);
+    await this.createMinimalExploration(
+      'This is last card',
+      INTERACTION_TYPES.END_EXPLORATION
+    );
+
+    await this.saveExplorationDraft();
+    const explorationId = await this.publishExplorationWithMetadata(
+      'Simple Math Exploration',
+      'This is goal here',
+      'Mathematics'
+    );
+
+    // Check if publish button is disabled (post-check)
+    const publishButton = await this.page.$(saveChangesButton);
+    const isDisabled = await this.page.evaluate(
+      el => (el as HTMLButtonElement | null)?.disabled,
+      publishButton
+    );
+
+    if (isDisabled) {
+      showMessage('Publish Button is disabled, as expected');
+    } else {
+      showMessage(
+        'Publish Button is enabled and clickable, expected to be disabled'
+      );
+      throw new Error('Publish Button is enabled and clickable');
+    }
+
+    return explorationId;
+  }
+
+  /**
    * Customizes the number input interaction.
    * @param {boolean} allowOnlyPositiveInputs Whether to allow only positive inputs.
    */
@@ -1636,6 +1728,166 @@ export class ExplorationEditor extends BaseUser {
   async dismissWelcomeModal(failIfMissing: boolean = true): Promise<void> {
     const explorationEditor = new ExplorationEditorUtils(this);
     await explorationEditor.dismissWelcomeModal(failIfMissing);
+  }
+
+  /**
+   * Opens the help modal from the exploration editor navigation bar.
+   */
+  async clickOnHelpButton(): Promise<void> {
+    await this.expectElementToBeVisible(helpButtonSelector);
+    await this.clickOnElementWithSelector(helpButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector);
+  }
+
+  /**
+   * Verifies that the help modal title is as expected.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectHelpModalTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectTextContentToBe(helpModalHeaderSelector, expectedTitle);
+  }
+
+  /**
+   * Verifies that the help center button opens the user documentation in a new
+   * tab and closes the help modal.
+   */
+  async expectHelpCenterButtonToWorkProperly(): Promise<void> {
+    await this.clickLinkButtonToNewTab(
+      helpPageLinkSelector,
+      'Help center button',
+      testConstants.URLs.UserDocumentation,
+      'user documentation'
+    );
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+  }
+
+  /**
+   * Starts the exploration editor tour from the help modal.
+   */
+  async clickOnTakeATourButton(): Promise<void> {
+    await this.clickOnElementWithSelector(editorTourButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+    await this.expectElementToBeVisible(shepherdContentSelector);
+  }
+
+  /**
+   * Starts the translation tour from the help modal.
+   */
+  async clickOnTakeATranslationsTourButton(): Promise<void> {
+    await this.clickOnElementWithSelector(translationTourButtonSelector);
+    await this.expectElementToBeVisible(helpModalContainerSelector, false);
+  }
+
+  /**
+   * Verifies the title of the current tour step.
+   * @param {string} expectedTitle - The expected title.
+   */
+  async expectShepherdTitleToBe(expectedTitle: string): Promise<void> {
+    await this.expectTextContentToBe(shepherdTitleSelector, expectedTitle);
+  }
+
+  /**
+   * Verifies that the current tour step contains the given text.
+   * @param {string} expectedContent - The expected content.
+   */
+  async expectShepherdContentToContain(expectedContent: string): Promise<void> {
+    await this.expectTextContentToContain(
+      shepherdContentSelector,
+      expectedContent
+    );
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Prev" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdPreviousButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      shepherdPreviousButtonSelector,
+      visible
+    );
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Next" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdNextButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await expect(
+      this.page.locator(shepherdPrimaryButtonSelector, {hasText: 'Next'})
+    ).toBeVisible({visible});
+  }
+
+  /**
+   * Verifies whether the current tour step has a visible "Done" button.
+   * @param {boolean} visible - Whether the button should be visible.
+   */
+  async expectShepherdDoneButtonToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await expect(
+      this.page.locator(shepherdPrimaryButtonSelector, {hasText: 'Done'})
+    ).toBeVisible({visible});
+  }
+
+  /**
+   * Clicks a tour button and waits for another tour step to be shown.
+   * @param {string} buttonSelector - The selector of the button to click.
+   */
+  private async clickShepherdButtonAndWaitForNewStep(
+    buttonSelector: string
+  ): Promise<void> {
+    const currentTitle = await this.getTextContent(shepherdTitleSelector);
+    await this.clickOnElementWithSelector(buttonSelector);
+    await expect(this.page.locator(shepherdTitleSelector)).not.toHaveText(
+      currentTitle
+    );
+
+    // TODO(#28942): Remove this scroll once the last step of the translation
+    // tour scrolls to its element. Until then the step stays hidden on short
+    // screens, because its element is outside the viewport.
+    const lastTranslationStepTarget = this.page.locator(
+      lastTranslationStepTargetSelector
+    );
+    if ((await lastTranslationStepTarget.count()) > 0) {
+      await lastTranslationStepTarget.evaluate(element =>
+        element.scrollIntoView({block: 'center'})
+      );
+    }
+    await this.expectElementToBeVisible(shepherdStepSelector);
+  }
+
+  /**
+   * Moves to the next tour step.
+   */
+  async continueToNextShepherdStep(): Promise<void> {
+    await this.expectShepherdNextButtonToBeVisible();
+    await this.clickShepherdButtonAndWaitForNewStep(
+      shepherdPrimaryButtonSelector
+    );
+  }
+
+  /**
+   * Moves to the previous tour step.
+   */
+  async continueToPreviousShepherdStep(): Promise<void> {
+    await this.expectShepherdPreviousButtonToBeVisible();
+    await this.clickShepherdButtonAndWaitForNewStep(
+      shepherdPreviousButtonSelector
+    );
+  }
+
+  /**
+   * Finishes the tour from its last step and waits for the tour to close.
+   */
+  async finishShepherd(): Promise<void> {
+    await this.expectShepherdDoneButtonToBeVisible();
+    await this.clickOnElementWithSelector(shepherdPrimaryButtonSelector);
+    await this.expectElementToBeVisible(shepherdStepSelector, false);
   }
 
   /**
@@ -4599,6 +4851,143 @@ export class ExplorationEditor extends BaseUser {
       currentOutcomeDestinationSelector,
       expectedDestination
     );
+  }
+
+  /**
+   * Searches for a user in the history tab.
+   * @param {string} username - The username to filter by.
+   */
+  async searchUserInHistoryTab(username: string): Promise<void> {
+    await this.expectElementToBeVisible(historyUserFilterSelector);
+    const filterInput = this.page.locator(historyUserFilterSelector);
+    await filterInput.fill(username);
+    await filterInput.press('Enter');
+    // Angular applies the user filter on change events after programmatic fill.
+    await filterInput.dispatchEvent('change');
+  }
+
+  /**
+   * Verifies that the number of visible history items matches expectations.
+   * @param {number} numberOfItems - The expected number of history items.
+   */
+  async expectNumberOfHistoryItemsToBe(numberOfItems: number): Promise<void> {
+    await expect(this.page.locator(historyListContent)).toHaveCount(
+      numberOfItems
+    );
+  }
+
+  /**
+   * Changes the pagination size in the history tab.
+   * @param {number} numberOfPages - The page size option to select.
+   */
+  async changePaginationInHistoryTabTo(numberOfPages: number): Promise<void> {
+    const selector = this.isViewportAtMobileWidth()
+      ? historyPaginationMobileSelector
+      : historyPaginationDesktopSelector;
+    await this.expectElementToBeVisible(selector);
+    await this.clickOnElementWithSelector(selector);
+    await this.selectMatOption(numberOfPages.toString(), true);
+    await expect(this.page.locator(selector)).toContainText(
+      numberOfPages.toString()
+    );
+  }
+
+  /**
+   * Compares two exploration versions in the history tab.
+   * @param {string} version1 - The first version number.
+   * @param {string} version2 - The second version number.
+   */
+  async compareExplorationVersionsInHistoryTab(
+    version1: string,
+    version2: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(versionComparisonSelect);
+    const versionSelects = this.page.locator(versionComparisonSelect);
+
+    await versionSelects.nth(0).click();
+    await this.selectMatOption(version1, true);
+
+    await versionSelects.nth(1).click();
+    await this.selectMatOption(version2, true);
+
+    await expect(versionSelects.nth(0)).toContainText(version1);
+    await expect(versionSelects.nth(1)).toContainText(version2);
+  }
+
+  /**
+   * Expects the version comparison graph differences to be visible or hidden.
+   * @param {boolean} visible - Whether the graph differences should be visible.
+   */
+  async expectGraphDifferencesToBeVisible(
+    visible: boolean = true
+  ): Promise<void> {
+    await this.expectElementToBeVisible(graphDifferencesSelector, visible);
+  }
+
+  /**
+   * Resets the graph differences in the history tab.
+   */
+  async resetGraphDifferenceInHistoryTab(): Promise<void> {
+    await this.clickOnElementWithSelector(resetGraphButton);
+    await this.expectGraphDifferencesToBeVisible(false);
+  }
+
+  /**
+   * Verifies that the exploration history commit date matches the expected format.
+   */
+  async expectExplorationHistoryDateHasProperFormat(): Promise<void> {
+    await this.expectElementToBeVisible(historyDateSelector);
+    const dateString = (
+      (await this.page.locator(historyDateSelector).first().textContent()) ?? ''
+    ).trim();
+    const pattern =
+      /^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) \d{1,2}, \d{1,2}:\d{2} (AM|PM)$/;
+    if (!pattern.test(dateString)) {
+      throw new Error(`The date "${dateString}" isn't formatted properly.`);
+    }
+  }
+
+  /**
+   * Reverts the exploration to an older version in the history tab.
+   * @param {string} version - The version number to revert to.
+   */
+  async revertExplorationToVersion(version: string): Promise<void> {
+    await this.expectElementToBeVisible(historyListContent);
+    const latestVersionText =
+      (await this.page.locator(historyTableIndex).first().textContent()) ?? '';
+    const currentVersion = parseInt(
+      latestVersionText.replace('.', '').trim(),
+      10
+    );
+
+    const escapedVersion = version.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchingRow = this.page
+      .locator(historyListContent)
+      .filter({
+        has: this.page.locator(historyTableIndex, {
+          hasText: new RegExp(`^\\s*${escapedVersion}\\.?\\s*$`),
+        }),
+      })
+      .first();
+    if ((await matchingRow.count()) === 0) {
+      throw new Error(`Version ${version} not found in history tab.`);
+    }
+
+    const optionsButton = matchingRow.locator(historyListOptions);
+    await optionsButton.waitFor({state: 'visible'});
+    await optionsButton.click();
+
+    await this.clickOnElementWithSelector(
+      `${dropdownMenuShown} ${revertVersionButtonSelector}`
+    );
+    await this.expectElementToBeVisible(confirmRevertButtonSelector);
+    await this.clickAndWaitForNavigation(confirmRevertButtonSelector, true);
+
+    const expectedNewVersion = (currentVersion + 1).toString();
+    await expect(this.page.locator(historyTableIndex).first()).toContainText(
+      expectedNewVersion
+    );
+    await this.expectElementToBeVisible(confirmRevertButtonSelector, false);
   }
 }
 
