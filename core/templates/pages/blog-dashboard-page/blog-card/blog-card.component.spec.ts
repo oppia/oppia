@@ -96,6 +96,7 @@ describe('Blog Dashboard Tile Component', () => {
 
   it('should create', () => {
     expect(component).toBeDefined();
+    expect(component.isInPreviewModal).toBe(false);
   });
 
   it('should get formatted date string from the timestamp in milliseconds', () => {

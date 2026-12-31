@@ -44,7 +44,7 @@
         </ul>
       </div>
     </div>
-    <background-banner></background-banner>
+    <background-banner [isTopicViewerPage]="true"></background-banner>
     <div class="topic-viewer-page-content" *ngIf="!topicIsLoading">
       <div *ngIf="activeView === VIEW_NAMES.STORY" class="e2e-test-lessons-tab-container">
         <stories-list *ngIf="canonicalStorySummaries.length"

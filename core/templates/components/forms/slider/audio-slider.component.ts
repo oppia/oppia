@@ -21,6 +21,7 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
 @Component({
   selector: 'oppia-audio-slider',
   template: `<mat-slider
+    class="oppia-audio-slider"
     color="accent"
     [value]="value"
     style="width: 100%;"

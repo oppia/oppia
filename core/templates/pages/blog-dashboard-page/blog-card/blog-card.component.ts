@@ -38,6 +38,7 @@ export class BlogCardComponent implements OnInit {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() blogPostSummary!: BlogPostSummary;
   @Input() shownOnblogPostPage!: boolean;
+  @Input() isInPreviewModal: boolean = false;
   authorProfilePicPngUrl!: string;
   authorProfilePicWebpUrl!: string;
   thumbnailUrl: string = '';

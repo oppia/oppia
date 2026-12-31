@@ -1,0 +1,88 @@
+:host(.oppia-blog-post-rte-display) h1 {
+  color: #333;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 30px;
+  margin-bottom: 1rem;
+}
+
+:host(.oppia-blog-post-rte-display) p {
+  color: #333;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 30px;
+}
+
+:host(.oppia-blog-post-rte-display) ol {
+  color: #333;
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 20px;
+  font-weight: 300;
+  letter-spacing: 0;
+  line-height: 30px;
+}
+
+:host(.oppia-blog-post-rte-display) strong {
+  font-weight: 600;
+}
+
+:host(.oppia-blog-post-rte-display) blockquote {
+  box-shadow: inset 3px 0 0 0 rgb(41 41 41);
+  margin-left: 20px;
+  padding-left: 23px;
+}
+
+@media (max-width: 920px) {
+  :host(.oppia-blog-post-rte-display) p {
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 20px;
+  }
+
+  :host(.oppia-blog-post-rte-display) ol {
+    font-size: 16px;
+    font-weight: 300;
+    line-height: 20px;
+  }
+
+  :host(.oppia-blog-post-rte-display) strong {
+    font-weight: 600;
+  }
+
+  :host(.oppia-blog-post-rte-display) h1 {
+    font-size: 18px;
+    line-height: 26px;
+    margin-bottom: 1rem;
+    margin-top: 1rem;
+  }
+}
+
+@media (max-width: 700px) {
+  :host(.oppia-blog-post-rte-display) p {
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 18px;
+    margin-bottom: 12px;
+  }
+
+  :host(.oppia-blog-post-rte-display) ol {
+    font-size: 12px;
+    font-weight: 300;
+    line-height: 18px;
+  }
+
+  :host(.oppia-blog-post-rte-display) strong {
+    font-weight: 600;
+  }
+
+  :host(.oppia-blog-post-rte-display) h1 {
+    font-size: 13px;
+    line-height: 24px;
+    margin-bottom: 1rem;
+    margin-top: 0.5rem;
+  }
+}
