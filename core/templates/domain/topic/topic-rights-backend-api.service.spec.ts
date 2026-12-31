@@ -256,7 +256,10 @@ describe('Topic rights backend API service', () => {
   it('should keep the cached topic rights if publishing fails', fakeAsync(() => {
     topicRightsBackendApiService.cacheTopicRights(
       topicId,
-      TopicRights.createFromBackendDict(sampleTopicRightsDict)
+      TopicRights.createFromBackendDict({
+        ...sampleTopicRightsDict,
+        published: false,
+      })
     );
 
     topicRightsBackendApiService
@@ -268,8 +271,26 @@ describe('Topic rights backend API service', () => {
     req.flush({error: 'Error'}, {status: 401, statusText: ''});
     flushMicrotasks();
 
+    expect(successHandler).not.toHaveBeenCalled();
     expect(failHandler).toHaveBeenCalledWith('Error');
     expect(topicRightsBackendApiService.isCached(topicId)).toBeTrue();
+
+    // The next load should come from the cache and still be unpublished.
+    const loadSuccessHandler = jasmine.createSpy('loadSuccess');
+    const loadFailHandler = jasmine.createSpy('loadFail');
+    topicRightsBackendApiService
+      .loadTopicRightsAsync(topicId)
+      .then(loadSuccessHandler, loadFailHandler);
+    flushMicrotasks();
+
+    httpTestingController.expectNone(
+      '/rightshandler/get_topic_rights/' + topicId
+    );
+    expect(loadFailHandler).not.toHaveBeenCalled();
+    expect(loadSuccessHandler).toHaveBeenCalledTimes(1);
+    const topicRights: TopicRights =
+      loadSuccessHandler.calls.mostRecent().args[0];
+    expect(topicRights.isPublished()).toBeFalse();
   }));
 
   it('should send a topic rights mail', fakeAsync(() => {
