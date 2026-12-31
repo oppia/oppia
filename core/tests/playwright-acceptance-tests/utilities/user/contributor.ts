@@ -124,22 +124,6 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
-   * Filters translation opportunities by topic.
-   * @param topicName - The topic to select.
-   */
-  async filterContentByTopic(topicName: string): Promise<void> {
-    await this.page.locator(selectedTopicSelector).click();
-    await this.page
-      .locator(topicOptionSelector)
-      .filter({has: this.page.getByText(topicName, {exact: true})})
-      .click();
-    await expect(this.page.locator(selectedTopicSelector)).toHaveText(
-      topicName
-    );
-    await this.waitForOpportunitiesToLoad();
-  }
-
-  /**
    * Filters translation opportunities by entity type.
    * @param contentType - The type of content to show.
    */
@@ -211,6 +195,22 @@ export class Contributor extends ExplorationEditor {
     await this.clickOnElementWithSelector(languageSelector);
     await this.waitForPageToFullyLoad();
     await this.expectElementToBeVisible(languageOptionSelector);
+  }
+
+  /**
+   * Filters content by topic.
+   * @param {string} topicName - The name of the topic to filter by.
+   */
+  async filterContentByTopic(topicName: string): Promise<void> {
+    await this.page.locator(selectedTopicSelector).click();
+    await this.page
+      .locator(topicOptionSelector)
+      .filter({has: this.page.getByText(topicName, {exact: true})})
+      .click();
+    await expect(this.page.locator(selectedTopicSelector)).toHaveText(
+      topicName
+    );
+    await this.waitForOpportunitiesToLoad();
   }
 
   /**
@@ -299,6 +299,41 @@ export class Contributor extends ExplorationEditor {
       `Success: Opportunity for ${heading} in ${subheading} not found.`
     );
     return null;
+  }
+
+  /**
+   * Verifies, with automatic retries, whether an opportunity card is shown.
+   *
+   * Unlike expectOpportunityToBePresent, this keeps retrying until the list
+   * re-renders after a filter change, so it is safe right after filtering.
+   *
+   * @param {string} heading - The heading of the opportunity.
+   * @param {string} subheading - The subheading of the opportunity.
+   * @param {boolean} visible - Whether the opportunity should be shown.
+   */
+  async expectOpportunityCardToBeVisible(
+    heading: string,
+    subheading: string,
+    visible: boolean = true
+  ): Promise<void> {
+    const opportunityCards = this.page
+      .locator(opportunityItemSelector)
+      .filter({
+        has: this.page
+          .locator(opportunityItemHeadingSelector)
+          .filter({hasText: heading}),
+      })
+      .filter({
+        has: this.page
+          .locator(opportunitySubHeadingSelector)
+          .filter({hasText: subheading}),
+      });
+
+    if (visible) {
+      await expect(opportunityCards.first()).toBeVisible();
+    } else {
+      await expect(opportunityCards).toHaveCount(0);
+    }
   }
 
   /**

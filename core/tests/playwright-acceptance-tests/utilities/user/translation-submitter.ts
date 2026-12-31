@@ -28,6 +28,8 @@ const textInputSelector = '.e2e-test-text-input';
 const saveButtonSelector = '.e2e-test-save-button';
 const closeModalButtonSelector = '.e2e-test-close-modal-button';
 const instructionSelector = '.oppia-translatable-text-section strong';
+const autoTranslateButtonSelector = '.e2e-test-auto-translate-button';
+const autoTranslateWarningSelector = '.oppia-auto-translate-warning-box';
 
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
@@ -196,6 +198,16 @@ export class TranslationSubmitter extends BaseUser {
     await expect(
       this.page.locator(translateTextModalHeaderContainerSelector)
     ).toBeHidden();
+  }
+
+  /** Clicks the Auto-translate button in the translation modal. */
+  async clickOnAutoTranslateButton(): Promise<void> {
+    await this.clickOnElementWithSelector(autoTranslateButtonSelector);
+  }
+
+  /** Verifies that the auto-translate warning box is shown. */
+  async expectAutoTranslateWarningToBeVisible(): Promise<void> {
+    await expect(this.page.locator(autoTranslateWarningSelector)).toBeVisible();
   }
 }
 
