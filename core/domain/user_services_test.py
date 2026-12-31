@@ -208,7 +208,13 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
     def test_record_user_created_an_exploration_for_nonexistent_user(
         self,
     ) -> None:
-        user_services.record_user_created_an_exploration('nonexistent_user_id')
+        swap_save_user_settings = self.swap_with_checks(
+            user_services, 'save_user_settings', lambda *_: None, called=False
+        )
+        with swap_save_user_settings:
+            user_services.record_user_created_an_exploration(
+                'nonexistent_user_id'
+            )
 
         self.assertIsNone(
             user_services.get_user_settings('nonexistent_user_id', strict=False)
@@ -217,12 +223,23 @@ class UserServicesUnitTests(test_utils.GenericTestBase):
     def test_remove_contribution_reviewer_for_user_without_rights(
         self,
     ) -> None:
-        user_services.remove_contribution_reviewer('nonexistent_user_id')
+        user_id = user_services.create_new_user(
+            'auth_id_without_rights', 'no_rights@example.com'
+        ).user_id
+        self.assertIsNone(
+            user_models.UserContributionRightsModel.get_by_id(user_id)
+        )
+        swap_update_reviewer_counts = self.swap_with_checks(
+            user_services,
+            '_update_reviewer_counts_in_community_contribution_stats',
+            lambda *_: None,
+            called=False,
+        )
+        with swap_update_reviewer_counts:
+            user_services.remove_contribution_reviewer(user_id)
 
         self.assertIsNone(
-            user_models.UserContributionRightsModel.get_by_id(
-                'nonexistent_user_id'
-            )
+            user_models.UserContributionRightsModel.get_by_id(user_id)
         )
 
     def test_get_username_for_nonexistent_user(self) -> None:
@@ -3894,6 +3911,9 @@ class UserDashboardStatsTests(test_utils.GenericTestBase):
     def test_migrate_dashboard_stats_to_latest_schema_with_latest_version(
         self,
     ) -> None:
+        # CURRENT_DASHBOARD_STATS_SCHEMA_VERSION is 1, so there is no older
+        # schema to migrate from yet. This checks that a model at the
+        # current version passes the version check and is left unchanged.
         user_stats_model = user_models.UserStatsModel.get_or_create('id_x')
         user_stats_model.schema_version = (
             feconf.CURRENT_DASHBOARD_STATS_SCHEMA_VERSION
