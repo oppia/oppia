@@ -3695,6 +3695,55 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             ]
         )
 
+    def test_extra_topics_in_reviewer_totals_are_reported(self) -> None:
+        # The reviewer only has stats for 'topic1'. The topic 'topic2' exists,
+        # and 'deleted_topic' does not.
+        topic_ids = ['topic1', 'topic2', 'deleted_topic']
+        translation_total, question_total = self._create_total_stats_models(
+            'hi', 'reviewer'
+        )[1::2]
+        # The helper returns the models as BaseModel, so their types are narrowed
+        # down for mypy type checking.
+        assert isinstance(
+            translation_total,
+            suggestion_models.TranslationReviewerTotalContributionStatsModel,
+        )
+        assert isinstance(
+            question_total,
+            suggestion_models.QuestionReviewerTotalContributionStatsModel,
+        )
+        translation_total.topic_ids_with_translation_reviews = topic_ids
+        question_total.topic_ids_with_question_reviews = topic_ids
+        self.put_multi(
+            [translation_total, question_total]
+            + self._create_review_stats_models('reviewer', 'topic1')
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='Invalid Total Translation Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Invalid translation reviewer total '
+                        'hi.reviewer: extra topic_ids '
+                        '[\'deleted_topic\', \'topic2\']": 1'
+                    )
+                ),
+                job_run_result.JobRunResult(
+                    stdout='Invalid Total Question Reviewer Models FAILED: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "Invalid question reviewer total reviewer: '
+                        'extra topic_ids '
+                        '[\'deleted_topic\', \'topic2\']": 1'
+                    )
+                ),
+            ]
+        )
+
     def test_reviewers_that_should_have_no_total_are_skipped(self) -> None:
         self.put_multi(
             self._create_review_stats_models('reviewer', 'deleted_topic')

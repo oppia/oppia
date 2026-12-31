@@ -2300,11 +2300,18 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             for field, expected_value in expected_values.items()
             if getattr(total, field) != expected_value
         ]
-        missing_topic_ids = {
+        expected_topic_ids = {
             stats_model.topic_id for stats_model in valid_review_stats
-        } - set(getattr(total, 'topic_ids_with_%s_reviews' % content_type))
+        }
+        total_topic_ids = set(
+            getattr(total, 'topic_ids_with_%s_reviews' % content_type)
+        )
+        missing_topic_ids = expected_topic_ids - total_topic_ids
         if missing_topic_ids:
             errors.append('missing topic_ids %s' % sorted(missing_topic_ids))
+        extra_topic_ids = total_topic_ids - expected_topic_ids
+        if extra_topic_ids:
+            errors.append('extra topic_ids %s' % sorted(extra_topic_ids))
 
         if errors:
             return [
