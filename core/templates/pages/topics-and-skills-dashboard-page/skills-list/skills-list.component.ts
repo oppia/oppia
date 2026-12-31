@@ -160,6 +160,7 @@ export class SkillsListComponent {
   }
 
   unassignSkill(skillId: string): void {
+    const opener = document.activeElement as HTMLElement | null;
     let modalRef: NgbModalRef = this.ngbModal.open(
       UnassignSkillFromTopicsModalComponent,
       {
@@ -206,15 +207,14 @@ export class SkillsListComponent {
         }
       },
       () => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
-        // No further action is needed.
+        this.scheduleRestoreFocus(skillId, opener);
       }
     );
   }
 
   assignSkillToTopic(skill: AugmentedSkillSummary): void {
     let skillId: string = skill.id;
+    const opener = document.activeElement as HTMLElement | null;
     // Topics are passed as SelectableTopicSummary so that the select-topics
     // component can track the user's selection via its isSelected flag.
     let topicSummaries: SelectableTopicSummary[] = this.editableTopicSummaries
@@ -270,8 +270,7 @@ export class SkillsListComponent {
         }
       },
       (topicIds?: string[]) => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
+        this.scheduleRestoreFocus(skillId, opener);
         if (!topicIds) {
           return;
         }
@@ -297,6 +296,7 @@ export class SkillsListComponent {
       this.skillsCategorizedByTopics;
     let untriagedSkillSummaries: SkillSummary[] = this.untriagedSkillSummaries;
     let allowSkillsFromOtherTopics: boolean = true;
+    const opener = document.activeElement as HTMLElement | null;
 
     let modalRef: NgbModalRef = this.ngbModal.open(MergeSkillModalComponent, {
       backdrop: 'static',
@@ -336,9 +336,7 @@ export class SkillsListComponent {
           );
       },
       () => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
-        // No further action is needed.
+        this.scheduleRestoreFocus(skill.id, opener);
       }
     );
   }
@@ -357,6 +355,15 @@ export class SkillsListComponent {
     } else if (!this.selectedIndex) {
       this.activeEditOptionsTrigger = null;
     }
+  }
+
+  private scheduleRestoreFocus(
+    skillId: string,
+    opener: HTMLElement | null
+  ): void {
+    setTimeout(() => {
+      this.focusEditOptionsTrigger(skillId, opener);
+    }, 0);
   }
 
   private focusEditOptionsTrigger(

@@ -420,6 +420,7 @@ describe('Skills List Component', () => {
         augmentedSkillSummaryBackendDict
       )
     );
+    tick();
   }));
 
   it('should unassign skill', fakeAsync(() => {
@@ -442,6 +443,7 @@ describe('Skills List Component', () => {
     );
     mockNgbModal.success = false;
     componentInstance.unassignSkill('skill_id');
+    tick();
   }));
 
   it('should assign skill to topic', fakeAsync(() => {
@@ -742,5 +744,113 @@ describe('Skills List Component', () => {
     tick();
     fixture.detectChanges();
     expect(document.activeElement).toBe(mobileTrigger);
+  }));
+
+  it('should restore focus to visible skill control when Assign, Unassign, or Merge modals are dismissed across layouts', fakeAsync(() => {
+    const skillOne = AugmentedSkillSummary.createFromBackendDict({
+      ...augmentedSkillSummaryBackendDict,
+      id: 'skill_1',
+      description: 'Add fractions',
+      topic_names: [],
+    });
+    const skillTwo = AugmentedSkillSummary.createFromBackendDict({
+      ...augmentedSkillSummaryBackendDict,
+      id: 'skill_2',
+      description: 'Multiply decimals',
+      topic_names: ['Math'],
+    });
+    componentInstance.skillSummaries = [skillOne, skillTwo];
+    componentInstance.editableTopicSummaries = [
+      CreatorTopicSummary.createFromBackendDict({
+        topic_model_created_on: 1,
+        uncategorized_skill_count: 0,
+        canonical_story_count: 0,
+        id: 'topic_1',
+        is_published: true,
+        total_skill_count: 1,
+        total_published_node_count: 0,
+        can_edit_topic: true,
+        can_edit_question: true,
+        topic_model_last_updated: 1,
+        additional_story_count: 0,
+        name: 'Math',
+        classroom: 'math',
+        version: 1,
+        description: 'Desc',
+        subtopic_count: 0,
+        language_code: 'en',
+        url_fragment: 'math',
+        thumbnail_filename: 'img.svg',
+        thumbnail_bg_color: '#C6DCDA',
+        total_upcoming_chapters_count: 0,
+        total_overdue_chapters_count: 0,
+        total_chapter_counts_for_each_story: [],
+        published_chapter_counts_for_each_story: [],
+      }),
+    ];
+    componentInstance.mergeableSkillSummaries = [skillTwo];
+    fixture.detectChanges();
+
+    const desktopTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll(
+        '.e2e-test-skill-edit-box button.skill-edit-box-icon'
+      );
+    const mobileTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll(
+        '.e2e-test-mobile-skills-option button.skill-edit-box-icon'
+      );
+    const desktopTable = desktopTriggers[0].closest('table') as HTMLElement;
+    const mobileList = mobileTriggers[0].closest(
+      '.skills-list-mobile'
+    ) as HTMLElement;
+    const ngbModal = TestBed.inject(NgbModal);
+    let rejectModal!: () => void;
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: {},
+        result: new Promise((_resolve, reject) => {
+          rejectModal = reject;
+        }),
+      } as NgbModalRef;
+    });
+
+    // Assign opened from UNASSIGNED button, viewport crosses <= 768px while open.
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+    const unassignedBtn: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.skill-topic-unassigned');
+    unassignedBtn.focus();
+    unassignedBtn.click();
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+    rejectModal();
+    tick();
+    expect(document.activeElement).toBe(mobileTriggers[0]);
+
+    // Unassign opened from visible menu item stays on opener when layout unchanged.
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+    desktopTriggers[1].click();
+    fixture.detectChanges();
+    const unassignBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-unassign-skill-button'
+    );
+    unassignBtn.focus();
+    unassignBtn.click();
+    rejectModal();
+    tick();
+    expect(document.activeElement).toBe(unassignBtn);
+
+    // Merge crosses <= 768px while open and restores focus to mobile skill trigger.
+    const mergeBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-merge-skills-button'
+    );
+    mergeBtn.focus();
+    mergeBtn.click();
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+    rejectModal();
+    tick();
+    expect(document.activeElement).toBe(mobileTriggers[1]);
   }));
 });
