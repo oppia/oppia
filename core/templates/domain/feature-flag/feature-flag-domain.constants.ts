@@ -17,10 +17,6 @@
  */
 
 export const FeatureFlagDomainConstants = {
-  // Url for the dummy backend handler gated by the
-  // dummy_feature_flag_for_e2e_tests.
-  DUMMY_HANDLER_URL: '/feature_flag_dummy_handler',
-
   // Url for the backend handler for evaluation of platform features.
   FEATURE_FLAGS_EVALUATION_HANDLER_URL: '/feature_flags_evaluation_handler',
 

@@ -55,8 +55,6 @@ const jobInputField = '.mat-input-element';
 const jobOutputRowSelector = '.mat-row';
 const beamJobRunOutputSelector = '.beam-job-run-output';
 
-const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
-
 const navbarElementSelector = '.oppia-clickable-navbar-element';
 const promoBarToggleSelector = '#mat-slide-toggle-1';
 const promoMessageInputSelector = '.mat-input-element';
@@ -708,37 +706,6 @@ export class ReleaseCoordinator extends BaseUser {
         );
       expect(rolloutPercentageInputValue).toBe(value.toString());
     }
-  }
-
-  /**
-   * Verifies the status of the Dummy Handler in the Features Tab.
-   * If true, the function will verify that the Dummy Handler is enabled.
-   * If false, it will verify that the Dummy Handler is disabled.
-   * @param {boolean} enabled - Expected status of the Dummy Handler.
-   */
-  async verifyDummyHandlerStatusInFeaturesTab(enabled: boolean): Promise<void> {
-    await this.navigateToReleaseCoordinatorPage();
-    await this.navigateToFeaturesTab();
-
-    try {
-      await this.page.waitForSelector(agDummyFeatureIndicator, {timeout: 5000});
-
-      if (!enabled) {
-        throw new Error(
-          'Dummy handler is expected to be disabled but it is enabled'
-        );
-      }
-    } catch (error) {
-      if (enabled) {
-        throw new Error(
-          'Dummy handler is expected to be enabled but it is disabled'
-        );
-      }
-    }
-
-    showMessage(
-      `Dummy handler is ${enabled ? 'enabled' : 'disabled'}, as expected`
-    );
   }
 
   /**

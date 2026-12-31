@@ -34,7 +34,6 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import cloneDeep from 'lodash/cloneDeep';
 
 import {FeaturesTabComponent} from 'pages/release-coordinator-page/features-tab/features-tab.component';
-import {FeatureFlagDummyBackendApiService} from 'domain/feature-flag/feature-flag-dummy-backend-api.service';
 import {
   FeatureFlagBackendApiService,
   FeatureFlagsResponse,
@@ -917,37 +916,5 @@ describe('Release coordinator page feature tab', function () {
       mockDummyFeatureFlagForE2ETestsStatus(false);
       expect(component.dummyFeatureFlagForE2eTestsIsEnabled).toBe(false);
     });
-  });
-
-  describe('.reloadDummyHandlerStatusAsync', () => {
-    let dummyApiService: FeatureFlagDummyBackendApiService;
-
-    let dummyApiSpy: jasmine.Spy;
-
-    beforeEach(() => {
-      dummyApiService = TestBed.inject(FeatureFlagDummyBackendApiService);
-
-      dummyApiSpy = spyOn(dummyApiService, 'isHandlerEnabled').and.resolveTo();
-    });
-
-    it('should not request dummy handler if the dummy feature is disabled', fakeAsync(() => {
-      mockDummyFeatureFlagForE2ETestsStatus(false);
-
-      component.reloadDummyHandlerStatusAsync();
-
-      flushMicrotasks();
-
-      expect(dummyApiSpy).not.toHaveBeenCalled();
-    }));
-
-    it('should request dummy handler if the dummy feature is enabled', fakeAsync(() => {
-      mockDummyFeatureFlagForE2ETestsStatus(true);
-
-      component.reloadDummyHandlerStatusAsync();
-
-      flushMicrotasks();
-
-      expect(dummyApiSpy).toHaveBeenCalled();
-    }));
   });
 });

@@ -1344,9 +1344,6 @@ URLS = [
         feature_flag.FeatureFlagsEvaluationHandler,
     ),
     get_redirect_route(
-        r'/feature_flag_dummy_handler', feature_flag.FeatureFlagDummyHandler
-    ),
-    get_redirect_route(
         r'%s'
         % (android_validation_constants.INCOMING_ANDROID_FEEDBACK_REPORT_URL),
         incoming_app_feedback_report.IncomingAndroidFeedbackReportHandler,
