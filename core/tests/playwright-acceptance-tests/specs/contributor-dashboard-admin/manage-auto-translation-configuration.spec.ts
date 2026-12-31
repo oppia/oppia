@@ -21,6 +21,7 @@
 import {test, expect} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {SuperAdmin} from '../../utilities/user/super-admin';
+import {TranslationAdmin} from '../../utilities/user/translation-admin';
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 import testConstants from '../../utilities/common/test-constants';
 
@@ -28,7 +29,7 @@ const autoTranslationFeatureFlagName =
   'enable_automatic_translation_suggestions';
 
 test.describe('Contributor Dashboard Admin - Translation Configuration', function () {
-  let superAdmin: SuperAdmin;
+  let superAdmin: SuperAdmin & TranslationAdmin;
   let releaseCoordinator: ReleaseCoordinator;
 
   test.beforeAll(async function ({browser}) {
@@ -43,21 +44,12 @@ test.describe('Contributor Dashboard Admin - Translation Configuration', functio
     );
     await releaseCoordinator.enableFeatureFlag(autoTranslationFeatureFlagName);
 
-    // createNewSuperAdmin already assigns and verifies the translation
-    // admin role, so only the check is needed here.
     superAdmin = await UserFactory.createNewSuperAdmin(browser);
-    if (!superAdmin.username) {
-      throw new Error('Super admin username is null.');
-    }
-    await superAdmin.expectUserToHaveRole(
-      superAdmin.username,
-      testConstants.Roles.TRANSLATION_ADMIN
-    );
   });
 
   test('should allow the admin to enable auto-translation and map providers', async function () {
     // 1. Navigate to the contributor dashboard admin page.
-    await superAdmin.navigateToContributorDashboardAdminPageAsSuperAdmin();
+    await superAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
 
     // 2. Enable automatic translation suggestions.
     await superAdmin.enableAutoTranslation();

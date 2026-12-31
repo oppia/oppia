@@ -50,8 +50,6 @@ const justifyContentDiv = 'div.justify-content-between';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
 
 // Contributor dashboard admin page: translation configuration tab.
-const contributorDashboardAdminUrl =
-  testConstants.URLs.ContributorDashboardAdmin;
 const autoTranslationToggleInputSelector =
   '.e2e-test-auto-translation-toggle input';
 const autoTranslationToggleLabelSelector =
@@ -60,6 +58,7 @@ const languageDropdownSelector = '.e2e-test-language-dropdown';
 const providerDropdownSelector = '.e2e-test-provider-dropdown';
 const addMappingButtonSelector = '.e2e-test-add-mapping-btn';
 const mappingRowSelector = '.e2e-test-mapping-row';
+const translationConfigurationUrl = '/translation-provider-mapping';
 
 const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
@@ -351,21 +350,29 @@ export class SuperAdmin extends LoggedInUser {
   }
 
   /**
-   * Navigates to the contributor dashboard admin page as a super admin.
-   * Named with the "AsSuperAdmin" suffix because
-   * navigateToContributorDashboardAdminPage already exists on QuestionAdmin
-   * and method names must be unique across roles.
-   */
-  async navigateToContributorDashboardAdminPageAsSuperAdmin(): Promise<void> {
-    await this.goto(contributorDashboardAdminUrl);
-  }
-
-  /**
    * Returns the selector of the remove button for a language's mapping.
    * @param {string} languageCode - The language code of the mapping.
    */
   private getRemoveMappingButtonSelector(languageCode: string): string {
     return `.e2e-test-remove-mapping-btn[aria-label="Remove ${languageCode}"]`;
+  }
+
+  /**
+   * Clicks an element which saves the translation configuration, and waits
+   * for the save request to succeed.
+   * @param {string} selector - The selector of the element to click.
+   */
+  private async clickAndWaitForTranslationConfigurationSave(
+    selector: string
+  ): Promise<void> {
+    const responsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes(translationConfigurationUrl) &&
+        response.request().method() === 'PUT' &&
+        response.status() === 200
+    );
+    await this.clickOnElementWithSelector(selector);
+    await responsePromise;
   }
 
   /**
@@ -383,7 +390,9 @@ export class SuperAdmin extends LoggedInUser {
       .locator(autoTranslationToggleInputSelector)
       .isChecked();
     if (!isChecked) {
-      await this.clickOnElementWithSelector(autoTranslationToggleLabelSelector);
+      await this.clickAndWaitForTranslationConfigurationSave(
+        autoTranslationToggleLabelSelector
+      );
     }
     // The language dropdown is disabled until the feature is enabled.
     await this.page.waitForSelector(
@@ -402,7 +411,9 @@ export class SuperAdmin extends LoggedInUser {
   ): Promise<void> {
     await this.select(languageDropdownSelector, languageCode);
     await this.select(providerDropdownSelector, providerId);
-    await this.clickOnElementWithSelector(addMappingButtonSelector);
+    await this.clickAndWaitForTranslationConfigurationSave(
+      addMappingButtonSelector
+    );
   }
 
   /**
@@ -410,7 +421,7 @@ export class SuperAdmin extends LoggedInUser {
    * @param {string} languageCode - The language code of the mapping to remove.
    */
   async removeTranslationProviderMapping(languageCode: string): Promise<void> {
-    await this.clickOnElementWithSelector(
+    await this.clickAndWaitForTranslationConfigurationSave(
       this.getRemoveMappingButtonSelector(languageCode)
     );
   }
