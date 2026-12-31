@@ -19,6 +19,7 @@
 
 import {Component, Input, ViewChild} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {CollectionSummaryBackendDict} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {Subscription} from 'rxjs';
@@ -88,6 +89,7 @@ export class RatingsAndRecommendationsComponent {
   practiceQuestionsAreEnabled: boolean = false;
   directiveSubscriptions = new Subscription();
   @ViewChild('feedbackPopOver') feedbackPopOver!: NgbPopover;
+  @ViewChild(RatingDisplayComponent) ratingDisplay?: RatingDisplayComponent;
 
   constructor(
     private alertsService: AlertsService,
@@ -184,7 +186,12 @@ export class RatingsAndRecommendationsComponent {
   }
 
   submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingService.submitUserRating(ratingValue);
+    this.learnerViewRatingService.submitUserRating(ratingValue).catch(() => {
+      this.ratingDisplay?.restoreRating(ratingValue, this.userRating);
+      this.alertsService.addWarning(
+        'Could not save your rating. Please try again.'
+      );
+    });
   }
 
   signIn(srcElement: string): void {

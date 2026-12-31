@@ -16,7 +16,10 @@
  * @fileoverview Unit tests for ratings and recommendations component.
  */
 
-import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {
+  HttpClientTestingModule,
+  HttpTestingController,
+} from '@angular/common/http/testing';
 import {
   EventEmitter,
   NO_ERRORS_SCHEMA,
@@ -39,6 +42,7 @@ import {
 } from '@angular/material/bottom-sheet';
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from 'components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {AlertsService} from 'services/alerts.service';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -137,6 +141,7 @@ describe('New Ratings and recommendations component', () => {
       imports: [HttpClientTestingModule],
       declarations: [
         NewRatingsAndRecommendationsComponent,
+        RatingDisplayComponent,
         MockLimitToPipe,
         MockTranslatePipe,
       ],
@@ -525,7 +530,7 @@ describe('New Ratings and recommendations component', () => {
   });
 
   it('should submit user rating when user clicks on rating star', () => {
-    spyOn(learnerViewRatingService, 'submitUserRating');
+    spyOn(learnerViewRatingService, 'submitUserRating').and.resolveTo();
     const userRating = 5;
 
     componentInstance.submitUserRating(userRating);
@@ -534,6 +539,48 @@ describe('New Ratings and recommendations component', () => {
       userRating
     );
   });
+
+  it('should restore the saved rating and allow a retry after a failed save', fakeAsync(() => {
+    const http = TestBed.inject(HttpTestingController);
+    const ratingUrl = '/explorehandler/rating/test_id';
+    componentInstance.userIsLoggedIn = true;
+    componentInstance.explorationIsInPreviewMode = false;
+    spyOn(explorationModeService, 'isInStoryChapterMode').and.returnValue(
+      false
+    );
+    spyOn(alertsService, 'addSuccessMessage');
+    spyOn(alertsService, 'addWarning');
+    fixture.detectChanges();
+    http.expectOne(ratingUrl).flush({user_rating: 3});
+    tick();
+    fixture.detectChanges();
+
+    const stars: NodeListOf<HTMLElement> =
+      fixture.nativeElement.querySelectorAll('.oppia-rating-star');
+    stars[3].focus();
+    stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    const failedRequest = http.expectOne(ratingUrl);
+    expect(failedRequest.request.body).toEqual({user_rating: 4});
+    failedRequest.flush('Save failed', {status: 500, statusText: 'Error'});
+    tick();
+    fixture.detectChanges();
+
+    expect(stars[2].classList.contains('fas')).toBeTrue();
+    expect(stars[3].classList.contains('far')).toBeTrue();
+    expect(alertsService.addWarning).toHaveBeenCalledTimes(1);
+    expect(alertsService.addSuccessMessage).not.toHaveBeenCalled();
+
+    stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    const retry = http.expectOne(ratingUrl);
+    expect(retry.request.body).toEqual({user_rating: 4});
+    retry.flush({});
+    tick();
+    fixture.detectChanges();
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+    expect(learnerViewRatingService.getUserRating()).toBe(4);
+    expect(alertsService.addSuccessMessage).toHaveBeenCalledTimes(1);
+    http.expectNone(ratingUrl);
+  }));
 
   it('should redirect to sign in page when user clicks on signin button', fakeAsync(() => {
     spyOn(siteAnalyticsService, 'registerNewSignupEvent');

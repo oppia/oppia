@@ -80,11 +80,22 @@ export class RatingDisplayComponent {
   }
 
   clickStar(starValue: number): void {
-    if (this.isEditable && this.ratingValue !== starValue) {
+    if (this.isEditable) {
+      const ratingChanged = this.ratingValue !== starValue;
       this.status = this.STATUS_RATING_SET;
       this.ratingValue = starValue;
       this.displayValue(starValue);
-      this.edit.emit(starValue);
+      if (ratingChanged) {
+        this.edit.emit(starValue);
+      }
+    }
+  }
+
+  restoreRating(failedRating: number, savedRating: number): void {
+    // A newer selection may have replaced the failed rating.
+    if (this.ratingValue === failedRating) {
+      this.ratingValue = savedRating;
+      this.leaveArea();
     }
   }
 

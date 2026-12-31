@@ -129,6 +129,29 @@ describe('Rating display component', () => {
     expect(componentInstance.edit.emit).toHaveBeenCalledOnceWith(3);
   });
 
+  it('should preserve the selected rating when tabbing to the next star', () => {
+    componentInstance.isEditable = true;
+    componentInstance.ratingValue = 3;
+    spyOn(componentInstance.edit, 'emit');
+    fixture.detectChanges();
+
+    const stars = fixture.debugElement.queryAll(By.css('.oppia-rating-star'));
+    stars[2].triggerEventHandler('focus', null);
+    stars[2].triggerEventHandler(
+      'keydown.enter',
+      new KeyboardEvent('keydown', {key: 'Enter'})
+    );
+    stars[3].triggerEventHandler('focus', null);
+    fixture.detectChanges();
+
+    expect(componentInstance.status).toEqual(
+      componentInstance.STATUS_RATING_SET
+    );
+    expect(stars[2].nativeElement.classList.contains('fas')).toBeTrue();
+    expect(stars[3].nativeElement.classList.contains('far')).toBeTrue();
+    expect(componentInstance.edit.emit).not.toHaveBeenCalled();
+  });
+
   it('should not update a rating when it is not editable', () => {
     componentInstance.isEditable = false;
     componentInstance.ratingValue = 3;

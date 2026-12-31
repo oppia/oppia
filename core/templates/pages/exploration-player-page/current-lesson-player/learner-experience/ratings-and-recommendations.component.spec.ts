@@ -25,9 +25,11 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
+import {By} from '@angular/platform-browser';
 import {NgbPopoverModule} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {AlertsService} from '../../../../services/alerts.service';
 import {UrlService} from '../../../../services/contextual/url.service';
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
@@ -104,7 +106,11 @@ describe('Ratings and recommendations component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, NgbPopoverModule],
-      declarations: [RatingsAndRecommendationsComponent, MockLimitToPipe],
+      declarations: [
+        RatingsAndRecommendationsComponent,
+        RatingDisplayComponent,
+        MockLimitToPipe,
+      ],
       providers: [
         AlertsService,
         LearnerViewRatingService,
@@ -353,7 +359,7 @@ describe('Ratings and recommendations component', () => {
   });
 
   it('should submit user rating when user clicks on rating star', () => {
-    spyOn(learnerViewRatingService, 'submitUserRating');
+    spyOn(learnerViewRatingService, 'submitUserRating').and.resolveTo();
     componentInstance.feedbackPopOver = mockNgbPopover;
     const userRating = 5;
 
@@ -363,6 +369,31 @@ describe('Ratings and recommendations component', () => {
       userRating
     );
   });
+
+  it('should keep a newer selection when an earlier rating save fails', fakeAsync(() => {
+    componentInstance.userIsLoggedIn = true;
+    componentInstance.explorationIsInPreviewMode = false;
+    spyOn(explorationModeService, 'isInStoryChapterMode').and.returnValue(
+      false
+    );
+    spyOn(learnerViewRatingService, 'init');
+    spyOn(learnerViewRatingService, 'submitUserRating').and.returnValues(
+      Promise.reject(new Error('Save failed')),
+      Promise.resolve()
+    );
+    spyOn(alertsService, 'addWarning');
+    fixture.detectChanges();
+
+    const ratingDisplay: RatingDisplayComponent = fixture.debugElement.query(
+      By.directive(RatingDisplayComponent)
+    ).componentInstance;
+    ratingDisplay.clickStar(3);
+    ratingDisplay.clickStar(4);
+    tick();
+
+    expect(ratingDisplay.ratingValue).toBe(4);
+    expect(alertsService.addWarning).toHaveBeenCalledTimes(1);
+  }));
 
   it('should redirect to sign in page when user clicks on signin button', fakeAsync(() => {
     spyOn(siteAnalyticsService, 'registerNewSignupEvent');

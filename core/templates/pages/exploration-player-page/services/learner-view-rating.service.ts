@@ -46,8 +46,8 @@ export class LearnerViewRatingService {
       });
   }
 
-  submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingBackendApiService
+  submitUserRating(ratingValue: number): Promise<void> {
+    return this.learnerViewRatingBackendApiService
       .submitUserRatingAsync(ratingValue)
       .then(() => {
         this.userRating = ratingValue;
