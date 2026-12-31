@@ -101,7 +101,9 @@ export class TopicEditorTabComponent implements OnInit, OnDestroy {
   maxCharsInPageTitleFragmentForWeb!: number;
   maxCharsInMetaTagContent!: number;
   minCharsInPageTitleFragmentForWeb!: number;
-  skillForDiagnosticTestFormControl = new FormControl(null);
+  skillForDiagnosticTestFormControl = new FormControl<ShortSkillSummary | null>(
+    null
+  );
   classroomUrlFragment: string | null = null;
   classroomName: string | null = null;
   curriculumAdminUsernames: string[] = [];
@@ -215,7 +217,7 @@ export class TopicEditorTabComponent implements OnInit, OnDestroy {
   }
 
   addSkillForDiagnosticTest(): void {
-    let skillToAdd = this.skillForDiagnosticTestFormControl.value;
+    const skillToAdd = this.skillForDiagnosticTestFormControl.value;
     if (!skillToAdd) {
       return;
     }

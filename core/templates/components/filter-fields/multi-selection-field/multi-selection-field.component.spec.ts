@@ -18,7 +18,7 @@
 
 import {ElementRef} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
-import {FormControl, FormsModule, ReactiveFormsModule} from '@angular/forms';
+import {FormsModule, ReactiveFormsModule} from '@angular/forms';
 import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {MultiSelectionFieldComponent} from './multi-selection-field.component';
@@ -49,26 +49,10 @@ describe('Multi Selection Field Component', () => {
   });
 
   it('should initialize', () => {
-    fixture.detectChanges();
-    let input = '';
     componentInstance.selections = ['selection 1'];
-    componentInstance.formCtrl = {
-      valueChanges: {
-        subscribe: (callb: (value: string) => void) => {
-          callb(input);
-        },
-      },
-    } as FormControl;
-    componentInstance.ngOnInit();
-    input = 'selection 1';
-    componentInstance.formCtrl = {
-      valueChanges: {
-        subscribe(callb: (val: string) => void) {
-          callb(input);
-        },
-      },
-    } as FormControl;
-    componentInstance.ngOnInit();
+    fixture.detectChanges();
+    componentInstance.formCtrl.setValue('');
+    componentInstance.formCtrl.setValue('selection 1');
     expect(componentInstance.readOnlySelections).toEqual(
       componentInstance.selections
     );

@@ -40,7 +40,7 @@ interface NonEmailPreferencesBackendDict {
   preferred_audio_language_code: string;
   default_dashboard: string;
   user_bio: string;
-  subject_interests: string;
+  subject_interests: string[];
   profile_name_for_certificate: string;
   subscription_list: SubscriptionSummary[];
 }
@@ -78,7 +78,7 @@ export type BackendPreferenceUpdateType =
 type DataType<UpdateType extends BackendPreferenceUpdateType> =
   UpdateType extends 'email_preferences'
     ? EmailPreferencesBackendDict
-    : UpdateType extends 'preferred_language_codes'
+    : UpdateType extends 'preferred_language_codes' | 'subject_interests'
       ? string[]
       : string;
 

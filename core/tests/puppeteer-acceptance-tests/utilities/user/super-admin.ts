@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
@@ -1040,7 +1040,7 @@ export class SuperAdmin extends BaseUser {
       );
       showMessage('Default value changed successfully.');
     } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error));
+      const err = toError(error);
       console.error(
         `Failed to change default value of platform parameter "${platformParam}".\n` +
           'Original Error:\n' +

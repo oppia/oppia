@@ -17,6 +17,10 @@
  */
 
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {
   icon,
@@ -52,7 +56,10 @@ export class CoordTwoDimEditorComponent implements OnInit {
 
   options!: MapOptions;
 
-  constructor(private urlInterpolationService: UrlInterpolationService) {}
+  constructor(
+    private lazyCssLoaderService: LazyCssLoaderService,
+    private urlInterpolationService: UrlInterpolationService
+  ) {}
 
   leafletClick(e: LeafletMouseEvent): void {
     const newLat = e.latlng.lat;
@@ -100,6 +107,7 @@ export class CoordTwoDimEditorComponent implements OnInit {
   }
 
   ngOnInit(): void {
+    this.lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET);
     if (this.value === undefined) {
       this.value = [0, 0];
     }

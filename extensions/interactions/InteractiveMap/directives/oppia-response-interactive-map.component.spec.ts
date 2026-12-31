@@ -16,6 +16,10 @@
  * @fileoverview Component for the InteractiveMap response.
  */
 
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {icon, LatLng, tileLayer} from 'leaflet';
@@ -46,6 +50,7 @@ describe('ResponseInteractiveMapComponent', () => {
   }));
 
   beforeEach(() => {
+    spyOn(TestBed.inject(LazyCssLoaderService), 'loadCss');
     fixture = TestBed.createComponent(ResponseInteractiveMapComponent);
     component = fixture.componentInstance;
 
@@ -54,6 +59,10 @@ describe('ResponseInteractiveMapComponent', () => {
 
   it('should initialise component when user submits answer', () => {
     component.ngOnInit();
+
+    expect(
+      TestBed.inject(LazyCssLoaderService).loadCss
+    ).toHaveBeenCalledOnceWith(KNOWN_CSS.LEAFLET);
 
     expect(component.mapOptions).toEqual(
       jasmine.objectContaining({

@@ -52,7 +52,7 @@ export class SubjectInterestsComponent implements ControlValueAccessor {
   selectable = true;
   removable = true;
   separatorKeysCodes: number[] = [ENTER];
-  formCtrl = new FormControl();
+  formCtrl = new FormControl('', {nonNullable: true});
   filteredSubjectInterests: Observable<string[]>;
   allSubjectInterests: string[] = [];
   // These properties are initialized using Angular lifecycle hooks

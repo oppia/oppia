@@ -65,7 +65,7 @@ export class BeamJobsTabComponent implements OnInit, OnDestroy {
     'action',
   ];
 
-  jobNameControl = new FormControl('');
+  jobNameControl = new FormControl('', {nonNullable: true});
 
   dataIsReady = false;
   // This property is initialized using Angular lifecycle hooks

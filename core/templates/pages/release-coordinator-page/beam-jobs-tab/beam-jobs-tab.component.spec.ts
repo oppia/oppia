@@ -206,7 +206,7 @@ describe('Beam Jobs Tab Component', () => {
     await input.setValue('Fob');
     fixture.detectChanges();
 
-    expect((await autocomplete.getOptions()).length).toEqual(0);
+    expect(await autocomplete.isOpen()).toBeFalse();
     expect((await table.getRows()).length).toEqual(0);
 
     await input.setValue('Ba');
@@ -214,6 +214,12 @@ describe('Beam Jobs Tab Component', () => {
 
     expect((await autocomplete.getOptions()).length).toEqual(2);
     expect((await table.getRows()).length).toEqual(2);
+
+    component.jobNameControl.reset();
+    fixture.detectChanges();
+
+    expect(await input.getValue()).toBe('');
+    expect((await table.getRows()).length).toEqual(beamJobRuns.length);
 
     component.ngOnDestroy();
   });
