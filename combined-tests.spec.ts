@@ -15,9 +15,8 @@
 /**
  * @fileoverview Main entry point for the Angular test target.
  *
- * This file initializes the Angular testing environment, sets up the
- * jasmine reporter, and explicitly discovers all spec files under
- * core/templates and extensions via require.context.
+ * The Angular CLI discovers specs using the test target in angular.json.
+ * This file initializes the testing environment and Jasmine reporter.
  */
 
 // These polyfills are necessary to help the TestBed resolve parameters for
@@ -40,29 +39,6 @@ import {
 import {AppConstants} from 'app.constants';
 import {PageContextService} from 'services/page-context.service';
 
-// Angular CLI 14 finds --include paths from sourceRoot and generates imports
-// relative to this file. Keep both at the repository root so focused runs and
-// coverage work for both core/templates and extensions.
-// NOTE - These types are defined by taking
-// https://webpack.js.org/guides/dependency-management/#context-module-api
-// as a reference.
-interface RequireContext {
-  context: (
-    directory: string,
-    useSubdirectories: boolean,
-    regExp: RegExp
-  ) => Context;
-}
-
-interface Context {
-  (request: Object): void;
-  resolve: () => string;
-  keys: () => Object[];
-  id: string;
-}
-
-declare const require: RequireContext;
-
 // First, initialize the Angular testing environment.
 // Preserve Angular 12 teardown behavior during migration because enabling
 // destroyAfterEach surfaces cross-spec state leakage in existing frontend
@@ -84,14 +60,6 @@ beforeEach(() => {
   PageContextService.imageSaveDestination =
     AppConstants.IMAGE_SAVE_DESTINATION_SERVER;
 });
-
-// The CLI replaces this context with direct imports for focused test runs.
-const context = require.context(
-  './',
-  true,
-  /^\.\/(?:core\/templates|extensions)\/.*\.spec\.ts$/
-);
-context.keys().forEach(context);
 
 jasmine.getEnv().addReporter({
   specDone: function (result) {
