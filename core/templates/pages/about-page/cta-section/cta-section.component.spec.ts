@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed} from '@angular/core/testing';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MatTabsModule} from '@angular/material/tabs';
-import {NgbAccordionModule, NgbModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
 
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
@@ -46,7 +46,6 @@ describe('CtaSectionComponent', () => {
         HttpClientTestingModule,
         NoopAnimationsModule,
         MatTabsModule,
-        NgbAccordionModule,
         NgbModule,
       ],
       declarations: [
@@ -151,5 +150,15 @@ describe('CtaSectionComponent', () => {
     expect(component.getImageSet('/about/testImageName', 'png', [1.5])).toBe(
       '/assets/images/about/testImageName15x.png 1.5x'
     );
+  });
+
+  it('should toggle the open accordion panel', () => {
+    component.openAccordionPanelIndex = 1;
+
+    component.toggleAccordionPanel(0);
+    expect(component.openAccordionPanelIndex).toBe(0);
+
+    component.toggleAccordionPanel(0);
+    expect(component.openAccordionPanelIndex).toBeNull();
   });
 });
