@@ -30,6 +30,8 @@ export class LearnerViewRatingService {
   // non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   userRating!: number;
+  // A remounted player can load the saved rating while a newer choice is queued.
+  pendingRating?: number;
   private lastSave?: Promise<void>;
   private _ratingUpdatedEventEmitter: EventEmitter<void> = new EventEmitter();
 
@@ -57,8 +59,14 @@ export class LearnerViewRatingService {
     };
 
     // Preserve selection order even when an earlier save fails.
-    this.lastSave = this.lastSave ? this.lastSave.then(save, save) : save();
-    return this.lastSave;
+    this.pendingRating = ratingValue;
+    const request = this.lastSave ? this.lastSave.then(save, save) : save();
+    this.lastSave = request;
+    return request.finally(() => {
+      if (this.lastSave === request) {
+        this.pendingRating = undefined;
+      }
+    });
   }
 
   getUserRating(): number {

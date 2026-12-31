@@ -94,7 +94,7 @@ export class RatingsAndRecommendationsComponent {
 
   constructor(
     private alertsService: AlertsService,
-    private learnerViewRatingService: LearnerViewRatingService,
+    readonly learnerViewRatingService: LearnerViewRatingService,
     private urlService: UrlService,
     private userService: UserService,
     private windowRef: WindowRef,

@@ -42,23 +42,34 @@ export const testRatingSaveOrder = (
   let stars: NodeListOf<HTMLElement>;
   let alertsService: AlertsService;
 
+  const renderStars = (): void => {
+    fixture.componentInstance.userIsLoggedIn = true;
+    fixture.componentInstance.explorationIsInPreviewMode = false;
+    fixture.detectChanges();
+    http.expectOne({method: 'GET', url: ratingUrl}).flush({user_rating: 2});
+    tick();
+    fixture.detectChanges();
+    stars = fixture.nativeElement.querySelectorAll('.oppia-rating-star');
+  };
+
   beforeEach(fakeAsync(() => {
     fixture = getFixture();
     http = TestBed.inject(HttpTestingController);
     alertsService = TestBed.inject(AlertsService);
-    fixture.componentInstance.userIsLoggedIn = true;
-    fixture.componentInstance.explorationIsInPreviewMode = false;
     spyOn(
       TestBed.inject(ExplorationModeService),
       'isInStoryChapterMode'
     ).and.returnValue(false);
     spyOn(alertsService, 'addWarning');
-    fixture.detectChanges();
-    http.expectOne(ratingUrl).flush({user_rating: 2});
-    tick();
-    fixture.detectChanges();
-    stars = fixture.nativeElement.querySelectorAll('.oppia-rating-star');
+    renderStars();
   }));
+
+  const remountPlayer = (): void => {
+    const player = fixture.componentRef.componentType;
+    fixture.destroy();
+    fixture = TestBed.createComponent(player);
+    renderStars();
+  };
 
   const selectRating = (rating: number): void => {
     stars[rating - 1].dispatchEvent(
@@ -83,6 +94,40 @@ export const testRatingSaveOrder = (
     tick();
     fixture.detectChanges();
   };
+
+  it('should compare against the pending selection after remounting', fakeAsync(() => {
+    selectRating(4);
+    const pendingSave = expectSave(4);
+    remountPlayer();
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+
+    selectRating(4);
+    selectRating(2);
+    finishSave(pendingSave);
+    finishSave(expectSave(2));
+    http.expectNone(ratingUrl);
+    expect(TestBed.inject(LearnerViewRatingService).getUserRating()).toBe(2);
+    expect(stars[2].classList.contains('far')).toBeTrue();
+  }));
+
+  it('should restore the saved rating after a pending selection fails across remounts', fakeAsync(() => {
+    selectRating(3);
+    selectRating(4);
+    remountPlayer();
+
+    finishSave(expectSave(3));
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+    stars[4].focus();
+    failSave(expectSave(4));
+    expect(stars[4].classList.contains('fas')).toBeTrue();
+    stars[4].blur();
+    fixture.detectChanges();
+    expect(stars[3].classList.contains('far')).toBeTrue();
+
+    selectRating(4);
+    tick();
+    finishSave(expectSave(4));
+  }));
 
   it('should show the saved rating when tabbing out after a failed save', fakeAsync(() => {
     stars[3].focus();

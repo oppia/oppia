@@ -112,7 +112,7 @@ export class NewRatingsAndRecommendationsComponent
 
   constructor(
     private alertsService: AlertsService,
-    private learnerViewRatingService: LearnerViewRatingService,
+    readonly learnerViewRatingService: LearnerViewRatingService,
     private urlService: UrlService,
     private userService: UserService,
     @Optional() private ngbModal: NgbModal,

@@ -41,8 +41,6 @@ export class RatingDisplayComponent {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() isEditable!: boolean;
   @Input() ratingValue!: number;
-  // An earlier save can update ratingValue after the learner selects a new star.
-  private lastSelectedRating?: number;
   status!: string;
   stars: StarDict[] = [];
   POSSIBLE_RATINGS = [1, 2, 3, 4, 5];
@@ -62,10 +60,7 @@ export class RatingDisplayComponent {
   }
 
   ngOnChanges(): void {
-    if (
-      this.status === this.STATUS_INACTIVE &&
-      this.lastSelectedRating === undefined
-    ) {
+    if (this.status !== this.STATUS_ACTIVE) {
       this.displayValue(this.ratingValue);
     }
   }
@@ -92,10 +87,8 @@ export class RatingDisplayComponent {
 
   clickStar(starValue: number): void {
     if (this.isEditable) {
-      const ratingChanged =
-        (this.lastSelectedRating ?? this.ratingValue) !== starValue;
+      const ratingChanged = this.ratingValue !== starValue;
       this.status = this.STATUS_RATING_SET;
-      this.lastSelectedRating = starValue;
       this.ratingValue = starValue;
       this.displayValue(starValue);
       if (ratingChanged) {
@@ -105,7 +98,6 @@ export class RatingDisplayComponent {
   }
 
   restoreRating(savedRating: number): void {
-    this.lastSelectedRating = undefined;
     this.ratingValue = savedRating;
     this.leaveArea();
   }
@@ -133,6 +125,6 @@ export class RatingDisplayComponent {
 
   leaveArea(): void {
     this.status = this.STATUS_INACTIVE;
-    this.displayValue(this.lastSelectedRating ?? this.ratingValue);
+    this.displayValue(this.ratingValue);
   }
 }
