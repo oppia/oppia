@@ -1123,6 +1123,12 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
         )
         self.assertEqual(response['invited_learner_usernames'], [])
 
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
+        self.assertEqual(response['progress_sharing_permission'], True)
+
     def test_invitation_accepted_without_sharing_progress(self) -> None:
         self.login(self.NEW_USER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -1797,6 +1803,12 @@ class LearnerGroupProgressSharingPermissionHandlerTests(
             csrf_token=csrf_token,
         )
 
+        self.assertEqual(response['progress_sharing_permission'], True)
+
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
         self.assertEqual(response['progress_sharing_permission'], True)
 
         self.logout()
