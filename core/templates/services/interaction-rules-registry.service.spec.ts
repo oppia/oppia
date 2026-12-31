@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for interaction rules registry service.
  */
 
-// @ts-nocheck
-
 import {TestBed} from '@angular/core/testing';
 
 import {
@@ -164,157 +162,115 @@ describe('Interaction Rules Registry Service', () => {
     }
   });
 
+  // TODO(#28775): Remove this helper once rule lookups are typed and the
+  // registry can return the concrete rules service types.
+  // GetRulesServiceByInteractionId() returns InteractionRulesService, whose
+  // index signature the concrete rules service classes don't declare, so
+  // toBe() rejects them. Returning object keeps the identity check typed.
+  const getRulesService = (interactionId: string): object =>
+    interactionRulesRegistryService.getRulesServiceByInteractionId(
+      interactionId
+    );
+
   it('should return the correct rules service for AlgebraicExpressionInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'AlgebraicExpressionInput'
-      )
-    ).toBe(algebraicExpressionInputRulesService);
+    expect(getRulesService('AlgebraicExpressionInput')).toBe(
+      algebraicExpressionInputRulesService
+    );
   });
 
   it('should return the correct rules service for CodeRepl', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId('CodeRepl')
-    ).toBe(codeReplRulesService);
+    expect(getRulesService('CodeRepl')).toBe(codeReplRulesService);
   });
 
   it('should return the correct rules service for Continue', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId('Continue')
-    ).toBe(continueRulesService);
+    expect(getRulesService('Continue')).toBe(continueRulesService);
   });
 
   it('should return the correct rules service for DragAndDropSortInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'DragAndDropSortInput'
-      )
-    ).toBe(dragAndDropSortInputRulesService);
+    expect(getRulesService('DragAndDropSortInput')).toBe(
+      dragAndDropSortInputRulesService
+    );
   });
 
   it('should return the correct rules service for EndExploration', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'EndExploration'
-      )
-    ).toBe(endExplorationRulesService);
+    expect(getRulesService('EndExploration')).toBe(endExplorationRulesService);
   });
 
   it('should return the correct rules service for FractionInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'FractionInput'
-      )
-    ).toBe(fractionInputRulesService);
+    expect(getRulesService('FractionInput')).toBe(fractionInputRulesService);
   });
 
   it('should return the correct rules service for GraphInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'GraphInput'
-      )
-    ).toBe(graphInputRulesService);
+    expect(getRulesService('GraphInput')).toBe(graphInputRulesService);
   });
 
   it('should return the correct rules service for ImageClickInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'ImageClickInput'
-      )
-    ).toBe(imageClickInputRulesService);
+    expect(getRulesService('ImageClickInput')).toBe(
+      imageClickInputRulesService
+    );
   });
 
   it('should return the correct rules service for InteractiveMap', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'InteractiveMap'
-      )
-    ).toBe(interactiveMapRulesService);
+    expect(getRulesService('InteractiveMap')).toBe(interactiveMapRulesService);
   });
 
   it('should return the correct rules service for ItemSelectionInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'ItemSelectionInput'
-      )
-    ).toBe(itemSelectionInputRulesService);
+    expect(getRulesService('ItemSelectionInput')).toBe(
+      itemSelectionInputRulesService
+    );
   });
 
   it('should return the correct rules service for MathEquationInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'MathEquationInput'
-      )
-    ).toBe(mathEquationInputRulesService);
+    expect(getRulesService('MathEquationInput')).toBe(
+      mathEquationInputRulesService
+    );
   });
 
   it('should return the correct rules service for MultipleChoiceInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'MultipleChoiceInput'
-      )
-    ).toBe(multipleChoiceInputRulesService);
+    expect(getRulesService('MultipleChoiceInput')).toBe(
+      multipleChoiceInputRulesService
+    );
   });
 
   it('should return the correct rules service for MusicNotesInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'MusicNotesInput'
-      )
-    ).toBe(musicNotesInputRulesService);
+    expect(getRulesService('MusicNotesInput')).toBe(
+      musicNotesInputRulesService
+    );
   });
 
   it('should return the correct rules service for NumberWithUnits', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'NumberWithUnits'
-      )
-    ).toBe(numberWithUnitsRulesService);
+    expect(getRulesService('NumberWithUnits')).toBe(
+      numberWithUnitsRulesService
+    );
   });
 
   it('should return the correct rules service for NumericExpressionInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'NumericExpressionInput'
-      )
-    ).toBe(numericExpressionInputRulesService);
+    expect(getRulesService('NumericExpressionInput')).toBe(
+      numericExpressionInputRulesService
+    );
   });
 
   it('should return the correct rules service for NumericInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'NumericInput'
-      )
-    ).toBe(numericInputRulesService);
+    expect(getRulesService('NumericInput')).toBe(numericInputRulesService);
   });
 
   it('should return the correct rules service for PencilCodeEditor', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'PencilCodeEditor'
-      )
-    ).toBe(pencilCodeEditorRulesService);
+    expect(getRulesService('PencilCodeEditor')).toBe(
+      pencilCodeEditorRulesService
+    );
   });
 
   it('should return the correct rules service for RatioExpressionInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'RatioExpressionInput'
-      )
-    ).toBe(ratioExpressionInputRulesService);
+    expect(getRulesService('RatioExpressionInput')).toBe(
+      ratioExpressionInputRulesService
+    );
   });
 
   it('should return the correct rules service for SetInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId('SetInput')
-    ).toBe(setInputRulesService);
+    expect(getRulesService('SetInput')).toBe(setInputRulesService);
   });
 
   it('should return the correct rules service for TextInput', () => {
-    expect(
-      interactionRulesRegistryService.getRulesServiceByInteractionId(
-        'TextInput'
-      )
-    ).toBe(textInputRulesService);
+    expect(getRulesService('TextInput')).toBe(textInputRulesService);
   });
 });
