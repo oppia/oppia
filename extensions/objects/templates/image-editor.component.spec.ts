@@ -374,6 +374,13 @@ describe('ImageEditor', () => {
     return imageElement;
   };
 
+  beforeAll(async () => {
+    // The image editor loads these libraries on first use. They are loaded here
+    // so that the tests below, which wait for a fixed time, do not depend on how
+    // long that takes.
+    await Promise.all([import('gif-frames'), import('gifshot')]);
+  });
+
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
