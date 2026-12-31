@@ -1063,6 +1063,10 @@ export class ConversationFlowService {
   private _addNewCard(newCard: StateCard): void {
     this.playerTranscriptService.addNewCard(newCard);
     const numberOfCards = this.playerTranscriptService.getNumCards();
+    // The saved label may belong to the previous card (e.g. the button shown
+    // after feedback) and match nothing on this one. Replacing it means that
+    // going back and then forward to this card focuses its content.
+    this._nextFocusLabel = this._getContentFocusLabel(numberOfCards - 1);
     if (numberOfCards > 1) {
       this._shouldDisplayTranslation();
     }

@@ -437,6 +437,75 @@ describe('Conversation flow service', () => {
     );
   });
 
+  it('should focus the content of the last card after going back and forward', fakeAsync(() => {
+    const firstCard = createCard('State1', 'TextInput');
+    const lastCard = createCard('State2', 'Continue');
+    spyOn(currentEngineService, 'getCurrentEngineService').and.returnValue(
+      explorationEngineService
+    );
+    spyOn(explorationEngineService, 'getLanguageCode').and.returnValue('en');
+    spyOn(explorationEngineService, 'getState').and.returnValue(
+      createState('State1', false)
+    );
+    spyOn(explorationEngineService, 'recordNewCardAdded');
+    spyOn(explorationEngineService, 'submitAnswer').and.callFake(
+      (_answer, _rulesService, successCallback) => {
+        // Feedback keeps the learner on the card until they press Continue.
+        successCallback(
+          lastCard,
+          false,
+          'feedback',
+          '',
+          '',
+          false,
+          '',
+          false,
+          false,
+          false,
+          null,
+          ''
+        );
+        return true;
+      }
+    );
+    spyOn(statsReportingService, 'recordStateTransition');
+    spyOn(statsReportingService, 'recordStateCompleted');
+    spyOn(statsReportingService, 'recordExplorationActuallyStarted');
+    spyOn(conversationFlowService, 'getNextStateCard').and.returnValue(
+      lastCard
+    );
+    spyOn(cardAnimationService, 'scrollToBottom');
+    spyOn(cardAnimationService, 'scheduleNextCardTransition').and.callFake(
+      (_focusLabel: string, addNewCard: Function) => addNewCard()
+    );
+    const focusSpy = spyOn(focusManagerService, 'setFocusIfOnDesktop');
+    explorationModeService.setExplorationMode();
+    playerPositionService.init(() => {});
+    playerTranscriptService.addNewCard(firstCard);
+    playerPositionService.setDisplayedCardIndex(0);
+    conversationFlowService.displayedCard = firstCard;
+
+    conversationFlowService.submitAnswer('', mockInteractionRulesService);
+    tick(2000);
+    // The feedback on the first card moves focus to its Continue button.
+    expect(focusSpy.calls.mostRecent().args).toEqual([
+      ExplorationPlayerConstants.CONTINUE_BUTTON_FOCUS_LABEL,
+    ]);
+
+    conversationFlowService.showPendingCard();
+    playerPositionService.setDisplayedCardIndex(0);
+    conversationFlowService.navigateToDisplayedCard();
+    focusSpy.calls.reset();
+    playerPositionService.setDisplayedCardIndex(1);
+    conversationFlowService.navigateToDisplayedCard();
+
+    // The last card has no element with the feedback button's label, so
+    // focusing that label would leave focus nowhere.
+    expect(focusSpy).toHaveBeenCalledOnceWith(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 1
+    );
+  }));
+
   it('should call showPendingCard when no special condition matches', () => {
     conversationFlowService.displayedCard = {
       getStateName: () => 'State1',

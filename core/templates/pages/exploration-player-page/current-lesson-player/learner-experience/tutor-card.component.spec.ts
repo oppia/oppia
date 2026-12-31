@@ -27,8 +27,10 @@ import {
   waitForAsync,
   flush,
 } from '@angular/core/testing';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from '../../../../app.constants';
+import {FocusOnDirective} from '../../../../directives/focus-on.directive';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {UrlInterpolationService} from '../../../../domain/utilities/url-interpolation.service';
@@ -40,6 +42,7 @@ import {DeviceInfoService} from '../../../../services/contextual/device-info.ser
 import {UrlService} from '../../../../services/contextual/url.service';
 import {WindowDimensionsService} from '../../../../services/contextual/window-dimensions.service';
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
+import {FocusManagerService} from '../../../../services/stateful/focus-manager.service';
 import {UserService} from '../../../../services/user.service';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {ExplorationPlayerConstants} from '../exploration-player-page.constants';
@@ -918,4 +921,88 @@ describe('Tutor card component', () => {
       'input-response-pair-1'
     );
   });
+});
+
+describe('Tutor card component focus', () => {
+  let fixture: ComponentFixture<TutorCardComponent>;
+  let focusManagerService: FocusManagerService;
+  let playerPositionService: PlayerPositionService;
+
+  beforeEach(waitForAsync(() => {
+    TestBed.configureTestingModule({
+      imports: [HttpClientTestingModule, NoopAnimationsModule],
+      // The real directive is declared so that these tests fail if the
+      // card content stops listening for its focus label.
+      declarations: [TutorCardComponent, FocusOnDirective, MockTranslatePipe],
+      providers: [
+        {
+          provide: WindowRef,
+          useClass: MockWindowRef,
+        },
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
+      ],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  }));
+
+  beforeEach(() => {
+    fixture = TestBed.createComponent(TutorCardComponent);
+    focusManagerService = TestBed.inject(FocusManagerService);
+    playerPositionService = TestBed.inject(PlayerPositionService);
+    spyOn(fixture.componentInstance, 'getUserInfoAsync').and.resolveTo();
+    spyOn(fixture.componentInstance, 'showAudioBar').and.returnValue(false);
+    fixture.componentInstance.displayedCard = new StateCard(
+      'State1',
+      '<p>Card content</p>',
+      '',
+      new Interaction(
+        [],
+        [],
+        {} as InteractionCustomizationArgs,
+        null,
+        [],
+        'Continue',
+        null
+      ),
+      [],
+      'content_0'
+    );
+  });
+
+  it('should move focus to the content of the displayed card', fakeAsync(() => {
+    const displayedCardIndexSpy = spyOn(
+      playerPositionService,
+      'getDisplayedCardIndex'
+    ).and.returnValue(0);
+    fixture.detectChanges();
+    const contentElement: HTMLElement = fixture.nativeElement.querySelector(
+      '.oppia-learner-view-card-top-content [tabindex="0"]'
+    );
+
+    focusManagerService.setFocus(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
+    );
+    tick();
+    expect(document.activeElement).toBe(contentElement);
+
+    // After moving to the next card, only the new card's label should move
+    // focus to the content.
+    contentElement.blur();
+    displayedCardIndexSpy.and.returnValue(1);
+    fixture.detectChanges();
+    focusManagerService.setFocus(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
+    );
+    tick();
+    expect(document.activeElement).not.toBe(contentElement);
+
+    focusManagerService.setFocus(
+      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 1
+    );
+    tick();
+    expect(document.activeElement).toBe(contentElement);
+  }));
 });
