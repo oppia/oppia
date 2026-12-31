@@ -399,6 +399,8 @@ describe('ContributorDashboardStatsPageComponent', () => {
 
   it('should retain rendered filter selections when the API returns new options', async () => {
     fixture.detectChanges();
+    await component.loadStatsData();
+    fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
     const element: HTMLElement = fixture.nativeElement;
@@ -411,7 +413,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
       fail('Expected both filter controls');
       return;
     }
-    expect(languageSelect.value).toBe('hi');
+    expect(languageSelect.selectedOptions[0]?.textContent?.trim()).toBe(
+      'Hindi'
+    );
     (statsApiService.fetchStatsDataAsync as jasmine.Spy).and.callFake(() =>
       Promise.resolve({
         ...mockStatsData,
@@ -423,23 +427,33 @@ describe('ContributorDashboardStatsPageComponent', () => {
       })
     );
 
-    languageSelect.value = 'es';
+    languageSelect.selectedIndex = Array.from(languageSelect.options).findIndex(
+      option => option.textContent?.trim() === 'Spanish'
+    );
     languageSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.selectedLanguageCode).toBe('es');
-    expect(languageSelect.value).toBe('es');
-    classroomSelect.value = 'math';
+    expect(languageSelect.selectedOptions[0]?.textContent?.trim()).toBe(
+      'Spanish'
+    );
+    classroomSelect.selectedIndex = Array.from(
+      classroomSelect.options
+    ).findIndex(option => option.textContent?.trim() === 'Math');
     classroomSelect.dispatchEvent(new Event('change'));
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
 
     expect(component.selectedClassroomId).toBe('math');
-    expect(classroomSelect.value).toBe('math');
-    expect(languageSelect.value).toBe('es');
+    expect(classroomSelect.selectedOptions[0]?.textContent?.trim()).toBe(
+      'Math'
+    );
+    expect(languageSelect.selectedOptions[0]?.textContent?.trim()).toBe(
+      'Spanish'
+    );
   });
 
   it('should ignore an older successful response', async () => {
@@ -1325,8 +1339,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
       })
     );
 
+    const loadSpy = spyOn(component, 'loadStatsData').and.callThrough();
     component.onLanguageChange('es');
-    await fixture.whenStable();
+    await loadSpy.calls.mostRecent().returnValue;
 
     expect(component.selectedLanguageCode).toBe('es');
     expect(component.hasError).toBe(false);

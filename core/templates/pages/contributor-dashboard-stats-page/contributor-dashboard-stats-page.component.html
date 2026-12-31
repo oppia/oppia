@@ -55,7 +55,7 @@
         <select id="stats-target-language" class="form-select filter-select"
                 [ngModel]="selectedLanguageCode"
                 (ngModelChange)="onLanguageChange($event)">
-          <option *ngFor="let lang of supportedLanguages; trackBy: trackByLanguageCode" [value]="lang.languageCode">
+          <option *ngFor="let lang of supportedLanguages; trackBy: trackByLanguageCode" [ngValue]="lang.languageCode">
             {{ lang.languageName }}
           </option>
         </select>
@@ -66,8 +66,8 @@
         <select id="stats-classroom" class="form-select filter-select"
                 [ngModel]="selectedClassroomId"
                 (ngModelChange)="onClassroomChange($event)">
-          <option value="">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_ALL_CLASSROOMS' | translate }}</option>
-          <option *ngFor="let classroom of classrooms; trackBy: trackByClassroomId" [value]="classroom.classroomId">
+          <option [ngValue]="''">{{ 'I18N_CONTRIBUTOR_DASHBOARD_STATS_FILTER_ALL_CLASSROOMS' | translate }}</option>
+          <option *ngFor="let classroom of classrooms; trackBy: trackByClassroomId" [ngValue]="classroom.classroomId">
             {{ classroom.classroomName }}
           </option>
         </select>
