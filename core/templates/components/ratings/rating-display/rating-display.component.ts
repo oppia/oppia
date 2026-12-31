@@ -80,7 +80,7 @@ export class RatingDisplayComponent {
   }
 
   clickStar(starValue: number): void {
-    if (this.isEditable) {
+    if (this.isEditable && this.ratingValue !== starValue) {
       this.status = this.STATUS_RATING_SET;
       this.ratingValue = starValue;
       this.displayValue(starValue);

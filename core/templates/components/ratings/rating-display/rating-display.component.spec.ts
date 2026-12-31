@@ -108,6 +108,27 @@ describe('Rating display component', () => {
     expect(componentInstance.edit.emit).toHaveBeenCalledTimes(3);
   });
 
+  it('should emit only once when the user selects the same star repeatedly', () => {
+    componentInstance.isEditable = true;
+    componentInstance.ratingValue = 0;
+    spyOn(componentInstance.edit, 'emit');
+    fixture.detectChanges();
+
+    const stars = fixture.debugElement.queryAll(By.css('.oppia-rating-star'));
+    stars[2].triggerEventHandler('focus', null);
+    stars[2].triggerEventHandler(
+      'keydown.enter',
+      new KeyboardEvent('keydown', {key: 'Enter'})
+    );
+    stars[2].triggerEventHandler(
+      'keydown.space',
+      new KeyboardEvent('keydown', {key: ' '})
+    );
+    stars[2].triggerEventHandler('click', null);
+
+    expect(componentInstance.edit.emit).toHaveBeenCalledOnceWith(3);
+  });
+
   it('should not update a rating when it is not editable', () => {
     componentInstance.isEditable = false;
     componentInstance.ratingValue = 3;
