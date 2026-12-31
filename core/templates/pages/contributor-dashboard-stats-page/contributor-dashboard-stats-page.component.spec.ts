@@ -280,7 +280,9 @@ describe('ContributorDashboardStatsPageComponent', () => {
       })
     );
     await component.ngOnInit();
+    const loadSpy = spyOn(component, 'loadStatsData').and.callThrough();
     component.onLanguageChange('es');
+    await loadSpy.calls.mostRecent().returnValue;
     await fixture.whenStable();
     expect(localStorageService.getLastSelectedStatsLanguageCode()).toBe('es');
 
@@ -1311,15 +1313,24 @@ describe('ContributorDashboardStatsPageComponent', () => {
     );
   });
 
-  it('should still fetch stats when localStorage setItem throws on language change', () => {
+  it('should still fetch stats when localStorage setItem throws on language change', async () => {
     spyOn(localStorageService, 'isStorageAvailable').and.returnValue(true);
     spyOn(localStorage, 'setItem').and.throwError('QuotaExceededError');
     const fetchSpy = statsApiService.fetchStatsDataAsync as jasmine.Spy;
     fetchSpy.calls.reset();
+    fetchSpy.and.returnValue(
+      Promise.resolve({
+        ...mockStatsData,
+        selectedLanguageCode: 'es',
+      })
+    );
 
     component.onLanguageChange('es');
+    await fixture.whenStable();
 
     expect(component.selectedLanguageCode).toBe('es');
+    expect(component.hasError).toBe(false);
+    expect(component.isLoading).toBe(false);
     expect(fetchSpy).toHaveBeenCalledWith(
       'es',
       jasmine.anything(),

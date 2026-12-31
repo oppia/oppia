@@ -664,7 +664,7 @@ describe('LocalStorageService', () => {
 
       expect(() => {
         localStorageService.updateLastSelectedStatsLanguageCode('es');
-      }).not.toThrow();
+      }).not.toThrowError();
     });
   });
 });
