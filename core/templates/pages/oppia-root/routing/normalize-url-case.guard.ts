@@ -35,10 +35,19 @@ export class NormalizeUrlCaseGuard implements CanActivate {
     state: RouterStateSnapshot
   ): boolean | UrlTree {
     const originalUrl = state.url;
-    const lowercasedUrl = originalUrl.toLowerCase();
+    const queryOrFragmentIndex = originalUrl.search(/[?#]/);
+    const originalPath =
+      queryOrFragmentIndex === -1
+        ? originalUrl
+        : originalUrl.slice(0, queryOrFragmentIndex);
+    const lowercasedPath = originalPath.toLowerCase();
 
-    if (originalUrl !== lowercasedUrl) {
-      return this.router.parseUrl(lowercasedUrl);
+    if (originalPath !== lowercasedPath) {
+      const queryAndFragment =
+        queryOrFragmentIndex === -1
+          ? ''
+          : originalUrl.slice(queryOrFragmentIndex);
+      return this.router.parseUrl(lowercasedPath + queryAndFragment);
     }
 
     return true;

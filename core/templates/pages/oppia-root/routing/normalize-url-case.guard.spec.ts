@@ -73,4 +73,42 @@ describe('NormalizeUrlCaseGuard', function () {
     const urlTree = result as UrlTree;
     expect(urlTree.toString()).toBe('/learn/science');
   });
+
+  it(
+    'should allow navigation when path is lowercase and query or fragment' +
+      ' has uppercase characters',
+    function () {
+      const state = mockRouterState('/learn/science?Tab=Overview#SectionA');
+      const route = {} as ActivatedRouteSnapshot;
+
+      const result = guard.canActivate(route, state);
+      expect(result).toBe(true);
+    }
+  );
+
+  it(
+    'should lowercase path while preserving query parameters and fragment' +
+      ' case',
+    function () {
+      const state = mockRouterState('/learn/SCIENCE?Tab=Overview#SectionA');
+      const route = {} as ActivatedRouteSnapshot;
+
+      const result = guard.canActivate(route, state);
+      expect(result instanceof UrlTree).toBeTrue();
+
+      const urlTree = result as UrlTree;
+      expect(urlTree.toString()).toBe('/learn/science?Tab=Overview#SectionA');
+    }
+  );
+
+  it('should lowercase path while preserving fragment-only case', function () {
+    const state = mockRouterState('/learn/ScIeNcE#TopSection');
+    const route = {} as ActivatedRouteSnapshot;
+
+    const result = guard.canActivate(route, state);
+    expect(result instanceof UrlTree).toBeTrue();
+
+    const urlTree = result as UrlTree;
+    expect(urlTree.toString()).toBe('/learn/science#TopSection');
+  });
 });
