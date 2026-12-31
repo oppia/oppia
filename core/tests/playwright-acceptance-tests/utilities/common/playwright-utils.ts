@@ -1174,6 +1174,39 @@ export class BaseUser {
   }
 
   /**
+   * Clicks a link that opens in a new tab and checks that the new tab opens the
+   * expected URL.
+   * @param {string} button - The selector of the link to click.
+   * @param {string} buttonName - The name of the link, used in error messages.
+   * @param {string} expectedDestinationPageUrl - The expected URL of the page opened in the new tab.
+   * @param {string} expectedDestinationPageName - The name of the destination page, used in error messages.
+   */
+  async clickLinkButtonToNewTab(
+    button: string,
+    buttonName: string,
+    expectedDestinationPageUrl: string,
+    expectedDestinationPageName: string
+  ): Promise<void> {
+    const newTabPromise = this.page.context().waitForEvent('page');
+    await this.clickOnElementWithSelector(button);
+    const newTab = await newTabPromise;
+    try {
+      await newTab.waitForURL(
+        url => url.href.startsWith(expectedDestinationPageUrl),
+        {timeout: 30000, waitUntil: 'commit'}
+      );
+    } catch {
+      throw new Error(
+        `${buttonName} should open the ${expectedDestinationPageName} page`
+      );
+    }
+    showMessage(
+      `${buttonName} opened the ${expectedDestinationPageName} page.`
+    );
+    await newTab.close();
+  }
+
+  /**
    * Close all browsers for live BaseUser instances. This mirrors Puppeteer's
    * `closeBrowser` behaviour that closes all user contexts and captures
    * failure screenshots when required.
