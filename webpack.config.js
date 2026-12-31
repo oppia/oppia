@@ -26,8 +26,8 @@ module.exports = config => {
   // default module scripts. This is global because Angular 13's builder applies
   // output.scriptType to emitted chunks as a whole; scoping to CKEditor-only
   // chunks is not safely configurable here. Production build was verified after
-  // this change. TODO: Remove this workaround once CKEditor is upgraded or lazy
-  // chunk loading no longer requires classic scripts.
+  // this change. TODO(#29028): Remove this workaround once CKEditor is upgraded
+  // or lazy chunk loading no longer requires classic scripts.
   config.output.scriptType = 'text/javascript';
 
   if (config.optimization && Array.isArray(config.optimization.minimizer)) {
