@@ -472,12 +472,11 @@ def remove_user_from_translation_coordinators(user_id: str) -> None:
 
     models_to_update: List[suggestion_models.TranslationCoordinatorsModel] = []
     for coordinator_model in translation_coordinator_models:
-        if user_id in coordinator_model.coordinator_ids:
-            coordinator_model.coordinator_ids.remove(user_id)
-            coordinator_model.coordinators_count = len(
-                coordinator_model.coordinator_ids
-            )
-            models_to_update.append(coordinator_model)
+        coordinator_model.coordinator_ids.remove(user_id)
+        coordinator_model.coordinators_count = len(
+            coordinator_model.coordinator_ids
+        )
+        models_to_update.append(coordinator_model)
 
     if models_to_update:
         suggestion_models.TranslationCoordinatorsModel.update_timestamps_multi(
@@ -508,8 +507,7 @@ def remove_user_from_user_groups(user_id: str) -> None:
             group_models: List[UserGroupModel]. The user group models to update.
         """
         for group_model in group_models:
-            if user_id in group_model.user_ids:
-                group_model.user_ids.remove(user_id)
+            group_model.user_ids.remove(user_id)
         user_models.UserGroupModel.update_timestamps_multi(group_models)
         datastore_services.put_multi(group_models)
 
@@ -1312,8 +1310,7 @@ def _pseudonymize_activity_models_with_associated_rights_models(
             if isinstance(model, snapshot_metadata_model_class)
         ]
         for snapshot_metadata_model in snapshot_metadata_models:
-            if user_id == snapshot_metadata_model.committer_id:
-                snapshot_metadata_model.committer_id = pseudonymized_id
+            snapshot_metadata_model.committer_id = pseudonymized_id
             snapshot_metadata_model.update_timestamps()
 
         rights_snapshot_metadata_models = [
@@ -1803,9 +1800,8 @@ def _pseudonymize_blog_post_models(
             if isinstance(model, blog_post_model_class)
         ]
         for blog_post_model in blog_post_models_list:
-            if blog_post_model.author_id == user_id:
-                blog_post_model.author_id = pseudonymized_id
-                blog_post_model.update_timestamps()
+            blog_post_model.author_id = pseudonymized_id
+            blog_post_model.update_timestamps()
 
         blog_post_summary_models_list: List[
             Union[
@@ -1819,9 +1815,8 @@ def _pseudonymize_blog_post_models(
             if isinstance(model, blog_post_summary_model_class)
         ]
         for blog_post_summary in blog_post_summary_models_list:
-            if blog_post_summary.author_id == user_id:
-                blog_post_summary.author_id = pseudonymized_id
-                blog_post_summary.update_timestamps()
+            blog_post_summary.author_id = pseudonymized_id
+            blog_post_summary.update_timestamps()
         all_models: List[
             Union[
                 blog_models.BlogPostModel,
@@ -1832,11 +1827,10 @@ def _pseudonymize_blog_post_models(
 
         for model in blog_posts_related_models:
             if isinstance(model, blog_author_details_model_class):
-                if model.author_id == user_id:
-                    model.author_id = pseudonymized_id
-                    model.update_timestamps()
-                    all_models.append(model)
-                    break
+                model.author_id = pseudonymized_id
+                model.update_timestamps()
+                all_models.append(model)
+                break
 
         datastore_services.put_multi(all_models)
 

@@ -324,6 +324,17 @@ class ActivityRightsTests(test_utils.GenericTestBase):
                 '123456', rights_domain.ROLE_VIEWER
             )
 
+    def test_assign_no_role_to_user_with_no_role_returns_none(self) -> None:
+        self.activity_rights.owner_ids = []
+        self.activity_rights.editor_ids = []
+        self.activity_rights.viewer_ids = []
+
+        old_role = self.activity_rights.assign_new_role(
+            '123456', rights_domain.ROLE_NONE
+        )
+
+        self.assertEqual(old_role, rights_domain.ROLE_NONE)
+
     def test_cannot_assign_viewer_to_public_exp(self) -> None:
         self.activity_rights.owner_ids = []
         self.activity_rights.editor_ids = []
