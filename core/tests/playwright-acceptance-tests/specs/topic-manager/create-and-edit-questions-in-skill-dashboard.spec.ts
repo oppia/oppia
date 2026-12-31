@@ -125,7 +125,7 @@ test.describe.serial('Topic Manager', function () {
       false,
       true
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -170,7 +170,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer. Please try again'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -205,7 +205,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -253,7 +253,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -293,7 +293,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -335,7 +335,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -372,7 +372,7 @@ test.describe.serial('Topic Manager', function () {
     await topicManager.editDefaultResponseFeedbackInExplorationEditorPage(
       'Wrong Answer'
     );
-    await topicManager.tagAnswerGroupWithMisconceptionInQuestionEditor(
+    await topicManager.tagAnswerGroupWithMisconception(
       1,
       'Lining up the numbers incorrectly',
       true
@@ -385,6 +385,21 @@ test.describe.serial('Topic Manager', function () {
     );
     await topicManager.saveQuestion();
     await topicManager.expectQuestionToBeVisible('Enter 160km.');
+
+    await topicManager.navigateToQuestionPreviewTab();
+    for (const question of [
+      'Select bottom half of the image',
+      'Select any one correct option.',
+      'Select the correct option.',
+      'Enter text input.',
+      'Drag and Drop Sort.',
+      'Enter Number less than 1000.',
+      'Enter 1/2.',
+      'Enter 160km.',
+    ]) {
+      await topicManager.selectQuestionInPreviewTab(question);
+      await topicManager.expectPreviewQuestionText(question);
+    }
   });
 
   test('should be able to edit questions in skills editor', async function () {
@@ -403,8 +418,14 @@ test.describe.serial('Topic Manager', function () {
     );
 
     await topicManager.expectScreenshotToMatch(
-      'updatedQuestionInQuestionEditor'
+      'updatedQuestionInQuestionEditor',
+      undefined,
+      {fullPage: !topicManager.isViewportAtMobileWidth()}
     );
+
+    // TODO(#23439): Once the mobile response input is no longer covered by
+    // the submit and cancel buttons, update the response to 25km and check
+    // that the Save Question button is enabled.
   });
 
   test.afterAll(async function () {

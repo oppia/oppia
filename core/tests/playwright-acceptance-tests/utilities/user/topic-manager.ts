@@ -265,39 +265,6 @@ export class TopicManager extends BaseUser {
     await expect(radio).toHaveClass(/mat-radio-checked/);
   }
 
-  /** Expands the response list when it is collapsed on mobile. */
-  private async showQuestionResponses(): Promise<void> {
-    if (
-      this.isViewportAtMobileWidth() &&
-      !(await this.page.locator('.e2e-test-response-tab').first().isVisible())
-    ) {
-      await this.page.locator('.e2e-test-response-tab-toggle').click();
-    }
-  }
-
-  /** Tags an answer group with the selected misconception. */
-  async tagAnswerGroupWithMisconceptionInQuestionEditor(
-    index: number,
-    name: string,
-    optional: boolean
-  ): Promise<void> {
-    await this.showQuestionResponses();
-    const group = this.page.locator('.e2e-test-response-tab').nth(index);
-    if (
-      !(await group.evaluate(el =>
-        el.classList.contains('e2e-test-active-tab')
-      ))
-    ) {
-      await group.click();
-    }
-    await this.page.getByText('Tag with misconception', {exact: true}).click();
-    const title = optional ? `(Optional) ${name}` : name;
-    const modal = this.page.locator(modalDiv);
-    await modal.getByText(title, {exact: true}).click();
-    await modal.getByRole('button', {name: 'Done', exact: true}).click();
-    await expect(modal).toBeHidden();
-  }
-
   /**
    * Create a basic algebra question in the skill editor page.
    * @param {string} skillName The name of the skill to which the question will be added.
@@ -1413,6 +1380,14 @@ export class TopicManager extends BaseUser {
     await this.page.keyboard.press('Enter');
 
     await this.expectElementValueToBe(questionTextInput, questionText);
+  }
+
+  /** Selects a question from the list in the skill preview tab. */
+  async selectQuestionInPreviewTab(questionText: string): Promise<void> {
+    await this.page
+      .locator('.e2e-test-preview-question')
+      .getByText(questionText, {exact: true})
+      .click();
   }
 
   /**
