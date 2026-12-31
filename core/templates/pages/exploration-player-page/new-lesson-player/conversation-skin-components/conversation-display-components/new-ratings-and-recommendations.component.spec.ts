@@ -43,6 +43,7 @@ import {
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from 'components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
 import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
+import {testRatingSaveOrder} from 'pages/exploration-player-page/rating-save-order-test-utils';
 import {AlertsService} from 'services/alerts.service';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -540,9 +541,12 @@ describe('New Ratings and recommendations component', () => {
     );
   });
 
-  it('should restore the saved rating and allow a retry after a failed save', fakeAsync(() => {
-    const http = TestBed.inject(HttpTestingController);
-    const ratingUrl = '/explorehandler/rating/test_id';
+  const ratingUrl = '/explorehandler/rating/test_id';
+
+  const renderRatingStars = (
+    http: HttpTestingController,
+    savedRating: number
+  ): NodeListOf<HTMLElement> => {
     componentInstance.userIsLoggedIn = true;
     componentInstance.explorationIsInPreviewMode = false;
     spyOn(explorationModeService, 'isInStoryChapterMode').and.returnValue(
@@ -551,12 +555,51 @@ describe('New Ratings and recommendations component', () => {
     spyOn(alertsService, 'addSuccessMessage');
     spyOn(alertsService, 'addWarning');
     fixture.detectChanges();
-    http.expectOne(ratingUrl).flush({user_rating: 3});
+    http.expectOne(ratingUrl).flush({user_rating: savedRating});
     tick();
     fixture.detectChanges();
 
-    const stars: NodeListOf<HTMLElement> =
-      fixture.nativeElement.querySelectorAll('.oppia-rating-star');
+    return fixture.nativeElement.querySelectorAll('.oppia-rating-star');
+  };
+
+  describe('Rating save order', () => {
+    testRatingSaveOrder(() => fixture);
+  });
+
+  it('should compare selections with the last star chosen after an earlier save completes', fakeAsync(() => {
+    const http = TestBed.inject(HttpTestingController);
+    const stars = renderRatingStars(http, 2);
+
+    stars[2].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    const firstSave = http.expectOne(ratingUrl);
+    expect(firstSave.request.body).toEqual({user_rating: 3});
+    stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    const secondSave = http.expectOne(ratingUrl);
+    expect(secondSave.request.body).toEqual({user_rating: 4});
+
+    firstSave.flush({});
+    tick();
+    fixture.detectChanges();
+    expect(componentInstance.userRating).toBe(3);
+    componentInstance.ratingDisplay?.leaveArea();
+    fixture.detectChanges();
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+
+    stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    http.expectNone(ratingUrl);
+    stars[2].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
+    const thirdSave = http.expectOne(ratingUrl);
+    expect(thirdSave.request.body).toEqual({user_rating: 3});
+
+    secondSave.flush({});
+    thirdSave.flush({});
+    tick();
+    expect(learnerViewRatingService.getUserRating()).toBe(3);
+  }));
+
+  it('should restore the saved rating and allow a retry after a failed save', fakeAsync(() => {
+    const http = TestBed.inject(HttpTestingController);
+    const stars = renderRatingStars(http, 3);
     stars[3].focus();
     stars[3].dispatchEvent(new KeyboardEvent('keydown', {key: 'Enter'}));
     const failedRequest = http.expectOne(ratingUrl);

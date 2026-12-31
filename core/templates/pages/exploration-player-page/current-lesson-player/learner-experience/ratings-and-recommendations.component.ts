@@ -85,6 +85,7 @@ export class RatingsAndRecommendationsComponent {
   storyId!: string | undefined;
   collectionId!: string | null;
   userRating!: number;
+  private latestRatingRequest?: Promise<void>;
   nextStoryNode: ReadOnlyStoryNode | null = null;
   practiceQuestionsAreEnabled: boolean = false;
   directiveSubscriptions = new Subscription();
@@ -186,8 +187,13 @@ export class RatingsAndRecommendationsComponent {
   }
 
   submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingService.submitUserRating(ratingValue).catch(() => {
-      this.ratingDisplay?.restoreRating(ratingValue, this.userRating);
+    const request = this.learnerViewRatingService.submitUserRating(ratingValue);
+    this.latestRatingRequest = request;
+    request.catch(() => {
+      if (request !== this.latestRatingRequest) {
+        return;
+      }
+      this.ratingDisplay?.restoreRating(this.userRating);
       this.alertsService.addWarning(
         'Could not save your rating. Please try again.'
       );
