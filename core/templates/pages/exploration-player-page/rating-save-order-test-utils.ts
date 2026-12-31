@@ -42,10 +42,13 @@ export const testRatingSaveOrder = (
   let stars: NodeListOf<HTMLElement>;
   let alertsService: AlertsService;
 
-  const renderStars = (): void => {
+  const startLoad = (): void => {
     fixture.componentInstance.userIsLoggedIn = true;
     fixture.componentInstance.explorationIsInPreviewMode = false;
     fixture.detectChanges();
+  };
+
+  const finishLoad = (): void => {
     http.expectOne({method: 'GET', url: ratingUrl}).flush({user_rating: 2});
     tick();
     fixture.detectChanges();
@@ -61,14 +64,15 @@ export const testRatingSaveOrder = (
       'isInStoryChapterMode'
     ).and.returnValue(false);
     spyOn(alertsService, 'addWarning');
-    renderStars();
+    startLoad();
+    finishLoad();
   }));
 
   const remountPlayer = (): void => {
     const player = fixture.componentRef.componentType;
     fixture.destroy();
     fixture = TestBed.createComponent(player);
-    renderStars();
+    startLoad();
   };
 
   const selectRating = (rating: number): void => {
@@ -78,7 +82,7 @@ export const testRatingSaveOrder = (
   };
 
   const expectSave = (rating: number): TestRequest => {
-    const request = http.expectOne(ratingUrl);
+    const request = http.expectOne({method: 'PUT', url: ratingUrl});
     expect(request.request.body).toEqual({user_rating: rating});
     return request;
   };
@@ -95,10 +99,26 @@ export const testRatingSaveOrder = (
     fixture.detectChanges();
   };
 
+  it('should keep a confirmed rating when the remount load finishes after the save', fakeAsync(() => {
+    selectRating(4);
+    remountPlayer();
+    finishSave(expectSave(4));
+    finishLoad();
+
+    expect(TestBed.inject(LearnerViewRatingService).getUserRating()).toBe(4);
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+    expect(stars[4].classList.contains('far')).toBeTrue();
+
+    selectRating(2);
+    tick();
+    finishSave(expectSave(2));
+  }));
+
   it('should compare against the pending selection after remounting', fakeAsync(() => {
     selectRating(4);
     const pendingSave = expectSave(4);
     remountPlayer();
+    finishLoad();
     expect(stars[3].classList.contains('fas')).toBeTrue();
 
     selectRating(4);
@@ -114,6 +134,7 @@ export const testRatingSaveOrder = (
     selectRating(3);
     selectRating(4);
     remountPlayer();
+    finishLoad();
 
     finishSave(expectSave(3));
     expect(stars[3].classList.contains('fas')).toBeTrue();

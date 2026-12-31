@@ -33,6 +33,7 @@ export class LearnerViewRatingService {
   // A remounted player can load the saved rating while a newer choice is queued.
   pendingRating?: number;
   private lastSave?: Promise<void>;
+  private saveVersion = 0;
   private _ratingUpdatedEventEmitter: EventEmitter<void> = new EventEmitter();
 
   constructor(
@@ -41,11 +42,15 @@ export class LearnerViewRatingService {
   ) {}
 
   init(successCallback: (usrRating: number) => void): void {
+    const versionAtLoad = this.saveVersion;
     this.learnerViewRatingBackendApiService
       .getUserRatingAsync()
       .then(response => {
-        successCallback(response.user_rating);
-        this.userRating = response.user_rating;
+        // A save confirmed during the load supersedes the GET response.
+        if (versionAtLoad === this.saveVersion) {
+          this.userRating = response.user_rating;
+        }
+        successCallback(this.userRating);
       });
   }
 
@@ -54,6 +59,7 @@ export class LearnerViewRatingService {
       await this.learnerViewRatingBackendApiService.submitUserRatingAsync(
         ratingValue
       );
+      this.saveVersion++;
       this.userRating = ratingValue;
       this._ratingUpdatedEventEmitter.emit();
     };
