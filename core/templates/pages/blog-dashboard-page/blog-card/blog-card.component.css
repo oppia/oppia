@@ -37,7 +37,7 @@
   cursor: pointer;
 }
 
-.mat-card-image.blog-card-thumbnail {
+.mat-mdc-card-image.blog-card-thumbnail {
   height: 144px;
   margin: 0;
   max-width: unset;
@@ -68,7 +68,7 @@
   text-align: left;
 }
 
-.blog-card-content .mat-card-avatar {
+.blog-card-content .mat-mdc-card-avatar {
   height: 32px;
   width: 32px;
 }
@@ -102,7 +102,7 @@
     width: 476px;
   }
 
-  .mat-card-image.blog-card-thumbnail {
+  .mat-mdc-card-image.blog-card-thumbnail {
     height: 119px;
   }
 
@@ -116,7 +116,7 @@
     line-height: 14px;
   }
 
-  .blog-card-content .mat-card-avatar {
+  .blog-card-content .mat-mdc-card-avatar {
     height: 29px;
     width: 29px;
   }
@@ -149,7 +149,7 @@
 
 @media(max-width: 550px) {
   @media (max-width: 470px) {
-    .mat-card-image.blog-card-thumbnail {
+    .mat-mdc-card-image.blog-card-thumbnail {
       height: 85px;
     }
 
@@ -176,7 +176,7 @@
     line-height: 14px;
   }
 
-  .blog-card-content .mat-card-avatar {
+  .blog-card-content .mat-mdc-card-avatar {
     height: 27px;
     width: 27px;
   }

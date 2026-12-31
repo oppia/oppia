@@ -112,7 +112,7 @@ oppia-blog-post-page mat-card-content.blog-card-content blockquote {
   padding-left: 23px;
 }
 
-oppia-blog-post-page .blog-card-header-content .mat-card-avatar {
+oppia-blog-post-page .blog-card-header-content .mat-mdc-card-avatar {
   cursor: pointer;
   height: 64px;
   width: 64px;
@@ -128,7 +128,7 @@ oppia-blog-post-page .blog-card-header-content mat-card-subtitle {
   text-align: left;
 }
 
-oppia-blog-post-page .mat-card-header-text {
+oppia-blog-post-page .mat-mdc-card-header-text {
   margin-bottom: auto;
   margin-top: auto;
 }
@@ -154,7 +154,7 @@ oppia-blog-post-page .share-blog-post-button {
   line-height: 24px;
 }
 
-.mat-flat-button.copy-button {
+.mat-mdc-unelevated-button.copy-button {
   min-width: fit-content
 }
 
@@ -209,7 +209,7 @@ oppia-blog-post-page .post-to-recommend-section-heading {
     margin-bottom: 16px;
   }
 
-  oppia-blog-post-page .blog-card-header-content .mat-card-avatar {
+  oppia-blog-post-page .blog-card-header-content .mat-mdc-card-avatar {
     height: 42px;
     width: 42px;
   }
@@ -279,7 +279,7 @@ oppia-blog-post-page .post-to-recommend-section-heading {
     margin-bottom: 16px;
   }
 
-  oppia-blog-post-page .blog-card-header-content .mat-card-avatar {
+  oppia-blog-post-page .blog-card-header-content .mat-mdc-card-avatar {
     height: 36px;
     width: 36px;
   }
@@ -307,7 +307,7 @@ oppia-blog-post-page .post-to-recommend-section-heading {
     line-height: 28px;
   }
 
-  oppia-blog-post-page .mat-card.oppia-page-card {
+  oppia-blog-post-page .mat-mdc-card.oppia-page-card {
     padding: 10px 15px 10px 15px;
   }
 

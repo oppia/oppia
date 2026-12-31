@@ -68,19 +68,19 @@
 .info-text {
   margin-left: 1%;
 }
-.date-selector-inner-container .mat-form-field-wrapper {
+.date-selector-inner-container .mat-mdc-text-field-wrapper {
   padding-bottom: 0;
 }
 .date-selector-inner-container .filter-label {
   margin: 2px;
 }
-.date-selector-inner-container mat-form-field .mat-form-field-infix {
+.date-selector-inner-container mat-form-field .mat-mdc-form-field-infix {
   border-top: 0;
   display: flex;
   padding-left: 4px;
   width: 100px;
 }
-.date-selector-inner-container mat-form-field .mat-form-field-wrapper .mat-form-field-flex {
+.date-selector-inner-container mat-form-field .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex {
   margin: 0 2px 0 2px;
 }
 .datepicker-container button {
@@ -113,11 +113,11 @@
 .voice-artist-table {
   width: 100%;
 }
-.mat-header-cell {
+.mat-mdc-header-cell {
   justify-content: center;
   text-align: center;
 }
-.mat-cell {
+.mat-mdc-cell {
   justify-content: center;
   text-align: center;
 }
@@ -181,7 +181,7 @@
   max-height: 300px;
   overflow-y: auto;
 }
-.mat-card.oppia-page-card {
+.mat-mdc-card.oppia-page-card {
   background: rgb(255,255,255);
   box-shadow: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
   margin-top: 5%;
@@ -191,13 +191,13 @@
 }
 /* :ng-deep is used to style the dropdown select panel.*/
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
-::ng-deep .mat-select-panel {
+::ng-deep .mat-mdc-select-panel {
   margin-left: 15px;
 }
 
 /* :ng-deep is used to style the form field.*/
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
-::ng-deep .datepicker-form-container .mat-form-field-infix {
+::ng-deep .datepicker-form-container .mat-mdc-form-field-infix {
   align-items: center;
   display: flex;
   width: auto;
@@ -251,7 +251,7 @@
     margin-top: 5px;
     width: 100%;
   }
-  .mat-card.oppia-page-card {
+  .mat-mdc-card.oppia-page-card {
     margin: 20% 5%;
     padding: 10px;
   }

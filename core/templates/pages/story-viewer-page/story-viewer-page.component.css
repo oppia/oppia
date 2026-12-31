@@ -55,14 +55,14 @@ oppia-story-viewer-page.oppia-login-or-signup-text {
   width: 100%;
 }
 
-.story-viewer-login-container .mat-raised-button {
+.story-viewer-login-container .mat-mdc-raised-button {
   font-size: 1.2em;
   min-width: max-content;
   padding: 1em;
   width: 8em;
 }
 
-.story-viewer-login-container .oppia-login-button.mat-raised-button {
+.story-viewer-login-container .oppia-login-button.mat-mdc-raised-button {
   background-color: #00645c;
   font-size: 19.2px;
   height: 60px;
@@ -74,7 +74,7 @@ oppia-story-viewer-page.oppia-login-or-signup-text {
   padding: 10px;
 }
 
-.story-viewer-login-container .oppia-sign-up-button.mat-raised-button {
+.story-viewer-login-container .oppia-sign-up-button.mat-mdc-raised-button {
   background-color: #00609c;
   font-size: 19.2px;
   height: 60px;

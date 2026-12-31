@@ -14,15 +14,15 @@
   font-weight: normal;
   margin: 2px;
 }
-.mat-checkbox.item-selection-input-checkbox.mat-accent .mat-checkbox-background {
+.mat-mdc-checkbox.item-selection-input-checkbox.mat-accent .mdc-checkbox__background {
   border-color: #0d48a1;
 }
 
-.mat-checkbox.item-selection-input-checkbox.mat-accent.mat-checkbox-checked .mat-checkbox-background {
+.mat-mdc-checkbox.item-selection-input-checkbox.mat-accent.mat-mdc-checkbox-checked .mdc-checkbox__background {
   background-color: #666;
 }
 
-.mat-checkbox.item-selection-input-checkbox .mat-checkbox-label {
+.mat-mdc-checkbox.item-selection-input-checkbox .mdc-label {
   vertical-align: top;
 }
 
@@ -44,7 +44,7 @@
   padding-bottom: 5px;
 }
 
-.item-selection-input-container .mat-form-field .mat-label {
+.item-selection-input-container .mat-mdc-form-field .mat-label {
   border-bottom: 0;
 }
 

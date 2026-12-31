@@ -1,20 +1,20 @@
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button[disabled] {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button[disabled] {
   background-color: transparent;
   color: rgba(0,0,0,0.38);
   cursor: default;
 }
 
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button[disabled]:hover {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button[disabled]:hover {
   text-decoration: none;
 }
 
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button {
   font: 16px;
   margin: 0;
   min-width: 55px;
 }
 
-.mat-button.oppia-learner-confirm-button {
+.mat-mdc-button.oppia-learner-confirm-button {
   background: #0d48a1;
   border-radius: 2px;
   color: #fff;
@@ -22,12 +22,12 @@
   padding: 6px 12px;
 }
 
-.mat-button.oppia-learner-confirm-button:hover {
+.mat-mdc-button.oppia-learner-confirm-button:hover {
   background-color: #115fd4;
 }
 
-.mat-button.mat-default-theme.oppia-learner-confirm-button:focus,
-.mat-button.mat-default-theme.oppia-learner-confirm-button:hover {
+.mat-mdc-button.mat-default-theme.oppia-learner-confirm-button:focus,
+.mat-mdc-button.mat-default-theme.oppia-learner-confirm-button:hover {
   background-color: #115fd4;
   text-decoration: none;
 }

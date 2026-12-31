@@ -63,18 +63,18 @@
   display: none;
 }
 
-.about-page .mat-ink-bar {
+.about-page .mdc-tab-indicator {
   height: 4px;
 }
 
-.about-page .mat-tab-label {
+.about-page .mdc-tab {
   border-bottom: 4px solid #3333;
   color: #333;
   height: 75px;
   opacity: 0.7;
 }
 
-.about-page .mat-tab-label.mat-tab-label-active {
+.about-page .mdc-tab.mdc-tab--active {
   color: #00645c;
   opacity: 1;
 }

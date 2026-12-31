@@ -30,10 +30,10 @@
 .oppia-beam-jobs-tab-page .mat-icon.mat-warn {
   color: #f44336;
 }
-.oppia-beam-jobs-tab-page .mat-raised-button {
+.oppia-beam-jobs-tab-page .mat-mdc-raised-button {
   width: 100%;
 }
-.oppia-beam-jobs-tab-page .mat-raised-button.mat-warn:not(.mat-button-disabled) {
+.oppia-beam-jobs-tab-page .mat-mdc-raised-button.mat-warn:not(.mat-mdc-button-disabled) {
   background-color: #f44336;
   color: #fff;
 }

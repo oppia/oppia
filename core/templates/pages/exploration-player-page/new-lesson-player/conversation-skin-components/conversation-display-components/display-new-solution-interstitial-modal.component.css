@@ -20,21 +20,21 @@
   padding: 16px 20px;
 }
 
-.mat-button.oppia-modal-cancel-button {
+.mat-mdc-button.oppia-modal-cancel-button {
   background: #9a9a9a;
 }
 
-.mat-button.oppia-modal-cancel-button:focus,
-.mat-button.oppia-modal-cancel-button:hover {
+.mat-mdc-button.oppia-modal-cancel-button:focus,
+.mat-mdc-button.oppia-modal-cancel-button:hover {
   background: #7a7a7a;
 }
 
-.mat-button.oppia-learner-got-it-button {
+.mat-mdc-button.oppia-learner-got-it-button {
   background: #00786d;
 }
 
-.mat-button.oppia-learner-got-it-button:focus,
-.mat-button.oppia-learner-got-it-button:hover {
+.mat-mdc-button.oppia-learner-got-it-button:focus,
+.mat-mdc-button.oppia-learner-got-it-button:hover {
   background: #00655a;
 }
 

@@ -22,7 +22,7 @@
 .oppia-long-text-card {
   max-width: 700px;
 }
-.oppia-page-card.mat-card {
+.oppia-page-card.mat-mdc-card {
   margin-top: 40px;
   padding: 30px 55px 30px 45px;
 }

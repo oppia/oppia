@@ -16,7 +16,7 @@
       width: 410px;
     }
 
-    .mat-card.oppia-page-card {
+    .mat-mdc-card.oppia-page-card {
       padding-left: 3rem;
       padding-right: 3rem;
     }

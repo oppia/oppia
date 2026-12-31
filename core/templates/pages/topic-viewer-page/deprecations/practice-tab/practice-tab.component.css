@@ -151,7 +151,7 @@
   }
 }
 
-.practice-tab .mat-button {
+.practice-tab .mat-mdc-button {
   align-self: center;
   border-radius: 0.4em;
   color: white;

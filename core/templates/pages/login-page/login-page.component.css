@@ -1,4 +1,5 @@
 .login-page {
+  --mdc-theme-error: #f44336;
   align-items: center;
   display: flex;
   height: 400px;
@@ -9,23 +10,12 @@
   min-width: 150px;
   width: 100%;
 }
-.login-page .mat-card-actions {
+.login-page .mat-mdc-card-actions {
   margin: 0;
 }
-.login-page .mat-card-header {
+.login-page .mat-mdc-card-header {
   margin: 0 -16px; /* Explanation: https://stackoverflow.com/a/64183157/4859885. */
 }
-.login-page .mat-form-field {
+.login-page .mat-mdc-form-field {
   width: 100%;
-}
-.login-page /deep/ .mat-form-field-invalid .mat-input-element {
-  caret-color: #f44336;
-}
-.login-page /deep/ .mat-error,
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-label {
-  color: #f44336;
-}
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-ripple,
-.login-page /deep/ .mat-form-field.mat-form-field-invalid .mat-form-field-ripple.mat-accent {
-  background-color: #f44336;
 }

@@ -125,11 +125,11 @@
   padding: 112px 64px;
 }
 
-.volunteer-page .mat-tab-group {
+.volunteer-page .mat-mdc-tab-group {
   width: 100%;
 }
 
-.volunteer-page .mat-tab-label-container {
+.volunteer-page .mat-mdc-tab-label-container {
   display: flex;
   gap: 12px;
   overflow-x: auto;
@@ -137,24 +137,24 @@
   white-space: nowrap;
 }
 
-.volunteer-page .mat-tab-label-container::-webkit-scrollbar {
+.volunteer-page .mat-mdc-tab-label-container::-webkit-scrollbar {
   display: none;
 }
 
-.volunteer-page .mat-tab-labels {
+.volunteer-page .mat-mdc-tab-labels {
   display: flex;
   gap: 12px;
   padding: 4px 0;
 }
 
-.volunteer-page .mat-tab-header {
+.volunteer-page .mat-mdc-tab-header {
   background-color: #fff;
   position: sticky;
   top: 0;
   z-index: 10;
 }
 
-.volunteer-page .mat-tab-label {
+.volunteer-page .mdc-tab {
   border: 1.5px solid #545454;
   border-radius: 4px;
   color: #333;
@@ -169,24 +169,25 @@
   width: 20%;
 }
 
-.volunteer-page .mat-tab-label:active,
-.volunteer-page .mat-tab-label.mat-tab-label-active {
+.volunteer-page .mdc-tab:active,
+.volunteer-page .mdc-tab.mdc-tab--active {
   background-color: #e3f1f1;
   border-width: 2.25px;
   color: #00645c;
 }
 
-.volunteer-page .mat-tab-label:hover {
+.volunteer-page .mdc-tab:hover {
   background-color: #f1efef;
   border-width: 2px;
 }
 
-.volunteer-page .mat-tab-label-content {
+.volunteer-page .mdc-tab .mdc-tab__text-label {
+  color: inherit;
   display: flex;
   gap: 8px;
 }
 
-.volunteer-page .mat-tab-header-pagination-chevron {
+.volunteer-page .mat-mdc-tab-header-pagination-chevron {
   border-color: #333;
   height: 12px;
   width: 12px;
@@ -234,7 +235,7 @@
   z-index: 999;
 }
 
-.volunteer-page .mat-ink-bar {
+.volunteer-page .mdc-tab-indicator {
   display: none;
 }
 
@@ -471,7 +472,7 @@ li.oppia-volunteer-page-description-list-item {
     padding: 4rem 12%;
   }
 
-  .volunteer-page .mat-tab-labels {
+  .volunteer-page .mat-mdc-tab-labels {
     gap: 4px;
   }
 
@@ -479,7 +480,7 @@ li.oppia-volunteer-page-description-list-item {
     padding: 80px 0;
   }
 
-  .volunteer-page .mat-tab-label {
+  .volunteer-page .mdc-tab {
     width: 33%;
   }
 
@@ -523,7 +524,7 @@ li.oppia-volunteer-page-description-list-item {
   .oppia-section-why-volunteer p {
     margin-top: 4px;
   }
-  .volunteer-page .mat-tab-label {
+  .volunteer-page .mdc-tab {
     width: 50%;
   }
   .volunteer-page .oppia-volunteer-tabs > button {
@@ -590,16 +591,16 @@ li.oppia-volunteer-page-description-list-item {
   .volunteer-page .oppia-volunteer-body {
     padding: 56px 0;
   }
-  .volunteer-page .mat-tab-labels {
+  .volunteer-page .mat-mdc-tab-labels {
     justify-content: center;
   }
-  .volunteer-page .mat-tab-label {
+  .volunteer-page .mdc-tab {
     width: 80%;
   }
-  .volunteer-page .mat-tab-label,
-  .volunteer-page .mat-tab-label:active,
-  .volunteer-page .mat-tab-label:hover,
-  .volunteer-page .mat-tab-label.mat-tab-label-active {
+  .volunteer-page .mdc-tab,
+  .volunteer-page .mdc-tab:active,
+  .volunteer-page .mdc-tab:hover,
+  .volunteer-page .mdc-tab.mdc-tab--active {
     background-color: #eee;
     border: none;
     color: #00645c;

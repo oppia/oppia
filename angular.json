@@ -137,7 +137,7 @@
                 "inject": true
               },
               "core/templates/css/oppia.css",
-              "core/templates/css/oppia-material.css",
+              "core/templates/css/oppia-material.scss",
               "node_modules/ngx-toastr/toastr.css"
             ],
             "customWebpackConfig": {
@@ -242,7 +242,7 @@
                 "inject": true
               },
               "core/templates/css/oppia.css",
-              "core/templates/css/oppia-material.css",
+              "core/templates/css/oppia-material.scss",
               "node_modules/ngx-toastr/toastr.css"
             ]
           },

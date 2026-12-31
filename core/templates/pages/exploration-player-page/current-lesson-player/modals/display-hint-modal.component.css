@@ -23,7 +23,7 @@
   padding: 16px 20px;
 }
 
-.mat-button.oppia-learner-got-it-button {
+.mat-mdc-button.oppia-learner-got-it-button {
   align-items: center;
   background-color: #00786d;
   border: none !important;
@@ -40,7 +40,7 @@
   text-transform: uppercase;
 }
 
-.mat-button.oppia-learner-got-it-button:hover {
+.mat-mdc-button.oppia-learner-got-it-button:hover {
   background-color: #00655a;
 }
 

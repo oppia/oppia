@@ -206,7 +206,7 @@
   padding-right: 40px;
 }
 
-.view-learner-group-invitation-modal .modal-body .mat-radio-button {
+.view-learner-group-invitation-modal .modal-body .mat-mdc-radio-button {
   display: unset;
 }
 

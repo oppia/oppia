@@ -164,7 +164,7 @@ oppia-hint-and-solution-buttons .hint-box::before {
   visibility: visible !important;
 }
 
-.oppia-learner-hint-solution-button.mat-button {
+.oppia-learner-hint-solution-button.mat-mdc-button {
   border-radius: 50%;
   height: 32px;
   line-height: 32px;
@@ -176,20 +176,20 @@ oppia-hint-and-solution-buttons .hint-box::before {
   z-index: 100;
 }
 
-.oppia-learner-hint-solution-button.viewed.mat-button.viewed {
+.oppia-learner-hint-solution-button.viewed.mat-mdc-button.viewed {
   background: #009688;
 }
 
 .oppia-learner-hint-solution-button.viewed:hover,
-.oppia-learner-hint-solution-button.mat-button.viewed:focus {
+.oppia-learner-hint-solution-button.mat-mdc-button.viewed:focus {
   background: #038a7d;
 }
 
-.oppia-learner-hint-solution-button.mat-button .material-icons {
+.oppia-learner-hint-solution-button.mat-mdc-button .material-icons {
   font-size: 22px;
 }
 
-.oppia-learner-hint-solution-button.mat-button .material-icons.oppia-lightbulb-yellow {
+.oppia-learner-hint-solution-button.mat-mdc-button .material-icons.oppia-lightbulb-yellow {
   color: #f5da57;
   font-size: 23px;
 }

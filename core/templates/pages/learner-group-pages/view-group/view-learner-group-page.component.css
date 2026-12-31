@@ -152,11 +152,11 @@
   width: 100%;
 }
 
-.learner-group-preferences-modal .modal-body .mat-radio-button {
+.learner-group-preferences-modal .modal-body .mat-mdc-radio-button {
   display: unset;
 }
 
-.learner-group-preferences-modal .modal-body .mat-radio-label {
+.learner-group-preferences-modal .modal-body .mdc-form-field {
   white-space: unset;
 }
 

@@ -4,14 +4,14 @@
       width: 350px;
     }
 
-    .mat-card.oppia-page-card {
+    .mat-mdc-card.oppia-page-card {
       padding-left: 1rem;
       padding-right: 1rem;
     }
   }
 }
 
-oppia-blog-author-page .authorProfilePic.mat-card-avatar {
+oppia-blog-author-page .authorProfilePic.mat-mdc-card-avatar {
   height: 13vw;
   max-height: 160px;
   max-width: 160px;

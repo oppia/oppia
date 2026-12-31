@@ -59,10 +59,10 @@
   text-transform: capitalize;
   word-wrap: break-word;
 }
-.mat-card-content.stats-container {
+.mat-mdc-card-content.stats-container {
   padding: 1em;
 }
-.mat-card.oppia-mat-card {
+.mat-mdc-card.oppia-mat-card {
   align-items: baseline;
   display: flex;
   justify-content: space-between;
@@ -101,7 +101,7 @@
 .modal-content {
   margin-top: 40px;
 }
-.topic-filter mat-form-field .mat-form-field-flex {
+.topic-filter mat-form-field .mat-mdc-form-field-flex {
   background: #fff;
   border: 1px solid #fff;
   border-radius: 4px;
@@ -109,13 +109,13 @@
   padding-left: 1em;
   padding-top: 0;
 }
-.mat-form-field-underline {
+.mdc-line-ripple {
   display: none;
 }
 .example-element-detail {
   padding-bottom: 10px;
 }
-mat-chip-list .mat-standard-chip {
+mat-chip-grid .mat-mdc-standard-chip {
   background: #fff;
   border: 1px solid #333;
   border-radius: 2px;
@@ -128,7 +128,7 @@ mat-chip-list .mat-standard-chip {
   text-align: center;
 }
 
-mat-chip-list .mat-standard-chip .mat-chip-remove {
+mat-chip-grid .mat-mdc-standard-chip .mat-mdc-chip-remove {
   color: #555;
   display: contents;
 }
@@ -159,18 +159,18 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
   position: relative;
   vertical-align: top;
 }
-.date-selector-inner-container .mat-form-field-wrapper {
+.date-selector-inner-container .mat-mdc-text-field-wrapper {
   padding-bottom: 0;
 }
 .date-selector-inner-container .filter-label {
   margin: 2px;
 }
-.date-selector-inner-container mat-form-field .mat-form-field-infix {
+.date-selector-inner-container mat-form-field .mat-mdc-form-field-infix {
   border-top: 0;
   padding-left: 4px;
   width: 100px;
 }
-.date-selector-inner-container mat-form-field .mat-form-field-wrapper .mat-form-field-flex {
+.date-selector-inner-container mat-form-field .mat-mdc-text-field-wrapper .mat-mdc-form-field-flex {
   margin: 0 2px 0 2px;
 }
 @media (max-width: 815px) {
@@ -187,7 +187,7 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
   body {
     width: fit-content;
   }
-  .mat-card {
+  .mat-mdc-card {
     width: fit-content;
   }
 }
@@ -323,10 +323,10 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
   padding: 14px 10px;
   position: relative;
 }
-.oppia-topic-filter-selector-container .mat-form-field-appearance-fill .mat-form-field-wrapper {
+.oppia-topic-filter-selector-container .mat-form-field-appearance-fill .mat-mdc-text-field-wrapper {
   padding-bottom: 0;
 }
-.oppia-topic-filter-selector-container .mat-form-field-appearance-fill .mat-form-field-infix {
+.oppia-topic-filter-selector-container .mat-form-field-appearance-fill .mat-mdc-form-field-infix {
   border-top: 0;
   padding-bottom: 0.45em;
   padding-top: 0.45em;
@@ -430,7 +430,7 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
   .oppia-dashboard-container {
     max-width: 400px;
   }
-  .mat-card.oppia-mat-card {
+  .mat-mdc-card.oppia-mat-card {
     max-width: 380px;
     width: auto;
   }
