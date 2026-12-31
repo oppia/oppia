@@ -921,7 +921,8 @@ class MachineTranslationTests(test_utils.GenericTestBase):
         self.translation.source_language_code = 'ABC'
         expected_error_message = 'Invalid source language code: ABC'
         with self.assertRaisesRegex(
-            utils.ValidationError, expected_error_message
+            translation_domain.InvalidSourceLanguageCodeError,
+            expected_error_message,
         ):
             self.translation.validate()
 
@@ -929,7 +930,8 @@ class MachineTranslationTests(test_utils.GenericTestBase):
         self.translation.target_language_code = 'ABC'
         expected_error_message = 'Invalid target language code: ABC'
         with self.assertRaisesRegex(
-            utils.ValidationError, expected_error_message
+            translation_domain.InvalidTargetLanguageCodeError,
+            expected_error_message,
         ):
             self.translation.validate()
 
@@ -943,9 +945,31 @@ class MachineTranslationTests(test_utils.GenericTestBase):
             'target_language_code: "en" = "en"'
         )
         with self.assertRaisesRegex(
-            utils.ValidationError, expected_error_message
+            translation_domain.SameSourceAndTargetLanguageError,
+            expected_error_message,
         ):
             self.translation.validate()
+
+    def test_validate_with_empty_source_text_raises(self) -> None:
+        self.translation.source_text = ''
+        with self.assertRaisesRegex(
+            translation_domain.EmptySourceTextError,
+            'Expected source_text to be non-empty',
+        ):
+            self.translation.validate()
+
+    def test_validate_with_empty_translated_text_does_not_raise(self) -> None:
+        self.translation.translated_text = ''
+        self.translation.validate()
+
+    def test_validate_errors_are_validation_errors(self) -> None:
+        for error_class in (
+            translation_domain.InvalidSourceLanguageCodeError,
+            translation_domain.InvalidTargetLanguageCodeError,
+            translation_domain.SameSourceAndTargetLanguageError,
+            translation_domain.EmptySourceTextError,
+        ):
+            self.assertTrue(issubclass(error_class, utils.ValidationError))
 
     def test_to_dict(self) -> None:
         self.assertEqual(

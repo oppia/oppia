@@ -31,6 +31,30 @@ import bs4
 from typing import Any, Dict, Final, List, Optional, Set, TypedDict, Union
 
 
+class InvalidSourceLanguageCodeError(utils.ValidationError):
+    """Raised when a source language code is not supported."""
+
+    pass
+
+
+class InvalidTargetLanguageCodeError(utils.ValidationError):
+    """Raised when a target language code is not supported."""
+
+    pass
+
+
+class SameSourceAndTargetLanguageError(utils.ValidationError):
+    """Raised when the source and target languages are the same."""
+
+    pass
+
+
+class EmptySourceTextError(utils.ValidationError):
+    """Raised when the source text is empty."""
+
+    pass
+
+
 class ContentType(enum.Enum):
     """Represents all possible content types in the State."""
 
@@ -801,15 +825,20 @@ class MachineTranslation:
         """Validates properties of the MachineTranslation.
 
         Raises:
-            ValidationError. One or more attributes of the MachineTranslation
-                are invalid.
+            InvalidSourceLanguageCodeError. The source language code is not
+                supported.
+            InvalidTargetLanguageCodeError. The target language code is not
+                supported.
+            SameSourceAndTargetLanguageError. The source and target languages
+                are the same.
+            EmptySourceTextError. The source text is empty.
         """
         # TODO(#12341): Tidy up this logic once we have a canonical list of
         # language codes.
         if not utils.is_supported_audio_language_code(
             self.source_language_code
         ) and not utils.is_valid_language_code(self.source_language_code):
-            raise utils.ValidationError(
+            raise InvalidSourceLanguageCodeError(
                 'Invalid source language code: %s' % self.source_language_code
             )
 
@@ -818,18 +847,21 @@ class MachineTranslation:
         if not utils.is_supported_audio_language_code(
             self.target_language_code
         ) and not utils.is_valid_language_code(self.target_language_code):
-            raise utils.ValidationError(
+            raise InvalidTargetLanguageCodeError(
                 'Invalid target language code: %s' % self.target_language_code
             )
 
         if self.source_language_code == self.target_language_code:
-            raise utils.ValidationError(
+            raise SameSourceAndTargetLanguageError(
                 (
                     'Expected source_language_code to be different from '
                     'target_language_code: "%s" = "%s"'
                 )
                 % (self.source_language_code, self.target_language_code)
             )
+
+        if not self.source_text:
+            raise EmptySourceTextError('Expected source_text to be non-empty')
 
     def to_dict(self) -> Dict[str, str]:
         """Converts the MachineTranslation domain instance into a dictionary
