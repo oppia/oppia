@@ -84,6 +84,6 @@
       <div class="progress-bar bg-success" role="progressbar" [ngStyle]="getTranslationProgressStyle()"></div>
     </div>
     <span aria-hidden="true" class="oppia-numerical-progress-status e2e-test-translation-numerical-status">({{ numberOfRequiredAudio - numberOfAudioNotAvailable }}/{{ numberOfRequiredAudio }})</span>
-    <span class="sr-only" role="status">{{ getTranslationProgressAriaLabel() }}</span>
+    <span class="visually-hidden" role="status">{{ getTranslationProgressAriaLabel() }}</span>
   </div>
 </div>
