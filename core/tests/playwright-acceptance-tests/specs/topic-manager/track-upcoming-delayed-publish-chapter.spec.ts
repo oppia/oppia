@@ -69,6 +69,8 @@ const cancelUnpublishModalButton = '.e2e-test-cancel-unpublish-modal-button';
 const confirmUnpublishModalButton = '.e2e-test-confirm-unpublish-modal-button';
 const storyNodeSelector = 'tr.story-node';
 const chapterStatusSelector = '.e2e-test-chapter-status';
+const chapterPlannedPublicationDateSelector =
+  'td.chapter-planned-publication-date';
 const addAcquiredSkillButton = '.e2e-test-add-acquired-skill';
 const skillNameInputSelector = '.e2e-test-skill-name-input';
 const skillSelectionItemSelector = '.e2e-test-skill-selection-item';
@@ -134,13 +136,19 @@ test.describe('Topic Manager', function () {
     ).toBeVisible();
   };
 
-  const setPlannedPublicationDate = async function (): Promise<void> {
+  const getPlannedPublicationDateIso = function (): string {
     const publicationDate = new Date();
     publicationDate.setDate(publicationDate.getDate() + 3);
+    return publicationDate.toISOString().slice(0, 10);
+  };
+
+  const setPlannedPublicationDate = async function (
+    plannedDateIso: string
+  ): Promise<void> {
     const publicationDateInput = curriculumAdmin.page.locator(
       plannedPublicationDateInput
     );
-    await publicationDateInput.fill(publicationDate.toISOString().slice(0, 10));
+    await publicationDateInput.fill(plannedDateIso);
     await publicationDateInput.blur();
   };
 
@@ -180,15 +188,20 @@ test.describe('Topic Manager', function () {
   };
 
   const markChapterReadyToPublish = async function (): Promise<void> {
+    const saveChapterResponsePromise = curriculumAdmin.page.waitForResponse(
+      isChapterStatusSaveResponse
+    );
     if (curriculumAdmin.isViewportAtMobileWidth()) {
       await curriculumAdmin.page
         .locator(mobileSaveStoryChangesDropdown)
         .click();
       await curriculumAdmin.page.locator(mobileReadyToPublishButton).click();
+      await saveChapterResponsePromise;
       return;
     }
 
     await curriculumAdmin.page.locator(markReadyToPublishButton).click();
+    await saveChapterResponsePromise;
     await expect(
       curriculumAdmin.page.locator(markReadyToPublishButton)
     ).toBeHidden();
@@ -291,6 +304,14 @@ test.describe('Topic Manager', function () {
     }
   };
 
+  const isChapterStatusSaveResponse = function (response: Response): boolean {
+    const payload = parsePutRequestPayload(
+      response,
+      '/story_editor_handler/data/'
+    );
+    return payload?.commit_message === 'Changed Chapter Status';
+  };
+
   const isPublishedChaptersSaveResponse = function (
     response: Response
   ): boolean {
@@ -299,6 +320,11 @@ test.describe('Topic Manager', function () {
       '/story_editor_handler/data/'
     );
     return payload?.commit_message === 'Published chapters';
+  };
+
+  const isStoryPublishResponse = function (response: Response): boolean {
+    const payload = parsePutRequestPayload(response, '/story_publish_handler/');
+    return payload?.story_publication_action === 'publish';
   };
 
   const isUnpublishedChaptersSaveResponse = function (
@@ -319,14 +345,20 @@ test.describe('Topic Manager', function () {
   };
 
   const publishChaptersUpTo = async function (
-    dropdownValue: string
+    dropdownValue: string,
+    expectStoryPublish: boolean
   ): Promise<void> {
     await selectChaptersToPublish(dropdownValue);
-    const publishResponsePromise = curriculumAdmin.page.waitForResponse(
-      isPublishedChaptersSaveResponse
-    );
+    const responsePromises: Promise<Response>[] = [
+      curriculumAdmin.page.waitForResponse(isPublishedChaptersSaveResponse),
+    ];
+    if (expectStoryPublish) {
+      responsePromises.push(
+        curriculumAdmin.page.waitForResponse(isStoryPublishResponse)
+      );
+    }
     await publishChapterDraft();
-    await publishResponsePromise;
+    await Promise.all(responsePromises);
   };
 
   const expectChapterStatuses = async function (
@@ -353,6 +385,44 @@ test.describe('Topic Manager', function () {
       await expect(chapterRow.locator(chapterStatusSelector)).toHaveText(
         status
       );
+    }
+  };
+
+  const expectChapterPlannedPublicationDates = async function (
+    expectedChapterNames: string[],
+    expectedDateIso: string | null
+  ): Promise<void> {
+    const rows = curriculumAdmin.page.locator(storyNodeSelector);
+    if (
+      curriculumAdmin.isViewportAtMobileWidth() &&
+      !(await rows.first().isVisible())
+    ) {
+      const collapsibleCards = curriculumAdmin.page.locator(
+        mobileCollapsibleCardHeaderSelector
+      );
+      if ((await collapsibleCards.count()) < 2) {
+        throw new Error('Not enough collapsible cards found for chapter list.');
+      }
+      await collapsibleCards.nth(1).click();
+    }
+
+    const expectedDateText =
+      expectedDateIso === null
+        ? '-'
+        : await curriculumAdmin.page.evaluate(
+            (dateString: string) =>
+              new Date(dateString).toLocaleDateString(undefined, {
+                dateStyle: 'medium',
+              }),
+            expectedDateIso
+          );
+
+    for (const chapterName of expectedChapterNames) {
+      const chapterRow = rows.filter({hasText: chapterName});
+      await expect(chapterRow).toHaveCount(1);
+      await expect(
+        chapterRow.locator(chapterPlannedPublicationDateSelector)
+      ).toHaveText(expectedDateText);
     }
   };
 
@@ -384,7 +454,8 @@ test.describe('Topic Manager', function () {
 
   const readyToPublishChapter = async function (
     chapterName: string,
-    includeDetails: boolean
+    includeDetails: boolean,
+    plannedDateIso: string
   ): Promise<void> {
     await openChapterEditor(chapterName);
     if (includeDetails) {
@@ -392,7 +463,7 @@ test.describe('Topic Manager', function () {
         .locator(chapterDescriptionField)
         .fill('This is a chapter description.');
     }
-    await setPlannedPublicationDate();
+    await setPlannedPublicationDate(plannedDateIso);
     if (includeDetails) {
       const outlineEditor = curriculumAdmin.page.locator(outlineEditorInput);
       if (
@@ -517,13 +588,26 @@ test.describe('Topic Manager', function () {
 
   test('should track upcoming or delayed publications and publish chapters', async function () {
     test.setTimeout(testConstants.DEFAULT_SPEC_TIMEOUT_MSECS);
-    await readyToPublishChapter(CHAPTER_TITLES[0], true);
+    const plannedPublicationDateIso = getPlannedPublicationDateIso();
+    await readyToPublishChapter(
+      CHAPTER_TITLES[0],
+      true,
+      plannedPublicationDateIso
+    );
     await curriculumAdmin.scrollToTopOfPage();
     await expectStoryScreenshotToMatch('chapterMarkedAsReadyToPublish');
 
     await openStoryEditor();
-    await publishChaptersUpTo('0');
+    await expectChapterPlannedPublicationDates(
+      [CHAPTER_TITLES[0]],
+      plannedPublicationDateIso
+    );
+    await publishChaptersUpTo('0', true);
     await openStoryEditor();
+    await expectChapterPlannedPublicationDates(
+      [CHAPTER_TITLES[0]],
+      plannedPublicationDateIso
+    );
     await selectChaptersToPublish('-1');
     await publishChapterDraft();
     await expect(
@@ -553,11 +637,19 @@ test.describe('Topic Manager', function () {
     await expect(curriculumAdmin.page.locator('ngb-modal-window')).toBeHidden();
     await openStoryEditor();
     await expectChapterStatuses(CHAPTER_TITLES.slice(0, 2), 'Draft');
+    await expectChapterPlannedPublicationDates(
+      CHAPTER_TITLES.slice(0, 2),
+      null
+    );
 
-    await readyToPublishChapter(CHAPTER_TITLES[0], false);
+    await readyToPublishChapter(
+      CHAPTER_TITLES[0],
+      false,
+      plannedPublicationDateIso
+    );
     if (!curriculumAdmin.isViewportAtMobileWidth()) {
       await openStoryEditor();
-      await publishChaptersUpTo('0');
+      await publishChaptersUpTo('0', true);
       await openStoryEditor();
       await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[0]);
       await expect(
@@ -565,7 +657,11 @@ test.describe('Topic Manager', function () {
       ).toHaveText('The positions of published chapters cannot be changed.');
     }
 
-    await readyToPublishChapter(CHAPTER_TITLES[1], true);
+    await readyToPublishChapter(
+      CHAPTER_TITLES[1],
+      true,
+      plannedPublicationDateIso
+    );
     if (!curriculumAdmin.isViewportAtMobileWidth()) {
       await openStoryEditor();
       await dragChapter(CHAPTER_TITLES[1], CHAPTER_TITLES[2]);
@@ -585,15 +681,27 @@ test.describe('Topic Manager', function () {
       );
       await curriculumAdmin.saveStoryDraft();
     }
-    await readyToPublishChapter(CHAPTER_TITLES[2], true);
-    await readyToPublishChapter(CHAPTER_TITLES[3], true);
+    await readyToPublishChapter(
+      CHAPTER_TITLES[2],
+      true,
+      plannedPublicationDateIso
+    );
+    await readyToPublishChapter(
+      CHAPTER_TITLES[3],
+      true,
+      plannedPublicationDateIso
+    );
 
     await openStoryEditor();
-    await publishChaptersUpTo('3');
-    // Reopen the story to confirm the published chapter statuses persist
-    // after a fresh backend reload.
+    await publishChaptersUpTo('3', curriculumAdmin.isViewportAtMobileWidth());
+    // Reopen the story to confirm the published chapter statuses and planned
+    // publication dates persist after a fresh backend reload.
     await openStoryEditor();
     await expectChapterStatuses(CHAPTER_TITLES, 'Published');
+    await expectChapterPlannedPublicationDates(
+      CHAPTER_TITLES,
+      plannedPublicationDateIso
+    );
     await curriculumAdmin.scrollToTopOfPage();
     await expectStoryScreenshotToMatch('allChaptersInPublishedState');
   });
