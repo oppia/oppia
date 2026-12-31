@@ -23,6 +23,7 @@ import {
   TestBed,
   tick,
 } from '@angular/core/testing';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {AlertsService} from 'services/alerts.service';
 import {ExplorationModeService} from './services/exploration-mode.service';
 import {LearnerViewRatingBackendApiService} from './services/learner-view-rating-backend-api.service';
@@ -130,9 +131,44 @@ export const testRatingSaveOrder = (
     expect(stars[2].classList.contains('far')).toBeTrue();
   }));
 
+  it('should ignore a failed save superseded by a selection on a remounted card', fakeAsync(() => {
+    selectRating(3);
+    const earlierSave = expectSave(3);
+    const restoreRating = spyOn(
+      RatingDisplayComponent.prototype,
+      'restoreRating'
+    );
+    spyOn(alertsService, 'addSuccessMessage');
+
+    remountPlayer();
+    finishLoad();
+    selectRating(4);
+    failSave(earlierSave);
+
+    expect(alertsService.addWarning).not.toHaveBeenCalled();
+    expect(restoreRating).not.toHaveBeenCalled();
+    expect(stars[3].classList.contains('fas')).toBeTrue();
+    finishSave(expectSave(4));
+    expect(alertsService.addSuccessMessage).toHaveBeenCalledTimes(1);
+    expect(TestBed.inject(LearnerViewRatingService).getUserRating()).toBe(4);
+  }));
+
+  it('should ignore a failed save when the rating display is hidden', fakeAsync(() => {
+    selectRating(4);
+    fixture.componentInstance.userIsLoggedIn = false;
+    fixture.detectChanges();
+
+    failSave(expectSave(4));
+    expect(alertsService.addWarning).not.toHaveBeenCalled();
+  }));
+
   it('should restore the saved rating after a pending selection fails across remounts', fakeAsync(() => {
     selectRating(3);
     selectRating(4);
+    const restoreRating = spyOn(
+      RatingDisplayComponent.prototype,
+      'restoreRating'
+    );
     remountPlayer();
     finishLoad();
 
@@ -140,6 +176,7 @@ export const testRatingSaveOrder = (
     expect(stars[3].classList.contains('fas')).toBeTrue();
     stars[4].focus();
     failSave(expectSave(4));
+    expect(restoreRating).not.toHaveBeenCalled();
     expect(stars[4].classList.contains('fas')).toBeTrue();
     stars[4].blur();
     fixture.detectChanges();

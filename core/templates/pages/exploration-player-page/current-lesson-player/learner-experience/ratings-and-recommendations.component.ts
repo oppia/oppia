@@ -17,7 +17,7 @@
  * on conversation skin.
  */
 
-import {Component, Input, ViewChild} from '@angular/core';
+import {Component, Input, OnDestroy, ViewChild} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {CollectionSummaryBackendDict} from 'domain/collection/collection-summary.model';
@@ -60,7 +60,7 @@ export interface QuestionPlayerConfig {
   templateUrl: './ratings-and-recommendations.component.html',
   styleUrls: ['./ratings-and-recommendations.component.css'],
 })
-export class RatingsAndRecommendationsComponent {
+export class RatingsAndRecommendationsComponent implements OnDestroy {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
@@ -85,7 +85,6 @@ export class RatingsAndRecommendationsComponent {
   storyId!: string | undefined;
   collectionId!: string | null;
   userRating!: number;
-  private latestRatingRequest?: Promise<void>;
   nextStoryNode: ReadOnlyStoryNode | null = null;
   practiceQuestionsAreEnabled: boolean = false;
   directiveSubscriptions = new Subscription();
@@ -170,6 +169,10 @@ export class RatingsAndRecommendationsComponent {
     }
   }
 
+  ngOnDestroy(): void {
+    this.directiveSubscriptions.unsubscribe();
+  }
+
   getIconUrl(storyId: string, thumbnailFilename: string): string {
     return this.assetsBackendApiService.getThumbnailUrlForPreview(
       AppConstants.ENTITY_TYPE.STORY,
@@ -188,12 +191,15 @@ export class RatingsAndRecommendationsComponent {
 
   submitUserRating(ratingValue: number): void {
     const request = this.learnerViewRatingService.submitUserRating(ratingValue);
-    this.latestRatingRequest = request;
     request.catch(() => {
-      if (request !== this.latestRatingRequest) {
+      if (
+        !this.learnerViewRatingService.isLatestRatingRequest(request) ||
+        this.directiveSubscriptions.closed ||
+        !this.ratingDisplay
+      ) {
         return;
       }
-      this.ratingDisplay?.restoreRating(this.userRating);
+      this.ratingDisplay.restoreRating(this.userRating);
       this.alertsService.addWarning(
         'Could not save your rating. Please try again.'
       );

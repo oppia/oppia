@@ -66,13 +66,18 @@ export class LearnerViewRatingService {
 
     // Preserve selection order even when an earlier save fails.
     this.pendingRating = ratingValue;
-    const request = this.lastSave ? this.lastSave.then(save, save) : save();
-    this.lastSave = request;
-    return request.finally(() => {
-      if (this.lastSave === request) {
+    const saveResult = this.lastSave ? this.lastSave.then(save, save) : save();
+    const request = saveResult.finally(() => {
+      if (this.isLatestRatingRequest(request)) {
         this.pendingRating = undefined;
       }
     });
+    this.lastSave = request;
+    return request;
+  }
+
+  isLatestRatingRequest(request: Promise<void>): boolean {
+    return this.lastSave === request;
   }
 
   getUserRating(): number {
