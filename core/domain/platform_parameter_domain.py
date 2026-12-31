@@ -155,7 +155,7 @@ class EvaluationContext:
 
         Returns:
             str|None. The version of the application, e.g. '1.0.0', or None
-            if not provided.
+            if explicitly set to None.
         """
         return self._app_version
 
@@ -225,12 +225,19 @@ class EvaluationContext:
         and server side context.
 
         Args:
-            client_context_dict: dict. The client side context.
-            server_context_dict: dict. The server side context.
+            client_context_dict: dict. The client side context. Must include
+                the 'platform_type' and 'app_version' keys ('app_version' may
+                be explicitly None).
+            server_context_dict: dict. The server side context. Must include
+                the 'server_mode' key.
 
         Returns:
             EvaluationContext. The corresponding EvaluationContext domain
             object.
+
+        Raises:
+            KeyError. A required key is missing from client_context_dict or
+                server_context_dict.
         """
         return cls(
             client_context_dict['platform_type'],
