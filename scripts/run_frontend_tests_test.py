@@ -661,6 +661,18 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             result = run_frontend_tests.get_file_spec(file_path)
             self.assertIsNone(result)
 
+    def test_get_file_spec_with_custom_eslint_rule_spec(self) -> None:
+        def mock_exists(path: str) -> bool:  # pylint: disable=unused-argument
+            return True
+
+        with self.swap(os.path, 'exists', mock_exists):
+            file_path = (
+                'scripts/linters/custom_eslint_checks/rules/'
+                'no-direct-dom-manipulation.spec.js'
+            )
+            result = run_frontend_tests.get_file_spec(file_path)
+            self.assertIsNone(result)
+
     def test_main_run_on_changed_files_in_branch_with_no_spec_files(
         self,
     ) -> None:
