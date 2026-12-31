@@ -16,7 +16,7 @@ import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {
   MatLegacyRadioChange as MatRadioChange,
-  _MatLegacyRadioButtonBase as _MatRadioButtonBase,
+  MatLegacyRadioButton,
 } from '@angular/material/legacy-radio';
 import {Rubric} from 'domain/skill/rubric.model';
 import {SkillDifficulty} from 'domain/skill/skill-difficulty.model';
@@ -53,10 +53,11 @@ describe('QuestionDifficultySelectorComponent', () => {
   it("should update skill's difficulty", () => {
     component.skillWithDifficulty = new SkillDifficulty('id', '', 0.6);
     spyOn(component.skillWithDifficultyChange, 'emit');
-    let mockMatRadioChange: MatRadioChange = {
-      source: {} as _MatRadioButtonBase,
-      value: 0.9,
-    };
+    const radioButton = jasmine.createSpyObj<MatLegacyRadioButton>(
+      'MatLegacyRadioButton',
+      ['focus']
+    );
+    const mockMatRadioChange = new MatRadioChange(radioButton, 0.9);
 
     expect(component.skillWithDifficulty.getDifficulty()).toBe(0.6);
 
