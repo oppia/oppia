@@ -81,6 +81,11 @@ const dragHandlerSelector = '.drag-handler';
 const publishedChaptersDropErrorSelector =
   '.e2e-test-published-chapters-drop-error';
 
+interface StoryPutRequestPayload {
+  commit_message?: string;
+  story_publication_action?: string;
+}
+
 test.describe.configure({mode: 'serial'});
 
 test.describe('Topic Manager', function () {
@@ -258,7 +263,7 @@ test.describe('Topic Manager', function () {
   const parsePutRequestPayload = function (
     response: Response,
     urlSubstring: string
-  ): Record<string, unknown> | null {
+  ): StoryPutRequestPayload | null {
     if (
       !response.url().includes(urlSubstring) ||
       response.request().method() !== 'PUT' ||
@@ -298,7 +303,19 @@ test.describe('Topic Manager', function () {
       return null;
     }
     try {
-      return JSON.parse(payloadJson) as Record<string, unknown>;
+      const parsedPayload = JSON.parse(payloadJson) as StoryPutRequestPayload;
+      if (!parsedPayload || typeof parsedPayload !== 'object') {
+        return null;
+      }
+      const validatedPayload: StoryPutRequestPayload = {};
+      if (typeof parsedPayload.commit_message === 'string') {
+        validatedPayload.commit_message = parsedPayload.commit_message;
+      }
+      if (typeof parsedPayload.story_publication_action === 'string') {
+        validatedPayload.story_publication_action =
+          parsedPayload.story_publication_action;
+      }
+      return validatedPayload;
     } catch {
       return null;
     }
