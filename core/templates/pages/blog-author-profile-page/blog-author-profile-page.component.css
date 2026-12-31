@@ -110,6 +110,7 @@ ngb-pagination .page-item .pagination-button {
   border: none;
   border-radius: 100%;
   color: #333;
+  display: inline-block;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 22px;
   font-weight: bold;

@@ -18,10 +18,12 @@
 
 import {ENTER} from '@angular/cdk/keycodes';
 import {
+  AfterViewChecked,
   Component,
   ElementRef,
   forwardRef,
   Input,
+  Renderer2,
   ViewChild,
 } from '@angular/core';
 import {
@@ -46,7 +48,9 @@ import {map, startWith} from 'rxjs/operators';
     },
   ],
 })
-export class SubjectInterestsComponent implements ControlValueAccessor {
+export class SubjectInterestsComponent
+  implements AfterViewChecked, ControlValueAccessor
+{
   @Input() subjectInterests: string[] = [];
 
   selectable = true;
@@ -59,10 +63,12 @@ export class SubjectInterestsComponent implements ControlValueAccessor {
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @ViewChild('chipList') chipList!: MatChipList;
+  @ViewChild('chipList', {read: ElementRef})
+  chipListElement!: ElementRef<HTMLElement>;
   @ViewChild('subjectInterestInput')
   subjectInterestInput!: ElementRef<HTMLInputElement>;
 
-  constructor() {
+  constructor(private renderer: Renderer2) {
     this.filteredSubjectInterests = this.formCtrl.valueChanges.pipe(
       startWith(null),
       map((interest: string | null) =>
@@ -173,5 +179,29 @@ export class SubjectInterestsComponent implements ControlValueAccessor {
       this.formCtrl.markAsDirty();
       this.onChange(this.subjectInterests);
     }
+  }
+
+  ngAfterViewChecked(): void {
+    // Angular Material's legacy chip list adds listbox-only ARIA attributes
+    // even when it has no chips, which Lighthouse flags. Use the group role
+    // when the list is empty and the listbox role otherwise.
+    const element = this.chipListElement.nativeElement;
+    const isEmpty = this.chipList.empty;
+    const attributes: {[name: string]: string | null} = {
+      role: isEmpty ? 'group' : 'listbox',
+      'aria-multiselectable': isEmpty ? null : String(this.chipList.multiple),
+      'aria-orientation': isEmpty ? null : this.chipList.ariaOrientation,
+      'aria-required': isEmpty ? null : String(this.chipList.required),
+    };
+    Object.entries(attributes).forEach(([name, value]) => {
+      if (element.getAttribute(name) === value) {
+        return;
+      }
+      if (value === null) {
+        this.renderer.removeAttribute(element, name);
+      } else {
+        this.renderer.setAttribute(element, name, value);
+      }
+    });
   }
 }

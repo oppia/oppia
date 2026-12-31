@@ -18,11 +18,13 @@
 
 import {ENTER} from '@angular/cdk/keycodes';
 import {
+  AfterViewChecked,
   AfterViewInit,
   Component,
   ElementRef,
   forwardRef,
   Input,
+  Renderer2,
   ViewChild,
 } from '@angular/core';
 import {
@@ -46,12 +48,14 @@ import {LanguageIdAndText} from 'domain/utilities/language-util.service';
   ],
 })
 export class PreferredLanguagesComponent
-  implements AfterViewInit, ControlValueAccessor
+  implements AfterViewChecked, AfterViewInit, ControlValueAccessor
 {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @ViewChild('chipList') chipList!: MatChipList;
+  @ViewChild('chipList', {read: ElementRef})
+  chipListElement!: ElementRef<HTMLElement>;
   @ViewChild('languageInput') languageInput!: ElementRef<HTMLInputElement>;
   @Input() preferredLanguages!: string[];
   @Input() choices!: LanguageIdAndText[];
@@ -62,6 +66,8 @@ export class PreferredLanguagesComponent
   formCtrl = new FormControl();
   filteredChoices: LanguageIdAndText[] = [];
   searchQuery: string = '';
+
+  constructor(private renderer: Renderer2) {}
 
   // Implementing the ControlValueAccessor interface through the following
   // 5 methods to make the component work as a form field.
@@ -153,5 +159,29 @@ export class PreferredLanguagesComponent
     } else {
       this.filteredChoices = [];
     }
+  }
+
+  ngAfterViewChecked(): void {
+    // Angular Material's legacy chip list adds listbox-only ARIA attributes
+    // even when it has no chips, which Lighthouse flags. Use the group role
+    // when the list is empty and the listbox role otherwise.
+    const element = this.chipListElement.nativeElement;
+    const isEmpty = this.chipList.empty;
+    const attributes: {[name: string]: string | null} = {
+      role: isEmpty ? 'group' : 'listbox',
+      'aria-multiselectable': isEmpty ? null : String(this.chipList.multiple),
+      'aria-orientation': isEmpty ? null : this.chipList.ariaOrientation,
+      'aria-required': isEmpty ? null : String(this.chipList.required),
+    };
+    Object.entries(attributes).forEach(([name, value]) => {
+      if (element.getAttribute(name) === value) {
+        return;
+      }
+      if (value === null) {
+        this.renderer.removeAttribute(element, name);
+      } else {
+        this.renderer.setAttribute(element, name, value);
+      }
+    });
   }
 }

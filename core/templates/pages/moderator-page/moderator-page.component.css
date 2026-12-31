@@ -6,3 +6,9 @@ table.oppia-padded-table th, table.oppia-padded-table td {
   border: 1px solid black;
   padding: 5px;
 }
+
+/* Bootstrap's default link blue fails the 4.5:1 contrast ratio on the
+   page's grey background. */
+.nav-link {
+  color: #00609c;
+}

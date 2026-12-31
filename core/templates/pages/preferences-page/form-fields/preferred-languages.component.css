@@ -1,3 +1,8 @@
 .preferred-languages-chip-list {
   width: 100%;
 }
+
+/* Lighthouse target-size requires at least 24px. */
+.preferred-languages-chip-list input {
+  min-height: 24px;
+}

@@ -81,7 +81,6 @@ module.exports = {
             tbt: 1815,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.93,
         },
         {
           matchingUrlPattern: 'http://[^/]+/android$',
@@ -106,7 +105,6 @@ module.exports = {
             tbt: 2085,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.87,
         },
         {
           matchingUrlPattern: '^http://localhost:8181/blog$',
@@ -117,7 +115,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             'image-aspect-ratio': ['error', {minScore: 0}],
             'uses-responsive-images': ['error', {minScore: 0}],
@@ -160,7 +157,6 @@ module.exports = {
             tbt: 1935,
             cls: 0.23,
           },
-          accessibilityMinScore: 0.95,
         },
         {
           matchingUrlPattern: 'http://[^/]+/creator-dashboard$',
@@ -199,7 +195,6 @@ module.exports = {
             tbt: 1785,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.95,
         },
         {
           matchingUrlPattern: 'http://[^/]+/donate$',
@@ -296,7 +291,6 @@ module.exports = {
             tbt: 2625,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.92,
         },
         {
           matchingUrlPattern: 'http://[^/]+/partnerships$',
@@ -331,7 +325,6 @@ module.exports = {
             tbt: 2925,
             cls: 0.15,
           },
-          accessibilityMinScore: 0.84,
           overrides: {
             'offscreen-images': ['error', {minScore: 0}],
           },
@@ -359,7 +352,6 @@ module.exports = {
             tbt: 2700,
             cls: 0.18,
           },
-          accessibilityMinScore: 0.95,
           overrides: {
             'offscreen-images': ['error', {minScore: 0}],
           },
@@ -605,7 +597,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/blog/(?!author/).+$',
@@ -616,7 +607,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             'image-aspect-ratio': ['error', {minScore: 0}],
@@ -632,7 +622,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/diagnostic-test-player(\\?.*)?$',
@@ -721,7 +710,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
         },
         {
           matchingUrlPattern: '^http://[^/]+/learn/.+/studyguide/.+$',
@@ -754,7 +742,6 @@ module.exports = {
             tbt: 4800,
             cls: 1.5,
           },
-          accessibilityMinScore: 0.9,
           overrides: {
             'errors-in-console': ['error', {minScore: 0}],
             'image-aspect-ratio': ['error', {minScore: 0}],
