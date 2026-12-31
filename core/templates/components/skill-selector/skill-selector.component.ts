@@ -18,11 +18,13 @@
 
 import {Component, OnInit, Input, Output, EventEmitter} from '@angular/core';
 import {ShortSkillSummary} from 'core/templates/domain/skill/short-skill-summary.model';
-import {SkillSummary} from 'core/templates/domain/skill/skill-summary.model';
+import {
+  GroupedSkillSummaries,
+  SkillSummary,
+} from 'domain/skill/skill-summary.model';
 import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {FilterForMatchingSubstringPipe} from 'filters/string-utility-filters/filter-for-matching-substring.pipe';
 import cloneDeep from 'lodash/cloneDeep';
-import {GroupedSkillSummaries} from 'pages/skill-editor-page/services/skill-editor-state.service';
 import {UserService} from 'services/user.service';
 
 interface SubTopicFilterDict {

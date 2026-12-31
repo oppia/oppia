@@ -28,7 +28,7 @@ import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {AppConstants} from 'app.constants';
 import {SkillBackendApiService} from 'domain/skill/skill-backend-api.service';
-import {SkillBackendDict} from 'domain/skill/skill.model';
+import {Skill} from 'domain/skill/skill.model';
 import {PageContextService} from 'services/page-context.service';
 
 @Component({
@@ -45,9 +45,9 @@ export class SkillSelectorEditorComponent implements OnInit, OnDestroy {
   @Output() valueChanged = new EventEmitter();
   initialEntityId!: string;
   initialEntityType?: string;
-  skills: SkillBackendDict[] = [];
+  skills: Skill[] = [];
   showLoading = false;
-  skillsToShow: SkillBackendDict[] = [];
+  skillsToShow: Skill[] = [];
   eventBusGroup: EventBusGroup;
   skillFilterText: string = '';
   constructor(
@@ -66,7 +66,8 @@ export class SkillSelectorEditorComponent implements OnInit, OnDestroy {
     skillSelector = skillSelector.toLowerCase();
 
     this.skillsToShow = this.skills.filter(
-      option => option.description.toLowerCase().indexOf(skillSelector) >= 0
+      option =>
+        option.getDescription().toLowerCase().indexOf(skillSelector) >= 0
     );
   }
 
@@ -102,13 +103,13 @@ export class SkillSelectorEditorComponent implements OnInit, OnDestroy {
         })
       );
     }
-    this.skillBackendApiService.fetchAllSkills().subscribe(response => {
-      this.skills = response.skills;
+    this.skillBackendApiService.fetchAllSkills().subscribe(skills => {
+      this.skills = skills;
       this.filterSkills('');
       // If a skill was previously selected, show that as the first entry in
       // the list.
       this.skillsToShow.sort((x, y) =>
-        x.id === this.value ? -1 : y.id === this.value ? 1 : 0
+        x.getId() === this.value ? -1 : y.getId() === this.value ? 1 : 0
       );
       this.showLoading = false;
     });

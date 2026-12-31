@@ -17,8 +17,10 @@
  */
 
 import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
-import {GroupedSkillSummaries} from 'pages/skill-editor-page/services/skill-editor-state.service';
-import {SkillSummary} from 'domain/skill/skill-summary.model';
+import {
+  GroupedSkillSummaries,
+  SkillSummary,
+} from 'domain/skill/skill-summary.model';
 import {SelectSkillModalComponent} from 'components/skill-selector/select-skill-modal.component';
 import {NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {Skill} from 'domain/skill/skill.model';
