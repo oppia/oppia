@@ -16,7 +16,13 @@
  * @fileoverview Component for the skills list viewer.
  */
 
-import {Component, Input} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {MergeSkillModalComponent} from 'components/skill-selector/merge-skill-modal.component';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
@@ -69,6 +75,8 @@ export class SkillsListComponent {
   @Input() userCanDeleteSkill: boolean = true;
 
   selectedIndex!: string;
+  @ViewChildren('editOptionsTrigger')
+  editOptionsTriggers?: QueryList<ElementRef<HTMLButtonElement>>;
   activeEditOptionsTrigger: HTMLElement | null = null;
   directiveSubscriptions: Subscription = new Subscription();
   SKILL_HEADINGS: string[] = [
@@ -141,7 +149,7 @@ export class SkillsListComponent {
         },
         () => {
           setTimeout(() => {
-            triggerToRestore?.focus();
+            this.focusEditOptionsTrigger(skillId, triggerToRestore);
             if (this.activeEditOptionsTrigger === triggerToRestore) {
               this.activeEditOptionsTrigger = null;
             }
@@ -351,11 +359,31 @@ export class SkillsListComponent {
     }
   }
 
+  private focusEditOptionsTrigger(
+    itemId: string | null,
+    fallback: HTMLElement | null
+  ): void {
+    if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
+      return;
+    }
+    const visibleTrigger = itemId
+      ? this.editOptionsTriggers?.find(
+          ref =>
+            ref.nativeElement.getAttribute('data-item-id') === itemId &&
+            ref.nativeElement.offsetParent !== null
+        )?.nativeElement
+      : null;
+    (visibleTrigger || fallback)?.focus();
+  }
+
   closeEditOptions(): void {
+    const itemId = this.selectedIndex;
+    const trigger = this.activeEditOptionsTrigger;
     this.selectedIndex = '';
-    if (this.activeEditOptionsTrigger) {
-      this.activeEditOptionsTrigger.focus();
-      this.activeEditOptionsTrigger = null;
+    this.activeEditOptionsTrigger = null;
+    if (itemId || trigger) {
+      this.focusEditOptionsTrigger(itemId, trigger);
     }
   }
 

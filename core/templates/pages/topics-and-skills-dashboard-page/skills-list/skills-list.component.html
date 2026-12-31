@@ -54,6 +54,8 @@
         </span>
         <div class="skill-list-options-container e2e-test-skill-edit-box">
           <button type="button"
+                  #editOptionsTrigger
+                  [attr.data-item-id]="skill.id"
                   class="fas fa-ellipsis-v skill-edit-box-icon"
                   [attr.aria-label]="'More options for skill ' + skill.description"
                   [attr.aria-expanded]="showEditOptions(skill.id)"
@@ -110,7 +112,9 @@
             </div>
             <div class="skill-list-options-container e2e-test-mobile-skills-option">
               <button type="button"
-                      class="fas fa-ellipsis-v skill-edit-box-icon"
+                      #editOptionsTrigger
+                  [attr.data-item-id]="skill.id"
+                  class="fas fa-ellipsis-v skill-edit-box-icon"
                       [attr.aria-label]="'More options for skill ' + skill.description"
                       [attr.aria-expanded]="showEditOptions(skill.id)"
                       (click)="changeEditOptions(skill.id, $event)"

@@ -565,6 +565,13 @@ describe('Topics List Component', () => {
     );
     expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
 
+    const desktopTable = desktopTriggers[0].closest('table') as HTMLElement;
+    const mobileList = mobileTriggers[0].closest(
+      '.topics-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+
     const desktopFocusSpy = spyOn(
       desktopTriggers[0],
       'focus'
@@ -612,6 +619,9 @@ describe('Topics List Component', () => {
     expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
     expect(desktopFocusSpy).toHaveBeenCalled();
 
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+
     mobileTriggers[1].click();
     fixture.detectChanges();
     expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('true');
@@ -627,7 +637,7 @@ describe('Topics List Component', () => {
     expect(mobileFocusSpy).toHaveBeenCalled();
   });
 
-  it('should restore focus to topic trigger when Delete Topic modal is dismissed', fakeAsync(() => {
+  it('should restore focus to visible topic trigger when Delete Topic modal is dismissed', fakeAsync(() => {
     const topic = CreatorTopicSummary.createFromBackendDict({
       topic_model_created_on: 1581839432987.596,
       uncategorized_skill_count: 0,
@@ -660,23 +670,74 @@ describe('Topics List Component', () => {
     componentInstance.itemsPerPage = 10;
     fixture.detectChanges();
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.e2e-test-topic-edit-box'
-    );
-    const focusSpy = spyOn(trigger, 'focus').and.callThrough();
-    const ngbModal = TestBed.inject(NgbModal);
-    spyOn(ngbModal, 'open').and.returnValue({
-      componentInstance: {topicName: ''},
-      result: Promise.reject(),
-    } as NgbModalRef);
+    const desktopTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.e2e-test-topic-edit-box');
+    const mobileTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.e2e-test-mobile-topic-edit-box');
+    const desktopTable = desktopTrigger.closest('table') as HTMLElement;
+    const mobileList = mobileTrigger.closest(
+      '.topics-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
 
-    trigger.click();
+    const ngbModal = TestBed.inject(NgbModal);
+    let rejectModal!: () => void;
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      desktopTrigger.blur();
+      return {
+        componentInstance: {topicName: ''},
+        result: new Promise((_resolve, reject) => {
+          rejectModal = reject;
+        }),
+      } as NgbModalRef;
+    });
+
+    desktopTrigger.focus();
+    desktopTrigger.click();
     fixture.detectChanges();
     const deleteBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
       '.dashboard-table .topic-edit-options-delete'
     );
     deleteBtn.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector(
+        '.dashboard-table .topic-edit-options'
+      )
+    ).toBeNull();
+
+    document.body.focus();
+    rejectModal();
     tick();
-    expect(focusSpy).toHaveBeenCalled();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Reopen disclosure and verify Escape still returns focus cleanly.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    expect(desktopTrigger.getAttribute('aria-expanded')).toEqual('true');
+    const reopenedMenu: HTMLElement = fixture.nativeElement.querySelector(
+      '.dashboard-table .topic-edit-options'
+    );
+    reopenedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Simulate crossing the 768px breakpoint while Delete Topic is open.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector(
+        '.dashboard-table .topic-edit-options-delete'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+    rejectModal();
+    tick();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(mobileTrigger);
   }));
 });

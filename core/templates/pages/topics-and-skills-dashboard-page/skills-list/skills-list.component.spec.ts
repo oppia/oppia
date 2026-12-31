@@ -588,6 +588,13 @@ describe('Skills List Component', () => {
     );
     expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
 
+    const desktopTable = desktopTriggers[0].closest('table') as HTMLElement;
+    const mobileList = mobileTriggers[0].closest(
+      '.skills-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+
     const desktopFocusSpy = spyOn(
       desktopTriggers[0],
       'focus'
@@ -632,6 +639,9 @@ describe('Skills List Component', () => {
     fixture.detectChanges();
     expect(desktopFocusSpy).toHaveBeenCalled();
 
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+
     mobileTriggers[1].click();
     fixture.detectChanges();
     expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('true');
@@ -647,7 +657,7 @@ describe('Skills List Component', () => {
     expect(mobileFocusSpy).toHaveBeenCalled();
   });
 
-  it('should restore focus to trigger when Delete Skill modal is dismissed', fakeAsync(() => {
+  it('should restore focus to visible trigger when Delete Skill modal is dismissed', fakeAsync(() => {
     const skillOne = AugmentedSkillSummary.createFromBackendDict({
       ...augmentedSkillSummaryBackendDict,
       id: 'skill_1',
@@ -658,23 +668,79 @@ describe('Skills List Component', () => {
     componentInstance.userCanDeleteSkill = true;
     fixture.detectChanges();
 
-    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
-      '.e2e-test-skill-edit-box button.skill-edit-box-icon'
-    );
-    const focusSpy = spyOn(trigger, 'focus').and.callThrough();
-    const ngbModal = TestBed.inject(NgbModal);
-    spyOn(ngbModal, 'open').and.returnValue({
-      componentInstance: {skillId: ''},
-      result: Promise.reject(),
-    } as NgbModalRef);
+    const desktopTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector(
+        '.e2e-test-skill-edit-box button.skill-edit-box-icon'
+      );
+    const mobileTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector(
+        '.e2e-test-mobile-skills-option button.skill-edit-box-icon'
+      );
+    const desktopTable = desktopTrigger.closest('table') as HTMLElement;
+    const mobileList = mobileTrigger.closest(
+      '.skills-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
 
-    trigger.click();
+    const ngbModal = TestBed.inject(NgbModal);
+    let rejectModal!: () => void;
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      desktopTrigger.blur();
+      return {
+        componentInstance: {skillId: ''},
+        result: new Promise((_resolve, reject) => {
+          rejectModal = reject;
+        }),
+      } as NgbModalRef;
+    });
+
+    desktopTrigger.focus();
+    desktopTrigger.click();
     fixture.detectChanges();
     const deleteBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
       '.e2e-test-delete-skill-button'
     );
     deleteBtn.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector(
+        '.e2e-test-skill-edit-box .skill-edit-options'
+      )
+    ).toBeNull();
+
+    // Simulate modal restoring focus to body before our dismissal handler runs.
+    document.body.focus();
+    rejectModal();
     tick();
-    expect(focusSpy).toHaveBeenCalled();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Reopen and verify Escape still closes and keeps focus on the visible trigger.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    expect(desktopTrigger.getAttribute('aria-expanded')).toEqual('true');
+    const reopenedMenu: HTMLElement = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box .skill-edit-options'
+    );
+    reopenedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Simulate crossing the 768px breakpoint while Delete Skill is open.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector(
+        '.e2e-test-delete-skill-button'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+    rejectModal();
+    tick();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(mobileTrigger);
   }));
 });

@@ -675,6 +675,22 @@ describe('Topics and skills dashboard page component', () => {
     const skillsFocusSpy = spyOn(skillsTabBtn, 'focus').and.callThrough();
     const topicsFocusSpy = spyOn(topicsTabBtn, 'focus').and.callThrough();
 
+    const tabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      cancelable: true,
+    });
+    topicsTabBtn.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBeFalse();
+    expect(skillsFocusSpy).not.toHaveBeenCalled();
+
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+    });
+    topicsTabBtn.dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBeFalse();
+    expect(skillsFocusSpy).not.toHaveBeenCalled();
+
     topicsTabBtn.dispatchEvent(
       new KeyboardEvent('keydown', {key: 'ArrowRight'})
     );

@@ -16,7 +16,15 @@
  * @fileoverview Component for the topics list viewer.
  */
 
-import {Component, Input, EventEmitter, Output} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  Output,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
@@ -49,6 +57,8 @@ export class TopicsListComponent {
   // This is to ensure that the edit options are not shown for the topic that
   // is being deleted.
   selectedIndex: string | null = null;
+  @ViewChildren('editOptionsTrigger')
+  editOptionsTriggers?: QueryList<ElementRef<HTMLButtonElement>>;
   activeEditOptionsTrigger: HTMLElement | null = null;
   partiallyPublishedStoriesCounts: number[] = [];
   fullyPublishedStoriesCounts: number[] = [];
@@ -108,11 +118,31 @@ export class TopicsListComponent {
     }
   }
 
+  private focusEditOptionsTrigger(
+    itemId: string | null,
+    fallback: HTMLElement | null
+  ): void {
+    if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
+      return;
+    }
+    const visibleTrigger = itemId
+      ? this.editOptionsTriggers?.find(
+          ref =>
+            ref.nativeElement.getAttribute('data-item-id') === itemId &&
+            ref.nativeElement.offsetParent !== null
+        )?.nativeElement
+      : null;
+    (visibleTrigger || fallback)?.focus();
+  }
+
   closeEditOptions(): void {
+    const itemId = this.selectedIndex;
+    const trigger = this.activeEditOptionsTrigger;
     this.selectedIndex = null;
-    if (this.activeEditOptionsTrigger) {
-      this.activeEditOptionsTrigger.focus();
-      this.activeEditOptionsTrigger = null;
+    this.activeEditOptionsTrigger = null;
+    if (itemId || trigger) {
+      this.focusEditOptionsTrigger(itemId, trigger);
     }
   }
 
@@ -182,7 +212,7 @@ export class TopicsListComponent {
       },
       () => {
         setTimeout(() => {
-          triggerToRestore?.focus();
+          this.focusEditOptionsTrigger(topicId, triggerToRestore);
           if (this.activeEditOptionsTrigger === triggerToRestore) {
             this.activeEditOptionsTrigger = null;
           }
