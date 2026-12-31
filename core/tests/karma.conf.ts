@@ -33,6 +33,10 @@ console.log(`Seed for Frontend Test Execution Order ${jasmineSeed}`);
 module.exports = function (config: InstanceType<typeof karma.Config>) {
   config.set({
     basePath: '../../',
+    // Angular CLI loads the test bundle as a module. Load CKEditor 4 as a
+    // classic script first because its initialization relies on an unbound
+    // function's 'this' being window. CKEditor skips initialization on reimport.
+    files: ['node_modules/ckeditor4/ckeditor.js'],
     frameworks: ['jasmine', '@angular-devkit/build-angular'],
     plugins: [
       'karma-coverage',
