@@ -160,6 +160,28 @@ class ConstantsTests(test_utils.GenericTestBase):
                 actual_text_without_comments, expected_text_without_comments
             )
 
+    def test_parse_json_from_ts_preserves_double_slash_in_quoted_strings(
+        self,
+    ) -> None:
+        """Tests that // inside quoted string values is not stripped."""
+        ts_contents = (
+            'export default {\n'
+            '  // Standalone comment to remove.\n'
+            '  "COMMENT_HELP": "Type  // to start a comment",\n'
+            '  "ESCAPED_QUOTE": "Say \\"hi  // there\\"",\n'
+            '  "URL": "https://example.com/a  // still a string"\n'
+            '} as const;\n'
+        )
+        parsed = constants.parse_json_from_ts(ts_contents)
+        self.assertEqual(
+            parsed,
+            {
+                'COMMENT_HELP': 'Type  // to start a comment',
+                'ESCAPED_QUOTE': 'Say "hi  // there"',
+                'URL': 'https://example.com/a  // still a string',
+            },
+        )
+
     def test_language_constants_are_in_sync(self) -> None:
         """Test if SUPPORTED_CONTENT_LANGUAGES and SUPPORTED_AUDIO_LANGUAGES
         constants have any conflicting values.

@@ -51,7 +51,7 @@ def parse_json_from_ts(ts_file_contents: str) -> Dict[str, Any]:
 
 
 def remove_comments(text: str) -> str:
-    """Removes comments from given text.
+    """Removes comments from given text while preserving quoted strings.
 
     Args:
         text: str. The text from which comments should be removed.
@@ -59,7 +59,14 @@ def remove_comments(text: str) -> str:
     Returns:
         str. Text with all its comments removed.
     """
-    return re.sub(r'  //.*\n', r'', text)
+
+    def _replace_match(match: re.Match[str]) -> str:
+        quoted_string = match.group(1)
+        if quoted_string is not None:
+            return quoted_string
+        return ''
+
+    return re.sub(r'("(?:\\.|[^"\\])*")|  //.*\n', _replace_match, text)
 
 
 # This function could be in utils but a race conditions happens because of
