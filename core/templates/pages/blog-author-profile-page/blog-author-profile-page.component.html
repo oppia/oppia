@@ -1,5 +1,5 @@
 <div class="oppia-blog-author-page justify-content-center">
-  <mat-card class="oppia-blog-author-page-card oppia-page-card py-5 mb-5">
+  <mat-card appearance="outlined" class="oppia-blog-author-page-card oppia-page-card py-5 mb-5">
     <mat-card-header class="blog-author-page-header me-0"
                      [ngClass]="{'d-flex flex-column align-items-center': isSmallScreenViewActive()}">
       <picture>
@@ -25,7 +25,7 @@
       </mat-card-subtitle>
     </mat-card-header>
   </mat-card>
-  <mat-card class="oppia-blog-author-page-card oppia-page-card py-5 e2e-test-oppia-author-profile-page-card">
+  <mat-card appearance="outlined" class="oppia-blog-author-page-card oppia-page-card py-5 e2e-test-oppia-author-profile-page-card">
     <div *ngIf="!noResultsFound && !showBlogPostCardsLoadingScreen"
          class="oppia-blog-post-card-container">
       <div class="d-flex align-items-baseline">

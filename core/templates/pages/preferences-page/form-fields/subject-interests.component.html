@@ -2,9 +2,8 @@
   <mat-label class="text-capitalize">
     {{ 'I18N_PREFERENCES_SUBJECT_INTERESTS' | translate }}
   </mat-label>
-  <mat-chip-list #chipList role="textbox">
-    <mat-chip *ngFor="let subjectInterest of subjectInterests"
-              [selectable]="selectable"
+  <mat-chip-grid #chipList>
+    <mat-chip-row *ngFor="let subjectInterest of subjectInterests"
               [removable]="removable"
               tabindex="-1"
               (removed)="remove(subjectInterest)">
@@ -12,7 +11,7 @@
       <button class="oppia-cancel-button" tabindex="0" matChipRemove aria-label=". Remove" *ngIf="removable">
         <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
       </button>
-    </mat-chip>
+    </mat-chip-row>
     <input placeholder="{{ 'I18N_PREFERENCES_SUBJECT_INTERESTS_LABEL' | translate }}"
            class="e2e-test-subject-interests-input"
            aria-label="New subject interests"
@@ -24,7 +23,7 @@
            (matChipInputTokenEnd)="add($event)"
            (blur)="onBlur()"
            (input)="onInput($event)">
-  </mat-chip-list>
+  </mat-chip-grid>
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     <mat-option *ngFor="let subjectInterest of filteredSubjectInterests | async" [value]="subjectInterest">
       {{ subjectInterest }}

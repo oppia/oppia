@@ -30,7 +30,7 @@ import {
   FormControl,
   NG_VALUE_ACCESSOR,
 } from '@angular/forms';
-import {MatLegacyChipList as MatChipList} from '@angular/material/legacy-chips';
+import {MatChipGrid} from '@angular/material/chips';
 import {LanguageIdAndText} from 'domain/utilities/language-util.service';
 
 @Component({
@@ -51,12 +51,11 @@ export class PreferredLanguagesComponent
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
-  @ViewChild('chipList') chipList!: MatChipList;
+  @ViewChild('chipList') chipList!: MatChipGrid;
   @ViewChild('languageInput') languageInput!: ElementRef<HTMLInputElement>;
   @Input() preferredLanguages!: string[];
   @Input() choices!: LanguageIdAndText[];
 
-  selectable = true;
   removable = true;
   separatorKeysCodes: number[] = [ENTER];
   formCtrl = new FormControl('', {nonNullable: true});

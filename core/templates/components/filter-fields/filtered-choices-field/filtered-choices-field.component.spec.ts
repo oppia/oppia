@@ -20,7 +20,7 @@ import {OverlayContainer} from '@angular/cdk/overlay';
 import {TestbedHarnessEnvironment} from '@angular/cdk/testing/testbed';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
-import {MatLegacySelectHarness} from '@angular/material/legacy-select/testing';
+import {MatSelectHarness} from '@angular/material/select/testing';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {FilteredChoicesFieldComponent} from './filtered-choices-field.component';
@@ -65,7 +65,7 @@ describe('Filtered Choices Field Component', () => {
     fixture.detectChanges();
 
     const loader = TestbedHarnessEnvironment.loader(fixture);
-    const select = await loader.getHarness(MatLegacySelectHarness);
+    const select = await loader.getHarness(MatSelectHarness);
     await select.open();
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
     const searchInput = overlay.querySelector<HTMLInputElement>(

@@ -4,7 +4,7 @@
 </div>
 
 <div class="version-diff-container">
-  <mat-card class="diff-graph version-diff-graph e2e-test-history-graph">
+  <mat-card appearance="outlined" class="diff-graph version-diff-graph e2e-test-history-graph">
     <state-graph-visualization [versionGraphData]="diffGraphData"
                                [nodeColors]="diffGraphNodeColors"
                                [nodeSecondaryLabels]="diffGraphSecondaryLabels"
@@ -17,7 +17,7 @@
 
   <h4 class="exploration-graph-legend-heading">Exploration Graph Legend:</h4>
   <div class="version-diff-graph">
-    <mat-card class="legend-graph version-diff-graph" [hidden]="!diffGraphData">
+    <mat-card appearance="outlined" class="legend-graph version-diff-graph" [hidden]="!diffGraphData">
       <state-graph-visualization [versionGraphData]="legendGraph"
                                  [nodeColors]="LEGEND_GRAPH_COLORS"
                                  [nodeSecondaryLabels]="LEGEND_GRAPH_SECONDARY_LABELS"

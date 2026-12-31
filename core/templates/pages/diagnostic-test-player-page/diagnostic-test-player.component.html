@@ -16,7 +16,7 @@
       {{ 'I18N_DIAGNOSTIC_TEST_HEADING' | translate }}
     </div>
   </div>
-  <mat-card class="oppia-introductory-card" *ngIf="!diagnosticTestIsStarted">
+  <mat-card appearance="outlined" class="oppia-introductory-card" *ngIf="!diagnosticTestIsStarted">
     <div class="oppia-introductory-container">
       <div class="oppia-image">
         <img class="oppia-otter-image" [src]="OPPIA_AVATAR_IMAGE_URL" alt="Oppia avatar image">
@@ -58,7 +58,7 @@
   </div>
 
   <div *ngIf="diagnosticTestIsFinished" class="oppia-result-page-container">
-    <mat-card class="oppia-recommendation-card">
+    <mat-card appearance="outlined" class="oppia-recommendation-card">
       <div *ngIf="recommendedTopicSummaries.length > 0">
         <h3 class="oppia-recommendation-card-heading">
           {{ 'I18N_DIAGNOSTIC_TEST_RESULT_HEADER_TEXT' | translate }}

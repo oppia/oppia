@@ -182,7 +182,7 @@
     "ngx-infinite-scroll": "^15.0.0",
     "angular-shepherd": "^15.0.0",
     "assert": "1.5.0",
-    "ngx-mat-select-search": "^6.0.0",
+    "ngx-mat-select-search": "^7.0.10",
     "ngx-toastr": "^14.3.0",
     "ngx-translate-cache": "^15.0.0",
     "ngx-trim-directive": "^1.1.0",

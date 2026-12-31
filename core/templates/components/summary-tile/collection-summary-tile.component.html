@@ -1,5 +1,5 @@
 <div *ngIf="!mobileCardToBeShown">
-  <mat-card class="oppia-activity-summary-tile e2e-test-collection-card" [style.padding]="0">
+  <mat-card appearance="outlined" class="oppia-activity-summary-tile e2e-test-collection-card" [style.padding]="0">
     <a [href]="getCollectionLink()" class="thumbnail">
       <div class="title-section" [ngStyle]="{'background-color': getThumbnailBgColor}">
         <img class="collection-corner-image" [src]="getStaticImageUrl('/general/collection_corner.svg')" alt="">
@@ -36,7 +36,7 @@
 </div>
 
 <div *ngIf="mobileCardToBeShown">
-  <mat-card class="mobile-activity-summary-card">
+  <mat-card appearance="outlined" class="mobile-activity-summary-card">
     <a [href]="getCollectionLink()" class="thumbnail">
 
       <div class="mobile-collection-card-cascading-images-container">

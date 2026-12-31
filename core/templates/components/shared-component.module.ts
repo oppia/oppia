@@ -153,7 +153,7 @@ import {StateGraphVisualization} from 'pages/exploration-editor-page/editor-tab/
 import {VersionDiffVisualizationComponent} from './version-diff-visualization/version-diff-visualization.component';
 import {QuestionSuggestionEditorModalComponent} from 'pages/contributor-dashboard-page/modal-templates/question-suggestion-editor-modal.component';
 import {QuestionSuggestionReviewModalComponent} from 'pages/contributor-dashboard-page/modal-templates/question-suggestion-review-modal.component';
-import {MatLegacyProgressSpinnerModule as MatProgressSpinnerModule} from '@angular/material/legacy-progress-spinner';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {AddOutcomeModalComponent} from 'pages/exploration-editor-page/editor-tab/templates/modal-templates/add-outcome-modal.component';
 import {AnswerContentModalComponent} from './common-layout-directives/common-elements/answer-content-modal.component';
 import {ErrorModalComponent} from './common-layout-directives/common-elements/error-modal.component';
@@ -191,7 +191,7 @@ import {UnsavedChangesStatusInfoModalComponent} from './unsaved-changes-status-i
 import {NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateModule} from '@ngx-translate/core';
 import {ComponentOverviewComponent} from './copy-url/copy-url.component';
-import {MatLegacyMenuModule as MatMenuModule} from '@angular/material/legacy-menu';
+import {MatMenuModule} from '@angular/material/menu';
 import {DynamicComponentModule} from '../../../extensions/value_generators/templates/dynamic-component.module';
 import {ThanksForDonatingModalComponent} from 'pages/donate-page/thanks-for-donating-modal.component';
 import {DonationBoxComponent} from 'pages/donate-page/donation-box/donation-box.component';

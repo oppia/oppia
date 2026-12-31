@@ -37,7 +37,7 @@ import {
   DeleteSkillModalComponent,
   TopicAssignmentsSummary,
 } from './delete-skill-modal.component';
-import {MatLegacyProgressSpinnerModule as MatProgressSpinnerModule} from '@angular/material/legacy-progress-spinner';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 
 describe('Delete Skill Modal Component', () => {
   let fixture: ComponentFixture<DeleteSkillModalComponent>;

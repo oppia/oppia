@@ -11,7 +11,7 @@
                  placeholder="Username"
                  [(ngModel)]="username"
                  [disabled]="rolesFetched">
-          <button mat-button *ngIf="username" matSuffix mat-icon-button aria-label="Clear" (click)="clearEditor()">
+          <button *ngIf="username" matSuffix mat-icon-button aria-label="Clear" (click)="clearEditor()">
             <mat-icon>close</mat-icon>
           </button>
         </mat-form-field>
@@ -26,11 +26,11 @@
       <div *ngIf="!username">Please fill in the username above to edit the user role.</div>
 
       <div class="oppia-roles-editor-form-container">
-        <mat-card *ngIf="roleIsCurrentlyBeingEdited && !rolesFetched" class="oppia-roles-editor-card">
+        <mat-card appearance="outlined" *ngIf="roleIsCurrentlyBeingEdited && !rolesFetched" class="oppia-roles-editor-card">
           <mat-spinner class="mx-auto" [diameter]="30"></mat-spinner>
         </mat-card>
         <div *ngIf="roleIsCurrentlyBeingEdited && rolesFetched" class="e2e-test-roles-editor-card-container">
-          <mat-card *ngIf="userIsBanned" class="oppia-roles-editor-card">
+          <mat-card appearance="outlined" *ngIf="userIsBanned" class="oppia-roles-editor-card">
             <div class="d-flex flex-column align-items-center">
               <h3>User "{{ username }}" is banned from the application.</h3>
               <button mat-raised-button
@@ -43,7 +43,7 @@
               </button>
             </div>
           </mat-card>
-          <mat-card *ngIf="!userIsBanned" class="oppia-roles-editor-card">
+          <mat-card appearance="outlined" *ngIf="!userIsBanned" class="oppia-roles-editor-card">
             <div class="d-flex justify-content-between">
               <h3>Existing roles of "{{ username }}":</h3>
               <a mat-button
@@ -65,15 +65,15 @@
                     <mat-spinner [diameter]="24"></mat-spinner>
                   </div>
                   <div class="d-flex" *ngIf="roleCurrentlyBeingUpdatedInBackend !== role">
-                    <button *ngIf="role === 'TOPIC_MANAGER'" mat-button matSuffix mat-icon-button aria-label="Clear" (click)="openTopicManagerRoleEditor()">
+                    <button *ngIf="role === 'TOPIC_MANAGER'" matSuffix mat-icon-button aria-label="Clear" (click)="openTopicManagerRoleEditor()">
                       <mat-icon matListIcon>edit</mat-icon>
                     </button>
-                    <button *ngIf="role === 'TRANSLATION_COORDINATOR'" mat-button matSuffix mat-icon-button aria-label="Clear" (click)="openTranslationCoordinatorRoleEditor()" class="e2e-test-edit-language-button">
+                    <button *ngIf="role === 'TRANSLATION_COORDINATOR'" matSuffix mat-icon-button aria-label="Clear" (click)="openTranslationCoordinatorRoleEditor()" class="e2e-test-edit-language-button">
                       <mat-icon matListIcon>edit</mat-icon>
                     </button>
                     <div class="e2e-test-{{HUMAN_READABLE_ROLES[role].split(' ').join('-')}}-remove-button-container">
                       <button *ngIf="VIEWABLE_ROLES.includes(role)"
-                              mat-button matSuffix mat-icon-button
+                              matSuffix mat-icon-button
                               aria-label="Clear"
                               (click)="removeRole(role)">
                         <mat-icon matListIcon>close</mat-icon>

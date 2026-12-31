@@ -86,7 +86,7 @@
                class="oppia-user-group e2e-test-user-group-item"
                (click)="toggleUserGroupDetailsSection(userGroup.userGroupId)">
             {{ userGroup.name }}
-            <button mat-button matSuffix mat-icon-button
+            <button matSuffix mat-icon-button
                     aria-label="Clear"
                     *ngIf="userGroupIdsToDetailsShowRecord[userGroup.userGroupId]"
                     (click)="deleteUserGroup(userGroup.userGroupId); $event.stopPropagation()"
@@ -116,20 +116,18 @@
                   <span *ngIf="userGroup.memberUsernames.length == 0">
                     <em>No users, click on edit button to add.</em>
                   </span>
-                  <mat-chip-list #chipList aria-label="Users Associated With The User Group" tabindex="0">
+                  <mat-chip-set aria-label="Users Associated With The User Group" tabindex="0">
                     <mat-chip *ngFor="let user of userGroup.memberUsernames"
-                              [selectable]="false"
                               [removable]="false">
                       <ng-container>
                         <span tabindex="0" [attr.aria-label]="user+', selected'">{{ user }}</span>
                       </ng-container>
                     </mat-chip>
-                  </mat-chip-list>
+                  </mat-chip-set>
                 </div>
                 <div *ngIf="userGroupInEditMode">
-                  <mat-chip-list #chipList aria-label="Users Associated With The User Group" tabindex="0">
-                    <mat-chip *ngFor="let user of userGroup.memberUsernames"
-                              [selectable]="true"
+                  <mat-chip-grid #chipList aria-label="Users Associated With The User Group" tabindex="0">
+                    <mat-chip-row *ngFor="let user of userGroup.memberUsernames"
                               [removable]="true"
                               (removed)="removeUserFromUserGroup(userGroup, user)">
                       <ng-container>
@@ -138,14 +136,14 @@
                       <button class="oppia-cancel-button" role="button" tabindex="0" matChipRemove aria-label=". Remove">
                         <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
                       </button>
-                    </mat-chip>
+                    </mat-chip-row>
                     <input placeholder="Add Username"
                            #userInputToAddUserToGroup
                            [matChipInputFor]="chipList"
                            [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                            (matChipInputTokenEnd)="addUserToUserGroup($event, userGroup)"
                            (input)="onUserGroupUserInputChange()">
-                  </mat-chip-list>
+                  </mat-chip-grid>
                   <p *ngIf="userInUserGroupValidationError.length > 0"
                      class="oppia-warning-text">
                     {{ userInUserGroupValidationError }}

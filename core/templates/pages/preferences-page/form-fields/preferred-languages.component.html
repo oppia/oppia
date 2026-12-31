@@ -2,9 +2,8 @@
   <mat-label class="text-capitalize">
     {{ 'I18N_PREFERENCES_PREFERRED_EXPLORATION_LANGUAGE' | translate }}
   </mat-label>
-  <mat-chip-list #chipList aria-label="Preferred Exploration Languages" tabindex="0">
-    <mat-chip *ngFor="let language of preferredLanguages"
-              [selectable]="selectable"
+  <mat-chip-grid #chipList aria-label="Preferred Exploration Languages" tabindex="0">
+    <mat-chip-row *ngFor="let language of preferredLanguages"
               [removable]="removable"
               (removed)="remove(language)">
       <ng-container *ngFor="let choice of choices">
@@ -15,7 +14,7 @@
       <button class="oppia-cancel-button" role="button" tabindex="0" matChipRemove aria-label=". Remove" *ngIf="removable">
         <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
       </button>
-    </mat-chip>
+    </mat-chip-row>
     <input placeholder="{{ 'I18N_PREFERENCES_PREFERRED_EXPLORATION_LANGUAGE_SELECT' | translate }}"
            #languageInput
            [formControl]="formCtrl"
@@ -25,7 +24,7 @@
            (matChipInputTokenEnd)="add($event)"
            [(ngModel)]="searchQuery" (ngModelChange)="onSearchInputChange()" (click)="resetLanguageSearch()"
            class="e2e-test-preferred-exploration-language-input">
-  </mat-chip-list>
+  </mat-chip-grid>
   <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selected($event)">
     <mat-option *ngFor="let choice of filteredChoices" [value]="choice.id">
       {{ choice.text }}

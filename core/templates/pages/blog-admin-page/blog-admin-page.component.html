@@ -3,7 +3,7 @@
   <div class="container-fluid row">
     <div class="col-md-8 me-auto ms-auto">
       <div class="roles-tab">
-        <mat-card class="oppia-page-card oppia-long-text">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text">
           <form class="form-horizontal" (submit)="submitUpdateRoleForm(formData.updateRole)">
             <legend class="text-center">Update Role</legend>
             <div class="d-xl-inline-flex mb-3">
@@ -37,7 +37,7 @@
           </form>
         </mat-card>
 
-        <mat-card class="oppia-page-card oppia-long-text">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text">
           <form class="form-horizontal" (submit)="submitRemoveEditorRoleForm(formData.removeEditorRole)">
             <legend class="text-center">Remove Blog Editor</legend>
             <div class="d-xl-inline-flex mb-3">
@@ -61,7 +61,7 @@
         </mat-card>
       </div>
       <div class="platform-parameters">
-        <mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text oppia-long-text-card">
           <legend class="text-center">Platform Parameters</legend>
           <div class="container ms-0">
             <div *ngFor="let property of platformParameters | keyvalue">

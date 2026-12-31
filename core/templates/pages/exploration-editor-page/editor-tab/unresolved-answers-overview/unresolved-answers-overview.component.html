@@ -2,7 +2,7 @@
   <span class="oppia-improvements-overview-header">
     <strong>Improvements Overview</strong>
   </span>
-  <mat-card class="oppia-unresolved-answers-card">
+  <mat-card appearance="outlined" class="oppia-unresolved-answers-card">
     <strong>Unresolved Student Answers</strong>
     <ul>
       <li *ngFor="let data of getUnresolvedStateStats(); index as index" class="answer-container">
@@ -14,7 +14,7 @@
     </ul>
   </mat-card>
 
-  <mat-card class="oppia-unresolved-answers" *ngIf="SHOW_TRAINABLE_UNRESOLVED_ANSWERS && isCurrentInteractionTrainable()">
+  <mat-card appearance="outlined" class="oppia-unresolved-answers" *ngIf="SHOW_TRAINABLE_UNRESOLVED_ANSWERS && isCurrentInteractionTrainable()">
     <div *ngIf="isEditableOutsideTutorialMode() && !isCurrentInteractionLinear()">
       <button type="button" class="btn btn-secondary btn-lg oppia-add-response-button e2e-test-open-teach-modal" (click)="openTeachOppiaModal()">
         Train Oppia

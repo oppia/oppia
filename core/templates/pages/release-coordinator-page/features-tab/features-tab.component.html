@@ -55,16 +55,15 @@
     <div class="row oppia-feature-top-margin">
       <div class="col-2 oppia-feature-column-mobile"><b>User Groups:</b></div>
       <div class="col-10">
-        <mat-chip-list #chipList aria-label="Associated User Groups" tabindex="0">
-          <mat-chip *ngFor="let userGroupId of featureFlagViewModel.userGroupIds"
-                    [selectable]="true"
+        <mat-chip-grid #chipList aria-label="Associated User Groups" tabindex="0">
+          <mat-chip-row *ngFor="let userGroupId of featureFlagViewModel.userGroupIds"
                     [removable]="true"
                     (removed)="removeUserGroupFromFeatureFlagViewModel(userGroupId, featureFlagViewModel)">
             {{ getUserGroupName(userGroupId) }}
             <button class="oppia-cancel-button" role="button" tabindex="0" matChipRemove aria-label=". Remove">
               <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>
             </button>
-          </mat-chip>
+          </mat-chip-row>
           <input placeholder="Add User Group"
                  #userGroupInput
                  [attr.data-feature-flag-id]="featureFlagViewModel.name"
@@ -73,7 +72,7 @@
                  [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                  (matChipInputTokenEnd)="addUserGroupToFeatureFlagViewModel($event, featureFlagViewModel)"
                  [(ngModel)]="featureFlagViewModel.searchQuery" (ngModelChange)="filterUserGroups(featureFlagViewModel)" (click)="resetUserGroupSearch(featureFlagViewModel)">
-        </mat-chip-list>
+        </mat-chip-grid>
         <mat-autocomplete #auto="matAutocomplete" (optionSelected)="selectUserGroup($event, featureFlagViewModel)">
           <mat-option *ngFor="let userGroup of featureFlagViewModel.filteredUserGroups" [value]="userGroup.name">
             {{ userGroup.name }}

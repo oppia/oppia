@@ -1,5 +1,5 @@
 <div *ngIf="blogPostData" class="blog-post-editor row e2e-test-blog-post-editor-container">
-  <mat-card class="editor-field-card col-sm-8 ms-auto">
+  <mat-card appearance="outlined" class="editor-field-card col-sm-8 ms-auto">
     <div class="blog-post-thumbnail d-flex e2e-test-photo-clickable"
          (mouseenter)="showEditImageIcon=true"
          (mouseleave)="showEditImageIcon=false"
@@ -14,12 +14,12 @@
            aria-label="Blog Post thumbnail">
       <div *ngIf="!thumbnailDataUrl" class="d-flex flex-column flex-grow-1 text-center my-auto position-relative">
         <i class="fas fa-image blog-post-no-thumbnail-icon"></i>
-        <span class="mat-card-title">{{ 'I18N_BLOG_POST_EDITOR_ADD_THUMBNAIL_TEXT' | translate }}</span>
+        <span class="mat-mdc-card-title">{{ 'I18N_BLOG_POST_EDITOR_ADD_THUMBNAIL_TEXT' | translate }}</span>
       </div>
       <div *ngIf="showEditImageIcon && thumbnailDataUrl"
            class="d-flex flex-column flex-grow-1 text-center my-auto position-relative">
         <i class="fas fa-image blog-post-no-thumbnail-icon"></i>
-        <span class="mat-card-title edit-thumbnail-text">{{ 'I18N_BLOG_POST_EDITOR_EDIT_THUMBNAIL_TEXT' | translate }}</span>
+        <span class="mat-mdc-card-title edit-thumbnail-text">{{ 'I18N_BLOG_POST_EDITOR_EDIT_THUMBNAIL_TEXT' | translate }}</span>
       </div>
     </div>
     <div class="row preview-button-div" *ngIf="!windowIsNarrow" >
@@ -43,7 +43,7 @@
               {{ authorName }}
             </span>
           </div>
-          <div class="mat-card-header-text mx-0 mt-3">
+          <div class="mat-mdc-card-header-text mx-0 mt-3">
             <div class="w-100">
               <mat-card-title class="general-text-format">
                 {{ blogPostData.title }}
@@ -181,7 +181,7 @@
       </button>
     </div>
   </mat-card>
-  <mat-card class="editor-profile-card col-sm-2" [ngClass]=" windowIsNarrow ? 'buttons-container' : 'me-auto'">
+  <mat-card appearance="outlined" class="editor-profile-card col-sm-2" [ngClass]=" windowIsNarrow ? 'buttons-container' : 'me-auto'">
     <mat-card-header *ngIf="!windowIsNarrow" class="d-block">
       <div mat-card-avatar class="author-profile mx-auto">
         <img mat-card-avatar
@@ -192,7 +192,7 @@
           {{ authorName }}
         </span>
       </div>
-      <div class="mat-card-header-text d-block mx-0 mt-3">
+      <div class="mat-mdc-card-header-text d-block mx-0 mt-3">
         <mat-card-title class="general-text-format">
           {{ blogPostData.title }}
         </mat-card-title>

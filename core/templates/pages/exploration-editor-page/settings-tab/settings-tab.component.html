@@ -1,5 +1,5 @@
 <div class="oppia-settings-container e2e-test-exploration-editor-settings-tab">
-  <mat-card class="oppia-editor-card oppia-settings-card-container oppia-basic-settings-card oppia-mobile-collapsible-card e2e-test-settings-card">
+  <mat-card appearance="outlined" class="oppia-editor-card oppia-settings-card-container oppia-basic-settings-card oppia-mobile-collapsible-card e2e-test-settings-card">
     <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('settings')">
       <h3 class="e2e-test-settings-container e2e-test-basic-settings-header" tabindex="0">Basic Settings</h3>
       <i class="fa fa-caret-down"
@@ -106,12 +106,12 @@
                   <div *ngIf="hasPageLoaded">
                     <mat-form-field appearance="fill">
                       <mat-label for="explorationTags" class="d-block">Tags</mat-label>
-                      <mat-chip-list #chipList>
+                      <mat-chip-grid #chipList>
                         <span class="visually-hidden" tabindex="0">Tags help learners discover your exploration when searching.</span>
-                        <mat-chip *ngFor="let tags of explorationTags" (removed)="remove(tags)">
+                        <mat-chip-row *ngFor="let tags of explorationTags" (removed)="remove(tags)">
                           {{ tags }}
                           <mat-icon matChipRemove class="update-cross-icon">cancel</mat-icon>
-                        </mat-chip>
+                        </mat-chip-row>
                         <input placeholder="Add a new tag (using lowercase letters and spaces)..."
                                class="e2e-test-chip-list-tags"
                                pattern="[a-z]"
@@ -120,7 +120,7 @@
                                [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                                [matChipInputAddOnBlur]="addOnBlur"
                                (matChipInputTokenEnd)="add($event)">
-                      </mat-chip-list>
+                      </mat-chip-grid>
                       <mat-hint *ngIf="tagIsInvalid" class="oppia-settings-tab-error-message" tabindex="0" align="start">Use only lowercase letters, spaces, and no duplicate tags</mat-hint>
                       <mat-hint *ngIf="explorationTags.length >= 10" class="oppia-settings-tab-error-message" tabindex="0" align="end">Can only contain 10 tags max</mat-hint>
                     </mat-form-field>
@@ -205,7 +205,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-advanced-features-card oppia-editor-card oppia-mobile-collapsible-card" *ngIf="editabilityService.isEditable()">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-advanced-features-card oppia-editor-card oppia-mobile-collapsible-card" *ngIf="editabilityService.isEditable()">
     <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('advanced_features')">
       <h3 class="e2e-test-advanced-settings-container e2e-test-advanced-features-header" tabindex="0">Advanced Features</h3>
       <i class="fa fa-caret-down"
@@ -273,7 +273,7 @@
     </div>
   </mat-card>
 
-  <mat-card *ngIf="explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()"
+  <mat-card appearance="outlined" *ngIf="explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()"
             class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
     <div class="oppia-roles-container">
       <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('roles')">
@@ -373,7 +373,7 @@
     </div>
   </mat-card>
 
-  <mat-card *ngIf="explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()"
+  <mat-card appearance="outlined" *ngIf="explorationRightsService.ownerNames && explorationRightsService.ownerNames.length > 0 && !explorationRightsService.isCloned()"
             class="oppia-settings-card-container oppia-editor-card oppia-roles-editor-card oppia-mobile-collapsible-card">
     <div class="oppia-roles-container">
       <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('voice_artists')">
@@ -444,7 +444,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-editor-card oppia-permissions-card oppia-mobile-collapsible-card">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-editor-card oppia-permissions-card oppia-mobile-collapsible-card">
     <div>
       <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('permissions')">
         <h3 class="e2e-test-permission-settings-container e2e-test-permissions-header" tabindex="0">Permissions</h3>
@@ -503,7 +503,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-editor-card oppia-feedback-card oppia-mobile-collapsible-card" *ngIf="editabilityService.isEditable()">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-editor-card oppia-feedback-card oppia-mobile-collapsible-card" *ngIf="editabilityService.isEditable()">
     <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('feedback')">
       <h3 class="e2e-test-feedback-settings-container e2e-test-feedback-header" tabindex="0">Feedback/Suggestion Email Preferences</h3>
       <i class="fa fa-caret-down"
@@ -571,7 +571,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-editor-card oppia-mobile-collapsible-card" *ngIf="canDelete || canReleaseOwnership">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-editor-card oppia-mobile-collapsible-card" *ngIf="canDelete || canReleaseOwnership">
     <div class="oppia-basic-settings-header oppia-mobile-collapsible-card-header" (click)="toggleCards('controls')">
       <h3 class="e2e-test-controls-bar-settings-container e2e-test-controls-header" tabindex="0">Controls</h3>
       <i class="fa fa-caret-down"
@@ -651,7 +651,7 @@
     <hr class="oppia-feature-separator">
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-editor-card oppia-parameters-card" *ngIf="areParametersUsed()">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-editor-card oppia-parameters-card" *ngIf="areParametersUsed()">
     <h3>Parameters used in this exploration</h3>
     <div class="row">
       <div class="col-lg-12 col-md-12 col-sm-12">
@@ -684,7 +684,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-settings-card-container oppia-editor-card">
+  <mat-card appearance="outlined" class="oppia-settings-card-container oppia-editor-card">
     <div *ngIf="canShowExploreVersionHistoryButton();" tabindex="0">
       Metadata last changed by <strong>{{ getLastEditedCommitterUsername() }}</strong> at <strong>version {{ getLastEditedVersionNumber() + 1 }} of the exploration</strong>.
       <a class="link-primary explore-version-history-button" tabindex="0" (keydown.enter)="onClickExploreVersionHistoryButton()" (click)="onClickExploreVersionHistoryButton()"> More details</a>.

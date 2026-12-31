@@ -9,7 +9,7 @@
   <div class="m-auto oppia-dashboard-aggregated-stats oppia-creator-dashboard-main-content pt-1"
        *ngIf="explorationsList?.length > 0 || collectionsList?.length > 0"
        [ngClass]="{'oppia-creator-dashboard-mobile-mode': checkMobileView()}">
-    <mat-card layout="row" class="oppia-mat-card">
+    <mat-card appearance="outlined" layout="row" class="oppia-mat-card">
       <div class="average-ratings stats-card"
            tabindex="0" >
         <p class="stat-description" [innerHTML]="'I18N_DASHBOARD_STATS_AVERAGE_RATING' | translate"></p>
@@ -153,7 +153,7 @@
 
   <div *ngIf="activeTab === 'myExplorations'">
     <div *ngIf="explorationsList.length === 0 && collectionsList.length === 0" class="oppia-dashboard-empty-text pt-1">
-      <mat-card layout="row"
+      <mat-card appearance="outlined" layout="row"
                 class="oppia-page-card oppia-dashboard-intro-card">
         <div>
           <p [innerHTML]="'I18N_DASHBOARD_EXPLORATIONS_EMPTY_MESSAGE' | translate"></p>
@@ -190,7 +190,7 @@
     </div>
 
     <div *ngIf="myExplorationsView === 'list' && explorationsList?.length > 0">
-      <mat-card layout="row"
+      <mat-card appearance="outlined" layout="row"
                 class="oppia-dashboard-list-view-item">
         <table class="oppia-dashboard-table">
           <colgroup>
@@ -278,7 +278,7 @@
 
     <div *ngIf="myExplorationsView === 'card' && explorationsList?.length > 0"
          class="oppia-card-view-wrap">
-      <mat-card *ngFor="let exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction()"
+      <mat-card appearance="outlined" *ngFor="let exploration of explorationsList | sortBy: isCurrentSortDescending: sortByFunction()"
                 class="oppia-activity-summary-tile oppia-dashboard-card-view-item e2e-test-exploration-dashboard-card"
                 is-private="exploration.status === 'private'">
         <a [href]="'/create/' + exploration.id">
@@ -408,7 +408,7 @@
         </span>
       </span>
     </div>
-    <mat-card class="oppia-subscription-card e2e-test-subscription-card"
+    <mat-card appearance="outlined" class="oppia-subscription-card e2e-test-subscription-card"
               *ngFor="let subscriber of subscribersList | sortBy: isCurrentSubscriptionSortDescending: sortSubscriptionFunction()">
       <a class="oppia-subscription-profile-link" [href]="'/profile/' + subscriber.username" target="_blank" rel="noopener">
         <picture>

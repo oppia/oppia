@@ -49,11 +49,11 @@
   <p *ngIf="askForTags">
     <mat-form-field appearance="fill">
       <mat-label>Add tags to help learners discover your exploration.</mat-label>
-      <mat-chip-list #chipList>
-        <mat-chip *ngFor="let tags of explorationTags" (removed)="remove(tags)">
+      <mat-chip-grid #chipList>
+        <mat-chip-row *ngFor="let tags of explorationTags" (removed)="remove(tags)">
           {{ tags }}
           <mat-icon matChipRemove class="update-cross-icon">cancel</mat-icon>
-        </mat-chip>
+        </mat-chip-row>
         <input placeholder="Add a new tag (using lowercase letters and spaces)..."
                pattern="[a-z]"
                [maxLength]="30"
@@ -62,7 +62,7 @@
                [matChipInputSeparatorKeyCodes]="separatorKeysCodes"
                [matChipInputAddOnBlur]="addOnBlur"
                (matChipInputTokenEnd)="add($event)">
-      </mat-chip-list>
+      </mat-chip-grid>
       <mat-hint *ngIf="tagIsInvalid" class="oppia-exploration-tags-error-message" align="start">Use only lowercase letters, spaces, and no duplicate tags</mat-hint>
       <mat-hint *ngIf="explorationTags.length >= 10" class="oppia-exploration-tags-error-message" align="end">Can only contain 10 tags max</mat-hint>
     </mat-form-field>

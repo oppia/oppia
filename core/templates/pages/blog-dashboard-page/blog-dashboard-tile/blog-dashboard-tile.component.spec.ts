@@ -32,8 +32,8 @@ import {
   BlogPostSummaryBackendDict,
   BlogPostSummary,
 } from 'domain/blog/blog-post-summary.model';
-import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
-import {MatLegacyMenuModule as MatMenuModule} from '@angular/material/legacy-menu';
+import {MatCardModule} from '@angular/material/card';
+import {MatMenuModule} from '@angular/material/menu';
 import {BlogDashboardPageService} from '../services/blog-dashboard-page.service';
 import {BlogPostEditorBackendApiService} from 'domain/blog/blog-post-editor-backend-api.service';
 import {

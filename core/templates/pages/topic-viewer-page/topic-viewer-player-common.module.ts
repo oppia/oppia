@@ -35,7 +35,7 @@ import {ModuleMasteredModalComponent} from './topic-story-section/module-mastere
 import {TopicHeaderComponent} from './topic-header/topic-header.component';
 import {TopicViewerContentComponent} from './topic-viewer-content/topic-viewer-content.component';
 import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
-import {MatLegacyCardModule as MatCardModule} from '@angular/material/legacy-card';
+import {MatCardModule} from '@angular/material/card';
 import {SharedComponentsModule} from 'components/shared-component.module';
 
 @NgModule({

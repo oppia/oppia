@@ -18,7 +18,7 @@
 
 import {Component, OnInit, OnDestroy, ChangeDetectorRef} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
-import {LegacyPageEvent as PageEvent} from '@angular/material/legacy-paginator';
+import {PageEvent} from '@angular/material/paginator';
 import {Subscription} from 'rxjs';
 import cloneDeep from 'lodash/cloneDeep';
 import {CheckRevertExplorationModalComponent} from './modal-templates/check-revert-exploration-modal.component';

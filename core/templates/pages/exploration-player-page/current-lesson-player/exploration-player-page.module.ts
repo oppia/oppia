@@ -22,7 +22,7 @@ import {CommonModule} from '@angular/common';
 import {ExplorationPlayerViewerCommonModule} from './exploration-player-viewer-common.module';
 import {SharedComponentsModule} from 'components/shared-component.module';
 import {InteractionExtensionsModule} from 'interactions/interactions.module';
-import {MatLegacyButtonModule as MatButtonModule} from '@angular/material/legacy-button';
+import {MatButtonModule} from '@angular/material/button';
 import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
 import {LearnerLocalNavComponent} from './layout-directives/learner-local-nav.component';
 import {FlagExplorationModalComponent} from './modals/flag-exploration-modal.component';

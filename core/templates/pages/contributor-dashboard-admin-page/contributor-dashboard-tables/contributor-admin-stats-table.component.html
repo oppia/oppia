@@ -8,7 +8,7 @@
   <div *ngIf="!loadingMessage && noDataMessage" class="e2e-test-no-data-message">
     <div class="m-auto oppia-dashboard-aggregated-stats oppia-contributor-dashboard-main-content pt-1"
     [ngClass]="{'oppia-contributor-dashboard-mobile-mode': isMobileView()}">
-      <mat-card layout="row" class="oppia-mat-card">
+      <mat-card appearance="outlined" layout="row" class="oppia-mat-card">
         <div class="translation-reviewer stats-card" tabindex="0">
           <h2>{{ noDataMessage }}</h2>
         </div>

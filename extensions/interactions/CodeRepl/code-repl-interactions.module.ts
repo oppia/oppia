@@ -22,7 +22,7 @@ import {CommonModule} from '@angular/common';
 import {NgModule} from '@angular/core';
 import {CodemirrorModule} from '@ctrl/ngx-codemirror';
 import {FormsModule} from '@angular/forms';
-import {MatLegacyButtonModule as MatButtonModule} from '@angular/material/legacy-button';
+import {MatButtonModule} from '@angular/material/button';
 import {InteractiveCodeReplComponent} from './directives/oppia-interactive-code-repl.component';
 import {DirectivesModule} from 'directives/directives.module';
 import {SharedPipesModule} from 'filters/shared-pipes.module';

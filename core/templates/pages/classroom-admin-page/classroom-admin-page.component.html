@@ -1,4 +1,4 @@
-<mat-card class="oppia-editor-card-with-avatar">
+<mat-card appearance="outlined" class="oppia-editor-card-with-avatar">
   <div class="card-content">
     <div class="top-content-container">
       <h3>Classroom details</h3>
@@ -28,7 +28,7 @@
           <span *ngIf="classroomEditorMode && classroom.classroom_id === tempClassroomData.getClassroomId() && tempClassroomData.getClassroomName().length === 0">
             [New Classroom]
           </span>
-          <button mat-button matSuffix mat-icon-button
+          <button matSuffix mat-icon-button
                   class="e2e-test-delete-classroom-button"
                   aria-label="Clear"
                   *ngIf="!classroomEditorMode"
@@ -249,11 +249,11 @@
                         <span *ngIf="getPrerequisiteLength(topicName) === 0">
                           <em>No Prerequisites</em>
                         </span>
-                        <mat-chip-list>
+                        <mat-chip-set>
                           <mat-chip *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]">
                             {{ prerequisiteTopic }}
                           </mat-chip>
-                        </mat-chip-list>
+                        </mat-chip-set>
                       </div>
 
                       <div *ngIf="classroomEditorMode" class="classroom-editor">
@@ -261,12 +261,12 @@
                                         appearance="fill">
                           <mat-label>Prerequisites</mat-label>
 
-                          <mat-chip-list #chipList aria-label="Prerequisites list">
-                            <mat-chip *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]"
+                          <mat-chip-grid #chipList aria-label="Prerequisites list">
+                            <mat-chip-row *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]"
                                       (removed)="removeDependencyFromTopic(topicName, prerequisiteTopic)">
                               {{ prerequisiteTopic }}
                               <mat-icon matChipRemove>cancel</mat-icon>
-                            </mat-chip>
+                            </mat-chip-row>
 
                             <input placeholder="Select prerequisites"
                                    [matAutocomplete]="auto"
@@ -275,7 +275,7 @@
                                    [(ngModel)]="prerequisiteInput"
                                    (ngModelChange)="onPrerequisiteInputChange()"
                                    (click)="getEligibleTopicPrerequisites(topicName)">
-                          </mat-chip-list>
+                          </mat-chip-grid>
 
                           <mat-autocomplete #auto="matAutocomplete"
                                             (optionSelected)="addDependencyForTopic(topicName, $event.option.value)">
@@ -288,7 +288,7 @@
                         </mat-form-field>
 
                         <button (click)="deleteTopic(topicName)"
-                                mat-button matSuffix mat-icon-button
+                                matSuffix mat-icon-button
                                 aria-label="Clear">
                           <mat-icon matListIcon>close</mat-icon>
                         </button>

@@ -18,7 +18,7 @@
   </div>
   <div class="subtopic-content-box">
     <div class="subtopic-left-box">
-      <mat-card class="subtopic-item-container oppia-mobile-collapsible-card">
+      <mat-card appearance="outlined" class="subtopic-item-container oppia-mobile-collapsible-card">
         <div class="skill-card-header oppia-mobile-collapsible-card-header"
              (click)="toggleSubtopicEditorCard()">
           <h3 class="subtopic-card-heading">Review Material</h3>
@@ -158,7 +158,7 @@
           </div>
         </div>
       </mat-card>
-      <mat-card *ngIf="isShowRestructuredStudyGuidesFeatureEnabled()" class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
+      <mat-card appearance="outlined" *ngIf="isShowRestructuredStudyGuidesFeatureEnabled()" class="oppia-editor-card-with-avatar oppia-mobile-collapsible-card">
         <div class="oppia-editor-card-body">
           <div class="oppia-editor-card-section study-guide-section-content">
             <div class="oppia-study-guide-sections-header oppia-mobile-collapsible-card-header"
@@ -218,7 +218,7 @@
           </div>
         </div>
       </mat-card>
-      <mat-card class="oppia-subtopics-list-card subtopic-skill-card subtopic-item-container oppia-mobile-collapsible-card" tabindex="0">
+      <mat-card appearance="outlined" class="oppia-subtopics-list-card subtopic-skill-card subtopic-item-container oppia-mobile-collapsible-card" tabindex="0">
         <div class="skill-card-header oppia-mobile-collapsible-card-header"
              (click)="togglePreviewSkillCard()">
           <h3>Skills</h3>

@@ -25,7 +25,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {MatLegacyTabsModule as MatTabsModule} from '@angular/material/legacy-tabs';
+import {MatTabsModule} from '@angular/material/tabs';
 import {CapitalizePipe} from 'filters/string-utility-filters/capitalize.pipe';
 import {MockTranslatePipe, MockCapitalizePipe} from 'tests/unit-test-utils';
 import {

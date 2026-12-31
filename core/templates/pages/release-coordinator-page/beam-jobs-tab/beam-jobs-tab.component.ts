@@ -19,7 +19,7 @@
 
 import {Component, NgZone, OnDestroy, OnInit} from '@angular/core';
 import {FormControl} from '@angular/forms';
-import {MatLegacyDialog as MatDialog} from '@angular/material/legacy-dialog';
+import {MatDialog} from '@angular/material/dialog';
 import {
   BehaviorSubject,
   combineLatest,

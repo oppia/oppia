@@ -14287,10 +14287,10 @@ ngx-infinite-scroll@^15.0.0:
   dependencies:
     tslib "^2.3.0"
 
-ngx-mat-select-search@^6.0.0:
-  version "6.0.0"
-  resolved "https://registry.npmjs.org/ngx-mat-select-search/-/ngx-mat-select-search-6.0.0.tgz#293616ace6b7dce54da4dbb1ab042c4204ea373a"
-  integrity sha512-arrWZg2N/Pv3hCE2EV0qj3rqEUKImntmhW8qvo/aYxeN9iWPsseOpokcfMeC9I/SrLrqQFdfyPgHOgB9DqF2Hw==
+ngx-mat-select-search@^7.0.10:
+  version "7.0.10"
+  resolved "https://registry.npmjs.org/ngx-mat-select-search/-/ngx-mat-select-search-7.0.10.tgz#15e316738ca6242855cd63433bfcc9774880bb5d"
+  integrity sha512-aygVGuOVJKfY8cQuOinz36sROEMaj2KU0IXB1f8VvKjbRAet5y5RAojo3ElnHR2FPaMQ6IMbp563kNyv2I4XrQ==
   dependencies:
     tslib "^2.4.0"
 

@@ -16,13 +16,10 @@
  * @fileoverview Unit tests for audio slider component.
  */
 
-import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {
-  ComponentFixture,
-  fakeAsync,
-  TestBed,
-  waitForAsync,
-} from '@angular/core/testing';
+import {TestbedHarnessEnvironment} from '@angular/cdk/testing/testbed';
+import {MatSliderModule} from '@angular/material/slider';
+import {MatSliderThumbHarness} from '@angular/material/slider/testing';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {AudioSliderComponent} from './audio-slider.component';
 
 describe('Audio Slider Component', () => {
@@ -32,7 +29,7 @@ describe('Audio Slider Component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [AudioSliderComponent],
-      schemas: [NO_ERRORS_SCHEMA],
+      imports: [MatSliderModule],
     }).compileComponents();
   }));
 
@@ -41,10 +38,15 @@ describe('Audio Slider Component', () => {
     component = fixture.componentInstance;
   }));
 
-  it('should emit value when slider value changes', fakeAsync(() => {
+  it('should emit the new duration when the thumb changes', async () => {
+    component.value = 0;
+    component.max = 10;
     const valueChangeSpy = spyOn(component.valueChange, 'emit');
-    const eventPayload = {value: 5};
-    component.setDuration(eventPayload);
-    expect(valueChangeSpy).toHaveBeenCalledWith(eventPayload);
-  }));
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const thumb = await loader.getHarness(MatSliderThumbHarness);
+
+    await thumb.setValue(5);
+
+    expect(valueChangeSpy).toHaveBeenCalledWith({value: 5});
+  });
 });
