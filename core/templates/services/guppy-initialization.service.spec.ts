@@ -53,10 +53,12 @@ class MockGuppy {
 describe('GuppyInitializationService', () => {
   let guppyInitializationService: GuppyInitializationService;
   let lazyCssLoaderService: LazyCssLoaderService;
+  let originalGuppy: Guppy | undefined;
 
   beforeEach(() => {
     guppyInitializationService = TestBed.inject(GuppyInitializationService);
     lazyCssLoaderService = TestBed.inject(LazyCssLoaderService);
+    originalGuppy = (window as {Guppy?: Guppy}).Guppy;
     window.Guppy = MockGuppy as unknown as Guppy;
   });
 
@@ -72,8 +74,16 @@ describe('GuppyInitializationService', () => {
 
   afterEach(() => {
     MockGuppy.active_guppy = null;
+    if (originalGuppy === undefined) {
+      delete (window as {Guppy?: Guppy}).Guppy;
+    } else {
+      window.Guppy = originalGuppy;
+    }
     createdGuppyDivs.forEach(guppyDiv => guppyDiv.remove());
     createdGuppyDivs = [];
+    document
+      .querySelectorAll('.guppy-div-creator')
+      .forEach(guppyDiv => guppyDiv.remove());
   });
 
   it('should lazy load guppy css before creating guppy instances', () => {
@@ -261,6 +271,18 @@ describe('GuppyInitializationService', () => {
   it('should do nothing when activate is called with no guppy instances', function () {
     expect(() => {
       guppyInitializationService.activate();
+    }).not.toThrowError();
+  });
+
+  it('should do nothing when tab is pressed and Guppy is undefined', () => {
+    addGuppyDiv('guppy-div-undefined-guppy');
+    guppyInitializationService.init('guppy-div-undefined-guppy', 'placeholder');
+    delete (window as {Guppy?: Guppy}).Guppy;
+
+    expect(() => {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', bubbles: true})
+      );
     }).not.toThrowError();
   });
 });

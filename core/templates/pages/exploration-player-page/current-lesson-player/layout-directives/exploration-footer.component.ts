@@ -119,28 +119,40 @@ export class ExplorationFooterComponent {
       this.userService.getUserInfoAsync().then(userInfo => {
         this.userIsLoggedIn = userInfo.isLoggedIn();
       });
+      // Guard against an empty explorationId (for example, on
+      // practice-session-page where getExplorationId() returns '') so we do
+      // not request summaries with an invalid ID.
       if (
-        !this.pageContextService.isInQuestionPlayerMode() ||
-        this.pageContextService.getQuestionPlayerIsManuallySet()
+        this.explorationId &&
+        (!this.pageContextService.isInQuestionPlayerMode() ||
+          this.pageContextService.getQuestionPlayerIsManuallySet())
       ) {
         this.explorationSummaryBackendApiService
           .loadPublicAndPrivateExplorationSummariesAsync([this.explorationId])
-          .then(responseObject => {
-            let summaries = responseObject.summaries;
-            if (summaries.length > 0) {
-              let contributorSummary =
-                summaries[0].human_readable_contributors_summary;
-              this.contributorNames = Object.keys(contributorSummary).sort(
-                (contributorUsername1, contributorUsername2) => {
-                  let commitsOfContributor1 =
-                    contributorSummary[contributorUsername1].num_commits;
-                  let commitsOfContributor2 =
-                    contributorSummary[contributorUsername2].num_commits;
-                  return commitsOfContributor2 - commitsOfContributor1;
-                }
+          .then(
+            responseObject => {
+              let summaries = responseObject.summaries;
+              if (summaries.length > 0) {
+                let contributorSummary =
+                  summaries[0].human_readable_contributors_summary;
+                this.contributorNames = Object.keys(contributorSummary).sort(
+                  (contributorUsername1, contributorUsername2) => {
+                    let commitsOfContributor1 =
+                      contributorSummary[contributorUsername1].num_commits;
+                    let commitsOfContributor2 =
+                      contributorSummary[contributorUsername2].num_commits;
+                    return commitsOfContributor2 - commitsOfContributor1;
+                  }
+                );
+              }
+            },
+            () => {
+              this.loggerService.error(
+                'Failed to load exploration summaries for exploration ' +
+                  this.explorationId
               );
             }
-          });
+          );
       }
     } catch (err) {}
 
