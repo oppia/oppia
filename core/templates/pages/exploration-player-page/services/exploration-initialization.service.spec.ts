@@ -43,6 +43,7 @@ import {CurrentEngineService} from './current-engine.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {AlertsService} from 'services/alerts.service';
+import {LoaderService} from 'services/loader.service';
 
 describe('ExplorationInitializationService', () => {
   let service: ExplorationInitializationService;
@@ -60,6 +61,7 @@ describe('ExplorationInitializationService', () => {
   let explorationModeService: ExplorationModeService;
   let entityTranslationsService: EntityTranslationsService;
   let alertsService: AlertsService;
+  let loaderService: LoaderService;
   const explorationFeatures: ExplorationFeatures = {
     explorationIsCurated: false,
     alwaysAskLearnersForAnswerDetails: false,
@@ -171,6 +173,7 @@ describe('ExplorationInitializationService', () => {
     ) as jasmine.SpyObj<ReadOnlyExplorationBackendApiService>;
     entityTranslationsService = TestBed.inject(EntityTranslationsService);
     alertsService = TestBed.inject(AlertsService);
+    loaderService = TestBed.inject(LoaderService);
     entityTranslationsService.languageCodeToLatestEntityTranslations = {};
   });
 
@@ -430,6 +433,7 @@ describe('ExplorationInitializationService', () => {
       Promise.resolve(explorationFeatures)
     );
     spyOn(alertsService, 'addWarning');
+    spyOn(loaderService, 'hideLoadingScreen');
 
     service.initializePlayer(jasmine.createSpy('callback'));
     tick();
@@ -437,6 +441,7 @@ describe('ExplorationInitializationService', () => {
     expect(alertsService.addWarning).toHaveBeenCalledWith(
       'Failed to load the exploration.'
     );
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
     expect(explorationFeaturesService.init).not.toHaveBeenCalled();
     expect(explorationEngineService.init).not.toHaveBeenCalled();
   }));
@@ -451,6 +456,7 @@ describe('ExplorationInitializationService', () => {
       Promise.resolve(explorationFeatures)
     );
     spyOn(alertsService, 'addWarning');
+    spyOn(loaderService, 'hideLoadingScreen');
 
     service.initializePlayer(jasmine.createSpy('callback'));
     tick();
@@ -458,6 +464,7 @@ describe('ExplorationInitializationService', () => {
     expect(alertsService.addWarning).toHaveBeenCalledWith(
       'Failed to load the exploration.'
     );
+    expect(loaderService.hideLoadingScreen).toHaveBeenCalled();
     expect(explorationFeaturesService.init).not.toHaveBeenCalled();
     expect(explorationEngineService.init).not.toHaveBeenCalled();
     expect(numberAttemptsService.reset).not.toHaveBeenCalled();

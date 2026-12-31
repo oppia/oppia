@@ -41,6 +41,7 @@ import {PlayerTranscriptService} from './player-transcript.service';
 import {ExplorationModeService} from './exploration-mode.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {AlertsService} from 'services/alerts.service';
+import {LoaderService} from 'services/loader.service';
 
 @Injectable({
   providedIn: 'root',
@@ -60,7 +61,8 @@ export class ExplorationInitializationService {
     private playerTranscriptService: PlayerTranscriptService,
     private explorationModeService: ExplorationModeService,
     private entityTranslationsService: EntityTranslationsService,
-    private alertsService: AlertsService
+    private alertsService: AlertsService,
+    private loaderService: LoaderService
   ) {}
 
   private initExplorationPreviewPlayer(
@@ -106,6 +108,7 @@ export class ExplorationInitializationService {
         this.numberAttemptsService.reset();
       },
       () => {
+        this.loaderService.hideLoadingScreen();
         this.alertsService.addWarning('Failed to load the exploration.');
       }
     );
@@ -150,6 +153,7 @@ export class ExplorationInitializationService {
         this.initializeExplorationServices(explorationData, callback);
       },
       () => {
+        this.loaderService.hideLoadingScreen();
         this.alertsService.addWarning('Failed to load the exploration.');
       }
     );

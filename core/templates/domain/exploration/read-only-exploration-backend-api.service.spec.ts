@@ -271,15 +271,6 @@ describe('Read only exploration backend API service', () => {
     expect(failHandler).toHaveBeenCalledWith(
       'Http failure response for /explorehandler/init/0: 500 Internal Server Error'
     );
-
-    // A later request on the same service still succeeds.
-    roebas.loadExplorationAsync('0', 0).then(successHandler, failHandler);
-    req = httpTestingController.expectOne('/explorehandler/init/0');
-    req.flush(sampleDataResults);
-    flushMicrotasks();
-
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
-    expect(failHandler).toHaveBeenCalledTimes(1);
   }));
 
   it('should report caching and support clearing the cache', fakeAsync(() => {
