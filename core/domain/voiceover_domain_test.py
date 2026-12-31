@@ -551,6 +551,8 @@ class CachedAutomaticVoiceoverTests(test_utils.GenericTestBase):
 
     def test_non_string_plaintext_raises_error(self) -> None:
         voiceover = self._create_voiceover()
+        # Here we use MyPy ignore because we are intentionally
+        # assigning an invalid type to test validation.
         voiceover.plaintext = 123  # type: ignore[assignment]
         with self.assertRaisesRegex(
             voiceover_domain_errors.InvalidCachedVoiceoverFieldError,
@@ -560,6 +562,8 @@ class CachedAutomaticVoiceoverTests(test_utils.GenericTestBase):
 
     def test_non_list_audio_offsets_raises_error(self) -> None:
         voiceover = self._create_voiceover()
+        # Here we use MyPy ignore because we are intentionally
+        # assigning an invalid type to test validation.
         voiceover.audio_offset_list = 'invalid'  # type: ignore[assignment]
         with self.assertRaisesRegex(
             voiceover_domain_errors.InvalidAudioOffsetListError,
@@ -578,23 +582,38 @@ class CachedAutomaticVoiceoverTests(test_utils.GenericTestBase):
         voiceover.validate()
 
     def test_invalid_audio_offset_entries_raise_error(self) -> None:
-        invalid_lists = [
-            [{'token': 'Hello', 'audio_offset_msecs': True}],
-            [{'token': 'Hello', 'audio_offset_msecs': '0'}],
-            [{'token': 123, 'audio_offset_msecs': 0.0}],
-            [{'token': 'Hello', 'audio_offset_msecs': 0.0, 'extra': 1}],
-            [{'token': 'Hello', 'audio_offset_msecs': float('nan')}],
-            [
-                {'token': 'Hello', 'audio_offset_msecs': 0.0},
-                {'token': 'world', 'audio_offset_msecs': float('nan')},
-            ],
-            [{'token': 'Hello', 'audio_offset_msecs': float('inf')}],
+        invalid_cases = [
+            ([{'token': 'Hello', 'audio_offset_msecs': True}], 'non-decreasing'),
+            ([{'token': 'Hello', 'audio_offset_msecs': '0'}], 'non-decreasing'),
+            ([{'token': 123, 'audio_offset_msecs': 0.0}], 'non-decreasing'),
+            (
+                [{'token': 'Hello', 'audio_offset_msecs': 0.0, 'extra': 1}],
+                'token and',
+            ),
+            (
+                [{'token': 'Hello', 'audio_offset_msecs': float('nan')}],
+                'non-decreasing',
+            ),
+            (
+                [
+                    {'token': 'Hello', 'audio_offset_msecs': 0.0},
+                    {'token': 'world', 'audio_offset_msecs': float('nan')},
+                ],
+                'non-decreasing',
+            ),
+            (
+                [{'token': 'Hello', 'audio_offset_msecs': float('inf')}],
+                'non-decreasing',
+            ),
         ]
-        for invalid_list in invalid_lists:
+        for invalid_list, error_message in invalid_cases:
             voiceover = self._create_voiceover()
+            # Here we use MyPy ignore because we are intentionally
+            # assigning invalid types to test validation.
             voiceover.audio_offset_list = invalid_list  # type: ignore[assignment]
-            with self.assertRaises(
-                voiceover_domain_errors.InvalidAudioOffsetListError
+            with self.assertRaisesRegex(
+                voiceover_domain_errors.InvalidAudioOffsetListError,
+                error_message,
             ):
                 voiceover.validate()
 
