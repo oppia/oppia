@@ -278,6 +278,32 @@ def get_storage_model_classes() -> Iterator[Type[base_models.BaseModel]]:
                     yield clazz
 
 
+def scalability_test(
+    test_method: Callable[..., None],
+) -> Callable[..., None]:
+    """Decorator that marks a test as a scalability test.
+
+    Scalability tests intentionally create large amounts of data (e.g. hundreds
+    of suggestions) to check that Oppia behaves correctly at scale, which makes
+    them slow. They are skipped when the
+    common.SKIP_SCALABILITY_TESTS_ENV_VAR environment variable is set, which is
+    what the pre-push hook does via scripts/run_backend_tests.py. This keeps
+    pre-push checks fast while ensuring that the tests still run in CI and in
+    normal local test runs.
+
+    Args:
+        test_method: callable. The test method to mark.
+
+    Returns:
+        callable. The test method, which is skipped when scalability tests are
+        excluded from the current test run.
+    """
+    return unittest.skipIf(
+        os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR) == '1',
+        'Scalability tests are excluded from this test run.',
+    )(test_method)
+
+
 def generate_random_hexa_str() -> str:
     """Generate 32 character random string that looks like hex number.
 
