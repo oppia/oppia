@@ -45,13 +45,22 @@ const translateButtonClickAttempts = 3;
 const translateModalTimeoutMsecs = 10000;
 
 export class TranslationSubmitter extends BaseUser {
-  /** Verifies the V2 submission confirmation toast. */
-  async expectTranslationSubmittedToast(): Promise<void> {
-    const submittedToast = this.page
-      .locator(toastMessageSelector)
-      .filter({hasText: translationSubmittedToastMessage})
-      .last();
-    await expect(submittedToast).toBeVisible();
+  /**
+   * Checks for a submission confirmation or waits for earlier ones to clear.
+   * @param visible - Whether a success toast should be visible.
+   */
+  async expectTranslationSubmittedToast(
+    visible: boolean = true
+  ): Promise<void> {
+    const submittedToasts = this.page.locator(toastMessageSelector).filter({
+      hasText: translationSubmittedToastMessage,
+      visible: true,
+    });
+    if (visible) {
+      await expect(submittedToasts.last()).toBeVisible();
+    } else {
+      await expect(submittedToasts).toHaveCount(0);
+    }
   }
 
   /**
@@ -175,6 +184,10 @@ export class TranslationSubmitter extends BaseUser {
     } else {
       await this.page.locator(textInputSelector).fill(text);
     }
+    // A failed final submission also closes the modal. Only a fresh toast
+    // confirms that this save succeeded.
+    await this.page.mouse.move(0, 0);
+    await this.expectTranslationSubmittedToast(false);
     await this.page.locator(saveButtonSelector).click();
     // A hovered toast stays visible and prevents the next modal interaction.
     await this.page.mouse.move(0, 0);
