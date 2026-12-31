@@ -526,7 +526,7 @@ export class BlogPostEditor extends BaseUser {
    * @param {string} expectedHeader - The expected tab header text.
    */
   async expectCurrentMatTabHeaderToBe(expectedHeader: string): Promise<void> {
-    const activeTabSelector = '.mat-tab-label-active .mat-tab-label-content';
+    const activeTabSelector = '[role="tab"][aria-selected="true"]';
     await this.expectElementToBeVisible(activeTabSelector);
     await this.expectTextContentToBe(activeTabSelector, expectedHeader);
   }

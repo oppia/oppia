@@ -55,7 +55,7 @@ const accountDeletionButtonInDeleteAccountPage =
 const signUpUsernameField = 'input.e2e-test-username-input';
 const invalidEmailErrorContainer = '#mat-error-1';
 const invalidUsernameErrorContainer = '.e2e-test-username-warning';
-const optionText = '.mat-option-text';
+const optionText = 'mat-option';
 const errorContainerSelector = '.e2e-test-error-container';
 const errorPageHeadingSelector = '.e2e-test-error-page-heading';
 const profileDropdown = '.e2e-test-profile-dropdown';
@@ -256,8 +256,8 @@ const deleteMyAcccountButton = '.e2e-test-delete-my-account-button';
 const subjectInterestTagsInPreferencesPage = '.e2e-test-subject-interest-chip';
 const explorationLanguagePerferenceChipsSelector =
   '.e2e-test-exploration-language-preference-chips';
-const siteLanguageValueSelector = `${siteLanguageInputSelector} span.mat-select-min-line`;
-const audioLanguageValueSelector = `${audioLanguageInputSelector} span.mat-select-min-line`;
+const siteLanguageValueSelector = `${siteLanguageInputSelector} span.mat-mdc-select-min-line`;
+const audioLanguageValueSelector = `${audioLanguageInputSelector} span.mat-mdc-select-min-line`;
 const photoUploadErrorMessage = '.e2e-test-upload-error';
 const subscribedCreatorSelector = '.e2e-test-subscription-name';
 

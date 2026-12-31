@@ -51,15 +51,15 @@ const featureFlagSelector = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
 
 // Selectors for jobs.
-const jobInputField = '.mat-input-element';
-const jobOutputRowSelector = '.mat-row';
+const jobInputField = '.mat-mdc-input-element';
+const jobOutputRowSelector = '.mat-mdc-row';
 const beamJobRunOutputSelector = '.beam-job-run-output';
 
 const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
 
 const navbarElementSelector = '.oppia-clickable-navbar-element';
 const promoBarToggleSelector = '#mat-slide-toggle-1';
-const promoMessageInputSelector = '.mat-input-element';
+const promoMessageInputSelector = '.mat-mdc-input-element';
 const actionStatusMessageSelector = '.e2e-test-status-message';
 const toastMessageSelector = '.toast-message';
 const memoryCacheProfileTableSelector = '.view-results-table';

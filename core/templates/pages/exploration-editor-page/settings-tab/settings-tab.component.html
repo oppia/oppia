@@ -109,7 +109,7 @@
                       <mat-chip-grid #chipList>
                         <span class="visually-hidden" tabindex="0">Tags help learners discover your exploration when searching.</span>
                         <mat-chip-row *ngFor="let tags of explorationTags" (removed)="remove(tags)">
-                          {{ tags }}
+                          <span class="e2e-test-exploration-tag">{{ tags }}</span>
                           <mat-icon matChipRemove class="update-cross-icon">cancel</mat-icon>
                         </mat-chip-row>
                         <input placeholder="Add a new tag (using lowercase letters and spaces)..."

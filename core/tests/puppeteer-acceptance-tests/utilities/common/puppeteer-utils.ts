@@ -43,7 +43,7 @@ const errorModalToggleDetailsSelector = '.e2e-test-error-details-toggle-link';
 const errorModalDetailsContentSelector = '.e2e-test-error-details-content';
 const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const uploadErrorMessageDivSelector = '.e2e-test-upload-error-message';
-const currentMatTabHeaderSelector = '.mat-tab-label-active';
+const currentMatTabHeaderSelector = '[role="tab"][aria-selected="true"]';
 const actionStatusMessageSelector = '.e2e-test-status-message';
 const toastMessageSelector = '.e2e-test-toast-message';
 const oskContainerSelector = '.e2e-test-osk-container';
@@ -775,7 +775,7 @@ export class BaseUser {
     textContent: string
   ): Promise<ElementHandle<Element>> {
     const matChipElement = await this.page.waitForXPath(
-      `//mat-chip[contains(text(), '${textContent}')]`
+      `//mat-chip-row[contains(., '${textContent}')]`
     );
     if (!matChipElement) {
       throw new Error(`Mat chip with text ${textContent} not found.`);

@@ -231,7 +231,7 @@ const tabsFirstVolunteerExpectationsInVolunteerPage =
 const tabsSecondVolunteerExpectationsInVolunteerPage =
   '.e2e-test-volunteer-page-second-expectations';
 // This is an external component's selector so it is not prefixed with "e2e-test".
-const tabsLabelsInVolunteerPage = '.mat-tab-label';
+const tabsLabelsInVolunteerPage = '[role="tab"]';
 const donorBoxIframe = '.e2e-test-donate-page-iframe';
 const languageDropdown = '.e2e-test-language-dropdown';
 const featuresSectionInAboutPage = '.e2e-test-about-page-features-section';

@@ -104,8 +104,7 @@ const questionTextInput = '.e2e-test-question-text-input';
 const questionContentSelector = '.e2e-test-conversation-content';
 const numericInputInteractionField = '.e2e-test-conversation-input';
 const skillNameInputSelector = '.e2e-test-skill-name-input';
-const radioInnerCircleSelector = '.mat-radio-inner-circle';
-const radioInnerCircleContainerSelector = '.mat-radio-container';
+const radioInputSelector = 'mat-radio-button input[type="radio"]';
 const confirmSkillSelectionButtonSelector =
   '.e2e-test-confirm-skill-selection-button';
 const questionTextSelector = '.e2e-test-question-text';
@@ -139,7 +138,7 @@ const skillsNextPageDesktopButton = '.e2e-test-skills-next-page-button';
 const mobileSkillSelector = 'span.e2e-test-mobile-skill-name';
 const desktopSkillSelector = '.e2e-test-skill-description';
 const itemsPerPageDropdown = '.e2e-test-select-items-per-page-dropdown';
-const filterOptionSelector = '.mat-option-text';
+const filterOptionSelector = 'mat-option';
 const topicNameField = '.e2e-test-topic-name-field';
 const topicEditorUrlFragmentField =
   '.e2e-test-topic-url-fragment-field .e2e-test-url-fragment-field';
@@ -457,24 +456,24 @@ export class TopicManager extends BaseUser {
 
     // Post-check: Ensure all fields are resetted.
     await this.expectTextContentToBe(
-      `${sortDropdownSelector} .mat-select-value-text`,
+      `${sortDropdownSelector} .mat-mdc-select-value-text`,
       'Most Recently Updated'
     );
     if (await this.isElementVisible(topicStatusDropdownSelector, true, 5000)) {
       await this.expectTextContentToBe(
-        `${topicStatusDropdownSelector} .mat-select-value-text`,
+        `${topicStatusDropdownSelector} .mat-mdc-select-value-text`,
         'All'
       );
     }
     if (await this.isElementVisible(classroomDropdownSelector)) {
       await this.expectTextContentToBe(
-        `${classroomDropdownSelector} .mat-select-min-line`,
+        `${classroomDropdownSelector} .mat-mdc-select-min-line`,
         'Classrooms'
       );
     }
     if (await this.isElementVisible(skillStatusDropdownSelector)) {
       await this.expectTextContentToBe(
-        `${skillStatusDropdownSelector} .mat-select-value-text`,
+        `${skillStatusDropdownSelector} .mat-mdc-select-value-text`,
         'All'
       );
     }
@@ -1109,7 +1108,7 @@ export class TopicManager extends BaseUser {
       await this.selectOption(topicStatusDropdownSelector, status);
 
       await this.expectTextContentToBe(
-        `${topicStatusDropdownSelector} .mat-select-value-text`,
+        `${topicStatusDropdownSelector} .mat-mdc-select-value-text`,
         status
       );
       showMessage(`Filtered topics by status: ${status}`);
@@ -1137,7 +1136,7 @@ export class TopicManager extends BaseUser {
       await this.selectOption(classroomDropdownSelector, classroom);
 
       await this.expectTextContentToBe(
-        `${classroomDropdownSelector} .mat-select-min-line`,
+        `${classroomDropdownSelector} .mat-mdc-select-min-line`,
         classroom
       );
       if (this.isViewportAtMobileWidth()) {
@@ -1229,7 +1228,7 @@ export class TopicManager extends BaseUser {
       await this.page.waitForSelector(sortDropdownSelector);
       await this.selectOption(sortDropdownSelector, sortOption);
       await this.expectTextContentToBe(
-        `${sortDropdownSelector} .mat-select-value-text`,
+        `${sortDropdownSelector} .mat-mdc-select-value-text`,
         sortOption
       );
       if (this.isViewportAtMobileWidth()) {
@@ -1876,15 +1875,14 @@ export class TopicManager extends BaseUser {
     if (!skillElement) {
       throw new Error(`Skill ${skillName} not found in Skill Selection Modal`);
     }
-    const radioInnerCircleSelectorElement = await skillElement.waitForSelector(
-      radioInnerCircleContainerSelector
-    );
+    const radioInputSelectorElement =
+      await skillElement.waitForSelector(radioInputSelector);
 
-    if (!radioInnerCircleSelectorElement) {
+    if (!radioInputSelectorElement) {
       throw new Error('Radio inner circle selector not found');
     }
 
-    await radioInnerCircleSelectorElement.click();
+    await radioInputSelectorElement.click();
 
     await this.clickOnElementWithSelector(confirmSkillSelectionButtonSelector);
     await this.expectElementToBeVisible(
@@ -2081,7 +2079,7 @@ export class TopicManager extends BaseUser {
       await this.page.waitForSelector(skillStatusDropdownSelector);
       await this.selectOption(skillStatusDropdownSelector, status);
       await this.expectTextContentToBe(
-        `${skillStatusDropdownSelector} .mat-select-value-text`,
+        `${skillStatusDropdownSelector} .mat-mdc-select-value-text`,
         status
       );
       if (this.isViewportAtMobileWidth()) {
@@ -2143,7 +2141,7 @@ export class TopicManager extends BaseUser {
       await this.page.waitForSelector(sortDropdownSelector);
       await this.selectOption(sortDropdownSelector, sortOption);
       await this.expectTextContentToBe(
-        `${sortDropdownSelector} .mat-select-value-text`,
+        `${sortDropdownSelector} .mat-mdc-select-value-text`,
         sortOption
       );
       if (this.isViewportAtMobileWidth()) {
@@ -2659,17 +2657,15 @@ export class TopicManager extends BaseUser {
       );
       await this.typeInInputField(skillNameInputSelector, skillName);
 
-      await this.page.waitForSelector(radioInnerCircleSelector);
-      const radioInnerCircleSelectorElement = await this.page.$(
-        radioInnerCircleSelector
-      );
-      if (!radioInnerCircleSelectorElement) {
+      await this.page.waitForSelector(radioInputSelector);
+      const radioInputSelectorElement = await this.page.$(radioInputSelector);
+      if (!radioInputSelectorElement) {
         throw new Error('Radio inner circle selector not found');
       }
       await this.waitForStaticAssetsToLoad();
       await this.page.evaluate(selector => {
         document.querySelector(selector).click();
-      }, radioInnerCircleSelector);
+      }, radioInputSelector);
 
       await this.page.waitForSelector(confirmSkillSelectionButtonSelector);
       const confirmSkillSelectionButtonSelectorElement = await this.page.$(
@@ -5098,7 +5094,7 @@ export class TopicManager extends BaseUser {
       },
       {},
       selector,
-      'mat-radio-checked'
+      'mat-mdc-radio-checked'
     );
   }
 

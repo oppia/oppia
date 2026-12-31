@@ -57,7 +57,7 @@ const audioLanguageSearchInputSelector =
   'input.mat-select-search-input:not(.mat-select-search-hidden)';
 const explorationLanguageInputSelector =
   '.e2e-test-preferred-exploration-language-input';
-const optionText = '.mat-option-text';
+const optionText = 'mat-option';
 const checkboxesSelector = '.checkbox';
 const saveChangesButtonSelector = '.e2e-test-save-changes-button';
 const goToProfilePageButton = '.e2e-test-go-to-profile-page';
@@ -89,7 +89,7 @@ const deleteMyAcccountButton = '.e2e-test-delete-my-account-button';
 const photoUploadErrorMessage = '.e2e-test-upload-error';
 const cancelProfileUploadButtonSelector = '.e2e-test-photo-upload-cancel';
 const subjectInterestTagsInPreferencesPage = '.e2e-test-subject-interest-chip';
-const audioLanguageValueSelector = `${audioLanguageInputSelector} span.mat-select-min-line`;
+const audioLanguageValueSelector = `${audioLanguageInputSelector} span.mat-mdc-select-min-line`;
 const explorationLanguagePerferenceChipsSelector =
   '.e2e-test-exploration-language-preference-chips';
 const subscribedCreatorSelector = '.e2e-test-subscription-name';
