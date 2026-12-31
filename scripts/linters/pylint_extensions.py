@@ -720,8 +720,10 @@ class DocstringParameterChecker(checkers.BaseChecker):
         """
         if node.doc_node:
             docstring = node.doc_node.value.splitlines()
+            if not docstring:
+                return
             # Check for space after """ in docstring.
-            if len(docstring[0]) > 0 and docstring[0][0] == ' ':
+            if docstring[0].startswith(' '):
                 self.add_message('space-after-triple-quote', node=node)
             # Check if single line docstring span two lines.
             if len(docstring) == 2 and docstring[-1].strip() == '':
@@ -731,6 +733,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
             # Check for punctuation at end of a single line docstring.
             elif (
                 len(docstring) == 1
+                and docstring[-1]
                 and docstring[-1][-1] not in ALLOWED_TERMINATING_PUNCTUATIONS
             ):
                 self.add_message('no-period-used', node=node)

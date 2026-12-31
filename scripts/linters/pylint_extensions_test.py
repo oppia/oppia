@@ -480,6 +480,42 @@ class DocstringParameterCheckerTests(CheckerTestBase):
             self.checker_test_object.checker.visit_classdef(class_node)
             temp_file.close()
 
+    def test_class_docstring_empty_without_constructor_does_not_crash(
+        self,
+    ) -> None:
+        temp_file = tempfile.NamedTemporaryFile()
+        filename = temp_file.name
+        source = 'class ClassName:\n    """"""\n\n    pass\n'
+
+        with open(filename, 'w', encoding='utf-8') as tmp:
+            tmp.write(source)
+        module_node = astroid.parse(source)
+        module_node.file = filename
+        module_node.path = filename
+        class_node = module_node.body[0]
+
+        with self.checker_test_object.assertNoMessages():
+            self.checker_test_object.checker.visit_classdef(class_node)
+            temp_file.close()
+
+    def test_class_docstring_newline_only_without_constructor_does_not_crash(
+        self,
+    ) -> None:
+        temp_file = tempfile.NamedTemporaryFile()
+        filename = temp_file.name
+        source = 'class ClassName:\n    """\n"""\n\n    pass\n'
+
+        with open(filename, 'w', encoding='utf-8') as tmp:
+            tmp.write(source)
+        module_node = astroid.parse(source)
+        module_node.file = filename
+        module_node.path = filename
+        class_node = module_node.body[0]
+
+        with self.checker_test_object.assertNoMessages():
+            self.checker_test_object.checker.visit_classdef(class_node)
+            temp_file.close()
+
     def test_class_docstring_with_constructor_is_checked_once(self) -> None:
         temp_file = tempfile.NamedTemporaryFile()
         filename = temp_file.name
