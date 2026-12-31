@@ -15,7 +15,7 @@
                                        [objectiveEditorClass]="'e2e-test-exploration-objective-input-modal'">
   </oppia-exploration-objective-editor>
   <p *ngIf="requireCategoryToBeSpecified">
-    <mat-form-field class="e2e-test-exploration-category-metadata-modal" appearance="fill">
+    <mat-form-field class="e2e-test-exploration-category-metadata-modal" appearance="fill" floatLabel="always">
       <mat-label>Add a category: How would you categorize your exploration?</mat-label>
       <mat-select [(ngModel)]="selectedExplorationCategory" class="e2e-test-exploration-category-dropdown">
         <mat-option class="e2e-test-exploration-new-category-add">
@@ -35,7 +35,7 @@
     </mat-form-field>
   </p>
   <p *ngIf="askForLanguageCheck">
-    <mat-form-field appearance="fill">
+    <mat-form-field appearance="fill" floatLabel="always">
       <mat-label>Verify the language: Is your exploration written in this language</mat-label>
       <mat-select class="e2e-test-exploration-language-select-modal" [(ngModel)]="selectedExplorationLanguageCode" name="language">
         <mat-option *ngFor="let value of getSupportedContentLanguages()"
@@ -47,7 +47,7 @@
     </mat-form-field>
   </p>
   <p *ngIf="askForTags">
-    <mat-form-field appearance="fill">
+    <mat-form-field appearance="fill" floatLabel="always">
       <mat-label>Add tags to help learners discover your exploration.</mat-label>
       <mat-chip-grid #chipList>
         <mat-chip-row *ngFor="let tags of explorationTags" (removed)="remove(tags)">
