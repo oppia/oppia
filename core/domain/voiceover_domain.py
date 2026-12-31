@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import hashlib
+import math
 import re
 
 from core import feconf, utils
@@ -452,7 +453,6 @@ class CachedAutomaticVoiceover:
         """
         for field_name, value in [
             ('language_accent_code', self.language_accent_code),
-            ('plaintext', self.plaintext),
             ('voiceover_filename', self.voiceover_filename),
         ]:
             if not isinstance(value, str) or not value:
@@ -460,6 +460,11 @@ class CachedAutomaticVoiceover:
                     'Expected %s to be a non-empty string, received %r.'
                     % (field_name, value)
                 )
+        if not isinstance(self.plaintext, str):
+            raise voiceover_domain_errors.InvalidCachedVoiceoverFieldError(
+                'Expected plaintext to be a string, received %r.'
+                % (self.plaintext,)
+            )
         if self.provider != feconf.OPPIA_AUTOMATIC_VOICEOVER_PROVIDER:
             raise (
                 voiceover_domain_errors.InvalidCachedVoiceoverProviderError(
@@ -502,6 +507,7 @@ class CachedAutomaticVoiceover:
                 not isinstance(entry['token'], str)
                 or isinstance(offset, bool)
                 or not isinstance(offset, (int, float))
+                or not math.isfinite(offset)
                 or offset < previous_offset
             ):
                 raise voiceover_domain_errors.InvalidAudioOffsetListError(

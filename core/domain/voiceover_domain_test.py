@@ -542,14 +542,61 @@ class CachedAutomaticVoiceoverTests(test_utils.GenericTestBase):
         ):
             voiceover.validate()
 
-    def test_empty_plaintext_raises_error(self) -> None:
+    def test_empty_plaintext_passes_validation(self) -> None:
         voiceover = self._create_voiceover()
         voiceover.plaintext = ''
+        voiceover.hash_code = hashlib.sha256(''.encode()).hexdigest()
+        voiceover.id = 'en-US:%s:azure' % voiceover.hash_code
+        voiceover.validate()
+
+    def test_non_string_plaintext_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.plaintext = 123  # type: ignore[assignment]
         with self.assertRaisesRegex(
             voiceover_domain_errors.InvalidCachedVoiceoverFieldError,
-            'non-empty string',
+            'Expected plaintext to be a string',
         ):
             voiceover.validate()
+
+    def test_non_list_audio_offsets_raises_error(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.audio_offset_list = 'invalid'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidAudioOffsetListError,
+            'to be a list',
+        ):
+            voiceover.validate()
+
+    def test_empty_and_equal_audio_offsets_pass_validation(self) -> None:
+        voiceover = self._create_voiceover()
+        voiceover.audio_offset_list = []
+        voiceover.validate()
+        voiceover.audio_offset_list = [
+            {'token': 'Hello', 'audio_offset_msecs': 100.0},
+            {'token': 'world', 'audio_offset_msecs': 100.0},
+        ]
+        voiceover.validate()
+
+    def test_invalid_audio_offset_entries_raise_error(self) -> None:
+        invalid_lists = [
+            [{'token': 'Hello', 'audio_offset_msecs': True}],
+            [{'token': 'Hello', 'audio_offset_msecs': '0'}],
+            [{'token': 123, 'audio_offset_msecs': 0.0}],
+            [{'token': 'Hello', 'audio_offset_msecs': 0.0, 'extra': 1}],
+            [{'token': 'Hello', 'audio_offset_msecs': float('nan')}],
+            [
+                {'token': 'Hello', 'audio_offset_msecs': 0.0},
+                {'token': 'world', 'audio_offset_msecs': float('nan')},
+            ],
+            [{'token': 'Hello', 'audio_offset_msecs': float('inf')}],
+        ]
+        for invalid_list in invalid_lists:
+            voiceover = self._create_voiceover()
+            voiceover.audio_offset_list = invalid_list  # type: ignore[assignment]
+            with self.assertRaises(
+                voiceover_domain_errors.InvalidAudioOffsetListError
+            ):
+                voiceover.validate()
 
     def test_invalid_provider_raises_error(self) -> None:
         voiceover = self._create_voiceover()

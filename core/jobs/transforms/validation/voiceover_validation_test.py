@@ -85,3 +85,53 @@ class ValidateCachedAutomaticVoiceoversModelTests(
                 )
             ],
         )
+
+
+class ValidateCachedAutomaticVoiceoversModelIdTests(
+    job_test_utils.PipelinedTestBase
+):
+    """Tests for cached automatic voiceover ID validation."""
+
+    def test_valid_id_has_no_errors(self) -> None:
+        hash_code = hashlib.sha256('Hello world'.encode()).hexdigest()
+        model = voiceover_models.CachedAutomaticVoiceoversModel(
+            id='en-US:%s:azure' % hash_code,
+            language_accent_code='en-US',
+            provider='azure',
+            hash_code=hash_code,
+            plaintext='Hello world',
+            voiceover_filename='hello.mp3',
+            audio_offset_list=[],
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+        )
+        validator = (
+            voiceover_validation.ValidateCachedAutomaticVoiceoversModelId()
+        )
+        output = self.pipeline | beam.Create([model]) | beam.ParDo(validator)
+        self.assert_pcoll_equal(output, [])
+
+    def test_invalid_id_reports_error(self) -> None:
+        model = voiceover_models.CachedAutomaticVoiceoversModel(
+            id='bad',
+            language_accent_code='en-US',
+            provider='azure',
+            hash_code='invalidhash',
+            plaintext='Hello world',
+            voiceover_filename='hello.mp3',
+            audio_offset_list=[],
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+        )
+        validator = (
+            voiceover_validation.ValidateCachedAutomaticVoiceoversModelId()
+        )
+        output = self.pipeline | beam.Create([model]) | beam.ParDo(validator)
+        self.assert_pcoll_equal(
+            output,
+            [
+                base_validation_errors.ModelIdRegexError(
+                    model, r'^[^:]+:[0-9a-f]{64}:[^:]+$'
+                )
+            ],
+        )

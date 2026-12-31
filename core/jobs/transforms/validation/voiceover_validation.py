@@ -33,6 +33,19 @@ if MYPY:  # pragma: no cover
 @validation_decorators.AuditsExisting(
     voiceover_models.CachedAutomaticVoiceoversModel
 )
+class ValidateCachedAutomaticVoiceoversModelId(
+    base_validation.ValidateBaseModelId
+):
+    """Overrides the base ID regex for cached voiceover IDs."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._pattern = r'^[^:]+:[0-9a-f]{64}:[^:]+$'
+
+
+@validation_decorators.AuditsExisting(
+    voiceover_models.CachedAutomaticVoiceoversModel
+)
 class ValidateCachedAutomaticVoiceoversModelDomainObjectInstances(
     base_validation.ValidateModelDomainObjectInstances[
         voiceover_models.CachedAutomaticVoiceoversModel
