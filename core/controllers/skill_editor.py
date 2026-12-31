@@ -25,6 +25,7 @@ from core.domain import (
     skill_fetchers,
     skill_services,
     topic_fetchers,
+    topic_services,
     user_domain,
     user_services,
 )
@@ -291,7 +292,7 @@ class EditableSkillDataHandler(
                 'Please delete all questions associated with this skill first.'
             )
 
-        skill_services.remove_skill_from_all_topics(self.user_id, skill_id)
+        topic_services.remove_skill_from_all_topics(self.user_id, skill_id)
         skill_services.delete_skill(self.user_id, skill_id)
 
         self.render_json(self.values)

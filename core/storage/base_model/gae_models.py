@@ -25,6 +25,7 @@ from core.constants import constants
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Any,
     Dict,
     Final,
@@ -61,8 +62,7 @@ SELF_BASE_SNAPSHOT_CONTENT_MODEL = TypeVar(  # pylint: disable=invalid-name
     'SELF_BASE_SNAPSHOT_CONTENT_MODEL', bound='BaseSnapshotContentModel'
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, 'change_domain' is imported only for type checking.
     from core.domain import change_domain  # pylint: disable=invalid-import
     from mypy_imports import datastore_services, transaction_services

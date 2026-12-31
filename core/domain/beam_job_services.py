@@ -19,7 +19,7 @@
 from __future__ import annotations
 
 from core.constants import constants
-from core.domain import beam_job_domain
+from core.domain import beam_job_domain, beam_job_model_services
 from core.jobs import base_jobs, jobs_manager
 from core.jobs import registry as jobs_registry
 from core.platform import models
@@ -198,15 +198,9 @@ def create_beam_job_run_model(
     Returns:
         BeamJobRunModel. The model.
     """
-    model_id = beam_job_models.BeamJobRunModel.get_new_id()
-    model = beam_job_models.BeamJobRunModel(
-        id=model_id,
-        job_name=job_name,
-        dataflow_job_id=dataflow_job_id,
-        latest_job_state=beam_job_models.BeamJobState.PENDING.value,
+    return beam_job_model_services.create_beam_job_run_model(
+        job_name, dataflow_job_id=dataflow_job_id
     )
-    model.update_timestamps()
-    return model
 
 
 def create_beam_job_run_result_model(
@@ -222,12 +216,9 @@ def create_beam_job_run_result_model(
     Returns:
         BeamJobRunResultModel. The model.
     """
-    model_id = beam_job_models.BeamJobRunResultModel.get_new_id()
-    model = beam_job_models.BeamJobRunResultModel(
-        id=model_id, job_id=job_id, stdout=stdout, stderr=stderr
+    return beam_job_model_services.create_beam_job_run_result_model(
+        job_id, stdout, stderr
     )
-    model.update_timestamps()
-    return model
 
 
 def get_beam_job_run_from_model(

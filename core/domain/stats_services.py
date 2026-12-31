@@ -26,12 +26,13 @@ from core import feconf, utils
 from core.domain import (
     exp_domain,
     exp_fetchers,
-    question_services,
+    question_fetchers,
     stats_domain,
 )
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     List,
     Literal,
@@ -42,8 +43,7 @@ from typing import (
     overload,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from core.domain import state_domain
     from mypy_imports import base_models, stats_models, transaction_services
 
@@ -1320,7 +1320,7 @@ def get_state_reference_for_question(question_id: str) -> str:
     Returns:
         str. The generated state reference.
     """
-    question = question_services.get_question_by_id(question_id, strict=False)
+    question = question_fetchers.get_questions_by_ids([question_id])[0]
     if question is None:
         raise utils.InvalidInputException(
             'No question with the given question id exists.'

@@ -18,17 +18,13 @@
 
 from __future__ import annotations
 
-import logging
-
 from core import feconf, utils
-from core.constants import constants
 from core.domain import image_services, image_validation_services
 from core.platform import models
 
-from typing import Dict, List, Optional
+from typing import TYPE_CHECKING, Dict, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import app_identity_services, storage_services
 
 storage_services = models.Registry.import_storage_services()
@@ -429,45 +425,4 @@ def validate_and_save_image(
         raw_image,
         filename_prefix,
         is_compressible,
-    )
-
-
-def get_static_asset_url(filepath: str) -> str:
-    """Returns the URL for the static assets that differ between
-    deployment.
-
-    Args:
-        filepath: str. The filepath to the file for which the URL
-            should be returned.
-
-    Returns:
-        str. The URL of the file.
-    """
-    # TODO(1149): Refactor to remove usage of inline imports.
-    # This inline import is required because of the following cicrular
-    # import happening without it:
-    # exp_domain -> html_validation_service -> fs_services ->
-    # platform_parameter_services -> platform_parameter_registry ->
-    # caching_services -> exp_domain.
-    # Caching services should be refactored to eliminate dependency on
-    # multiple domain objects.
-    from core.domain import platform_parameter_list, platform_parameter_services
-
-    # TODO(release-scripts#137): Remove once site URL is verified on all
-    # servers.
-    oppia_site_url = platform_parameter_services.get_platform_parameter_value(
-        platform_parameter_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS.value
-    )
-    logging.info(
-        'Logging OPPIA_SITE_URL_FOR_EMAILS for debugging: %s' % oppia_site_url
-    )
-    if constants.EMULATOR_MODE:
-        # By using assetsstatic the app returns the requested
-        # files in assets folder by that it bypasses
-        # the handlers that call this method, thus preventing
-        # loop.
-        return 'http://localhost:8181/assetsstatic/%s' % (filepath)
-    return 'https://storage.googleapis.com/%s-static/%s' % (
-        app_identity_services.get_application_id(),
-        filepath,
     )

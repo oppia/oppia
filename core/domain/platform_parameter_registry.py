@@ -26,10 +26,9 @@ from core.domain import (
 )
 from core.platform import models
 
-from typing import Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Union
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import config_models, suggestion_models
 
 (config_models, suggestion_models) = models.Registry.import_models(

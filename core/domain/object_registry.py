@@ -17,13 +17,16 @@
 from __future__ import annotations
 
 import copy
+import importlib
 import inspect
 import json
 
 from core import constants, feconf
-from extensions.objects.models import objects
 
-from typing import Dict, List, Optional, Type, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Type, Union
+
+if TYPE_CHECKING:  # pragma: no cover
+    from extensions.objects.models import objects
 
 AllowedDefaultValueTypes = Union[
     str, int, float, bool, List[str], Dict[str, Optional[str]]
@@ -44,8 +47,11 @@ class Registry:
         cls.objects_dict.clear()
 
         # Add new object instances to the registry.
+        objects_module = importlib.import_module(
+            'extensions.objects.models.objects'
+        )
         for name, clazz in inspect.getmembers(
-            objects, predicate=inspect.isclass
+            objects_module, predicate=inspect.isclass
         ):
             if name == 'BaseObject':
                 continue

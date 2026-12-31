@@ -26,10 +26,9 @@ import pkgutil
 
 from core import constants, feconf, utils
 
-from typing import Any, Dict, List, Type, TypedDict, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Type, TypedDict, Union
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, we are importing 'components' from rich_text_components only
     # for type checking.
     from extensions.rich_text_components import components

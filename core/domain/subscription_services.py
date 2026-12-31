@@ -20,10 +20,9 @@ from __future__ import annotations
 
 from core.platform import models
 
-from typing import List
+from typing import TYPE_CHECKING, List
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import user_models
 
 (user_models,) = models.Registry.import_models([models.Names.USER])

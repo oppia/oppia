@@ -23,13 +23,22 @@ import os
 import re
 
 import yaml
-from typing import Any, Dict, Final, List, Optional, Set, Tuple, TypedDict
+from typing import (
+    TYPE_CHECKING,
+    Any,
+    Dict,
+    Final,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    TypedDict,
+)
 
 from .. import concurrent_task_utils
 from . import linter_utils
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from scripts.linters import run_lint_checks
 
 

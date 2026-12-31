@@ -26,6 +26,7 @@ from core.constants import constants
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     List,
     Literal,
@@ -36,8 +37,7 @@ from typing import (
     Union,
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import datastore_services
 
 datastore_services = models.Registry.import_datastore_services()

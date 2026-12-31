@@ -22,10 +22,9 @@ import core.storage.base_model.gae_models as base_models
 from core import feconf
 from core.platform import models
 
-from typing import Dict
+from typing import TYPE_CHECKING, Dict
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import datastore_services
 
 datastore_services = models.Registry.import_datastore_services()

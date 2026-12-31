@@ -23,12 +23,11 @@ import textwrap
 from core.domain import platform_parameter_list, platform_parameter_services
 from core.platform import models
 
-from typing import Dict, List, Optional, Union
+from typing import TYPE_CHECKING, Dict, List, Optional, Union
 
 (email_models,) = models.Registry.import_models([models.Names.EMAIL])
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import email_services
 
 email_services = models.Registry.import_email_services()

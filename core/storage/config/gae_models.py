@@ -21,10 +21,9 @@ from __future__ import annotations
 import core.storage.base_model.gae_models as base_models
 from core.platform import models
 
-from typing import Dict, List
+from typing import TYPE_CHECKING, Dict, List
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     # Here, we are importing 'platform_parameter_domain' only for type checking.
     from core.domain import (  # pylint: disable=invalid-import
         android_platform_parameter_domain,

@@ -23,6 +23,7 @@ from core import feconf, utils
 from core.platform import models
 
 from typing import (
+    TYPE_CHECKING,
     Dict,
     Final,
     List,
@@ -37,8 +38,7 @@ SELF_REPORT_MODEL = TypeVar(  # pylint: disable=invalid-name
     'SELF_REPORT_MODEL', bound='AppFeedbackReportModel'
 )
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import base_models, datastore_services, user_models
 
 (base_models, user_models) = models.Registry.import_models(

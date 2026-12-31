@@ -26,10 +26,9 @@ from core import feconf
 from core.domain import cloud_task_domain
 from core.platform import models
 
-from typing import Dict, List, Optional, cast
+from typing import TYPE_CHECKING, Dict, List, Optional, cast
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import cloud_task_models
 
 (cloud_task_models,) = models.Registry.import_models([models.Names.CLOUD_TASK])

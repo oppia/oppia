@@ -22,10 +22,9 @@ from core import feature_flag_list
 from core.domain import feature_flag_domain
 from core.platform import models
 
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import config_models
 
 (config_models,) = models.Registry.import_models([models.Names.CONFIG])

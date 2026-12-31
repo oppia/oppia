@@ -23,10 +23,9 @@ from core.constants import constants
 from core.domain import classroom_config_domain
 from core.platform import models
 
-from typing import Dict, List, Literal, Optional, overload
+from typing import TYPE_CHECKING, Dict, List, Literal, Optional, overload
 
-MYPY = False
-if MYPY:  # pragma: no cover
+if TYPE_CHECKING:  # pragma: no cover
     from mypy_imports import classroom_models, transaction_services
 
 (classroom_models,) = models.Registry.import_models([models.Names.CLASSROOM])
