@@ -1188,13 +1188,22 @@ class LearnerGoals:
         self.topic_ids_to_learn = topic_ids_to_learn
         self.topic_ids_to_master = topic_ids_to_master
 
-    def validate(self) -> None:
+    def validate(self, strict: bool = True) -> None:
         """Validates the properties of the LearnerGoals.
 
         Checks that need other models (e.g. that the user and the topics
         exist, or that a topic to learn has not already been learnt) are done
         in LearnerGoalsModelValidationJob instead, since fetching another
         model falls outside the scope of domain layer validation.
+
+        Args:
+            strict: bool. Whether to also check that no list contains
+                duplicates and that there are at most
+                feconf.MAX_CURRENT_GOALS_COUNT topics to learn. Rows saved
+                before this validation existed may break these two rules, so
+                removing topics uses strict=False. That way such a row can
+                still be saved while it is cleaned up, instead of blocking
+                the learner dashboard.
 
         Raises:
             InvalidLearnerGoalsUserIdError. The id is not a valid user ID.
@@ -1203,9 +1212,10 @@ class LearnerGoals:
             InvalidLearnerGoalsTopicIdError. A topic ID is not a non-empty
                 string.
             DuplicateLearnerGoalsTopicIdError. A list contains the same topic
-                ID more than once.
+                ID more than once. Only raised when strict is True.
             TooManyTopicsToLearnError. There are more topics to learn than
-                feconf.MAX_CURRENT_GOALS_COUNT.
+                feconf.MAX_CURRENT_GOALS_COUNT. Only raised when strict is
+                True.
         """
         if not isinstance(self.id, str) or not utils.is_user_id_valid(self.id):
             raise user_domain_errors.InvalidLearnerGoalsUserIdError(self.id)
@@ -1234,7 +1244,7 @@ class LearnerGoals:
                     raise user_domain_errors.InvalidLearnerGoalsTopicIdError(
                         list_name, topic_id
                     )
-                if topic_id in seen_topic_ids:
+                if strict and topic_id in seen_topic_ids:
                     raise user_domain_errors.DuplicateLearnerGoalsTopicIdError(
                         list_name, topic_id
                     )
@@ -1242,7 +1252,10 @@ class LearnerGoals:
 
         # This is the limit that learner_goals_services.mark_topic_to_learn()
         # enforces when a topic is added.
-        if len(self.topic_ids_to_learn) > feconf.MAX_CURRENT_GOALS_COUNT:
+        if (
+            strict
+            and len(self.topic_ids_to_learn) > feconf.MAX_CURRENT_GOALS_COUNT
+        ):
             raise user_domain_errors.TooManyTopicsToLearnError(
                 feconf.MAX_CURRENT_GOALS_COUNT, len(self.topic_ids_to_learn)
             )

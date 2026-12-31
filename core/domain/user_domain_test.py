@@ -1401,6 +1401,50 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
                 self.VALID_USER_ID, topic_ids_to_learn, []
             ).validate()
 
+    def test_non_strict_validate_allows_duplicates_and_too_many_topics(
+        self,
+    ) -> None:
+        # Rows stored before validation existed may break these two rules.
+        # Non-strict validation lets them be saved while they are cleaned up.
+        topic_ids_to_learn = ['topic_id0'] + [
+            'topic_id%s' % index
+            for index in range(feconf.MAX_CURRENT_GOALS_COUNT + 1)
+        ]
+        user_domain.LearnerGoals(
+            self.VALID_USER_ID, topic_ids_to_learn, ['topic_id1', 'topic_id1']
+        ).validate(strict=False)
+
+    def test_non_strict_validate_still_checks_user_id_and_topic_ids(
+        self,
+    ) -> None:
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsUserIdError,
+            'Expected user_id to be a valid user ID, received user_id0',
+        ):
+            user_domain.LearnerGoals('user_id0', [], []).validate(strict=False)
+
+        with self.assertRaisesRegex(
+            user_domain_errors.InvalidLearnerGoalsTopicIdError,
+            'Expected every topic ID in topic_ids_to_learn to be a non-empty '
+            'string, received ',
+        ):
+            user_domain.LearnerGoals(self.VALID_USER_ID, [''], []).validate(
+                strict=False
+            )
+
+    def test_to_dict(self) -> None:
+        learner_goals = user_domain.LearnerGoals(
+            'user_id0', ['topic_id0'], ['topic_id1']
+        )
+
+        self.assertDictEqual(
+            learner_goals.to_dict(),
+            {
+                'topic_ids_to_learn': ['topic_id0'],
+                'topic_ids_to_master': ['topic_id1'],
+            },
+        )
+
 
 class UserContributionProficiencyTests(test_utils.GenericTestBase):
     """Testing domain object for user contribution scoring model."""

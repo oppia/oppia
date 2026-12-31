@@ -52,15 +52,19 @@ def get_learner_goals_from_model(
     )
 
 
-def save_learner_goals(learner_goals: user_domain.LearnerGoals) -> None:
+def save_learner_goals(
+    learner_goals: user_domain.LearnerGoals, strict: bool = True
+) -> None:
     """Save a learner goals domain object as an LearnerGoalsModel entity
     in the datastore.
 
     Args:
         learner_goals: LearnerGoals. The learner goals domain object to
             be saved in the datastore.
+        strict: bool. Whether to validate the learner goals strictly. See
+            LearnerGoals.validate() for what non-strict validation skips.
     """
-    learner_goals.validate()
+    learner_goals.validate(strict=strict)
     learner_goals_dict = learner_goals.to_dict()
 
     learner_goals_model = user_models.LearnerGoalsModel.get(
@@ -105,9 +109,12 @@ def mark_topic_to_learn(user_id: str, topic_id: str) -> bool:
     if topic_id not in learner_goals.topic_ids_to_learn:
         if topic_ids_count < feconf.MAX_CURRENT_GOALS_COUNT:
             learner_goals.add_topic_id_to_learn(topic_id)
+            save_learner_goals(learner_goals)
         else:
+            # Nothing changed, so nothing is saved. Saving would validate
+            # the stored row, which fails for rows saved before validation
+            # existed that already have too many topics.
             goals_limit_exceeded = True
-        save_learner_goals(learner_goals)
         return goals_limit_exceeded
     else:
         raise Exception(
@@ -128,6 +135,12 @@ def remove_topics_from_learn_goal(
     Raises:
         Exception. Given topic does not exist.
     """
+    # The learner dashboard calls this on every load, usually with nothing to
+    # remove. Returning early avoids saving, and so validating, a row that
+    # has not changed.
+    if not topic_ids_to_remove:
+        return
+
     learner_goals_model = user_models.LearnerGoalsModel.get(
         user_id, strict=False
     )
@@ -142,7 +155,10 @@ def remove_topics_from_learn_goal(
                     'The topic id %s is not present in LearnerGoalsModel'
                     % (topic_id)
                 )
-        save_learner_goals(learner_goals)
+        # Removing topics can never break the duplicate or limit rules, but
+        # rows saved before validation existed may already break them. Not
+        # checking those rules here lets such rows be cleaned up.
+        save_learner_goals(learner_goals, strict=False)
 
 
 def get_all_topic_ids_to_learn(user_id: str) -> List[str]:
