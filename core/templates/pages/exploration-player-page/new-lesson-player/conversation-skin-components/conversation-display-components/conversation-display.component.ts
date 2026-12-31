@@ -413,6 +413,10 @@ export class ConversationDisplayComponent {
     return this.i18nLanguageCodeService.isCurrentLanguageRTL();
   }
 
+  isEffectiveRTL(): boolean {
+    return this.contentDir ? this.contentDir === 'rtl' : this.isLanguageRTL();
+  }
+
   updateDisplayedCard(): void {
     this.arePreviousResponsesShown = false;
     this.lastAnswer = null;

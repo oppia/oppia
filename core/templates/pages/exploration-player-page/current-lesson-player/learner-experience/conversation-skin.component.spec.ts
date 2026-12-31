@@ -2241,7 +2241,7 @@ describe('Conversation skin component', () => {
     expect(tutorCardElement.contentDir).toBe('ltr');
   });
 
-  it('should keep contentDir as ltr on pages that do not load exploration content', () => {
+  it('should return undefined for contentDir on pages that do not load exploration content', () => {
     spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
       false
     );
@@ -2253,8 +2253,9 @@ describe('Conversation skin component', () => {
 
     // Even with a stale RTL content language code (e.g. left over from a
     // previously viewed exploration), pages like the diagnostic test player
-    // and question player must not flip to RTL.
-    expect(componentInstance.contentDir).toBe('ltr');
+    // and question player must not set a content direction and should
+    // inherit the site direction instead.
+    expect(componentInstance.contentDir).toBeUndefined();
   });
 
   it('should return true if window can show two cards', () => {

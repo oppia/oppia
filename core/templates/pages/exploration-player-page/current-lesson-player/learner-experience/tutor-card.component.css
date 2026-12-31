@@ -21,7 +21,7 @@
 
 .oppia-learner-view-card-top-content {
   background-color: rgba(224,242,241,1);
-  border-top-left-radius: 0;
+  border-start-start-radius: 0;
   margin-bottom: 12px;
   padding: 12px;
   width: 100%;
@@ -63,7 +63,7 @@ oppia-content-language-selector {
 
 .oppia-learner-view-card-top-section .conversation-skin-oppia-avatar {
   height: 100px;
-  left: -87px;
+  inset-inline-start: -87px;
   top: -20px;
   width: 100px;
 }

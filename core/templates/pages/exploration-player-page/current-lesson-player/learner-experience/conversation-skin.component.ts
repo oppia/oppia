@@ -416,17 +416,21 @@ export class ConversationSkinComponent {
     }
   }
 
-  get contentDir(): Direction {
+  get contentDir(): Direction | undefined {
     // The diagnostic test and question players reuse this component but never
     // initialize ContentTranslationLanguageService, so a stale content
     // language left over from a previously viewed exploration could
     // incorrectly flip them to RTL. Only apply the content language direction
-    // on pages that actually load exploration content.
+    // on pages that actually load exploration content; on other pages leave
+    // dir unset so they inherit the site direction.
+    if (
+      !this.pageContextService.isInExplorationPlayerPage() &&
+      !this.pageContextService.isInExplorationEditorPage()
+    ) {
+      return undefined;
+    }
     const contentLanguageCode =
-      this.pageContextService.isInExplorationPlayerPage() ||
-      this.pageContextService.isInExplorationEditorPage()
-        ? this.contentTranslationLanguageService.getCurrentContentLanguageCode()
-        : null;
+      this.contentTranslationLanguageService.getCurrentContentLanguageCode();
     if (!contentLanguageCode) {
       return 'ltr';
     }

@@ -4,10 +4,11 @@
   <oppia-new-end-chapter-check-mark #checkMark [ngClass]="{'check-mark-hidden': checkMarkHidden, 'check-mark-skipped': checkMarkSkipped}" class="end-chapter-check-mark">
   </oppia-new-end-chapter-check-mark>
   <!-- New UI for the question -->
-  <div class="oppia-learner-view-card-top-section" [ngClass]="{'card-content-hidden': !checkMarkHidden}">
+  <div class="oppia-learner-view-card-top-section" [ngClass]="{'card-content-hidden': !checkMarkHidden}"
+       [attr.dir]="contentDir">
     <oppia-content-language-selector *ngIf="explorationIsInPreviewMode"></oppia-content-language-selector>
     <svg width="30" class="left-side-curve" height="24" viewBox="0 0 30 24" fill="none" xmlns="http://www.w3.org/2000/svg"
-    [ngStyle]="isLanguageRTL() ? {'transform': 'scaleX(-1)'} : {}">
+    [ngStyle]="isEffectiveRTL() ? {'transform': 'scaleX(-1)'} : {}">
       <path fill-rule="evenodd" clip-rule="evenodd" d="M0.832031 0C12.8267 5.31326 22.692 13.4676 29.1014 23.3701V0H0.832031Z" fill="white"/>
     </svg>
     <img class="conversation-skin-oppia-avatar" [src]="OPPIA_AVATAR_IMAGE_URL" alt=""
@@ -47,6 +48,7 @@
     <ng-container *ngFor="let responsePair of displayedCard.getInputResponsePairs(); index as index">
       <ng-container *ngIf="index !== (displayedCard.getInputResponsePairs().length - 1) || !isInteractionInline()">
         <oppia-new-input-response-pair [data]="responsePair"
+                                  [contentDir]="contentDir"
                                   [profilePicturePngDataUrl]="profilePicturePngDataUrl"
                                   [profilePictureWebpDataUrl]="profilePictureWebpDataUrl"
                                   [oppiaAvatarImageUrl]="OPPIA_AVATAR_IMAGE_URL"
@@ -62,6 +64,7 @@
   <div class="conversation-skin-tutor-card-bottom-section" *ngIf="isInteractionInline() && displayedCard.getInputResponsePairs().length > 0"
        [attr.dir]="contentDir">
     <oppia-new-input-response-pair [data]="displayedCard.getInputResponsePairs()[displayedCard.getInputResponsePairs().length - 1]"
+                              [contentDir]="contentDir"
                               [bottomSection]="true"
                               [profilePicturePngDataUrl]="profilePicturePngDataUrl"
                               [profilePictureWebpDataUrl]="profilePictureWebpDataUrl"

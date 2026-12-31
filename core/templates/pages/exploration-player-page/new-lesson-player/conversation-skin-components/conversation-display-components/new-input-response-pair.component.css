@@ -7,14 +7,14 @@
 
 .conversation-skin-oppia-feedback-container .conversation-skin-oppia-avatar {
   height: 100px;
-  left: -104px;
+  inset-inline-start: -104px;
   top: 2px;
   width: 100px;
 }
 
 .feedback-wrapper {
   box-sizing: border-box;
-  padding-left: 20px;
+  padding-inline-start: 20px;
   position: relative;
 }
 
@@ -22,7 +22,7 @@
   border: 2px solid #c55f45;
   border-radius: 50%;
   height: 100px;
-  left: -105px;
+  inset-inline-start: -105px;
   position: absolute;
   top: 5px;
   width: 100px;
@@ -37,7 +37,7 @@
 }
 
 .conversation-skin-learner-answer-content {
-  border-bottom-right-radius: 0;
+  border-end-end-radius: 0;
 }
 
 .conversation-skin-oppia-feedback-content,
@@ -48,7 +48,7 @@
 
 .conversation-skin-oppia-feedback-content,
 .conversation-skin-help-card-content {
-  border-top-left-radius: 0;
+  border-start-start-radius: 0;
 }
 
 .oppia-loading-dot-one,
@@ -59,7 +59,7 @@
   display: inline-block;
   font-size: 0;
   height: 5px;
-  margin-right: 4px;
+  margin-inline-end: 4px;
   width: 5px;
 }
 
@@ -90,13 +90,16 @@
   -moz-animation-delay: 0.4s;
   -webkit-animation-delay: 0.4s;
   animation-delay: 0.4s;
-  margin-right: 0;
+  margin-inline-end: 0;
   opacity: 0;
 }
 
 .conversation-skin-learner-answer-container {
   background-color: #fff8e5;
-  border-radius: 16px 0 16px 16px;
+  border-end-end-radius: 16px;
+  border-end-start-radius: 16px;
+  border-start-end-radius: 0;
+  border-start-start-radius: 16px;
   margin-top: 10px;
   text-align: start;
   width: 70%;
@@ -107,15 +110,15 @@
 }
 .answer-wrapper .right-side-curve {
   height: 49px;
+  inset-inline-end: -36px;
   position: absolute;
-  right: -36px;
   top: -9px;
   transform: scaleX(-1);
   width: 39px;
 }
 .feedback-wrapper .left-side-curve {
   height: 49px;
-  left: -37px;
+  inset-inline-start: -37px;
   position: absolute;
   top: -9px;
   width: 39px;
@@ -123,7 +126,7 @@
 .conversation-skin-learner-answer-container .conversation-skin-user-avatar {
   border: 2px solid #094142;
   height: 100px;
-  right: -104px;
+  inset-inline-end: -104px;
   top: 3px;
   width: 100px;
 }
@@ -149,15 +152,15 @@
 @media (max-width: 480px) {
   .conversation-skin-oppia-feedback-container .conversation-skin-oppia-avatar {
     height: 34px;
-    left: -37px;
+    inset-inline-start: -37px;
     top: 5px;
     width: 34px;
   }
 
   .answer-wrapper .right-side-curve {
     height: 29px;
+    inset-inline-end: -17px;
     position: absolute;
-    right: -17px;
     top: -7px;
     transform: scaleX(-1);
     width: 19px;
@@ -166,14 +169,14 @@
   .conversation-skin-learner-answer-container .conversation-skin-user-avatar {
     border: 2px solid #094142;
     height: 34px;
-    right: -39px;
+    inset-inline-end: -39px;
     top: 6px;
     width: 34px;
   }
 
   .feedback-wrapper .left-side-curve {
     height: 29px;
-    left: -18px;
+    inset-inline-start: -18px;
     position: absolute;
     top: -7px;
     width: 19px;
@@ -181,7 +184,7 @@
 
   .feedback-wrapper .conversation-skin-oppia-avatar {
     height: 34px;
-    left: -38px;
+    inset-inline-start: -38px;
     top: 7px;
     width: 34px;
   }
@@ -190,14 +193,14 @@
 @media (min-width: 481px) and (max-width: 768px) {
   .conversation-skin-oppia-feedback-container .conversation-skin-oppia-avatar {
     height: 64px;
-    left: -68px;
+    inset-inline-start: -68px;
     top: 5px;
     width: 64px;
   }
 
   .feedback-wrapper .left-side-curve {
     height: 39px;
-    left: -27px;
+    inset-inline-start: -27px;
     position: absolute;
     top: -8px;
     width: 29px;
@@ -205,8 +208,8 @@
 
   .answer-wrapper .right-side-curve {
     height: 39px;
+    inset-inline-end: -28px;
     position: absolute;
-    right: -28px;
     top: -8px;
     transform: scaleX(-1);
     width: 29px;
@@ -214,14 +217,14 @@
 
   .conversation-skin-learner-answer-container .conversation-skin-user-avatar {
     height: 64px;
-    right: -69px;
+    inset-inline-end: -69px;
     top: 3px;
     width: 64px;
   }
 
   .feedback-wrapper .conversation-skin-oppia-avatar {
     height: 64px;
-    left: -68px;
+    inset-inline-start: -68px;
     width: 64px;
   }
 }
@@ -229,14 +232,14 @@
 @media (min-width: 769px) and (max-width: 1023px) {
   .conversation-skin-oppia-feedback-container .conversation-skin-oppia-avatar {
     height: 64px;
-    left: -68px;
+    inset-inline-start: -68px;
     top: 5px;
     width: 64px;
   }
 
   .feedback-wrapper .left-side-curve {
     height: 39px;
-    left: -27px;
+    inset-inline-start: -27px;
     position: absolute;
     top: -8px;
     width: 29px;
@@ -244,8 +247,8 @@
 
   .answer-wrapper .right-side-curve {
     height: 39px;
+    inset-inline-end: -28px;
     position: absolute;
-    right: -28px;
     top: -8px;
     transform: scaleX(-1);
     width: 29px;
@@ -253,21 +256,21 @@
 
   .conversation-skin-learner-answer-container .conversation-skin-user-avatar {
     height: 64px;
-    right: -69px;
+    inset-inline-end: -69px;
     top: 3px;
     width: 64px;
   }
 
   .feedback-wrapper .conversation-skin-oppia-avatar {
     height: 64px;
-    left: -68px;
+    inset-inline-start: -68px;
     width: 64px;
   }
 }
 
 @media (max-width: 768px) {
   .answer-wrapper {
-    padding-right: 20px;
+    padding-inline-end: 20px;
   }
 
   .feedback-wrapper .conversation-skin-oppia-avatar,
