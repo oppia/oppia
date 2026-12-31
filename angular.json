@@ -11,7 +11,7 @@
         }
       },
       "root": "",
-      "sourceRoot": "",
+      "sourceRoot": ".",
       "prefix": "app",
       "architect": {
         "build": {
@@ -73,6 +73,11 @@
                 "glob": "cropper.min.css",
                 "input": "node_modules/cropperjs/dist/",
                 "output": "/assets/third_party_static/cropper/"
+              },
+              {
+                "glob": "{leaflet.css,images/*.png}",
+                "input": "node_modules/leaflet/dist/",
+                "output": "/assets/third_party_static/leaflet/"
               },
               {
                 "glob": "codemirror.css",
@@ -156,7 +161,6 @@
               },
               "deployUrl": "/build/",
               "outputPath": "build",
-              "aot": true,
               "optimization": true,
               "outputHashing": "all",
               "sourceMap": false,
@@ -199,7 +203,8 @@
         "test": {
           "builder": "@angular-devkit/build-angular:karma",
           "options": {
-            "main": "core/templates/combined-tests.spec.ts",
+            "main": "combined-tests.spec.ts",
+            "include": ["core/templates/**/*.spec.ts", "extensions/**/*.spec.ts"],
             "polyfills": "core/templates/Polyfills.ts",
             "tsConfig": "tsconfig.spec.json",
             "karmaConfig": "core/tests/karma.conf.ts",
@@ -266,6 +271,5 @@
         }
       }
     }
-  },
-  "defaultProject": "oppia-angular"
+  }
 }

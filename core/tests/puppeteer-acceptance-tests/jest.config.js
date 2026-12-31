@@ -21,18 +21,19 @@ const path = require('path');
 module.exports = {
   globals: {
     'ts-jest': {
-      tsconfig: './tsconfig.puppeteer-acceptance-tests.json',
+      tsconfig: path.resolve(__dirname, 'tsconfig.jest.json'),
     },
   },
   testMatch: ['**/?(*.)+(spec).[t]s'],
-  transform: {'^.+\\.ts?$': 'ts-jest'},
+  transform: {'^.+\\.ts?$': 'ts-jest', '^.+\\.mjs$': 'ts-jest'},
   preset: 'ts-jest',
   testEnvironment: path.resolve(__dirname, 'custom-jest-environment.js'),
+  setupFiles: ['@angular/compiler'],
   testTimeout: 300000,
   // Stop running tests after the first failure to avoid cascading failures
   // and save CI time.
   bail: 1,
-  transformIgnorePatterns: ['node_modules/(?!expect/)'],
+  transformIgnorePatterns: ['node_modules/(?!(expect|@angular)/)'],
   moduleNameMapper: {
     '^expect$': 'expect/build/index.js',
     '^expect/(.*)$': 'expect/$1',

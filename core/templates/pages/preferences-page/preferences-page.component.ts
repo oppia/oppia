@@ -44,7 +44,7 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {EditProfilePictureModalComponent} from './modal-templates/edit-profile-picture-modal.component';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 
-import {FormControl, FormGroup} from '@angular/forms';
+import {FormControl, FormGroup, NonNullableFormBuilder} from '@angular/forms';
 
 interface AudioLanguageChoice {
   id: string;
@@ -92,7 +92,24 @@ export class PreferencesPageComponent {
   PAGES_REGISTERED_WITH_FRONTEND = AppConstants.PAGES_REGISTERED_WITH_FRONTEND;
 
   subscriptionList: SubscriptionSummary[] = [];
-  preferencesForm!: FormGroup;
+  preferencesForm!: FormGroup<{
+    profilePicturePngDataUrl: FormControl<string>;
+    profilePictureWebpDataUrl: FormControl<string>;
+    userBio: FormControl<string>;
+    profileNameForCertificate: FormControl<string>;
+    defaultDashboard: FormControl<string>;
+    subjectInterests: FormControl<string[]>;
+    preferredLanguageCodes: FormControl<string[]>;
+    preferredSiteLanguageCode: FormControl<string>;
+    preferredAudioLanguageCode: FormControl<string>;
+    emailPreferences: FormGroup<{
+      canReceiveEmailUpdates: FormControl<boolean>;
+      canReceiveEditorRoleEmail: FormControl<boolean>;
+      canReceiveFeedbackMessageEmail: FormControl<boolean>;
+      canReceiveSubscriptionEmail: FormControl<boolean>;
+      canReceiveContributorDashboardEmail: FormControl<boolean>;
+    }>;
+  }>;
 
   @ViewChild('firstRadio') firstRadio!: ElementRef;
 
@@ -101,6 +118,7 @@ export class PreferencesPageComponent {
   @ViewChild('thirdRadio') thirdRadio!: ElementRef;
 
   constructor(
+    private formBuilder: NonNullableFormBuilder,
     private ngbModal: NgbModal,
     private windowRef: WindowRef,
     private alertsService: AlertsService,
@@ -261,37 +279,45 @@ export class PreferencesPageComponent {
             );
         }
         this.preferencesForm = new FormGroup({
-          profilePicturePngDataUrl: new FormControl(profilePicturePngDataUrl),
-          profilePictureWebpDataUrl: new FormControl(profilePictureWebpDataUrl),
-          userBio: new FormControl(preferencesData.user_bio),
-          profileNameForCertificate: new FormControl(
+          profilePicturePngDataUrl: this.formBuilder.control(
+            profilePicturePngDataUrl
+          ),
+          profilePictureWebpDataUrl: this.formBuilder.control(
+            profilePictureWebpDataUrl
+          ),
+          userBio: this.formBuilder.control(preferencesData.user_bio),
+          profileNameForCertificate: this.formBuilder.control(
             preferencesData.profile_name_for_certificate
           ),
-          defaultDashboard: new FormControl(preferencesData.default_dashboard),
-          subjectInterests: new FormControl(preferencesData.subject_interests),
-          preferredLanguageCodes: new FormControl(
+          defaultDashboard: this.formBuilder.control(
+            preferencesData.default_dashboard
+          ),
+          subjectInterests: this.formBuilder.control(
+            preferencesData.subject_interests
+          ),
+          preferredLanguageCodes: this.formBuilder.control(
             preferencesData.preferred_language_codes
           ),
-          preferredSiteLanguageCode: new FormControl(
+          preferredSiteLanguageCode: this.formBuilder.control(
             preferencesData.preferred_site_language_code
           ),
-          preferredAudioLanguageCode: new FormControl(
+          preferredAudioLanguageCode: this.formBuilder.control(
             preferencesData.preferred_audio_language_code
           ),
           emailPreferences: new FormGroup({
-            canReceiveEmailUpdates: new FormControl(
+            canReceiveEmailUpdates: this.formBuilder.control(
               preferencesData.can_receive_email_updates
             ),
-            canReceiveEditorRoleEmail: new FormControl(
+            canReceiveEditorRoleEmail: this.formBuilder.control(
               preferencesData.can_receive_editor_role_email
             ),
-            canReceiveFeedbackMessageEmail: new FormControl(
+            canReceiveFeedbackMessageEmail: this.formBuilder.control(
               preferencesData.can_receive_feedback_message_email
             ),
-            canReceiveSubscriptionEmail: new FormControl(
+            canReceiveSubscriptionEmail: this.formBuilder.control(
               preferencesData.can_receive_subscription_email
             ),
-            canReceiveContributorDashboardEmail: new FormControl(
+            canReceiveContributorDashboardEmail: this.formBuilder.control(
               preferencesData.can_receive_contributor_dashboard_email
             ),
           }),
@@ -327,7 +353,10 @@ export class PreferencesPageComponent {
 
     // Get the updated fields to send to the backend on-save.
     let updates: UpdatePreferenceDict[] = [];
-    for (let key in this.preferencesForm.value) {
+    const keys = Object.keys(
+      this.preferencesForm.value
+    ) as (keyof typeof this.preferencesForm.controls)[];
+    for (const key of keys) {
       if (!this.preferencesForm.controls[key].dirty) {
         // We don't send unchanged fields to the backend.
         continue;
@@ -338,7 +367,7 @@ export class PreferencesPageComponent {
         continue;
       }
       if (key === 'emailPreferences') {
-        let emailFormData = this.preferencesForm.controls[key].value;
+        const emailFormData = this.preferencesForm.controls[key].getRawValue();
         let emailData: EmailPreferencesBackendDict = {
           can_receive_email_updates: emailFormData.canReceiveEmailUpdates,
           can_receive_editor_role_email:
@@ -381,8 +410,7 @@ export class PreferencesPageComponent {
           );
         }
         if (returnData.bulk_email_signup_message_should_be_shown) {
-          const formGrp = this.preferencesForm.controls
-            .emailPreferences as FormGroup;
+          const formGrp = this.preferencesForm.controls.emailPreferences;
           formGrp.controls.canReceiveEmailUpdates.setValue(false);
           this.showEmailSignupLink = true;
         } else {

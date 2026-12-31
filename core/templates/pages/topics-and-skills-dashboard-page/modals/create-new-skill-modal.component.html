@@ -13,7 +13,7 @@
              placeholder="eg: Adding Fractions" (change)="updateSkillDescriptionAndCheckIfExists()"
              [(ngModel)]="this.newSkillDescription" [ngModelOptions]="{standalone: true}"
              autofocus [attr.maxlength]="MAX_CHARS_IN_SKILL_DESCRIPTION"
-             attr.label="Skill Description">
+             aria-label="Skill Description">
       <span class="oppia-input-box-subtitle">
         <i>
           Skill description should be at most {{ MAX_CHARS_IN_SKILL_DESCRIPTION }} characters.

@@ -371,9 +371,25 @@ describe('Voiceover Admin Page component ', () => {
     });
   });
 
+  it('should skip requests until both dates are selected', () => {
+    const fetchRecords = spyOn(
+      voiceoverBackendApiService,
+      'fetchVoiceoverRegenerationRecordAsync'
+    );
+
+    component.fetchVoiceoverRegenerationRecord();
+    component.range.controls.start.setValue(new Date(2025, 0, 1));
+    component.fetchVoiceoverRegenerationRecord();
+
+    expect(fetchRecords).not.toHaveBeenCalled();
+    expect(component.fetchingRegeneratedVoiceoverData).toBeFalse();
+  });
+
   it('should be able to fetch voiceover regeneration records', fakeAsync(() => {
-    component.range.value.start = new Date('2025-01-01T00:00:00Z');
-    component.range.value.end = new Date('2025-01-01T00:00:00Z');
+    component.range.setValue({
+      start: new Date(2025, 0, 1),
+      end: new Date(2025, 0, 2),
+    });
     component.cloudTaskRunList = [];
 
     let cloudTaskRun = [
@@ -397,12 +413,21 @@ describe('Voiceover Admin Page component ', () => {
     tick();
     flush();
 
+    expect(
+      voiceoverBackendApiService.fetchVoiceoverRegenerationRecordAsync
+    ).toHaveBeenCalledWith(
+      new Date(2025, 0, 1).toISOString(),
+      new Date(2025, 0, 2, 23, 59, 59, 999).toISOString()
+    );
+    expect(component.range.value.end).toEqual(new Date(2025, 0, 2));
     expect(component.cloudTaskRunList).toEqual(cloudTaskRun);
   }));
 
   it('should be able to handle reject callback while fetching voiceover regeneration records', fakeAsync(() => {
-    component.range.value.start = new Date('2025-01-01T00:00:00Z');
-    component.range.value.end = new Date('2025-01-01T00:00:00Z');
+    component.range.setValue({
+      start: new Date(2025, 0, 1),
+      end: new Date(2025, 0, 2),
+    });
     component.cloudTaskRunList = [];
 
     spyOn(

@@ -194,15 +194,7 @@ def main(args: Optional[Sequence[str]] = None) -> None:
     if specs_to_run:
         print('Running the following specs:', specs_to_run)
         for spec in sorted(specs_to_run):
-            # The Angular CLI's findTests() resolves --include patterns
-            # relative to dirname(main), which is core/templates/. Files
-            # under core/templates/ are found automatically (the prefix is
-            # stripped by findTests). Files outside that directory need a
-            # ../../ prefix to navigate back to the workspace root.
-            if spec.startswith('core/templates/'):
-                cmd.append('--include=%s' % spec)
-            else:
-                cmd.append('--include=../../%s' % spec)
+            cmd.append('--include=%s' % spec)
 
     if parsed_args.run_minified_tests:
         print('Running test in production environment')
@@ -256,15 +248,16 @@ def main(args: Optional[Sequence[str]] = None) -> None:
                 and not combined_spec_file_started_downloading
                 and parsed_args.download_combined_frontend_spec_file
             ):
+                os.makedirs('../karma_coverage_reports', exist_ok=True)
                 download_task = subprocess.Popen(
                     [
                         'wget',
-                        (
-                            'http://localhost:9876/base/core/templates/'
-                            'combined-tests.spec.js'
+                        'http://localhost:9876/_karma_webpack_/main.js',
+                        '-O',
+                        os.path.join(
+                            '../karma_coverage_reports',
+                            'combined-tests.spec.js',
                         ),
-                        '-P',
-                        os.path.join('../karma_coverage_reports'),
                     ]
                 )
                 # Wait for the wget command to download the

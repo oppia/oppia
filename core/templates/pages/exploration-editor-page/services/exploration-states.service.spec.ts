@@ -240,6 +240,57 @@ describe('ExplorationStatesService', () => {
     ).toBe(true);
   });
 
+  describe('.getStatePropertyMemento', () => {
+    it('should wrap non-Error getter failures with state debug info', () => {
+      const getterError = 'Getter exploded';
+      const reflectGetSpy = spyOn(Reflect, 'get').and.callFake(() => {
+        throw getterError;
+      });
+
+      expect(() => {
+        explorationStatesService.getStatePropertyMemento('Hola', 'content');
+      }).toThrowError(
+        'Getter exploded\nUndefined states error debug logs:' +
+          '\nRequested state name: Hola' +
+          '\nExploration ID: 7' +
+          '\nChange list: []' +
+          '\nAll states names: Hola'
+      );
+
+      reflectGetSpy.and.callThrough();
+      expect(
+        explorationStatesService.getStatePropertyMemento('Hola', 'content').html
+      ).toBe('');
+    });
+
+    it('should rethrow the same Error instance from a failing getter', () => {
+      const getterError = new Error('Getter exploded');
+      const originalStack = getterError.stack;
+      const reflectGetSpy = spyOn(Reflect, 'get').and.callFake(() => {
+        throw getterError;
+      });
+
+      let caughtError: Error | null = null;
+      try {
+        explorationStatesService.getStatePropertyMemento('Hola', 'content');
+      } catch (error) {
+        if (error instanceof Error) {
+          caughtError = error;
+        }
+      }
+
+      expect(caughtError).toBe(getterError);
+      expect(caughtError?.message).toContain('Getter exploded');
+      expect(caughtError?.message).toContain('Requested state name: Hola');
+      expect(caughtError?.stack).toBe(originalStack);
+
+      reflectGetSpy.and.callThrough();
+      expect(
+        explorationStatesService.getStatePropertyMemento('Hola', 'content').html
+      ).toBe('');
+    });
+  });
+
   describe('.getAllNonEmptyContentIdsByStateName', () => {
     it('should exclude content ids whose html is empty', () => {
       // In the Hola state, "content" has html '' (empty) while

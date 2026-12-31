@@ -32,7 +32,7 @@ import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {ImageUploadHelperService} from 'services/image-upload-helper.service';
 import {ServicesConstants} from 'services/services.constants';
-import {FormBuilder, FormGroup, AbstractControl} from '@angular/forms';
+import {FormControl, FormRecord, NonNullableFormBuilder} from '@angular/forms';
 import {Subscription} from 'rxjs';
 import {HtmlLengthService} from 'services/html-length.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
@@ -44,17 +44,14 @@ const typedCloneDeep = <T>(obj: T): T => cloneDeep(obj);
 
 type ComponentSpecsType = typeof ServicesConstants.RTE_COMPONENT_SPECS;
 
-// ConvertStringLiteralsToString recursively converts all string literals in a
-// type to the string type.
-// It uses conditional types to check if T is a string, an object, or
-// something else.
-type ConvertStringLiteralsToString<T> = T extends string
-  ? string // If T is a string, return the string type.
-  : T extends object
-    ? // // If T is an object, map each key K of T to a new object with the same
-      // key but a value of ConvertStringLiteralsToString<T[K]>.
-      {[K in keyof T]: ConvertStringLiteralsToString<T[K]>}
-    : T; // If T is not a string or an object, return T unchanged.
+// The component specs use literal defaults, but users can edit each value.
+type CustomizationValue<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean
+      ? boolean
+      : {[K in keyof T]: CustomizationValue<T[K]>};
 
 // CustomizationArgsSpecsType extracts the customization_arg_specs array from
 // each component in ComponentSpecsType.
@@ -73,7 +70,7 @@ export type CustomizationArgsSpecsType = {
 // object with keys as 'name' and values as the 'default_value'.
 // It uses mapped types and Extract to achieve this.
 export type CustomizationArgsForRteType = {
-  [K in CustomizationArgsSpecsType[number]['name']]: ConvertStringLiteralsToString<
+  [K in CustomizationArgsSpecsType[number]['name']]: CustomizationValue<
     // Extract is used to find the correct customization_arg_specs object that
     // has the 'name' property equal to K.
     Extract<CustomizationArgsSpecsType[number], {name: K}>['default_value']
@@ -91,15 +88,13 @@ type CustomizationArgsNameAndValueArray = {
     value: // Check if the 'name' property is equal to 'math_content' using a
     // conditional type.
     ComponentSpecsType[K]['customization_arg_specs'][number]['name'] extends 'math_content'
-      ? ConvertStringLiteralsToString<
+      ? CustomizationValue<
           ComponentSpecsType[K]['customization_arg_specs'][number]['default_value']
         > & {
           svgFile: string | null;
           mathExpressionSvgIsBeingProcessed: boolean;
         }
-      : // If the 'name' property is not equal to 'math_content', create a type with
-        // the 'default_value' converted to a string.
-        ConvertStringLiteralsToString<
+      : CustomizationValue<
           ComponentSpecsType[K]['customization_arg_specs'][number]['default_value']
         >;
   }[];
@@ -111,6 +106,9 @@ type CustomizationArgsNameAndValueArray = {
 export type RteComponentId = {
   [K in keyof ComponentSpecsType]: ComponentSpecsType[K]['frontend_id'];
 }[keyof ComponentSpecsType];
+
+type CustomizationArgValue =
+  CustomizationArgsNameAndValueArray[number]['value'];
 
 interface RteHelperModalData {
   componentId: RteComponentId;
@@ -133,7 +131,7 @@ export class RteHelperModalComponent {
   errorMessage!: string;
   tmpCustomizationArgs: CustomizationArgsNameAndValueArray = [];
   @ViewChild('schemaForm') schemaForm!: NgForm;
-  public customizationArgsForm!: FormGroup;
+  public customizationArgsForm!: FormRecord<FormControl<CustomizationArgValue>>;
   customizationArgsFormSubscription!: Subscription;
   COMPONENT_ID_COLLAPSIBLE = 'collapsible';
   COMPONENT_ID_COLLAPSIBLE_HEADING = 'collapsible_heading';
@@ -161,7 +159,7 @@ export class RteHelperModalComponent {
   constructor(
     private externalRteSaveService: ExternalRteSaveService,
     private alertsService: AlertsService,
-    private fb: FormBuilder,
+    private fb: NonNullableFormBuilder,
     private assetsBackendApiService: AssetsBackendApiService,
     private pageContextService: PageContextService,
     private imageLocalStorageService: ImageLocalStorageService,
@@ -267,16 +265,11 @@ export class RteHelperModalComponent {
       }
     }
 
-    const formGroupControls: {
-      [key: string]: AbstractControl;
-    } = {};
-    this.customizationArgSpecs.forEach((_: unknown, index: number) => {
-      formGroupControls[index] = this.fb.control(
-        this.tmpCustomizationArgs[index].value
-      );
+    const controls: Record<string, FormControl<CustomizationArgValue>> = {};
+    this.tmpCustomizationArgs.forEach((arg, index) => {
+      controls[index] = this.fb.control<CustomizationArgValue>(arg.value);
     });
-
-    this.customizationArgsForm = this.fb.group(formGroupControls);
+    this.customizationArgsForm = new FormRecord(controls);
 
     this.customizationArgsFormSubscription =
       this.customizationArgsForm.valueChanges.subscribe(value => {
@@ -316,7 +309,7 @@ export class RteHelperModalComponent {
   }
 
   onCustomizationArgsFormChange(value: {
-    [key: number]: CustomizationArgsNameAndValueArray[number]['value'];
+    [key: number]: CustomizationArgValue | undefined;
   }): void {
     this.clearRteErrorMessage();
     if (this.componentId === this.COMPONENT_ID_MATH) {
@@ -558,10 +551,13 @@ export class RteHelperModalComponent {
   }
 
   save(): void {
-    for (let index in this.customizationArgsForm.value) {
-      this.tmpCustomizationArgs[Number(index)].value =
-        this.customizationArgsForm.value[index];
-    }
+    // Preserve the original values of disabled controls omitted by Angular.
+    this.tmpCustomizationArgs.forEach((arg, index) => {
+      const value = this.customizationArgsForm.value[index];
+      if (value !== undefined) {
+        arg.value = value;
+      }
+    });
     this.externalRteSaveService.onExternalRteSave.emit();
 
     const customizationArgsDict: {

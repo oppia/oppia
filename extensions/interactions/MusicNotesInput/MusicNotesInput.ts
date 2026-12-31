@@ -16,8 +16,6 @@
  * @fileoverview Requires for MusicNotesInput interaction.
  */
 
-require('interactions/MusicNotesInput/static/music_notes_input.css');
-
 require('interactions/MusicNotesInput/directives/music-notes-input-rules.service.ts');
 require(
   'interactions/MusicNotesInput/directives/' +

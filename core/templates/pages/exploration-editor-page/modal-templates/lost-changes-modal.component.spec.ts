@@ -48,25 +48,12 @@ describe('Lost Changes Modal Component', () => {
   let ngbActiveModal: NgbActiveModal;
 
   const lostChanges = [
-    {
+    LostChange.createNew(new UtilsService(), {
       cmd: 'add_state',
       state_name: 'State name',
       content_id_for_state_content: 'content_0',
       content_id_for_default_outcome: 'default_outcome_1',
-      utilsService: new UtilsService(),
-      isEndingExploration: () => false,
-      isAddingInteraction: () => false,
-      isOldValueEmpty: () => false,
-      isNewValueEmpty: () => false,
-      isOutcomeFeedbackEqual: () => false,
-      isOutcomeDestEqual: () => false,
-      isDestEqual: () => false,
-      isFeedbackEqual: () => false,
-      isRulesEqual: () => false,
-      getRelativeChangeToGroups: () => 'string',
-      getLanguage: () => 'en',
-      getStatePropertyValue: value1 => 'string',
-    } as LostChange,
+    }),
   ];
 
   beforeEach(waitForAsync(() => {

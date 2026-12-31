@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {error} from 'console';
@@ -2919,7 +2919,8 @@ export class ExplorationEditor extends BaseUser {
 
     try {
       return await confirmPublish();
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       showMessage('Failed to publish the exploration.\n' + error.stack);
 
       const errorSavingExplorationElement = await this.page.$(
@@ -3417,7 +3418,8 @@ export class ExplorationEditor extends BaseUser {
       } else {
         throw new Error('The goal does not match the expected goal.');
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error('Error:', error.message);
       throw error;
     }
@@ -4397,7 +4399,8 @@ export class ExplorationEditor extends BaseUser {
         currentCardNameContainerSelector,
         headingName
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
         await this.navigateToCard(cardName, false);
@@ -4849,7 +4852,7 @@ export class ExplorationEditor extends BaseUser {
           `The misconception ${misconceptionName} is not present.`
         );
       }
-    } catch (error) {
+    } catch {
       if (isPresent) {
         throw new Error('No misconceptions found.');
       }
@@ -5263,7 +5266,8 @@ export class ExplorationEditor extends BaseUser {
         expectedCardContent,
         matchCase
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       throw new Error(
         `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
           `Original Error: ${error.stack}`
@@ -5279,7 +5283,8 @@ export class ExplorationEditor extends BaseUser {
     try {
       await this.page.waitForSelector(nextCardButton, {timeout: 7000});
       await this.clickOnElementWithSelector(nextCardButton);
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         await this.clickOnElementWithSelector(nextCardArrowButton);
       } else {
@@ -5713,7 +5718,7 @@ export class ExplorationEditor extends BaseUser {
         {timeout: 5000}
       );
       showMessage('Feedback submitted successfully');
-    } catch (error) {
+    } catch {
       throw new Error('Feedback was not successfully submitted');
     }
   }
@@ -8822,7 +8827,8 @@ export class ExplorationEditor extends BaseUser {
         expectedOpenFeedback,
         expectedViews
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {
@@ -8940,7 +8946,8 @@ export class ExplorationEditor extends BaseUser {
         expectedOpenThreads,
         expectedPlays
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {

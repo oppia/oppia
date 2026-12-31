@@ -19,7 +19,6 @@ import {Location} from '@angular/common';
 import {TestBed, fakeAsync, tick} from '@angular/core/testing';
 import {
   ActivatedRouteSnapshot,
-  convertToParamMap,
   RouterStateSnapshot,
   Router,
 } from '@angular/router';
@@ -68,11 +67,8 @@ describe('TopicEditorAuthGuard', () => {
   });
 
   it('should allow access if validation succeeds', fakeAsync(() => {
-    const routeSnapshot = jasmine.createSpyObj<ActivatedRouteSnapshot>(
-      'ActivatedRouteSnapshot',
-      [],
-      {paramMap: convertToParamMap({topic_id: 'validTopicId'})}
-    );
+    const routeSnapshot = new ActivatedRouteSnapshot();
+    routeSnapshot.params = {topic_id: 'validTopicId'};
 
     const validateAccessSpy = spyOn(
       accessValidationBackendApiService,
@@ -97,11 +93,8 @@ describe('TopicEditorAuthGuard', () => {
   }));
 
   it('should redirect to 401 page if validation fails', fakeAsync(() => {
-    const routeSnapshot = jasmine.createSpyObj<ActivatedRouteSnapshot>(
-      'ActivatedRouteSnapshot',
-      [],
-      {paramMap: convertToParamMap({topic_id: 'invalidTopicId'})}
-    );
+    const routeSnapshot = new ActivatedRouteSnapshot();
+    routeSnapshot.params = {topic_id: 'invalidTopicId'};
 
     spyOn(
       accessValidationBackendApiService,
@@ -127,11 +120,8 @@ describe('TopicEditorAuthGuard', () => {
   }));
 
   it('should redirect to 404 page if topic_id is null or undefined', fakeAsync(() => {
-    const routeSnapshot = jasmine.createSpyObj<ActivatedRouteSnapshot>(
-      'ActivatedRouteSnapshot',
-      [],
-      {paramMap: convertToParamMap({})}
-    );
+    const routeSnapshot = new ActivatedRouteSnapshot();
+    routeSnapshot.params = {};
 
     const validateAccessSpy = spyOn(
       accessValidationBackendApiService,

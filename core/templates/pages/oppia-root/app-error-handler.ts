@@ -25,6 +25,39 @@ import {HttpClient} from '@angular/common/http';
 import {ErrorHandler} from '@angular/core';
 import {LoggerService} from 'services/contextual/logger.service';
 
+const ERROR_CONVERSION_FALLBACK = 'Failed to convert error to a string';
+
+const isObject = <T>(value: T): value is T & object => {
+  return typeof value === 'object' && value !== null;
+};
+
+const isErrorLike = <T>(value: T): value is T & Error => {
+  const tag = Object.prototype.toString.call(value);
+  return (
+    value instanceof Error ||
+    tag === '[object Error]' ||
+    tag === '[object DOMException]'
+  );
+};
+
+const getErrorMessageText = <T>(value: T): string => {
+  if (isObject(value)) {
+    const message = Reflect.get(value, 'message');
+    if (typeof message === 'string') {
+      return message;
+    }
+  }
+  return String(value);
+};
+
+const safeStringify = <T>(value: T): string => {
+  try {
+    return String(value);
+  } catch {
+    return ERROR_CONVERSION_FALLBACK;
+  }
+};
+
 export class AppErrorHandler extends ErrorHandler {
   // AngularFire throws duplicate errors because it uses setTimeout() to manage
   // promises internally. Errors thrown from those setTimeout() calls are not
@@ -61,48 +94,57 @@ export class AppErrorHandler extends ErrorHandler {
     super();
   }
 
-  handleError(error: Error): void {
-    if (
-      typeof error === 'object' &&
-      error !== null &&
-      'code' in error &&
-      typeof (error as {code: string}).code === 'string' &&
-      AppErrorHandler.EXPECTED_ERROR_CODES.includes(
-        // The firebase.auth.Error is not compatible with javascript's Error type.
-        // That's why explicit type conversion is used here.
-        (error as {code: string}).code
-      )
-    ) {
+  private hasExpectedFirebaseCode<T>(error: T): boolean {
+    if (!isObject(error)) {
+      return false;
+    }
+    const code = Reflect.get(error, 'code');
+    return (
+      typeof code === 'string' &&
+      AppErrorHandler.EXPECTED_ERROR_CODES.includes(code)
+    );
+  }
+
+  handleError<T>(error: T): void {
+    if (this.hasExpectedFirebaseCode(error)) {
       return;
     }
 
-    // Suppress unhandled rejection errors status code -1, because -1 is the
-    // status code for aborted requests.
-    if (this.UNHANDLED_REJECTION_STATUS_CODE_REGEX.test(error.message)) {
-      return;
-    }
-
-    let errorType = Object.prototype.toString.call(error);
-    if (
-      errorType !== '[object Error]' &&
-      errorType !== '[object DOMException]' &&
-      !(error instanceof Error)
-    ) {
+    let normalizedError: Error;
+    if (isErrorLike(error)) {
+      normalizedError = error;
+    } else {
       // The error passed to this handler in some cases does not provide
       // a meaningful stack trace of the exception. Different browsers set
       // this value at different times. To ensure that the stack property is
       // populated we use try/catch.
       // see: https://web.archive.org/web/20140210004225/http://msdn.microsoft.com/en-us/library/windows/apps/hh699850.aspx
       try {
-        throw new Error(`${error}`);
+        throw new Error(`${String(error)}`);
       } catch (errorInstance) {
-        error = errorInstance;
+        normalizedError =
+          errorInstance instanceof Error
+            ? errorInstance
+            : new Error(safeStringify(errorInstance));
       }
+    }
+
+    let errorMessage: string;
+    try {
+      errorMessage = getErrorMessageText(error);
+    } catch {
+      errorMessage = normalizedError.message;
+    }
+
+    // Suppress unhandled rejection errors status code -1, because -1 is the
+    // status code for aborted requests.
+    if (this.UNHANDLED_REJECTION_STATUS_CODE_REGEX.test(errorMessage)) {
+      return;
     }
 
     let messageAndStackTrace = [
       '',
-      error.message,
+      errorMessage,
       '',
       '    at URL: ' + window.location.href,
     ].join('\n');
@@ -125,9 +167,9 @@ export class AppErrorHandler extends ErrorHandler {
         );
     }
 
-    this.loggerService.error(error.message);
+    this.loggerService.error(errorMessage);
 
-    super.handleError(error);
+    super.handleError(normalizedError);
   }
 }
 

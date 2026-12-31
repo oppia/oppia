@@ -96,7 +96,7 @@ EXCLUDED_PATHS: Final = (
     'scripts/linters/test_files/*',
     'proto_files/*',
     'core/tests/release_sources/tmp_unzip.tar.gz',
-    'core/templates/combined-tests.spec.ts',
+    'combined-tests.spec.ts',
     'core/templates/css/oppia-material.css',
     'core/tests/puppeteer-acceptance-tests/build/*',
     '.mypy_cache/*',
