@@ -50,16 +50,6 @@
   width: 128px;
 }
 
-:host /deep/ .mat-mdc-menu-content:not(:empty) {
-  padding-bottom: unset;
-  padding-top: unset;
-}
-
-:host /deep/ .cdk-overlay-pane .mat-mdc-menu-panel {
-  border-radius: 1px;
-  min-height: unset;
-}
-
 .truncated-text {
   max-width: 400px;
   overflow: hidden;

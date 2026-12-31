@@ -14,7 +14,7 @@
                 [matMenuTriggerFor]="blogCardOptions">
           <mat-icon class="align-text-bottom">more_vert</mat-icon>
         </button>
-        <mat-menu #blogCardOptions="matMenu">
+        <mat-menu #blogCardOptions="matMenu" class="oppia-blog-card-options">
           <button mat-menu-item
                   (click)="editBlogPost()"
                   class="e2e-test-edit-blog-post-button">

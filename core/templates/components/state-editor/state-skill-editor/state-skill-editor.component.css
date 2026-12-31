@@ -5,9 +5,12 @@
   cursor: pointer;
   float: right;
 }
-:host /deep/ .mat-mdc-card-header-text {
+/* Material renders these elements inside its component views. */
+/* stylelint-disable selector-pseudo-element-no-unknown */
+:host ::ng-deep .mat-mdc-card-header-text {
   width: 100%;
 }
+/* stylelint-enable selector-pseudo-element-no-unknown */
 .oppia-skill-button-container {
   margin-bottom: 0;
   padding-left: 22px;

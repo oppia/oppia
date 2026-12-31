@@ -130,16 +130,19 @@
   width: max-content;
 }
 
-.preview-button /deep/ .mdc-button__label {
+/* Material renders these elements inside its component views. */
+/* stylelint-disable selector-pseudo-element-no-unknown */
+.preview-button ::ng-deep .mdc-button__label {
   color: #555;
   display: flex;
   flex-direction: column;
   float: right;
 }
 
-.mat-mdc-progress-spinner /deep/ circle {
+.mat-mdc-progress-spinner ::ng-deep circle {
   stroke: #fff;
 }
+/* stylelint-enable selector-pseudo-element-no-unknown */
 
 .sub-text {
   color: #555;

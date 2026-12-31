@@ -156,6 +156,17 @@ why they need to be overriden.  */
   transform: translate3d(0,-1px,0);
 }
 
+/* The menu panel renders in the global overlay outside the blog tile. */
+.oppia-blog-card-options .mat-mdc-menu-content:not(:empty) {
+  padding-bottom: unset;
+  padding-top: unset;
+}
+
+.mat-mdc-menu-panel.oppia-blog-card-options {
+  border-radius: 1px;
+  min-height: unset;
+}
+
 .mat-bottom-sheet-container {
   border-radius: 28px 28px 0 0;
 }
