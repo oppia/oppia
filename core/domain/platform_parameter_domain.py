@@ -228,7 +228,7 @@ class EvaluationContext:
             client_context_dict: dict. The client side context. Must include
                 the 'platform_type' and 'app_version' keys ('app_version' may
                 be explicitly None).
-            server_context_dict: dict. The server side context. Must include
+            server_context_dict: dict. The server-side context. Must include
                 the 'server_mode' key.
 
         Returns:
