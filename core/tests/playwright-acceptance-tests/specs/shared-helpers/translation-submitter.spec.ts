@@ -39,21 +39,52 @@ test('should skip consecutive items with identical text and different IDs', asyn
     }
 
     skip.addEventListener('click', () => {
-      requestAnimationFrame(() => {
-        source.dataset.translationIndex = '1';
-        source.id = 'content_2';
-        skip.remove();
-      });
+      source.dataset.skipPending = 'true';
+      skip.remove();
     });
   });
 
   const source = page.locator('[data-translation-index]');
   await expect(source).toHaveId('content_1');
+
+  let firstCheck = true;
+
+  // Keep the original item visible during the first assertion check so
+  // that the helper must wait for the queue to advance.
+  await page.addLocatorHandler(
+    page.locator('[data-skip-pending]'),
+    async pending => {
+      if (firstCheck) {
+        firstCheck = false;
+        return;
+      }
+
+      await pending.evaluate(element => {
+        element.setAttribute('data-translation-index', '1');
+        element.id = 'content_2';
+        element.removeAttribute('data-skip-pending');
+      });
+    },
+    {noWaitAfter: true, times: 2}
+  );
+
   await TranslationSubmitterFactory(page).clickOnSkipTranslationButton();
-  // Read the ID immediately so a retry cannot hide a helper that returns too
-  // early.
-  expect(await source.getAttribute('id')).toBe('content_2');
-  await expect(source).toHaveText('Same text');
+
+  // Read the state without triggering another auto-retrying assertion.
+  const state = await page.evaluate(() => {
+    const item = document.querySelector('[data-translation-index]');
+    return {
+      index: item?.getAttribute('data-translation-index'),
+      id: item?.id,
+      text: item?.textContent,
+    };
+  });
+
+  expect(state).toEqual({
+    index: '1',
+    id: 'content_2',
+    text: 'Same text',
+  });
 });
 
 test('should target only the source when a submitted translation is visible', async ({
