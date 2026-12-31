@@ -143,6 +143,20 @@ class UtilsTests(test_utils.GenericTestBase):
             'http://test.com?a=b&redirectUrl=http%3A%2F%2Fredirect.com',
         )
 
+        self.assertEqual(
+            utils.set_url_query_parameter(
+                'https://example.com/page?a=&b=1', 'c', '2'
+            ),
+            'https://example.com/page?a=&b=1&c=2',
+        )
+
+        self.assertEqual(
+            utils.set_url_query_parameter(
+                'https://example.com/page?flag&b=1', 'c', '2'
+            ),
+            'https://example.com/page?flag=&b=1&c=2',
+        )
+
         # TODO(#13059): Here we use MyPy ignore because after we fully type the
         # codebase we plan to get rid of the tests that intentionally test wrong
         # inputs that we can normally catch by typing.

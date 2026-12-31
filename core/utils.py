@@ -511,7 +511,7 @@ def set_url_query_parameter(url: str, param_name: str, param_value: str) -> str:
         )
 
     scheme, netloc, path, query_string, fragment = urllib.parse.urlsplit(url)
-    query_params = urllib.parse.parse_qs(query_string)
+    query_params = urllib.parse.parse_qs(query_string, keep_blank_values=True)
 
     query_params[param_name] = [param_value]
     new_query_string = urllib.parse.urlencode(query_params, doseq=True)
