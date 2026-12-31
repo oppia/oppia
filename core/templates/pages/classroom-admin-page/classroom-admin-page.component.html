@@ -263,7 +263,7 @@
 
                           <mat-chip-grid #chipList aria-label="Prerequisites list">
                             <mat-chip-row *ngFor="let prerequisiteTopic of topicNameToPrerequisiteTopicNames[topicName]"
-                                      (removed)="removeDependencyFromTopic(topicName, prerequisiteTopic)">
+                                          (removed)="removeDependencyFromTopic(topicName, prerequisiteTopic)">
                               {{ prerequisiteTopic }}
                               <mat-icon matChipRemove>cancel</mat-icon>
                             </mat-chip-row>

@@ -57,8 +57,8 @@
       <div class="col-10">
         <mat-chip-grid #chipList aria-label="Associated User Groups" tabindex="0">
           <mat-chip-row *ngFor="let userGroupId of featureFlagViewModel.userGroupIds"
-                    [removable]="true"
-                    (removed)="removeUserGroupFromFeatureFlagViewModel(userGroupId, featureFlagViewModel)">
+                        [removable]="true"
+                        (removed)="removeUserGroupFromFeatureFlagViewModel(userGroupId, featureFlagViewModel)">
             {{ getUserGroupName(userGroupId) }}
             <button class="oppia-cancel-button" role="button" tabindex="0" matChipRemove aria-label=". Remove">
               <mat-icon class="oppia-cancel-button-text">cancel</mat-icon>

@@ -4,8 +4,8 @@
   </mat-label>
   <mat-chip-grid #chipList aria-label="Preferred Exploration Languages" tabindex="0">
     <mat-chip-row *ngFor="let language of preferredLanguages"
-              [removable]="removable"
-              (removed)="remove(language)">
+                  [removable]="removable"
+                  (removed)="remove(language)">
       <ng-container *ngFor="let choice of choices">
         <ng-container *ngIf="choice.id === language">
           <span class="e2e-test-exploration-language-preference-chips" tabindex="0" [attr.aria-label]="choice.text+', selected'">{{ choice.text }}</span>

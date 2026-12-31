@@ -2,10 +2,10 @@
   <mat-label>{{ label }}</mat-label>
   <mat-chip-grid #chipList aria-label="Multiple selection field">
     <mat-chip-row *ngFor="let selection of selections"
-              class="e2e-test-multi-selection-chip"
-              [removable]="removable"
-              [attr.aria-selected]="'true'"
-              (removed)="remove(selection)">
+                  class="e2e-test-multi-selection-chip"
+                  [removable]="removable"
+                  [attr.aria-selected]="'true'"
+                  (removed)="remove(selection)">
       {{ selection }}
       <mat-icon matChipRemove *ngIf="removable">cancel</mat-icon>
     </mat-chip-row>

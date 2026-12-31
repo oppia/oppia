@@ -4,7 +4,7 @@
     <mat-chip-grid #chipList aria-label="Topics Filter">
       <b>Filter by topic: </b>
       <mat-chip-row *ngFor="let topic of selectedTopicNames"
-                (removed)="deselectTopic(topic)">
+                    (removed)="deselectTopic(topic)">
                 {{ topic }}
         <button matChipRemove>
           <mat-icon class="ps-2">cancel</mat-icon>

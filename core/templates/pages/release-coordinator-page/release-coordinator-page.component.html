@@ -128,8 +128,8 @@
                 <div *ngIf="userGroupInEditMode">
                   <mat-chip-grid #chipList aria-label="Users Associated With The User Group" tabindex="0">
                     <mat-chip-row *ngFor="let user of userGroup.memberUsernames"
-                              [removable]="true"
-                              (removed)="removeUserFromUserGroup(userGroup, user)">
+                                  [removable]="true"
+                                  (removed)="removeUserFromUserGroup(userGroup, user)">
                       <ng-container>
                         <span tabindex="0" [attr.aria-label]="user+', selected'">{{ user }}</span>
                       </ng-container>
