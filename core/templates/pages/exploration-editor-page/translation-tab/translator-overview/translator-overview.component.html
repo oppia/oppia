@@ -80,9 +80,10 @@
     <div class="e2e-test-progress-info">
       <strong>Exploration {{ inVoiceoverMode ? 'voiceover' : 'translation' }} progress:</strong>
     </div>
-    <div class="progress oppia-translation-progress-bar">
+    <div aria-hidden="true" class="progress oppia-translation-progress-bar">
       <div class="progress-bar bg-success" role="progressbar" [ngStyle]="getTranslationProgressStyle()"></div>
     </div>
-    <span tabindex="0" [attr.aria-label]="getTranslationProgressAriaLabel()" role="status" class="oppia-numerical-progress-status e2e-test-translation-numerical-status">({{ numberOfRequiredAudio - numberOfAudioNotAvailable }}/{{ numberOfRequiredAudio }})</span>
+    <span aria-hidden="true" class="oppia-numerical-progress-status e2e-test-translation-numerical-status">({{ numberOfRequiredAudio - numberOfAudioNotAvailable }}/{{ numberOfRequiredAudio }})</span>
+    <span class="sr-only" role="status">{{ getTranslationProgressAriaLabel() }}</span>
   </div>
 </div>
