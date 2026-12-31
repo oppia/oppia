@@ -51,7 +51,6 @@ if MYPY:  # pragma: no cover
 
 
 class ExplorationChangeTests(test_utils.GenericTestBase):
-
     def test_exp_change_object_with_missing_cmd(self) -> None:
         with self.assertRaisesRegex(
             utils.ValidationError, 'Missing cmd key in change dict'
@@ -536,7 +535,6 @@ class ExplorationVersionsDiffDomainUnitTests(test_utils.GenericTestBase):
 
 
 class ExpVersionReferenceTests(test_utils.GenericTestBase):
-
     def test_create_exp_version_reference_object(self) -> None:
         exp_version_reference = exp_domain.ExpVersionReference('exp_id', 1)
 
@@ -1463,6 +1461,20 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             self.state, 'Continue', self.content_id_generator
         )
 
+    def test_state_validation_error_includes_card_name(self) -> None:
+        self.new_exploration.add_states(['Second card'])
+        second_card = self.new_exploration.states['Second card']
+        second_card.content.html = (
+            '<oppia-noninteractive-image></oppia-noninteractive-image>'
+        )
+
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Card \'Second card\': Image tag does not have '
+            '\'alt-with-value\' attribute.',
+        ):
+            self.new_exploration.validate()
+
     def test_image_rte_tag(self) -> None:
         """Validate image tag."""
         self.state.content.html = (
@@ -1475,7 +1487,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-image alt-with-value="&quot;Image&quot;" '
-            'caption-with-value=\"&amp;quot;aaaaaaaaaaaaaaaaaaaaaaaaaa'
+            'caption-with-value="&amp;quot;aaaaaaaaaaaaaaaaaaaaaaaaaa'
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -1488,7 +1500,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
             'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
-            'aaaaaa&amp;quot;\"></oppia-noninteractive-image>'
+            'aaaaaa&amp;quot;"></oppia-noninteractive-image>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1512,8 +1524,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
         self._assert_validation_error(
             self.new_exploration,
-            'Image tag \'filepath-with-value\' attribute '
-            'should not be empty.',
+            'Image tag \'filepath-with-value\' attribute should not be empty.',
         )
 
         self.state.content.html = (
@@ -1529,7 +1540,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         """Validate SkillReview tag."""
         self.state.content.html = (
             '<oppia-noninteractive-skillreview skill_id-with-value='
-            '\"&amp;quot;&amp;quot;\" ></oppia-noninteractive-skillreview>'
+            '"&amp;quot;&amp;quot;" ></oppia-noninteractive-skillreview>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1538,8 +1549,8 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-skillreview skill_id-with-value='
-            '\"&amp;quot;&amp;quot;\" text-with-value=\"&amp;quot;'
-            '&amp;quot;\"></oppia-noninteractive-skillreview>'
+            '"&amp;quot;&amp;quot;" text-with-value="&amp;quot;'
+            '&amp;quot;"></oppia-noninteractive-skillreview>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1548,19 +1559,18 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-skillreview text-with-value=\"&amp;quot;'
-            'text&amp;quot;\"></oppia-noninteractive-skillreview>'
+            '<oppia-noninteractive-skillreview text-with-value="&amp;quot;'
+            'text&amp;quot;"></oppia-noninteractive-skillreview>'
         )
         self._assert_validation_error(
             self.new_exploration,
-            'SkillReview tag does not have '
-            '\'skill_id-with-value\' attribute.',
+            'SkillReview tag does not have \'skill_id-with-value\' attribute.',
         )
 
         self.state.content.html = (
             '<oppia-noninteractive-skillreview skill_id-with-value='
-            '\"&amp;quot;&amp;quot;\" text-with-value=\"&amp;quot;'
-            'text&amp;quot;\"></oppia-noninteractive-skillreview>'
+            '"&amp;quot;&amp;quot;" text-with-value="&amp;quot;'
+            'text&amp;quot;"></oppia-noninteractive-skillreview>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1571,10 +1581,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
     def test_video_rte_tag(self) -> None:
         """Validate Video tag."""
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'end-with-value=\"11\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'end-with-value="11"'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1582,10 +1592,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'end-with-value=\"11\" start-with-value=\"\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'end-with-value="11" start-with-value=""'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1593,10 +1603,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'start-with-value=\"13\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'start-with-value="13"'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1604,10 +1614,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'end-with-value=\"\" start-with-value=\"13\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'end-with-value="" start-with-value="13"'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1616,9 +1626,9 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-video '
-            'end-with-value=\"11\" start-with-value=\"9\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            'end-with-value="11" start-with-value="9"'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1626,10 +1636,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"not valid\" '
-            'end-with-value=\"11\" start-with-value=\"9\"'
-            ' video_id-with-value=\"&amp;quot;Ntcw0H0hwPU&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="not valid" '
+            'end-with-value="11" start-with-value="9"'
+            ' video_id-with-value="&amp;quot;Ntcw0H0hwPU&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1638,8 +1648,8 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'end-with-value=\"11\" start-with-value=\"9\">'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'end-with-value="11" start-with-value="9">'
             '</oppia-noninteractive-video>'
         )
         self._assert_validation_error(
@@ -1648,10 +1658,10 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         )
 
         self.state.content.html = (
-            '<oppia-noninteractive-video autoplay-with-value=\"true\" '
-            'end-with-value=\"11\" start-with-value=\"9\"'
-            ' video_id-with-value=\"&amp;quot;&amp;'
-            'quot;\"></oppia-noninteractive-video>'
+            '<oppia-noninteractive-video autoplay-with-value="true" '
+            'end-with-value="11" start-with-value="9"'
+            ' video_id-with-value="&amp;quot;&amp;'
+            'quot;"></oppia-noninteractive-video>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1662,7 +1672,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         """Validate Link tag."""
         self.state.content.html = (
             '<oppia-noninteractive-link '
-            'url-with-value=\"&amp;quot;http://www.example.com&amp;quot;\">'
+            'url-with-value="&amp;quot;http://www.example.com&amp;quot;">'
             '</oppia-noninteractive-link>'
         )
         self._assert_validation_error(
@@ -1672,7 +1682,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-link'
-            ' text-with-value=\"&amp;quot;something&amp;quot;\">'
+            ' text-with-value="&amp;quot;something&amp;quot;">'
             '</oppia-noninteractive-link>'
         )
         self._assert_validation_error(
@@ -1682,8 +1692,8 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-link'
-            ' text-with-value=\"&amp;quot;something&amp;quot;\"'
-            ' url-with-value=\"\"></oppia-noninteractive-link>'
+            ' text-with-value="&amp;quot;something&amp;quot;"'
+            ' url-with-value=""></oppia-noninteractive-link>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1715,7 +1725,7 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-math'
-            ' math_content-with-value=\"\"></oppia-noninteractive-math>'
+            ' math_content-with-value=""></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1725,8 +1735,8 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-math math_content-with-value='
-            '\"{&amp;quot;svg_filename&amp;quot;:&amp;quot;'
-            'mathImg.svgas&amp;quot;}\"></oppia-noninteractive-math>'
+            '"{&amp;quot;svg_filename&amp;quot;:&amp;quot;'
+            'mathImg.svgas&amp;quot;}"></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1735,20 +1745,19 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-math math_content-with-value='
-            '\"{&amp;quot;raw_latex&amp;quot;:&amp;quot;'
+            '"{&amp;quot;raw_latex&amp;quot;:&amp;quot;'
             '&amp;quot;,&amp;quot;svg_filename&amp;quot;:&amp;quot;'
-            'mathImg.svgas&amp;quot;}\"></oppia-noninteractive-math>'
+            'mathImg.svgas&amp;quot;}"></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
-            'Math tag \'raw_latex-with-value\' attribute '
-            'should not be empty.',
+            'Math tag \'raw_latex-with-value\' attribute should not be empty.',
         )
 
         self.state.content.html = (
             '<oppia-noninteractive-math math_content-with-value='
-            '\"{&amp;quot;raw_latex&amp;quot;:&amp;quot;not empty'
-            '&amp;quot;}\"></oppia-noninteractive-math>'
+            '"{&amp;quot;raw_latex&amp;quot;:&amp;quot;not empty'
+            '&amp;quot;}"></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1757,9 +1766,9 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-math math_content-with-value='
-            '\"{&amp;quot;raw_latex&amp;quot;:&amp;quot;something'
+            '"{&amp;quot;raw_latex&amp;quot;:&amp;quot;something'
             '&amp;quot;,&amp;quot;svg_filename&amp;quot;:&amp;quot;'
-            '&amp;quot;}\"></oppia-noninteractive-math>'
+            '&amp;quot;}"></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -1769,9 +1778,9 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
 
         self.state.content.html = (
             '<oppia-noninteractive-math math_content-with-value='
-            '\"{&amp;quot;raw_latex&amp;quot;:&amp;quot;something'
+            '"{&amp;quot;raw_latex&amp;quot;:&amp;quot;something'
             '&amp;quot;,&amp;quot;svg_filename&amp;quot;:&amp;quot;'
-            'image.png&amp;quot;}\"></oppia-noninteractive-math>'
+            'image.png&amp;quot;}"></oppia-noninteractive-math>'
         )
         self._assert_validation_error(
             self.new_exploration,
@@ -2208,9 +2217,9 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
         state.interaction.customization_args[
             'allowNonzeroIntegerPart'
         ].value = False
-        state.interaction.customization_args['allowImproperFraction'].value = (
-            False
-        )
+        state.interaction.customization_args[
+            'allowImproperFraction'
+        ].value = False
         state.interaction.customization_args['requireSimplestForm'].value = True
         rule_specs = state.interaction.answer_groups[0].rule_specs
 
@@ -2249,9 +2258,9 @@ class ExplorationDomainUnitTests(test_utils.GenericTestBase):
             self.new_exploration.validate(strict=True)
         rule_specs.remove(rule_specs[1])
 
-        state.interaction.customization_args['allowImproperFraction'].value = (
-            True
-        )
+        state.interaction.customization_args[
+            'allowImproperFraction'
+        ].value = True
         with self.assertRaisesRegex(
             utils.ValidationError,
             'The rule \'1\' of answer group \'0\' has '
@@ -4758,9 +4767,7 @@ title: Title
             objective='Exploration Objective',
         )
         exploration.tags = ['tag1', 'tag2']
-        translatable_contents = (
-            exploration.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        translatable_contents = exploration.get_translatable_contents_collection().content_id_to_translatable_content
         self.assertNotIn(
             feconf.EXPLORATION_TITLE_CONTENT_ID, translatable_contents
         )
@@ -4786,9 +4793,7 @@ title: Title
             objective='Exploration Objective',
         )
         exploration.tags = ['tag1', 'tag2']
-        translatable_contents = (
-            exploration.get_translatable_contents_collection().content_id_to_translatable_content
-        )
+        translatable_contents = exploration.get_translatable_contents_collection().content_id_to_translatable_content
 
         self.assertIn(
             feconf.EXPLORATION_TITLE_CONTENT_ID, translatable_contents
@@ -4864,7 +4869,6 @@ title: Title
 
 
 class ExplorationSummaryTests(test_utils.GenericTestBase):
-
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
@@ -5282,8 +5286,7 @@ class YamlCreationUnitTests(test_utils.GenericTestBase):
     """Test creation of explorations from YAML files."""
 
     SAMPLE_YAML_CONTENT: str = (
-        (
-            """author_notes: ''
+        """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: Category
@@ -5355,14 +5358,12 @@ tags: []
 title: Title
 version: 0
 """
-        )
-        % (
-            feconf.DEFAULT_INIT_STATE_NAME,
-            exp_domain.Exploration.CURRENT_EXP_SCHEMA_VERSION,
-            feconf.DEFAULT_INIT_STATE_NAME,
-            feconf.DEFAULT_INIT_STATE_NAME,
-            feconf.CURRENT_STATE_SCHEMA_VERSION,
-        )
+    ) % (
+        feconf.DEFAULT_INIT_STATE_NAME,
+        exp_domain.Exploration.CURRENT_EXP_SCHEMA_VERSION,
+        feconf.DEFAULT_INIT_STATE_NAME,
+        feconf.DEFAULT_INIT_STATE_NAME,
+        feconf.CURRENT_STATE_SCHEMA_VERSION,
     )
 
     YAML_CONTENT_INVALID_SCHEMA_VERSION: Final = """author_notes: ''
@@ -8765,8 +8766,7 @@ version: 0
 
         # pylint: disable=single-line-pragma
         # pylint: disable=line-too-long
-        sample_yaml_content_for_cont_and_end_interac_1: str = (
-            """author_notes: ''
+        sample_yaml_content_for_cont_and_end_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -8869,12 +8869,10 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
         # pylint: disable=single-line-pragma
         # pylint: disable=line-too-long
-        latest_sample_yaml_content_for_cont_and_end_interac_1: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_cont_and_end_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -8951,7 +8949,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_cont_and_end_interac_1
@@ -8961,8 +8958,7 @@ version: 0
             latest_sample_yaml_content_for_cont_and_end_interac_1,
         )
 
-        sample_yaml_content_for_cont_and_end_interac_2: str = (
-            """author_notes: ''
+        sample_yaml_content_for_cont_and_end_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -9049,10 +9045,8 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
-        latest_sample_yaml_content_for_cont_and_end_interac_2: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_cont_and_end_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -9124,7 +9118,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_cont_and_end_interac_2
@@ -9438,8 +9431,7 @@ title: ''
 
         # pylint: disable=single-line-pragma
         # pylint: disable=line-too-long
-        latest_sample_yaml_content_for_numeric_interac: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_numeric_interac: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -9582,7 +9574,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_numeric_interac
@@ -9846,8 +9837,7 @@ tags: []
 title: ''
 """
 
-        latest_sample_yaml_content_for_fraction_interac: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_fraction_interac: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -9998,7 +9988,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_fraction_interac
@@ -10133,8 +10122,7 @@ tags: []
 title: ''
 """
 
-        latest_sample_yaml_content_for_fraction_interac_2: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_fraction_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -10229,7 +10217,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_fraction_interac_2
@@ -10246,8 +10233,7 @@ version: 0
         data from version less than 58.
         """
 
-        sample_yaml_content_for_multiple_choice_interac: str = (
-            """author_notes: ''
+        sample_yaml_content_for_multiple_choice_interac: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -10417,10 +10403,8 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
-        latest_sample_yaml_content_for_multiple_choice_interac: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_multiple_choice_interac: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -10527,7 +10511,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_multiple_choice_interac
@@ -10546,8 +10529,7 @@ version: 0
 
         # pylint: disable=single-line-pragma
         # pylint: disable=line-too-long
-        sample_yaml_content_for_item_selection_interac_1: str = (
-            """author_notes: ''
+        sample_yaml_content_for_item_selection_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -10708,12 +10690,10 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
         # pylint: disable=single-line-pragma
         # pylint: disable=line-too-long
-        latest_sample_yaml_content_for_item_selection_interac_1: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_item_selection_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -10845,7 +10825,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_item_selection_interac_1
@@ -10855,8 +10834,7 @@ version: 0
             latest_sample_yaml_content_for_item_selection_interac_1,
         )
 
-        sample_yaml_content_for_item_selection_interac_2: str = (
-            """author_notes: ''
+        sample_yaml_content_for_item_selection_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11052,10 +11030,8 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
-        latest_sample_yaml_content_for_item_selection_interac_2: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_item_selection_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11157,7 +11133,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_item_selection_interac_2
@@ -11167,8 +11142,7 @@ version: 0
             latest_sample_yaml_content_for_item_selection_interac_2,
         )
 
-        sample_yaml_content_for_item_selection_interac_3: str = (
-            """author_notes: ''
+        sample_yaml_content_for_item_selection_interac_3: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11307,10 +11281,8 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
-        latest_sample_yaml_content_for_item_selection_interac_3: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_item_selection_interac_3: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11407,7 +11379,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_item_selection_interac_3
@@ -11417,8 +11388,7 @@ version: 0
             latest_sample_yaml_content_for_item_selection_interac_3,
         )
 
-        sample_yaml_content_for_item_selection_interac_4: str = (
-            """author_notes: ''
+        sample_yaml_content_for_item_selection_interac_4: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11529,10 +11499,8 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
-        latest_sample_yaml_content_for_item_selection_interac_4: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_item_selection_interac_4: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11624,7 +11592,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_item_selection_interac_4
@@ -11641,8 +11608,7 @@ version: 0
         data from version less than 58.
         """
 
-        sample_yaml_content_for_drag_and_drop_interac_1: str = (
-            """author_notes: ''
+        sample_yaml_content_for_drag_and_drop_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11862,10 +11828,8 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
-        latest_sample_yaml_content_for_drag_and_drop_interac_1: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_drag_and_drop_interac_1: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -11983,7 +11947,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_drag_and_drop_interac_1
         )
@@ -11992,8 +11955,7 @@ version: 0
             latest_sample_yaml_content_for_drag_and_drop_interac_1,
         )
 
-        sample_yaml_content_for_drag_and_drop_interac_2: str = (
-            """author_notes: ''
+        sample_yaml_content_for_drag_and_drop_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -12137,10 +12099,8 @@ states_schema_version: 52
 tags: []
 title: ''
 """
-        )
 
-        latest_sample_yaml_content_for_drag_and_drop_interac_2: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_drag_and_drop_interac_2: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -12255,7 +12215,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_drag_and_drop_interac_2
@@ -12265,8 +12224,7 @@ version: 0
             latest_sample_yaml_content_for_drag_and_drop_interac_2,
         )
 
-        sample_yaml_content_for_drag_and_drop_interac_3: str = (
-            """author_notes: ''
+        sample_yaml_content_for_drag_and_drop_interac_3: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -12416,10 +12374,8 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
-        latest_sample_yaml_content_for_drag_and_drop_interac_3: str = (
-            """author_notes: ''
+        latest_sample_yaml_content_for_drag_and_drop_interac_3: str = """author_notes: ''
 auto_tts_enabled: false
 blurb: ''
 category: ''
@@ -12522,7 +12478,6 @@ tags: []
 title: ''
 version: 0
 """
-        )
 
         exploration = exp_domain.Exploration.from_yaml(
             'eid', sample_yaml_content_for_drag_and_drop_interac_3
@@ -19669,7 +19624,6 @@ class ExplorationChangesMergeabilityUnitTests(
 
 
 class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
-
     def _require_metadata_properties_to_be_synced(self) -> None:
         """Raises error if there is a new metadata property in the Exploration
         object and it is not added in the ExplorationMetadata domain object.
@@ -19805,8 +19759,9 @@ class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
             'constants.NON_METADATA_PROPERTIES if you don\'t want '
             'to use this as a metadata property.'
         )
-        with swapped_metadata_properties, self.assertRaisesRegex(
-            Exception, error_message
+        with (
+            swapped_metadata_properties,
+            self.assertRaisesRegex(Exception, error_message),
         ):
             self._require_metadata_properties_to_be_synced()
 
@@ -19837,14 +19792,14 @@ class ExplorationMetadataDomainUnitTests(test_utils.GenericTestBase):
             'new property in the ExplorationMetadata domain object '
             'also.' % ('new_property')
         )
-        with swapped_metadata_properties, self.assertRaisesRegex(
-            Exception, error_message
+        with (
+            swapped_metadata_properties,
+            self.assertRaisesRegex(Exception, error_message),
         ):
             self._require_metadata_properties_to_be_synced()
 
 
 class MetadataVersionHistoryDomainUnitTests(test_utils.GenericTestBase):
-
     def test_metadata_version_history_gets_created(self) -> None:
         expected_dict = {
             'last_edited_version_number': 1,
@@ -19874,7 +19829,6 @@ class MetadataVersionHistoryDomainUnitTests(test_utils.GenericTestBase):
 
 
 class ExplorationVersionHistoryUnitTests(test_utils.GenericTestBase):
-
     def test_exploration_version_history_gets_created(self) -> None:
         state_version_history_dict = {
             'state 1': state_domain.StateVersionHistory(
@@ -19978,7 +19932,9 @@ class OldVersionExploration(translation_domain.BaseTranslatableObject):
         # dictionary representation of domain object (OldVersionExploration)
         # that assign with SerializableExplorationDict to put in cache for
         # testing purpose.
-        exploration_dict: exp_domain.SerializableExplorationDict = self.to_dict()  # type: ignore[assignment]
+        exploration_dict: exp_domain.SerializableExplorationDict = (
+            self.to_dict()  # type: ignore[assignment]
+        )
         exploration_dict['version'] = self.version
         return json.dumps(exploration_dict)
 

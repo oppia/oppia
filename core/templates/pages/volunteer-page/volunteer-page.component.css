@@ -132,7 +132,6 @@
 .volunteer-page .mat-tab-label-container {
   display: flex;
   gap: 12px;
-  -ms-overflow-style: none;
   overflow-x: auto;
   padding: 8px;
   white-space: nowrap;

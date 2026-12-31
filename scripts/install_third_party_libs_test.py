@@ -308,15 +308,17 @@ class InstallThirdPartyLibsTests(test_utils.GenericTestBase):
 class InstallRedisTests(test_utils.GenericTestBase):
     """Test the methods for installing Redis."""
 
-    def test_install_redis_cli_function_calls(self) -> None:
-        check_function_calls = {
-            'subprocess_call_is_called': False,
-            'download_and_untar_files_is_called': False,
-        }
-        expected_check_function_calls = {
-            'subprocess_call_is_called': True,
-            'download_and_untar_files_is_called': True,
-        }
+    def setUp(self) -> None:
+        super().setUp()
+        self.check_call_commands: List[List[str]] = []
+
+    def _run_install_redis_cli(
+        self,
+        fail_map: Dict[Tuple[str, ...], BaseException],
+    ) -> Tuple[bool, List[List[str]]]:
+        """Runs install_redis_cli with mocked subprocess and download calls."""
+        download_called = False
+        self.check_call_commands = []
 
         def mock_download_and_untar_files(
             unused_source_url: str,
@@ -324,30 +326,111 @@ class InstallRedisTests(test_utils.GenericTestBase):
             unused_tar_root_name: str,
             unused_target_root_name: str,
         ) -> None:
-            check_function_calls['download_and_untar_files_is_called'] = True
+            nonlocal download_called
+            download_called = True
 
-        def mock_call(  # pylint: disable=unused-argument
-            unused_cmd_tokens: List[str], **kwargs: str
-        ) -> Ret:
-            check_function_calls['subprocess_call_is_called'] = True
+        def mock_check_call(cmd_tokens: List[str], **unused_kwargs: int) -> int:
+            self.check_call_commands.append(cmd_tokens)
+            err = fail_map.get(tuple(cmd_tokens))
+            if err is not None:
+                raise err
+            return 0
 
-            # The first subprocess.call() in install_redis_cli needs to throw an
-            # exception so that the script can execute the installation pathway.
-            if unused_cmd_tokens == [common.REDIS_SERVER_PATH, '--version']:
-                raise OSError('redis-server: command not found')
-
-            return Ret()
-
-        swap_call = self.swap(subprocess, 'call', mock_call)
+        swap_check_call = self.swap(subprocess, 'check_call', mock_check_call)
         untar_files_swap = self.swap(
             install_third_party_libs,
             'download_and_untar_files',
             mock_download_and_untar_files,
         )
-        with swap_call, untar_files_swap:
+        with swap_check_call, untar_files_swap:
             install_third_party_libs.install_redis_cli()
 
-        self.assertEqual(check_function_calls, expected_check_function_calls)
+        return download_called, self.check_call_commands
+
+    def test_install_redis_cli_function_calls(self) -> None:
+        download_called, commands = self._run_install_redis_cli(
+            {(common.REDIS_SERVER_PATH, '--version'): OSError('not found')}
+        )
+        self.assertTrue(download_called)
+        self.assertEqual(
+            commands,
+            [
+                [common.REDIS_SERVER_PATH, '--version'],
+                ['make'],
+                ['chmod', '+x', common.REDIS_SERVER_PATH],
+                ['chmod', '+x', common.REDIS_CLI_PATH],
+            ],
+        )
+
+    def test_install_redis_cli_skips_when_both_executables_pass(self) -> None:
+        download_called, commands = self._run_install_redis_cli({})
+        self.assertFalse(download_called)
+        self.assertEqual(
+            commands,
+            [
+                [common.REDIS_SERVER_PATH, '--version'],
+                [common.REDIS_CLI_PATH, '--version'],
+            ],
+        )
+
+    def test_install_redis_cli_reinstalls_when_redis_cli_fails(self) -> None:
+        redis_cli_cmd = (common.REDIS_CLI_PATH, '--version')
+        for error in (
+            OSError('not found'),
+            subprocess.CalledProcessError(1, list(redis_cli_cmd)),
+        ):
+            with self.subTest(error=error):
+                download_called, commands = self._run_install_redis_cli(
+                    {redis_cli_cmd: error}
+                )
+                self.assertTrue(download_called)
+                self.assertEqual(
+                    commands,
+                    [
+                        [common.REDIS_SERVER_PATH, '--version'],
+                        [common.REDIS_CLI_PATH, '--version'],
+                        ['make'],
+                        ['chmod', '+x', common.REDIS_SERVER_PATH],
+                        ['chmod', '+x', common.REDIS_CLI_PATH],
+                    ],
+                )
+
+    def test_install_redis_cli_raises_when_make_fails(self) -> None:
+        with self.assertRaisesRegex(
+            subprocess.CalledProcessError, 'returned non-zero exit status 2'
+        ):
+            self._run_install_redis_cli(
+                {
+                    (common.REDIS_SERVER_PATH, '--version'): OSError(),
+                    ('make',): subprocess.CalledProcessError(2, ['make']),
+                }
+            )
+        self.assertEqual(
+            self.check_call_commands,
+            [[common.REDIS_SERVER_PATH, '--version'], ['make']],
+        )
+
+    def test_install_redis_cli_raises_when_chmod_fails(self) -> None:
+        chmod_cmd = ('chmod', '+x', common.REDIS_SERVER_PATH)
+        with self.assertRaisesRegex(
+            subprocess.CalledProcessError, 'returned non-zero exit status 1'
+        ):
+            self._run_install_redis_cli(
+                {
+                    (common.REDIS_SERVER_PATH, '--version'): OSError(),
+                    chmod_cmd: subprocess.CalledProcessError(
+                        1, list(chmod_cmd)
+                    ),
+                }
+            )
+        self.assertEqual(
+            self.check_call_commands,
+            [
+                [common.REDIS_SERVER_PATH, '--version'],
+                ['make'],
+                ['chmod', '+x', common.REDIS_SERVER_PATH],
+            ],
+        )
 
 
 class SetupTests(test_utils.GenericTestBase):
@@ -443,8 +526,13 @@ class SetupTests(test_utils.GenericTestBase):
         version_swap = self.swap(
             sys, 'version_info', version_info(major=3, minor=4, micro=12)
         )
-        with print_swap, uname_swap, version_swap, self.assertRaisesRegex(
-            Exception, 'No suitable python version found.'
+        with (
+            print_swap,
+            uname_swap,
+            version_swap,
+            self.assertRaisesRegex(
+                Exception, 'No suitable python version found.'
+            ),
         ):
             install_third_party_libs.test_python_version()
         self.assertEqual(print_arr, [])
@@ -641,9 +729,13 @@ class SetupTests(test_utils.GenericTestBase):
 
         with self.test_py_swap, os_name_swap:
             with self.rename_swap, self.exists_false_swap:
-                with self.assertRaisesRegex(
-                    Exception, 'System\'s Operating System is not compatible.'
-                ), self.is_x64_architecture_true_swap:
+                with (
+                    self.assertRaisesRegex(
+                        Exception,
+                        'System\'s Operating System is not compatible.',
+                    ),
+                    self.is_x64_architecture_true_swap,
+                ):
                     install_third_party_libs.main()
 
     def test_if_node_is_already_installed_then_skip_installation(self) -> None:
@@ -709,8 +801,9 @@ class SetupTests(test_utils.GenericTestBase):
         os_name_swap = self.swap(common, 'OS_NAME', 'Solaris')
 
         with self.exists_false_swap, self.is_x64_architecture_true_swap:
-            with os_name_swap, self.assertRaisesRegex(
-                Exception, 'Unsupported OS'
+            with (
+                os_name_swap,
+                self.assertRaisesRegex(Exception, 'Unsupported OS'),
             ):
                 install_third_party_libs.install_playwright_node()
 
@@ -833,9 +926,7 @@ class GoogleCloudSdkInstallationTests(test_utils.GenericTestBase):
         def mock_close(unused_self: str) -> None:
             self.check_function_calls['close_is_called'] = True
 
-        def mock_copytree(
-            unused_src: str, unused_dst: str
-        ) -> None:  # pylint: disable=unused-argument
+        def mock_copytree(unused_src: str, unused_dst: str) -> None:  # pylint: disable=unused-argument
             self.check_function_calls['copytree_is_called'] = True
 
         def mock_isdir(path: str) -> bool:

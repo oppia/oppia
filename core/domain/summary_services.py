@@ -337,7 +337,8 @@ def get_learner_collection_dict_by_id(
     # difference in types, MyPy throws an error. Thus, to avoid the error,
     # we used ignore here.
     collection_dict['nodes'] = [
-        node.to_dict() for node in collection.nodes  # type: ignore[misc]
+        node.to_dict()  # type: ignore[misc]
+        for node in collection.nodes
     ]
 
     collection_dict['playthrough_dict'] = {
@@ -612,9 +613,9 @@ def get_displayable_exp_summary_dicts(
     )
     view_counts = [exp_stats.num_starts for exp_stats in exp_stats_list]
 
-    entity_translations_map: Dict[str, translation_domain.EntityTranslation] = (
-        {}
-    )
+    entity_translations_map: Dict[
+        str, translation_domain.EntityTranslation
+    ] = {}
     if (
         display_in_language_code
         and display_in_language_code != constants.DEFAULT_LANGUAGE_CODE
@@ -659,86 +660,83 @@ def get_displayable_exp_summary_dicts(
     displayable_exp_summaries = []
 
     for ind, exploration_summary in enumerate(exploration_summaries):
-        if exploration_summary:
-            translated_values: Dict[str, str] = {}
-            translated_metadata_fields: List[str] = []
-            tags = list(exploration_summary.tags)
+        translated_values: Dict[str, str] = {}
+        translated_metadata_fields: List[str] = []
+        tags = list(exploration_summary.tags)
 
-            entity_translation = entity_translations_map.get(
-                exploration_summary.id
-            )
-            if entity_translation is not None:
-                for (
-                    field_name,
-                    content_id,
-                ) in EXPLORATION_SUMMARY_FIELD_TO_CONTENT_ID.items():
-                    translated_value = _get_up_to_date_translation(
-                        entity_translation, content_id
-                    )
-                    if translated_value is not None:
-                        translated_values[field_name] = translated_value
-                        translated_metadata_fields.append(field_name)
+        entity_translation = entity_translations_map.get(exploration_summary.id)
+        if entity_translation is not None:
+            for (
+                field_name,
+                content_id,
+            ) in EXPLORATION_SUMMARY_FIELD_TO_CONTENT_ID.items():
+                translated_value = _get_up_to_date_translation(
+                    entity_translation, content_id
+                )
+                if translated_value is not None:
+                    translated_values[field_name] = translated_value
+                    translated_metadata_fields.append(field_name)
 
-                # Tag content IDs are index based, matching how they are
-                # generated in Exploration.get_translatable_contents_collection.
-                for tag_idx, _ in enumerate(exploration_summary.tags):
-                    translated_tag = _get_up_to_date_translation(
-                        entity_translation,
-                        f'{feconf.EXPLORATION_TAG_CONTENT_ID_PREFIX}_{tag_idx}',
-                    )
-                    if translated_tag is not None:
-                        tags[tag_idx] = translated_tag
-                if tags != exploration_summary.tags:
-                    translated_metadata_fields.append(
-                        EXPLORATION_SUMMARY_TAGS_FIELD
-                    )
+            # Tag content IDs are index based, matching how they are
+            # generated in Exploration.get_translatable_contents_collection.
+            for tag_idx, _ in enumerate(exploration_summary.tags):
+                translated_tag = _get_up_to_date_translation(
+                    entity_translation,
+                    f'{feconf.EXPLORATION_TAG_CONTENT_ID_PREFIX}_{tag_idx}',
+                )
+                if translated_tag is not None:
+                    tags[tag_idx] = translated_tag
+            if tags != exploration_summary.tags:
+                translated_metadata_fields.append(
+                    EXPLORATION_SUMMARY_TAGS_FIELD
+                )
 
-            summary_dict: DisplayableExplorationSummaryDict = {
-                'id': exploration_summary.id,
-                'title': translated_values.get(
-                    EXPLORATION_SUMMARY_TITLE_FIELD, exploration_summary.title
-                ),
-                'activity_type': constants.ACTIVITY_TYPE_EXPLORATION,
-                'category': translated_values.get(
-                    EXPLORATION_SUMMARY_CATEGORY_FIELD,
-                    exploration_summary.category,
-                ),
-                'created_on_msec': utils.get_time_in_millisecs(
-                    exploration_summary.exploration_model_created_on
-                ),
-                'objective': translated_values.get(
-                    EXPLORATION_SUMMARY_OBJECTIVE_FIELD,
-                    exploration_summary.objective,
-                ),
-                'language_code': exploration_summary.language_code,
-                'last_updated_msec': utils.get_time_in_millisecs(
-                    exploration_summary.exploration_model_last_updated
-                ),
-                'human_readable_contributors_summary': (
-                    get_human_readable_contributors_summary(
-                        exploration_summary.contributors_summary
-                    )
-                ),
-                'status': exploration_summary.status,
-                'ratings': exploration_summary.ratings,
-                'community_owned': exploration_summary.community_owned,
-                'tags': tags,
-                'thumbnail_icon_url': utils.get_thumbnail_icon_url_for_category(
-                    exploration_summary.category
-                ),
-                'thumbnail_bg_color': utils.get_hex_color_for_category(
-                    exploration_summary.category
-                ),
-                'num_views': view_counts[ind],
-                'visited_checkpoints_count': 0,
-                'total_checkpoints_count': 0,
-                # Clients fall back to their own hardcoded translation bundles
-                # for the fields that are not listed here, so the list has to
-                # say which values actually came back translated.
-                'translated_metadata_fields': translated_metadata_fields,
-            }
+        summary_dict: DisplayableExplorationSummaryDict = {
+            'id': exploration_summary.id,
+            'title': translated_values.get(
+                EXPLORATION_SUMMARY_TITLE_FIELD, exploration_summary.title
+            ),
+            'activity_type': constants.ACTIVITY_TYPE_EXPLORATION,
+            'category': translated_values.get(
+                EXPLORATION_SUMMARY_CATEGORY_FIELD,
+                exploration_summary.category,
+            ),
+            'created_on_msec': utils.get_time_in_millisecs(
+                exploration_summary.exploration_model_created_on
+            ),
+            'objective': translated_values.get(
+                EXPLORATION_SUMMARY_OBJECTIVE_FIELD,
+                exploration_summary.objective,
+            ),
+            'language_code': exploration_summary.language_code,
+            'last_updated_msec': utils.get_time_in_millisecs(
+                exploration_summary.exploration_model_last_updated
+            ),
+            'human_readable_contributors_summary': (
+                get_human_readable_contributors_summary(
+                    exploration_summary.contributors_summary
+                )
+            ),
+            'status': exploration_summary.status,
+            'ratings': exploration_summary.ratings,
+            'community_owned': exploration_summary.community_owned,
+            'tags': tags,
+            'thumbnail_icon_url': utils.get_thumbnail_icon_url_for_category(
+                exploration_summary.category
+            ),
+            'thumbnail_bg_color': utils.get_hex_color_for_category(
+                exploration_summary.category
+            ),
+            'num_views': view_counts[ind],
+            'visited_checkpoints_count': 0,
+            'total_checkpoints_count': 0,
+            # Clients fall back to their own hardcoded translation bundles
+            # for the fields that are not listed here, so the list has to
+            # say which values actually came back translated.
+            'translated_metadata_fields': translated_metadata_fields,
+        }
 
-            displayable_exp_summaries.append(summary_dict)
+        displayable_exp_summaries.append(summary_dict)
 
     return displayable_exp_summaries
 
@@ -773,9 +771,9 @@ def _get_displayable_collection_summary_dicts(
             'title': u'Exploration 2 Albert title',
         }, ]
     """
-    displayable_collection_summaries: List[DisplayableCollectionSummaryDict] = (
-        []
-    )
+    displayable_collection_summaries: List[
+        DisplayableCollectionSummaryDict
+    ] = []
     for collection_summary in collection_summaries:
         if collection_summary and collection_summary.status != (
             rights_domain.ACTIVITY_STATUS_PRIVATE
@@ -871,9 +869,7 @@ def get_library_groups(
             collection_models.CollectionSummaryModel
         ] = collection_query.order(
             -collection_models.CollectionSummaryModel.collection_model_last_updated
-        ).fetch(
-            8
-        )
+        ).fetch(8)
         collection_summaries = [
             collection_services.get_collection_summary_from_model(m)
             for m in collection_models_result
@@ -984,7 +980,6 @@ def check_activity_id_validity(
     private_collection_ids = []
 
     for activities_info in activity_summaries_by_type:
-
         # If the activity is an Exploration.
         if activities_info['type'] == constants.ACTIVITY_TYPE_EXPLORATION:
             for index, summary in enumerate(activities_info['summaries']):

@@ -42,7 +42,7 @@ test.describe('Question Submitter', function () {
     );
 
     // Create a skill and link it to a Topic.
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdmin.createTopic('Test Topic 1', 'test-topic-one', true);
     await curriculumAdmin.createSkillForTopic(
       'Test Skill 1',
@@ -51,7 +51,7 @@ test.describe('Question Submitter', function () {
     );
 
     // Add difficulty rubrics to the skill.
-    await curriculumAdmin.navigateToTopicsAndSkillsDashboardPageAsTopicManager();
+    await curriculumAdmin.navigateToTopicAndSkillsDashboardPage();
     await curriculumAdmin.openSkillEditor('Test Skill 1');
     await curriculumAdmin.updateRubric('Easy', 'This is for easy questions');
     await curriculumAdmin.updateRubric(

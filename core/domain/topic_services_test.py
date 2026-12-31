@@ -25,9 +25,11 @@ from unittest import mock
 from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
+    exp_domain,
     exp_services,
     feature_flag_services,
     fs_services,
+    opportunity_services,
     question_domain,
     question_services,
     rights_manager,
@@ -45,6 +47,8 @@ from core.domain import (
     topic_fetchers,
     topic_services,
     translation_domain,
+    translation_fetchers,
+    translation_services,
     user_services,
 )
 from core.platform import models
@@ -56,8 +60,15 @@ MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import opportunity_models, topic_models
 
-opportunity_models, topic_models, story_models = models.Registry.import_models(
-    [models.Names.OPPORTUNITY, models.Names.TOPIC, models.Names.STORY]
+opportunity_models, suggestion_models, topic_models, story_models = (
+    models.Registry.import_models(
+        [
+            models.Names.OPPORTUNITY,
+            models.Names.SUGGESTION,
+            models.Names.TOPIC,
+            models.Names.STORY,
+        ]
+    )
 )
 
 
@@ -137,6 +148,255 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.user_b = user_services.get_user_actions_info(self.user_id_b)
         self.user_admin = user_services.get_user_actions_info(
             self.user_id_admin
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+        ]
+    )
+    def test_topic_edit_carries_forward_and_invalidates_changed_translation(
+        self,
+    ) -> None:
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_MOVE_SKILL_ID_TO_SUBTOPIC,
+                        'old_subtopic_id': None,
+                        'new_subtopic_id': self.subtopic_id,
+                        'skill_id': 'skill_1',
+                    }
+                ),
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': (
+                            topic_domain.TOPIC_PROPERTY_SKILL_IDS_FOR_DIAGNOSTIC_TEST
+                        ),
+                        'old_value': self.test_list,
+                        'new_value': ['skill_1'],
+                    }
+                ),
+            ],
+            'Prepare topic for publishing.',
+        )
+        topic_services.publish_topic(self.TOPIC_ID, self.user_id_admin)
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        for content_id, translated_value in (
+            (feconf.TOPIC_NAME_CONTENT_ID, 'Translated name'),
+            (feconf.TOPIC_DESCRIPTION_CONTENT_ID, 'Translated description'),
+        ):
+            translation_services.add_new_translation(
+                feconf.TranslatableEntityType.TOPIC,
+                topic.id,
+                topic.version,
+                'hi',
+                content_id,
+                translation_domain.TranslatedContent(
+                    translated_value,
+                    translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                    False,
+                ),
+            )
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': topic_domain.TOPIC_PROPERTY_DESCRIPTION,
+                        'old_value': topic.description,
+                        'new_value': 'Updated description',
+                    }
+                )
+            ],
+            'Updated topic description.',
+        )
+
+        updated_topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        translations = translation_fetchers.get_entity_translation(
+            feconf.TranslatableEntityType.TOPIC,
+            self.TOPIC_ID,
+            updated_topic.version,
+            'hi',
+        ).translations
+        self.assertFalse(
+            translations[feconf.TOPIC_NAME_CONTENT_ID].needs_update
+        )
+        self.assertTrue(
+            translations[feconf.TOPIC_DESCRIPTION_CONTENT_ID].needs_update
+        )
+        opportunity = opportunity_models.TranslationOpportunityModel.get(
+            'topic.%s' % self.TOPIC_ID
+        )
+        self.assertEqual(opportunity.content_count, 2)
+        self.assertEqual(opportunity.translation_counts['hi'], 1)
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': topic_domain.TOPIC_PROPERTY_DESCRIPTION,
+                        'old_value': updated_topic.description,
+                        'new_value': '',
+                    }
+                )
+            ],
+            'Clear topic description.',
+        )
+        updated_topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        translations = translation_fetchers.get_entity_translation(
+            feconf.TranslatableEntityType.TOPIC,
+            self.TOPIC_ID,
+            updated_topic.version,
+            'hi',
+        ).translations
+        self.assertIn(feconf.TOPIC_NAME_CONTENT_ID, translations)
+        self.assertNotIn(feconf.TOPIC_DESCRIPTION_CONTENT_ID, translations)
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+        ]
+    )
+    def test_topic_edit_auto_rejects_pending_translation_suggestions(
+        self,
+    ) -> None:
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_MOVE_SKILL_ID_TO_SUBTOPIC,
+                        'old_subtopic_id': None,
+                        'new_subtopic_id': self.subtopic_id,
+                        'skill_id': 'skill_1',
+                    }
+                ),
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': (
+                            topic_domain.TOPIC_PROPERTY_SKILL_IDS_FOR_DIAGNOSTIC_TEST
+                        ),
+                        'old_value': self.test_list,
+                        'new_value': ['skill_1'],
+                    }
+                ),
+            ],
+            'Prepare topic for publishing.',
+        )
+        topic_services.publish_topic(self.TOPIC_ID, self.user_id_admin)
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        change_dict = {
+            'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+            'state_name': constants.DEFAULT_SUGGESTION_STATE_NAME,
+            'content_id': feconf.TOPIC_NAME_CONTENT_ID,
+            'language_code': 'hi',
+            'content_html': topic.name,
+            'translation_html': 'Translated topic name',
+            'data_format': 'unicode',
+        }
+        suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_TOPIC,
+            topic.id,
+            topic.version,
+            self.user_id_a,
+            change_dict,
+            'Topic name translation',
+        )
+        self.assertEqual(suggestion.status, suggestion_models.STATUS_IN_REVIEW)
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': topic_domain.TOPIC_PROPERTY_NAME,
+                        'old_value': topic.name,
+                        'new_value': 'Brand New Topic Name',
+                    }
+                )
+            ],
+            'Update topic name.',
+        )
+
+        updated_suggestion = suggestion_services.get_suggestion_by_id(
+            suggestion.suggestion_id
+        )
+        self.assertEqual(
+            updated_suggestion.status, suggestion_models.STATUS_REJECTED
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
+        ]
+    )
+    def test_new_topic_creates_metadata_translation_opportunity(self) -> None:
+        topic = self.save_new_topic(
+            'new_topic_translation',
+            self.user_id_admin,
+            name='New topic for translation',
+            description='New topic description',
+            url_fragment='new-topic-trans',
+        )
+        self.assertIsNone(
+            opportunity_models.TranslationOpportunityModel.get(
+                'topic.%s' % topic.id, strict=False
+            )
+        )
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_MOVE_SKILL_ID_TO_SUBTOPIC,
+                        'old_subtopic_id': None,
+                        'new_subtopic_id': self.subtopic_id,
+                        'skill_id': 'skill_1',
+                    }
+                ),
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                        'property_name': (
+                            topic_domain.TOPIC_PROPERTY_SKILL_IDS_FOR_DIAGNOSTIC_TEST
+                        ),
+                        'old_value': self.test_list,
+                        'new_value': ['skill_1'],
+                    }
+                ),
+            ],
+            'Prepare topic for publishing.',
+        )
+        topic_services.publish_topic(self.TOPIC_ID, self.user_id_admin)
+        opportunity = opportunity_models.TranslationOpportunityModel.get(
+            'topic.%s' % self.TOPIC_ID
+        )
+        self.assertEqual(opportunity.topic_ids, [self.TOPIC_ID])
+        self.assertEqual(opportunity.content_count, 2)
+
+        topic_services.unpublish_topic(self.TOPIC_ID, self.user_id_admin)
+        self.assertIsNone(
+            opportunity_models.TranslationOpportunityModel.get(
+                'topic.%s' % self.TOPIC_ID, strict=False
+            )
         )
 
     def test_raises_error_if_guest_user_trying_to_deassign_roles_from_topic(
@@ -473,13 +733,16 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         )
         story = story_fetchers.get_story_by_id(self.story_id_1)
 
-        with self.swap_to_always_return(
-            feature_flag_services, 'is_feature_flag_enabled', True
-        ), self.swap_with_checks(
-            topic_services,
-            'generate_topic_summary',
-            topic_services.generate_topic_summary,
-            expected_args=[(self.TOPIC_ID,)],
+        with (
+            self.swap_to_always_return(
+                feature_flag_services, 'is_feature_flag_enabled', True
+            ),
+            self.swap_with_checks(
+                topic_services,
+                'generate_topic_summary',
+                topic_services.generate_topic_summary,
+                expected_args=[(self.TOPIC_ID,)],
+            ),
         ):
             topic_services.update_story_and_topic_summary(
                 self.user_id_admin,
@@ -1856,9 +2119,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
                 {
                     'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
                     'property_name': (
-                        (
-                            subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
-                        )
+                        subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
                     ),
                     'old_value': '<p>New Value</p>',
                     'subtopic_id': 1,
@@ -2915,7 +3176,8 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
     @test_utils.enable_feature_flags(
         [
-            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS,
+            feature_flag_list.FeatureNames.ENABLE_TOPIC_METADATA_TRANSLATION_OPPORTUNITIES,
         ]
     )
     def test_delete_topic_with_new_models(self) -> None:
@@ -2962,6 +3224,12 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(model_6_before.content_count, 1)
 
         topic_services.delete_topic(self.user_id_admin, self.TOPIC_ID)
+
+        self.assertIsNone(
+            opportunity_models.TranslationOpportunityModel.get(
+                'topic.%s' % self.TOPIC_ID, strict=False
+            )
+        )
 
         model_5 = opportunity_models.TranslationOpportunityModel.get(
             'skill.skill_id_5', strict=False
@@ -4688,9 +4956,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
                 topic_summary = topic_fetchers.get_topic_summary_by_id(
                     self.TOPIC_ID
                 ).to_dict()
-                frontend_topic_summary: (
-                    topic_domain.FrontendTopicSummaryDict
-                ) = {
+                frontend_topic_summary: topic_domain.FrontendTopicSummaryDict = {
                     'id': topic_summary['id'],
                     'name': topic_summary['name'],
                     'url_fragment': topic_summary['url_fragment'],
@@ -4895,6 +5161,403 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
 
         self.assertEqual(topic_ids, [])
 
+    def test_update_subtopic_page_written_translations_leaves_page_as_is(
+        self,
+    ) -> None:
+        page_before = subtopic_page_services.get_subtopic_page_by_id(
+            self.TOPIC_ID, 1
+        )
+        changelist = [
+            subtopic_page_domain.SubtopicPageChange(
+                {
+                    'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                    'property_name': (
+                        subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_WRITTEN_TRANSLATIONS
+                    ),
+                    'old_value': {'translations_mapping': {}},
+                    'new_value': {'translations_mapping': {'content': {}}},
+                    'subtopic_id': 1,
+                }
+            )
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Updated written translations.',
+        )
+
+        page_after = subtopic_page_services.get_subtopic_page_by_id(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(
+            page_after.page_contents.to_dict(),
+            page_before.page_contents.to_dict(),
+        )
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
+    )
+    def test_update_study_guide_sections_heading_leaves_guide_as_is(
+        self,
+    ) -> None:
+        guide_before = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        changelist = [
+            study_guide_domain.StudyGuideChange(
+                {
+                    'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                    'property_name': (
+                        study_guide_domain.STUDY_GUIDE_PROPERTY_SECTIONS_HEADING
+                    ),
+                    'old_value': '',
+                    'new_value': 'New heading',
+                    'subtopic_id': 1,
+                }
+            )
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Updated study guide heading.',
+        )
+
+        guide_after = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(
+            [section.to_dict() for section in guide_after.sections],
+            [section.to_dict() for section in guide_before.sections],
+        )
+
+    def test_update_topic_story_references_property_leaves_topic_as_is(
+        self,
+    ) -> None:
+        topic_before = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        no_references: List[str] = []
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                    'property_name': (
+                        topic_domain.TOPIC_PROPERTY_CANONICAL_STORY_REFERENCES
+                    ),
+                    'old_value': no_references,
+                    'new_value': no_references,
+                }
+            )
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Updated story references.',
+        )
+
+        topic_after = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertEqual(
+            [
+                reference.to_dict()
+                for reference in topic_after.canonical_story_references
+            ],
+            [
+                reference.to_dict()
+                for reference in topic_before.canonical_story_references
+            ],
+        )
+        self.assertEqual(topic_after.version, topic_before.version + 1)
+
+    def test_update_topic_ignores_command_without_handler(self) -> None:
+        topic_before = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': (
+                        topic_domain.CMD_MIGRATE_STORY_REFERENCE_SCHEMA_TO_LATEST_VERSION
+                    ),
+                    'from_version': 1,
+                    'to_version': 1,
+                }
+            )
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Migrated story references.',
+        )
+
+        topic_after = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertEqual(topic_after.version, topic_before.version + 1)
+        self.assertEqual(topic_after.name, topic_before.name)
+
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
+    )
+    def test_update_subtopic_title_with_restructured_study_guides(
+        self,
+    ) -> None:
+        guide_before = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_UPDATE_SUBTOPIC_PROPERTY,
+                    'property_name': topic_domain.SUBTOPIC_PROPERTY_TITLE,
+                    'old_value': 'Title',
+                    'new_value': 'New Title',
+                    'subtopic_id': 1,
+                }
+            )
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Updated subtopic title.',
+        )
+
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertEqual(topic.subtopics[0].title, 'New Title')
+        # With restructured study guides, the guide heading is not synced
+        # from the subtopic title.
+        guide_after = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(guide_after.to_dict(), guide_before.to_dict())
+
+    def test_update_and_delete_subtopic_in_one_changelist(self) -> None:
+        changelist: List[
+            Union[
+                topic_domain.TopicChange,
+                subtopic_page_domain.SubtopicPageChange,
+            ]
+        ] = [
+            subtopic_page_domain.SubtopicPageChange(
+                {
+                    'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                    'property_name': (
+                        subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
+                    ),
+                    'old_value': {'html': '', 'content_id': 'content'},
+                    'new_value': {
+                        'html': '<p>New Value</p>',
+                        'content_id': 'content',
+                    },
+                    'subtopic_id': 1,
+                }
+            ),
+            topic_domain.TopicChange(
+                {'cmd': topic_domain.CMD_DELETE_SUBTOPIC, 'subtopic_id': 1}
+            ),
+        ]
+
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            changelist,
+            'Updated and deleted a subtopic.',
+        )
+
+        # The updated page and study guide are not saved again after the
+        # subtopic is deleted.
+        self.assertIsNone(
+            subtopic_page_services.get_subtopic_page_by_id(
+                self.TOPIC_ID, 1, strict=False
+            )
+        )
+        self.assertIsNone(
+            study_guide_services.get_study_guide_by_id(
+                self.TOPIC_ID, 1, strict=False
+            )
+        )
+
+    def test_superseding_skill_error_names_the_subtopic_that_has_it(
+        self,
+    ) -> None:
+        self.save_new_skill('supersede3', self.user_id)
+        self.save_new_skill('has_superseding3', self.user_id)
+        topic_id = topic_fetchers.get_new_topic_id()
+        subtopic_1 = topic_domain.Subtopic(
+            1, 'First', [], 'image.svg', '#FFFFFF', None, 'first-subtopic'
+        )
+        subtopic_2 = topic_domain.Subtopic(
+            2,
+            'Second',
+            ['has_superseding3'],
+            'image.svg',
+            '#FFFFFF',
+            None,
+            'second-subtopic',
+        )
+        self.save_new_topic(
+            topic_id,
+            self.user_id,
+            name='topic-supersede3',
+            description='desc',
+            url_fragment='supersede-three',
+            subtopics=[subtopic_1, subtopic_2],
+            next_subtopic_id=3,
+        )
+        skill_services.update_skill(
+            self.user_id,
+            'has_superseding3',
+            [
+                skill_domain.SkillChange(
+                    {
+                        'cmd': skill_domain.CMD_UPDATE_SKILL_PROPERTY,
+                        'property_name': (
+                            skill_domain.SKILL_PROPERTY_SUPERSEDING_SKILL_ID
+                        ),
+                        'old_value': '',
+                        'new_value': 'supersede3',
+                    }
+                )
+            ],
+            'Merging skill.',
+        )
+        update_changelist = [
+            topic_domain.TopicChange(
+                {
+                    'cmd': topic_domain.CMD_UPDATE_TOPIC_PROPERTY,
+                    'property_name': topic_domain.TOPIC_PROPERTY_DESCRIPTION,
+                    'old_value': 'desc',
+                    'new_value': 'updated desc',
+                }
+            )
+        ]
+
+        with self.assertRaisesRegex(
+            Exception,
+            'The skill \'has_superseding3\' in subtopic \'Second\' '
+            'has a superseding skill \'supersede3\'',
+        ):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id, topic_id, update_changelist, 'Update topic.'
+            )
+
+    def test_unpublish_story_moves_its_chapters_back_to_draft(self) -> None:
+        self._publish_story_chapters_with_explorations(
+            self.TOPIC_ID, self.story_id_1, ['exp_1']
+        )
+        story = story_fetchers.get_story_by_id(self.story_id_1)
+        self.assertEqual(
+            story.story_contents.nodes[0].status,
+            constants.STORY_NODE_STATUS_PUBLISHED,
+        )
+
+        topic_services.unpublish_story(
+            self.TOPIC_ID, self.story_id_1, self.user_id_admin
+        )
+
+        story = story_fetchers.get_story_by_id(self.story_id_1)
+        self.assertEqual(
+            story.story_contents.nodes[0].status,
+            constants.STORY_NODE_STATUS_DRAFT,
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.SERIAL_CHAPTER_LAUNCH_CURRICULUM_ADMIN_VIEW
+        ]
+    )
+    def test_republish_story_that_still_has_published_chapters(self) -> None:
+        self._publish_story_chapters_with_explorations(
+            self.TOPIC_ID, self.story_id_1, ['exp_1']
+        )
+        # With serial chapter launch, unpublishing the story keeps its
+        # chapters published.
+        topic_services.unpublish_story(
+            self.TOPIC_ID, self.story_id_1, self.user_id_admin
+        )
+        story = story_fetchers.get_story_by_id(self.story_id_1)
+        self.assertEqual(
+            story.story_contents.nodes[0].status,
+            constants.STORY_NODE_STATUS_PUBLISHED,
+        )
+
+        topic_services.publish_story(
+            self.TOPIC_ID, self.story_id_1, self.user_id_admin
+        )
+
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertTrue(topic.canonical_story_references[0].story_is_published)
+
+    def test_delete_topic_with_subtopic_without_study_guide(self) -> None:
+        # We create the topic and subtopic this way so that no study guide
+        # is created.
+        topic_id = topic_fetchers.get_new_topic_id()
+        topic = topic_domain.Topic.create_default_topic(
+            topic_id, 'Dummy Topic 2', 'dummy-topic-two', 'description', 'fragm'
+        )
+        topic.add_subtopic(1, 'Dummy Subtopic Title', 'dummysubtopic')
+        topic.update_meta_tag_content('dummy-meta')
+        topic_services.save_new_topic(self.user_id, topic)
+        subtopic_page_services.save_subtopic_page(
+            self.user_id,
+            subtopic_page_domain.SubtopicPage.create_default_subtopic_page(
+                1, topic_id
+            ),
+            'Added subtopic',
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                        'subtopic_id': 1,
+                        'title': 'Dummy Subtopic Title',
+                        'url_fragment': 'dummy-fragment',
+                    }
+                )
+            ],
+        )
+        self.assertFalse(
+            study_guide_services.does_study_guide_model_exist(topic_id, 1)
+        )
+
+        topic_services.delete_topic(self.user_id_admin, topic_id)
+
+        self.assertIsNone(
+            topic_fetchers.get_topic_by_id(topic_id, strict=False)
+        )
+        self.assertIsNone(
+            subtopic_page_services.get_subtopic_page_by_id(
+                topic_id, 1, strict=False
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_delete_topic_without_skills_with_new_models(self) -> None:
+        topic_id = topic_fetchers.get_new_topic_id()
+        self.save_new_topic(
+            topic_id,
+            self.user_id,
+            name='Topic Without Skills',
+            description='Description',
+            url_fragment='topic-no-skills',
+        )
+
+        with self.swap_with_call_counter(
+            opportunity_services, 'remove_topic_from_translation_opportunities'
+        ) as remove_topic_counter:
+            topic_services.delete_topic(self.user_id_admin, topic_id)
+
+        self.assertEqual(remove_topic_counter.times_called, 0)
+        self.assertIsNone(
+            topic_fetchers.get_topic_by_id(topic_id, strict=False)
+        )
+
 
 # TODO(#7009): Remove this mock class and the SubtopicMigrationTests class
 # once the actual functions for subtopic migrations are implemented.
@@ -4910,7 +5573,6 @@ class MockTopicObject(topic_domain.Topic):
 
 
 class SubtopicMigrationTests(test_utils.GenericTestBase):
-
     def test_migrate_subtopic_to_latest_schema(self) -> None:
         topic_services.create_new_topic_rights('topic_id', 'user_id_admin')
         commit_cmd = topic_domain.TopicChange(
@@ -4961,7 +5623,6 @@ class SubtopicMigrationTests(test_utils.GenericTestBase):
 
 
 class StoryReferenceMigrationTests(test_utils.GenericTestBase):
-
     def test_migrate_story_reference_to_latest_schema(self) -> None:
         topic_services.create_new_topic_rights('topic_id', 'user_id_admin')
         commit_cmd = topic_domain.TopicChange(

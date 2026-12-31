@@ -64,7 +64,6 @@ PADDING: Final = 1
 
 
 class HelperFunctionTests(test_utils.GenericTestBase):
-
     def test_load_template(self) -> None:
         oppia_root_path = os.path.join(
             'core', 'templates', 'pages', 'oppia-root'
@@ -96,7 +95,6 @@ class UniqueTemplateNamesTests(test_utils.GenericTestBase):
 
 
 class BaseHandlerTests(test_utils.GenericTestBase):
-
     TEST_LEARNER_EMAIL: Final = 'test.learner@example.com'
     TEST_LEARNER_USERNAME: Final = 'testlearneruser'
     TEST_CREATOR_EMAIL: Final = 'test.creator@example.com'
@@ -481,6 +479,7 @@ class BaseHandlerTests(test_utils.GenericTestBase):
         self.post_json(
             'https://oppiaserver.appspot.com/task/deferredtaskshandler',
             tasks_data,
+            use_payload=False,
             expected_status_int=401,
         )
 
@@ -699,7 +698,6 @@ class BaseHandlerTests(test_utils.GenericTestBase):
 
 
 class MissingHandlerArgsTests(test_utils.GenericTestBase):
-
     class MissingArgsHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Mock handler for testing."""
 
@@ -888,7 +886,6 @@ class MaintenanceModeTests(test_utils.GenericTestBase):
 
 
 class CsrfTokenManagerTests(test_utils.GenericTestBase):
-
     def test_create_and_validate_token(self) -> None:
         uid = 'user_id'
 
@@ -941,7 +938,6 @@ class CsrfTokenManagerTests(test_utils.GenericTestBase):
 
 
 class EscapingTests(test_utils.GenericTestBase):
-
     class FakePage(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Fake page for testing autoescaping."""
 
@@ -950,7 +946,7 @@ class EscapingTests(test_utils.GenericTestBase):
 
         def post(self) -> None:
             """Handles POST requests."""
-            self.render_json({'big_value': u'\n<script>马={{'})
+            self.render_json({'big_value': '\n<script>马={{'})
 
     def setUp(self) -> None:
         super(EscapingTests, self).setUp()
@@ -978,7 +974,6 @@ class EscapingTests(test_utils.GenericTestBase):
 
 
 class RenderDownloadableTests(test_utils.GenericTestBase):
-
     class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """Mock handler that subclasses BaseHandler and serves a response
         that is of a 'downloadable' type.
@@ -1217,9 +1212,7 @@ class I18nDictsTests(test_utils.GenericTestBase):
                         html_key_list = self._extract_keys_from_html_file(
                             os.path.join(root, filename)
                         )
-                        if not set(html_key_list) <= set(
-                            en_key_list
-                        ):  # pylint: disable=unneeded-not
+                        if not set(html_key_list) <= set(en_key_list):  # pylint: disable=unneeded-not
                             self.log_line(
                                 'ERROR: Undefined keys in %s:'
                                 % os.path.join(root, filename)
@@ -1282,7 +1275,6 @@ class I18nDictsTests(test_utils.GenericTestBase):
 
 
 class GetHandlerTypeIfExceptionRaisedTests(test_utils.GenericTestBase):
-
     class FakeHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         """A fake handler class."""
 
@@ -1411,7 +1403,6 @@ class GetItemsEscapedCharactersTests(test_utils.GenericTestBase):
 
 
 class ControllerClassNameTests(test_utils.GenericTestBase):
-
     def test_controller_class_names(self) -> None:
         """This function checks that all controller class names end with
         either 'Handler', 'Page' or 'FileDownloader'.
@@ -1505,7 +1496,6 @@ class MockHandlerForTestingPageIframingNormalizedRequestDict(TypedDict):
 
 
 class IframeRestrictionTests(test_utils.GenericTestBase):
-
     class MockHandlerForTestingPageIframing(
         base.BaseHandler[
             Dict[str, str],
@@ -1583,7 +1573,6 @@ class IframeRestrictionTests(test_utils.GenericTestBase):
 
 
 class SignUpTests(test_utils.GenericTestBase):
-
     def test_error_is_raised_on_opening_new_tab_during_signup(self) -> None:
         """Test that error is raised if user opens a new tab
         during signup.
@@ -1657,7 +1646,6 @@ class SignUpTests(test_utils.GenericTestBase):
 
 
 class CsrfTokenHandlerTests(test_utils.GenericTestBase):
-
     def test_valid_token_is_returned(self) -> None:
         """Test that a valid CSRF token is returned by
         the handler.
@@ -1679,9 +1667,7 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
     handler_class_names_with_no_schema: Final = (
         handler_schema_constants.HANDLER_CLASS_NAMES_WITH_NO_SCHEMA
     )
-    wiki_page_link: Final = (
-        'https://github.com/oppia/oppia/wiki/Writing-schema-for-handler-args'
-    )
+    wiki_page_link: Final = 'https://github.com/oppia/oppia/wiki/Schemas#validating-controller-arguments'
 
     def _get_list_of_routes_which_need_schemas(
         self,
@@ -1917,9 +1903,7 @@ class SchemaValidationIntegrationTests(test_utils.GenericTestBase):
         """
 
         list_of_handlers_to_be_removed = []
-        handler_names_which_require_schemas = (
-            handler_schema_constants.HANDLER_CLASS_NAMES_WHICH_STILL_NEED_SCHEMAS
-        )
+        handler_names_which_require_schemas = handler_schema_constants.HANDLER_CLASS_NAMES_WHICH_STILL_NEED_SCHEMAS
         list_of_routes_which_need_schemas = (
             self._get_list_of_routes_which_need_schemas()
         )
@@ -2553,6 +2537,103 @@ class HandlerClassWithBothRequestAndPayloadTest(test_utils.GenericTestBase):
                 csrf_token=self.csrf_token,
                 source='http://localhost:8181/sample_url/',
             )
+
+
+class MalformedPayloadTests(test_utils.GenericTestBase):
+    """Tests that a malformed JSON payload results in a 400, not a 500."""
+
+    class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
+        """Mock handler that accepts POST requests."""
+
+        URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
+        HANDLER_ARGS_SCHEMAS: Dict[str, Dict[str, str]] = {'POST': {}}
+
+        def post(self) -> None:
+            """Handles POST requests."""
+            self.render_json({})
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.testapp = webtest.TestApp(
+            webapp2.WSGIApplication(
+                [webapp2.Route('/mock', self.MockHandler, name='MockHandler')],
+                debug=feconf.DEBUG,
+            )
+        )
+
+    def test_malformed_payload_returns_400(self) -> None:
+        # The token is intentionally invalid. Rejection must happen before the
+        # CSRF check, so this request is a 400 rather than a 401.
+        with self.swap(self, 'testapp', self.testapp):
+            response = self.post_json(
+                '/mock',
+                {'payload': '1}', 'csrf_token': 'token'},
+                use_payload=False,
+                expected_status_int=400,
+            )
+
+        self.assertEqual(
+            response['error'],
+            'Invalid payload: the payload must be valid JSON.',
+        )
+        self.assertEqual(response['status_code'], 400)
+
+    def test_non_dict_payload_returns_400(self) -> None:
+        for payload in ('1', '[]', 'true', 'null', '"a string"'):
+            with self.subTest(payload=payload):
+                with self.swap(self, 'testapp', self.testapp):
+                    response = self.post_json(
+                        '/mock',
+                        {'payload': payload, 'csrf_token': 'token'},
+                        use_payload=False,
+                        expected_status_int=400,
+                    )
+
+                self.assertEqual(
+                    response['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+                self.assertEqual(response['status_code'], 400)
+
+
+class MalformedPayloadNoSchemaHandlerTests(test_utils.GenericTestBase):
+    """Tests that a non-object payload results in a 400 for handlers that
+    do not have schema validation.
+    """
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+
+    def test_non_dict_payload_returns_400(self) -> None:
+        # PreferencesHandler has no schema and reads self.payload as a dict.
+        csrf_token = self.get_new_csrf_token()
+        url = feconf.PREFERENCES_DATA_URL
+
+        for payload in ('[]', '1'):
+            with self.subTest(payload=payload):
+                # put_json only accepts mappings, so send the raw payload.
+                response = self.testapp.put(
+                    url,
+                    params={'payload': payload, 'csrf_token': csrf_token},
+                    expect_errors=True,
+                )
+                self.assertEqual(response.status_int, 400)
+                response_dict = json.loads(
+                    response.body[len(feconf.XSSI_PREFIX) :]
+                )
+                self.assertEqual(
+                    response_dict['error'],
+                    'Invalid payload: the payload must be a valid JSON object.',
+                )
+
+        # A valid object payload to the same handler still succeeds.
+        self.put_json(
+            url,
+            {'updates': [{'update_type': 'subject_interests', 'data': []}]},
+            csrf_token=csrf_token,
+        )
 
 
 class MockUploadHandlerNormalizedPayloadDict(TypedDict):
