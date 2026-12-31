@@ -24,6 +24,10 @@ import {UrlService} from 'services/contextual/url.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {PageContextService} from 'services/page-context.service';
 
+// Upper bound on waiting for the event to be recorded, so that a stalled
+// request cannot block the redirect indefinitely.
+const REDIRECT_WAIT_TIMEOUT_MSECS = 2000;
+
 @Component({
   selector: 'oppia-refresher-confirmation-modal',
   templateUrl: './refresher-exploration-confirmation-modal.component.html',
@@ -77,12 +81,17 @@ export class RefresherExplorationConfirmationModal extends ConfirmOrCancelModal 
     // called multiple times.
     this.ngbActiveModal.close();
 
+    let timeoutId: ReturnType<typeof setTimeout> | undefined;
+    const timeoutPromise = new Promise<void>(resolve => {
+      timeoutId = setTimeout(resolve, REDIRECT_WAIT_TIMEOUT_MSECS);
+    });
+
     try {
-      await this.confirmRedirectCallback();
+      await Promise.race([this.confirmRedirectCallback(), timeoutPromise]);
     } catch (error) {
-      // A failure to record the event should not prevent the learner from
-      // being redirected, so the error is intentionally not rethrown.
+      // A failure to record the event should not prevent the redirect.
     } finally {
+      clearTimeout(timeoutId);
       this.windowRef.nativeWindow.open(url, '_self');
     }
   }
