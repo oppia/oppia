@@ -132,6 +132,7 @@
     "@angular/youtube-player": "^15.2.9",
     "@asymmetrik/ngx-leaflet": "^8.1.0",
     "@ctrl/ngx-codemirror": "^4.1.1",
+    "@floating-ui/dom": "^1.5.1",
     "@fortawesome/fontawesome-free": "6.7.2",
     "@ng-bootstrap/ng-bootstrap": "^14.2.0",
     "@ngx-translate/core": "^14.0.0",
