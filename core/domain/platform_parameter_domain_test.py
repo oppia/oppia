@@ -286,6 +286,30 @@ class EvaluationContextTests(test_utils.GenericTestBase):
         ):
             context.validate()
 
+    def test_create_context_from_dict_with_none_app_version(self) -> None:
+        context = parameter_domain.EvaluationContext.from_dict(
+            {
+                'platform_type': 'Web',
+                'app_version': None,
+            },
+            {
+                'server_mode': ServerMode.DEV,
+            },
+        )
+        self.assertEqual(context.platform_type, 'Web')
+        self.assertIsNone(context.app_version)
+        self.assertEqual(context.server_mode, ServerMode.DEV)
+
+    def test_from_dict_without_app_version_raises_key_error(self) -> None:
+        with self.assertRaisesRegex(KeyError, 'app_version'):
+            parameter_domain.EvaluationContext.from_dict(
+                # Here we use MyPy ignore because we intentionally omit the
+                # required 'app_version' key to verify that from_dict() raises
+                # KeyError instead of defaulting to None.
+                {'platform_type': 'Web'},  # type: ignore[typeddict-item]
+                {'server_mode': ServerMode.DEV},
+            )
+
 
 class PlatformParameterFilterTests(test_utils.GenericTestBase):
     """Test for the PlatformParameterFilter."""

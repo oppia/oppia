@@ -151,13 +151,11 @@ class EvaluationContext:
 
     @property
     def app_version(self) -> Optional[str]:
-        # TODO(#11208): Update the documentation below to reflect the change
-        # when the GAE app version is used for web & backend.
-        """Returns client application version.
+        """Returns application version.
 
         Returns:
-            str|None. The version of native application, e.g. '1.0.0',
-            None if the platform type is Web.
+            str|None. The version of the application, e.g. '1.0.0', or None
+            if not provided.
         """
         return self._app_version
 
@@ -234,13 +232,9 @@ class EvaluationContext:
             EvaluationContext. The corresponding EvaluationContext domain
             object.
         """
-        # TODO(#11208): After `app version` and `browser type` are set properly
-        # in the codebase as a part of the server & client context. Please
-        # convert `.get()` method to `[]`, so that we have a more strict method
-        # to fetch dictionary keys.
         return cls(
             client_context_dict['platform_type'],
-            client_context_dict.get('app_version'),
+            client_context_dict['app_version'],
             server_context_dict['server_mode'],
         )
 
