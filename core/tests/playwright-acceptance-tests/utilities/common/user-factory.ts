@@ -38,6 +38,7 @@ import {
   CurriculumAdmin,
   CurriculumAdminFactory,
 } from '../user/curriculum-admin';
+import {ModeratorFactory} from '../user/moderator';
 import {ReleaseCoordinatorFactory} from '../user/release-coordinator';
 import {BlogAdmin, BlogAdminFactory} from '../user/blog-admin';
 import {BlogPostEditorFactory} from '../user/blog-post-editor';
@@ -79,6 +80,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.BLOG_POST_EDITOR]: BlogPostEditorFactory,
   [ROLES.COLLECTION_EDITOR]: CollectionEditorFactory,
   [ROLES.CURRICULUM_ADMIN]: CurriculumAdminFactory,
+  [ROLES.MODERATOR]: ModeratorFactory,
   [ROLES.QUESTION_COORDINATOR]: QuestionCoordinatorFactory,
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
