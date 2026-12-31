@@ -528,6 +528,28 @@ describe('ContributorDashboardStatsPageComponent', () => {
     expect(component.activeFilter).toBe('near-complete');
   });
 
+  it('should reset classroom and topic search when switching tabs', () => {
+    const loadSpy = spyOn(component, 'loadStatsData').and.returnValue(
+      Promise.resolve()
+    );
+    component.selectedLanguageCode = 'es';
+
+    for (const tab of ['questions', 'translations'] as const) {
+      component.selectedClassroomId = 'math';
+      component.searchQuery = 'fractions';
+      component.setActiveTab(tab);
+
+      expect(component.selectedClassroomId).toBe('');
+      expect(component.searchQuery).toBe('');
+      expect(component.selectedLanguageCode).toBe('es');
+      expect(loadSpy).toHaveBeenCalledWith('es');
+    }
+
+    component.searchQuery = 'fractions';
+    component.setActiveTab('translations');
+    expect(component.searchQuery).toBe('fractions');
+  });
+
   it('should handle language change and search input changes', () => {
     component.expandedTopicIds.add('fractions_topic');
     component.showCompletedAccordion = true;

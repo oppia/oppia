@@ -151,7 +151,12 @@ export class ContributorDashboardStatsPageComponent implements OnInit {
     if (this.activeTab !== tab) {
       this.activeTab = tab;
       this.activeFilter = 'all';
+      this.searchQuery = '';
       this.collapseAllDropdownsAndDetails();
+      if (this.selectedClassroomId) {
+        this.selectedClassroomId = '';
+        this.loadStatsData(this.selectedLanguageCode || undefined);
+      }
     }
   }
 
