@@ -100,7 +100,7 @@ export class TopicsListComponent {
    * @param {String} topicId - ID of the topic.
    */
   changeEditOptions(topicId: string, event?: Event): void {
-    this.selectedIndex = this.selectedIndex ? null : topicId;
+    this.selectedIndex = this.selectedIndex === topicId ? null : topicId;
     if (this.selectedIndex && event?.currentTarget) {
       this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
     } else if (!this.selectedIndex) {
@@ -159,6 +159,7 @@ export class TopicsListComponent {
       return;
     }
 
+    const triggerToRestore = this.activeEditOptionsTrigger;
     this.selectedIndex = null;
     let modalRef: NgbModalRef = this.ngbModal.open(DeleteTopicModalComponent, {
       backdrop: true,
@@ -167,6 +168,7 @@ export class TopicsListComponent {
     modalRef.componentInstance.topicName = topicName;
     modalRef.result.then(
       () => {
+        this.activeEditOptionsTrigger = null;
         this.editableTopicBackendApiService.deleteTopicAsync(topicId).then(
           (status: number) => {
             this.topicsAndSkillsDashboardBackendApiService.onTopicsAndSkillsDashboardReinitialized.emit();
@@ -178,7 +180,14 @@ export class TopicsListComponent {
           }
         );
       },
-      () => {}
+      () => {
+        setTimeout(() => {
+          triggerToRestore?.focus();
+          if (this.activeEditOptionsTrigger === triggerToRestore) {
+            this.activeEditOptionsTrigger = null;
+          }
+        }, 0);
+      }
     );
   }
 

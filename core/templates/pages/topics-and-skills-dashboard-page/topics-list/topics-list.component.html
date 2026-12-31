@@ -74,19 +74,16 @@
                 (click)="changeEditOptions(topic.id, $event)"
                 (keydown.escape)="closeEditOptions()"
                 [attr.aria-label]="'More options for topic ' + topic.name"
-                [attr.aria-expanded]="showEditOptions(topic.id)"
-                aria-haspopup="menu">
+                [attr.aria-expanded]="showEditOptions(topic.id)">
         </button>
         <div *ngIf="showEditOptions(topic.id)"
-             role="menu"
              class="topic-edit-options"
              (keydown.escape)="closeEditOptions()">
-          <a role="menuitem" class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
             <i class="fa fa-pen" aria-hidden="true"></i>
             <span>Edit</span>
           </a>
           <button type="button"
-                  role="menuitem"
                   *ngIf="userCanDeleteTopic"
                   class="topic-edit-options-delete"
                   (click)="deleteTopic(topic.id, topic.name)">
@@ -206,19 +203,16 @@
                 (click)="changeEditOptions(topic.id, $event)"
                 (keydown.escape)="closeEditOptions()"
                 [attr.aria-label]="'More options for topic ' + topic.name"
-                [attr.aria-expanded]="showEditOptions(topic.id)"
-                aria-haspopup="menu">
+                [attr.aria-expanded]="showEditOptions(topic.id)">
         </button>
         <div *ngIf="showEditOptions(topic.id)"
-             role="menu"
              class="topic-edit-options"
              (keydown.escape)="closeEditOptions()">
-          <a role="menuitem" class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
+          <a class="topic-edit-options-edit e2e-test-edit-topic-button" [href]="getTopicEditorUrl(topic.id)">
             <i class="fa fa-pen" aria-hidden="true"></i>
             <span>Edit</span>
           </a>
           <button type="button"
-                  role="menuitem"
                   *ngIf="userCanDeleteTopic"
                   class="topic-edit-options-delete"
                   (click)="deleteTopic(topic.id, topic.name)">
@@ -253,20 +247,17 @@
                     class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box"
                     [attr.aria-label]="'More options for topic ' + topic.name"
                     [attr.aria-expanded]="showEditOptions(topic.id)"
-                    aria-haspopup="menu"
                     (click)="changeEditOptions(topic.id, $event)"
                     (keydown.escape)="closeEditOptions()">
             </button>
             <div *ngIf="showEditOptions(topic.id)"
-                 role="menu"
                  class="topic-edit-options"
                  (keydown.escape)="closeEditOptions()">
-              <a role="menuitem" class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
                 <i class="fa fa-pen" aria-hidden="true"></i>
                 <span>Edit</span>
               </a>
               <button type="button"
-                      role="menuitem"
                       *ngIf="userCanDeleteTopic"
                       class="topic-edit-options-delete"
                       (click)="deleteTopic(topic.id, topic.name)">
@@ -338,20 +329,17 @@
                     class="fas fa-ellipsis-v topic-edit-box-icon e2e-test-mobile-topic-edit-box"
                     [attr.aria-label]="'More options for topic ' + topic.name"
                     [attr.aria-expanded]="showEditOptions(topic.id)"
-                    aria-haspopup="menu"
                     (click)="changeEditOptions(topic.id, $event)"
                     (keydown.escape)="closeEditOptions()">
             </button>
             <div *ngIf="showEditOptions(topic.id)"
-                 role="menu"
                  class="topic-edit-options"
                  (keydown.escape)="closeEditOptions()">
-              <a role="menuitem" class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
+              <a class="topic-edit-options-edit" [href]="getTopicEditorUrl(topic.id)">
                 <i class="fa fa-pen" aria-hidden="true"></i>
                 <span>Edit</span>
               </a>
               <button type="button"
-                      role="menuitem"
                       *ngIf="userCanDeleteTopic"
                       class="topic-edit-options-delete"
                       (click)="deleteTopic(topic.id, topic.name)">

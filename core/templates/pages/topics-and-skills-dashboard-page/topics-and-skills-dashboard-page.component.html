@@ -31,21 +31,31 @@
           <ul class="dashboard-tabs" role="tablist">
             <li role="presentation"
                 [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_TOPICS}">
-              <button type="button"
+              <button #topicsTabButton
+                      id="oppia-topics-tab"
+                      type="button"
                       role="tab"
+                      [attr.tabindex]="activeTab === TAB_NAME_TOPICS ? 0 : -1"
                       [attr.aria-selected]="activeTab === TAB_NAME_TOPICS"
+                      aria-controls="oppia-topics-panel"
                       class="dashboard-tabs-text e2e-test-topics-tab"
-                      (click)="setActiveTab(TAB_NAME_TOPICS)">
+                      (click)="setActiveTab(TAB_NAME_TOPICS)"
+                      (keydown)="handleTabKeydown($event, TAB_NAME_TOPICS)">
                 Topics
               </button>
             </li>
             <li role="presentation"
                 [ngClass]="{'dashboard-tabs-active': activeTab === TAB_NAME_SKILLS}">
-              <button type="button"
+              <button #skillsTabButton
+                      id="oppia-skills-tab"
+                      type="button"
                       role="tab"
+                      [attr.tabindex]="activeTab === TAB_NAME_SKILLS ? 0 : -1"
                       [attr.aria-selected]="activeTab === TAB_NAME_SKILLS"
+                      aria-controls="oppia-skills-panel"
                       class="dashboard-tabs-text e2e-test-skills-tab"
-                      (click)="setActiveTab(TAB_NAME_SKILLS)">
+                      (click)="setActiveTab(TAB_NAME_SKILLS)"
+                      (keydown)="handleTabKeydown($event, TAB_NAME_SKILLS)">
                 Skills
               </button>
             </li>
@@ -98,7 +108,10 @@
             </div>
           </div>
 
-          <div *ngIf="activeTab === TAB_NAME_TOPICS">
+          <div id="oppia-topics-panel"
+               role="tabpanel"
+               aria-labelledby="oppia-topics-tab"
+               *ngIf="activeTab === TAB_NAME_TOPICS">
             <oppia-topics-list [topicSummaries]="displayedTopicSummaries"
                                [pageNumber]="pageNumber"
                                [itemsPerPage]="itemsPerPage"
@@ -109,7 +122,10 @@
               No topics to display.
             </p>
           </div>
-          <div *ngIf="activeTab === TAB_NAME_SKILLS">
+          <div id="oppia-skills-panel"
+               role="tabpanel"
+               aria-labelledby="oppia-skills-tab"
+               *ngIf="activeTab === TAB_NAME_SKILLS">
             <oppia-skills-list [skillSummaries]="displayedSkillSummaries"
                                *ngIf="displayedSkillSummaries.length > 0"
                                [pageNumber]="pageNumber"

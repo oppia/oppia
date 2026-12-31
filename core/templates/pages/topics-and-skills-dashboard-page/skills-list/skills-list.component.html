@@ -57,17 +57,14 @@
                   class="fas fa-ellipsis-v skill-edit-box-icon"
                   [attr.aria-label]="'More options for skill ' + skill.description"
                   [attr.aria-expanded]="showEditOptions(skill.id)"
-                  aria-haspopup="menu"
                   (click)="changeEditOptions(skill.id, $event)"
                   (keydown.escape)="closeEditOptions()">
           </button>
           <div *ngIf="showEditOptions(skill.id)"
-               role="menu"
                class="skill-edit-options"
                (keydown.escape)="closeEditOptions()"
                (mouseleave)="changeEditOptions(null)">
             <button type="button"
-                    role="menuitem"
                     class="assign-skill-box skills-list-action-button e2e-test-assign-skill-to-topic-button"
                     *ngIf="editableTopicSummaries.length > 0"
                     (click)="assignSkillToTopic(skill)">
@@ -75,7 +72,6 @@
               <span> Assign to Topic </span>
             </button>
             <button type="button"
-                    role="menuitem"
                     class="merge-skill-box e2e-test-merge-skills-button"
                     *ngIf="mergeableSkillSummaries.length > 0"
                     (click)="mergeSkill(skill)">
@@ -83,7 +79,6 @@
               <span> Merge Skill </span>
             </button>
             <button type="button"
-                    role="menuitem"
                     class="unassign-skill-box e2e-test-unassign-skill-button"
                     *ngIf="skill.topicNames.length"
                     (click)="unassignSkill(skill.id)">
@@ -91,7 +86,6 @@
               <span> Unassign Skill </span>
             </button>
             <button type="button"
-                    role="menuitem"
                     *ngIf="userCanDeleteSkill"
                     class="delete-icon-box e2e-test-delete-skill-button"
                     (click)="deleteSkill(skill.id)">
@@ -119,17 +113,14 @@
                       class="fas fa-ellipsis-v skill-edit-box-icon"
                       [attr.aria-label]="'More options for skill ' + skill.description"
                       [attr.aria-expanded]="showEditOptions(skill.id)"
-                      aria-haspopup="menu"
                       (click)="changeEditOptions(skill.id, $event)"
                       (keydown.escape)="closeEditOptions()">
               </button>
               <div *ngIf="showEditOptions(skill.id)"
-                   role="menu"
                    class="skill-edit-options"
                    (keydown.escape)="closeEditOptions()"
                    (mouseleave)="changeEditOptions(null)">
                 <button type="button"
-                        role="menuitem"
                         class="assign-skill-box skills-list-action-button"
                         *ngIf="editableTopicSummaries.length > 0"
                         (click)="assignSkillToTopic(skill)">
@@ -137,7 +128,6 @@
                   <span class="e2e-test-mobile-assign-skill-to-topic-button"> Assign to Topic </span>
                 </button>
                 <button type="button"
-                        role="menuitem"
                         class="merge-skill-box e2e-test-mobile-merge-skills-button"
                         *ngIf="mergeableSkillSummaries.length > 0"
                         (click)="mergeSkill(skill)">
@@ -145,7 +135,6 @@
                   <span> Merge Skill </span>
                 </button>
                 <button type="button"
-                        role="menuitem"
                         class="unassign-skill-box e2e-test-mobile-unassign-skill-button"
                         *ngIf="skill.topicNames.length"
                         (click)="unassignSkill(skill.id)">
@@ -153,7 +142,6 @@
                   <span> Unassign Skill </span>
                 </button>
                 <button type="button"
-                        role="menuitem"
                         *ngIf="userCanDeleteSkill"
                         class="delete-icon-box"
                         (click)="deleteSkill(skill.id)">

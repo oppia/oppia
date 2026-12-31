@@ -655,6 +655,30 @@ describe('Topics and skills dashboard page component', () => {
     expect(skillsTabBtn.getAttribute('role')).toEqual('tab');
     expect(topicsTabBtn.getAttribute('aria-selected')).toEqual('true');
     expect(skillsTabBtn.getAttribute('aria-selected')).toEqual('false');
+    expect(topicsTabBtn.getAttribute('tabindex')).toEqual('0');
+    expect(skillsTabBtn.getAttribute('tabindex')).toEqual('-1');
+    expect(topicsTabBtn.getAttribute('aria-controls')).toEqual(
+      'oppia-topics-panel'
+    );
+    expect(skillsTabBtn.getAttribute('aria-controls')).toEqual(
+      'oppia-skills-panel'
+    );
+
+    const topicsPanel: HTMLElement = fixture.nativeElement.querySelector(
+      '#oppia-topics-panel'
+    );
+    expect(topicsPanel.getAttribute('role')).toEqual('tabpanel');
+    expect(topicsPanel.getAttribute('aria-labelledby')).toEqual(
+      topicsTabBtn.id
+    );
+
+    const skillsFocusSpy = spyOn(skillsTabBtn, 'focus').and.callThrough();
+    const topicsFocusSpy = spyOn(topicsTabBtn, 'focus').and.callThrough();
+
+    topicsTabBtn.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'ArrowRight'})
+    );
+    expect(skillsFocusSpy).toHaveBeenCalled();
 
     skillsTabBtn.click();
     fixture.detectChanges();
@@ -663,6 +687,21 @@ describe('Topics and skills dashboard page component', () => {
     );
     expect(topicsTabBtn.getAttribute('aria-selected')).toEqual('false');
     expect(skillsTabBtn.getAttribute('aria-selected')).toEqual('true');
+    expect(topicsTabBtn.getAttribute('tabindex')).toEqual('-1');
+    expect(skillsTabBtn.getAttribute('tabindex')).toEqual('0');
+
+    const skillsPanel: HTMLElement = fixture.nativeElement.querySelector(
+      '#oppia-skills-panel'
+    );
+    expect(skillsPanel.getAttribute('role')).toEqual('tabpanel');
+    expect(skillsPanel.getAttribute('aria-labelledby')).toEqual(
+      skillsTabBtn.id
+    );
+
+    skillsTabBtn.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'ArrowLeft'})
+    );
+    expect(topicsFocusSpy).toHaveBeenCalled();
 
     topicsTabBtn.click();
     fixture.detectChanges();

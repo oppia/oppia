@@ -29,7 +29,11 @@ import {MatCardModule} from '@angular/material/card';
 import {MatCheckboxModule} from '@angular/material/checkbox';
 import {MatRadioModule} from '@angular/material/radio';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {NgbModal, NgbModalOptions} from '@ng-bootstrap/ng-bootstrap';
+import {
+  NgbModal,
+  NgbModalOptions,
+  NgbModalRef,
+} from '@ng-bootstrap/ng-bootstrap';
 import {MergeSkillModalComponent} from 'components/skill-selector/merge-skill-modal.component';
 import {SkillSelectorComponent} from 'components/skill-selector/skill-selector.component';
 import {
@@ -334,8 +338,13 @@ describe('Skills List Component', () => {
     let skillId: string = 'test_id';
     componentInstance.changeEditOptions(skillId);
     expect(componentInstance.selectedIndex).toEqual(skillId);
-    componentInstance.selectedIndex = 'not_empty';
+    componentInstance.selectedIndex = 'other_id';
     componentInstance.changeEditOptions(skillId);
+    expect(componentInstance.selectedIndex).toEqual(skillId);
+    componentInstance.changeEditOptions(skillId);
+    expect(componentInstance.selectedIndex).toEqual('');
+    componentInstance.selectedIndex = skillId;
+    componentInstance.changeEditOptions(null);
     expect(componentInstance.selectedIndex).toEqual('');
   });
 
@@ -590,17 +599,37 @@ describe('Skills List Component', () => {
     expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('true');
     expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
 
+    expect(desktopTriggers[0].hasAttribute('aria-haspopup')).toBeFalse();
+    const secondDesktopFocusSpy = spyOn(
+      desktopTriggers[1],
+      'focus'
+    ).and.callThrough();
+
+    // Activating skill B while skill A's options are open switches directly to B.
+    desktopTriggers[1].click();
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('true');
+
+    const switchedMenu = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box .skill-edit-options'
+    );
+    expect(switchedMenu.getAttribute('role')).toBeNull();
+    const switchedItems = switchedMenu.querySelectorAll('button');
+    expect(switchedItems.length).toEqual(4);
+    switchedItems[0].focus();
+    switchedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+    expect(secondDesktopFocusSpy).toHaveBeenCalled();
+
+    desktopTriggers[0].click();
+    fixture.detectChanges();
     const desktopMenu = fixture.nativeElement.querySelector(
       '.e2e-test-skill-edit-box .skill-edit-options'
     );
-    const desktopItems = desktopMenu.querySelectorAll(
-      'button[role="menuitem"]'
-    );
-    expect(desktopItems.length).toEqual(3);
-    desktopItems[0].focus();
     desktopMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
     fixture.detectChanges();
-    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
     expect(desktopFocusSpy).toHaveBeenCalled();
 
     mobileTriggers[1].click();
@@ -609,7 +638,7 @@ describe('Skills List Component', () => {
     const mobileMenu = fixture.nativeElement.querySelector(
       '.e2e-test-mobile-skills-option .skill-edit-options'
     );
-    const mobileItems = mobileMenu.querySelectorAll('button[role="menuitem"]');
+    const mobileItems = mobileMenu.querySelectorAll('button');
     expect(mobileItems.length).toEqual(4);
     mobileItems[3].focus();
     mobileMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
@@ -617,4 +646,35 @@ describe('Skills List Component', () => {
     expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('false');
     expect(mobileFocusSpy).toHaveBeenCalled();
   });
+
+  it('should restore focus to trigger when Delete Skill modal is dismissed', fakeAsync(() => {
+    const skillOne = AugmentedSkillSummary.createFromBackendDict({
+      ...augmentedSkillSummaryBackendDict,
+      id: 'skill_1',
+      description: 'Add fractions',
+      topic_names: [],
+    });
+    componentInstance.skillSummaries = [skillOne];
+    componentInstance.userCanDeleteSkill = true;
+    fixture.detectChanges();
+
+    const trigger: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box button.skill-edit-box-icon'
+    );
+    const focusSpy = spyOn(trigger, 'focus').and.callThrough();
+    const ngbModal = TestBed.inject(NgbModal);
+    spyOn(ngbModal, 'open').and.returnValue({
+      componentInstance: {skillId: ''},
+      result: Promise.reject(),
+    } as NgbModalRef);
+
+    trigger.click();
+    fixture.detectChanges();
+    const deleteBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-delete-skill-button'
+    );
+    deleteBtn.click();
+    tick();
+    expect(focusSpy).toHaveBeenCalled();
+  }));
 });

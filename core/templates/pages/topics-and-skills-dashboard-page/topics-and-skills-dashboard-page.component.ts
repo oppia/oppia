@@ -16,7 +16,7 @@
  * @fileoverview Component for the topics and skills dashboard.
  */
 
-import {Component, HostListener} from '@angular/core';
+import {Component, ElementRef, HostListener, ViewChild} from '@angular/core';
 import {TopicCreationService} from 'components/entity-creation-services/topic-creation.service';
 import {AugmentedSkillSummary} from 'domain/skill/augmented-skill-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
@@ -81,6 +81,8 @@ export class TopicsAndSkillsDashboardPageComponent {
   userCanDeleteTopic!: boolean;
   userCanDeleteSkill!: boolean;
 
+  @ViewChild('topicsTabButton') topicsTabButton?: ElementRef<HTMLButtonElement>;
+  @ViewChild('skillsTabButton') skillsTabButton?: ElementRef<HTMLButtonElement>;
   activeTab!: string;
   filterBoxIsShown!: boolean;
   filterObject!: TopicsAndSkillsDashboardFilter;
@@ -213,6 +215,18 @@ export class TopicsAndSkillsDashboardPageComponent {
    * Sets the active tab to topics or skills.
    * @param {String} tabName - name of the tab to set.
    */
+  handleTabKeydown(event: KeyboardEvent, currentTab: string): void {
+    if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') {
+      return;
+    }
+    event.preventDefault();
+    const targetTab =
+      currentTab === this.TAB_NAME_TOPICS
+        ? this.skillsTabButton
+        : this.topicsTabButton;
+    targetTab?.nativeElement.focus();
+  }
+
   setActiveTab(tabName: string): void {
     this.activeTab = tabName;
     this.filterObject.reset();

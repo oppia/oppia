@@ -98,6 +98,8 @@ export class SkillsListComponent {
   }
 
   deleteSkill(skillId: string): void {
+    const triggerToRestore = this.activeEditOptionsTrigger;
+    this.selectedIndex = '';
     let modalRef: NgbModalRef = this.ngbModal.open(DeleteSkillModalComponent, {
       backdrop: true,
       windowClass: 'delete-skill-modal',
@@ -108,6 +110,7 @@ export class SkillsListComponent {
     modalRef.result
       .then(
         () => {
+          this.activeEditOptionsTrigger = null;
           this.skillBackendApiService
             .deleteSkillAsync(skillId)
             .then(() => {
@@ -137,9 +140,12 @@ export class SkillsListComponent {
             });
         },
         () => {
-          // Note to developers:
-          // This callback is triggered when the Cancel button is clicked.
-          // No further action is needed.
+          setTimeout(() => {
+            triggerToRestore?.focus();
+            if (this.activeEditOptionsTrigger === triggerToRestore) {
+              this.activeEditOptionsTrigger = null;
+            }
+          }, 0);
         }
       )
       .then(() => {});
@@ -336,7 +342,8 @@ export class SkillsListComponent {
   }
 
   changeEditOptions(skillId: string | null, event?: Event): void {
-    this.selectedIndex = this.selectedIndex || !skillId ? '' : skillId;
+    this.selectedIndex =
+      !skillId || this.selectedIndex === skillId ? '' : skillId;
     if (this.selectedIndex && event?.currentTarget) {
       this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
     } else if (!this.selectedIndex) {
