@@ -2760,20 +2760,33 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Collapses the mobile editor bottom navigation overlay if it is open so
+   * footer controls underneath (lesson info, hints, solutions) are clickable.
+   */
+  private async dismissMobileEditorNavbarOverlayIfOpen(): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      return;
+    }
+    const navBar = this.page.locator(
+      '.e2e-test-mobile-navigation-bar-container'
+    );
+    if (await navBar.isVisible()) {
+      await this.page.locator('i.e2e-test-mobile-options').click();
+      await navBar.waitFor({state: 'hidden'});
+    }
+  }
+
+  /**
    * Opens the lesson info modal.
    */
   async openLessonInfoModal(): Promise<void> {
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
     await this.expectElementToBeVisible(lessonInfoButton);
-    const button = await this.page.waitForSelector(lessonInfoButton, {
-      state: 'visible',
-    });
-    await button?.evaluate(el =>
+    const button = this.page.locator(lessonInfoButton);
+    await button.evaluate(el =>
       el.scrollIntoView({block: 'center', inline: 'center'})
     );
-    await this.page.evaluate((selector: string) => {
-      const el = document.querySelector(selector) as HTMLElement | null;
-      el?.click();
-    }, lessonInfoButton);
+    await button.click();
     await this.expectElementToBeVisible(lessonInfoCardSelector);
   }
 
@@ -3432,15 +3445,12 @@ export class LoggedOutUser extends BaseUser {
       80000
     );
 
-    // On mobile preview, nav overlays can occasionally block the hint button.
-    // Fall back to a direct DOM click if on mobile width, matching Puppeteer.
-    if (this.isViewportAtMobileWidth()) {
-      await this.page.$eval(hintButtonSelector, el => {
-        (el as HTMLElement).click();
-      });
-    } else {
-      await this.clickOnElementWithSelector(hintButtonSelector);
-    }
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
+    const hintButton = this.page.locator(hintButtonSelector);
+    await hintButton.evaluate(el =>
+      el.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    await hintButton.click();
 
     await this.expectElementToBeVisible(gotItButtonSelector);
   }
@@ -3457,13 +3467,12 @@ export class LoggedOutUser extends BaseUser {
       timeout
     );
 
-    if (this.isViewportAtMobileWidth()) {
-      await this.page.$eval(viewSolutionButton, el => {
-        (el as HTMLElement).click();
-      });
-    } else {
-      await this.clickOnElementWithSelector(viewSolutionButton);
-    }
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
+    const solutionButton = this.page.locator(viewSolutionButton);
+    await solutionButton.evaluate(el =>
+      el.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    await solutionButton.click();
     await this.clickOnElementWithSelector(continueToSolutionButton);
     await this.expectElementToBeVisible(closeSolutionModalButton);
   }

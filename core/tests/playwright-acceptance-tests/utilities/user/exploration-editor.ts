@@ -3597,7 +3597,7 @@ export class ExplorationEditor extends BaseUser {
    */
   async expectStateNameToBe(expectedStateName: string): Promise<void> {
     await this.expectTextContentToBe(
-      currentCardNameContainerSelector,
+      `${currentCardNameContainerSelector} strong`,
       expectedStateName
     );
   }
@@ -3622,7 +3622,7 @@ export class ExplorationEditor extends BaseUser {
     await this.clickOnElementWithSelector(stateNameSubmitButtonSelector);
     await this.waitForPageToFullyLoad();
     await this.expectTextContentToBe(
-      currentCardNameContainerSelector,
+      `${currentCardNameContainerSelector} strong`,
       newStateName
     );
   }
@@ -3745,9 +3745,25 @@ export class ExplorationEditor extends BaseUser {
 
   /**
    * Asserts that the preview is showing the end-exploration card:
-   * no submit-answer button is present and the restart button is visible.
+   * waits for the active player skin to finish loading and render its
+   * terminal card, then verifies no submit-answer button is present and the
+   * restart button is visible.
    */
   async expectEndExplorationPreviewToBeVisible(): Promise<void> {
+    const newSkinRoot = this.page.locator(
+      '.new-conversation-skin-animate-cards-container'
+    );
+    const legacySkinRoot = this.page.locator(
+      '.oppia-conversation-skin-animate-cards-container'
+    );
+    const activeSkinRoot = newSkinRoot.or(legacySkinRoot).first();
+    await activeSkinRoot.waitFor({state: 'visible'});
+
+    const terminalCard = (await newSkinRoot.isVisible())
+      ? this.page.locator('oppia-new-ratings-and-recommendations')
+      : this.page.locator('oppia-ratings-and-recommendations');
+    await terminalCard.waitFor({state: 'visible'});
+
     const submitButton = await this.page.$(submitAnswerButton);
     expect(submitButton).toBeNull();
     await this.page.waitForSelector(previewRestartButton, {
