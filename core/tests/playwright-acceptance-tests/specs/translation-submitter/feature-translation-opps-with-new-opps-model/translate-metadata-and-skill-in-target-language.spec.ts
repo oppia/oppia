@@ -114,6 +114,9 @@ test.describe('Translation Submitter', function () {
       undefined,
       [ContributorFactory, TranslationSubmitterFactory]
     );
+    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
+    await translationAdmin.addTranslationSubmitRights('translator', 'hi');
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',
