@@ -1170,7 +1170,7 @@ describe('RTE display component', () => {
     discardPeriodicTasks();
   }));
 
-  it('should toggle oppia-blog-post-rte-display host class via isBlogPostContent', () => {
+  it('should toggle oppia-blog-post-rte-display host class via isBlogPostContent', fakeAsync(() => {
     expect(component.isBlogPostContent).toBe(false);
     fixture.detectChanges();
     expect(fixture.nativeElement.classList).not.toContain(
@@ -1182,5 +1182,8 @@ describe('RTE display component', () => {
     expect(fixture.nativeElement.classList).toContain(
       'oppia-blog-post-rte-display'
     );
-  });
+
+    flush();
+    discardPeriodicTasks();
+  }));
 });

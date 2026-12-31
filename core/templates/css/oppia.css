@@ -4230,8 +4230,8 @@ mat-tooltip-component .mat-tooltip.oppia-mat-tooltip-list {
 
 /* Styles Angular Material 12 mat-spinner internal circle elements for
    classroom admin action buttons. */
-.oppia-update-classroom-data-spinning-button circle,
-.oppia-create-classroom-spinning-button circle {
+.mat-spinner.oppia-update-classroom-data-spinning-button circle,
+.mat-spinner.oppia-create-classroom-spinning-button circle {
   stroke: #fff;
 }
 
@@ -4265,7 +4265,8 @@ mat-tooltip-component .mat-tooltip.oppia-mat-tooltip-list {
   overflow: hidden;
 }
 
-.blog-dashboard-card mat-card-header .mat-card-header-text {
+.blog-dashboard-card mat-card-header .mat-card-header-text,
+.blog-post-editor mat-card-header .mat-card-header-text {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
