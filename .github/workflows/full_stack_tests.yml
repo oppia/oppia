@@ -25,12 +25,21 @@ concurrency:
          || github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
-  # Closed PRs and destroyed groups only cancel the previous run. Use a
-  # different name for skipped cleanup jobs because GitHub accepts a skipped
-  # required check. All live jobs use the immutable event checkout, including
-  # GitHub's test merge commit on PRs, instead of fetching a moving PR branch.
+  setup_merge_sha:
+    name: Capture develop SHA
+    runs-on: ubuntu-22.04
+    if: ${{ github.event.action != 'closed' && github.event.action != 'destroyed' }}
+    outputs:
+      develop_sha: ${{ steps.get_sha.outputs.sha }}
+    steps:
+      - name: Get latest develop SHA
+        id: get_sha
+        run: |
+          SHA=$(git ls-remote https://github.com/oppia/oppia.git refs/heads/develop | awk '{print $1}')
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
   acceptance_coverage:
     name: Verify all acceptance tests are included
+    needs: setup_merge_sha
     runs-on: ubuntu-22.04
     # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
     if: ${{ ! (
@@ -40,10 +49,10 @@ jobs:
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
-      - name: Set up dependencies on the event commit
+      - name: Merge develop and set up dependencies
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
-          skip_merge: 'true'
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Check that all acceptance test files are captured in core/tests/ci-test-suite-configs
         run: python -m scripts.check_tests_are_captured_in_ci
       - name: Report failure if failed on oppia/oppia develop branch
@@ -54,6 +63,7 @@ jobs:
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   check_test_suites_to_run:
     name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel suite selection' || 'Compute which tests to run' }}
+    needs: setup_merge_sha
     runs-on: ubuntu-22.04
     # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
     if: ${{ ! (
@@ -69,10 +79,10 @@ jobs:
           # This fetches all git refs, which is needed in the
           # check_ci_test_suites_to_run script below.
           fetch-depth: 0
-      - name: Set up dependencies on the event commit
+      - name: Merge develop and set up dependencies
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
-          skip_merge: 'true'
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - id: compute_test_suites
         name: Check test suites to run
         env:
@@ -81,7 +91,7 @@ jobs:
         run: |
           python -m scripts.check_ci_test_suites_to_run \
             --github_head_ref=HEAD \
-            --github_base_ref="${{ github.event.pull_request.base.sha || github.sha }}" \
+            --github_base_ref="${{ needs.setup_merge_sha.outputs.develop_sha }}" \
             ${{ env.SHOULD_OUTPUT_ALL_TESTS == 'true' && '--output_all_test_suites' || '' }}
       - name: Record the selected matrices and intentional exclusions
         id: plan
@@ -96,21 +106,21 @@ jobs:
           retention-days: 3
   build:
     name: Build the app, and store build files as an artifact
-    needs: check_test_suites_to_run
+    needs: [check_test_suites_to_run, setup_merge_sha]
     runs-on: ubuntu-22.04
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0 ||
             fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
-      - name: Set up dependencies on the event commit
+      - name: Merge develop and set up dependencies
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
-          skip_merge: 'true'
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
         uses: ./.github/actions/generate-build-files
   acceptance_test:
-    needs: [check_test_suites_to_run, build]
+    needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     strategy:
@@ -122,10 +132,10 @@ jobs:
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
-      - name: Set up dependencies on the event commit
+      - name: Merge develop and set up dependencies
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
-          skip_merge: 'true'
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
         uses: ./.github/actions/generate-build-files
 
@@ -213,7 +223,7 @@ jobs:
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
 
   lighthouse_test:
-    needs: [check_test_suites_to_run, build]
+    needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
     if: ${{
         fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0
@@ -226,10 +236,10 @@ jobs:
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
-      - name: Set up dependencies on the event commit
+      - name: Merge develop and set up dependencies
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
-          skip_merge: 'true'
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
         uses: ./.github/actions/generate-build-files
       - name: Install Chrome
@@ -257,10 +267,12 @@ jobs:
           message: "A Lighthouse test failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   check_workflow_statuses:
-    # Evaluate failed and cancelled dependencies too. Matrix results alone
-    # cannot tell us which suites or test steps actually ran.
+    # Give skipped cleanup jobs a different name because GitHub accepts a
+    # skipped required check. Evaluate failed and cancelled dependencies too.
+    # Matrix results alone cannot tell us which suites or test steps ran.
     name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel full-stack tests' || 'Check that all necessary tests pass' }}
     needs:
+      - setup_merge_sha
       - acceptance_coverage
       - check_test_suites_to_run
       - build
@@ -286,8 +298,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           NEEDS: ${{ toJSON(needs) }}
-          # The jobs API identifies PR runs by the head SHA. The plan and
-          # all checkouts use the corresponding GITHUB_SHA (test merge).
+          # The jobs API identifies PR runs by the head SHA, while the
+          # plan records the workflow event SHA.
           RUN_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: python3 -I scripts/verify_full_stack_tests.py
   trigger_build_and_deploy:
