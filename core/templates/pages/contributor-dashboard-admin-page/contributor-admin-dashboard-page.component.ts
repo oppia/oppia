@@ -399,7 +399,14 @@ export class ContributorAdminDashboardPageComponent
   }
 
   checkMobileView(): boolean {
-    return this.windowRef.nativeWindow.innerWidth < 800;
+    const nativeWindow = this.windowRef.nativeWindow;
+    // On mobile devices, content wider than the screen can expand the layout
+    // viewport and make innerWidth exceed the screen width. Without the cap,
+    // this check oscillates and repeatedly re-creates the stats table.
+    return (
+      Math.min(nativeWindow.innerWidth, nativeWindow.screen.width) <
+      AppConstants.CONTRIBUTOR_ADMIN_DASHBOARD_MOBILE_BREAKPOINT
+    );
   }
 
   updateSelectedContributionType(selectedContributionType: string): void {
@@ -492,8 +499,12 @@ export class ContributorAdminDashboardPageComponent
           CdAdminTranslationRoleEditorModal
         );
         modalRef.componentInstance.username = username;
+        modalRef.componentInstance.isTranslationSubmitter =
+          this.activeTab === this.TAB_NAME_TRANSLATION_SUBMITTER;
         modalRef.componentInstance.assignedLanguageIds =
-          response.can_review_translation_for_language_codes;
+          this.activeTab === this.TAB_NAME_TRANSLATION_SUBMITTER
+            ? response.can_submit_translation_for_language_codes
+            : response.can_review_translation_for_language_codes;
         let languageIdToName: Record<string, string> = {};
         AppConstants.SUPPORTED_AUDIO_LANGUAGES.forEach(
           language => (languageIdToName[language.id] = language.description)

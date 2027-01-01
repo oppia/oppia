@@ -26,7 +26,6 @@ const releaseCoordinatorUrl = testConstants.URLs.ReleaseCoordinator;
 
 const featuresTab = '.e2e-test-features-tab';
 const mobileFeaturesTab = '.e2e-test-features-tab-mobile';
-const mobileMiscTab = '.e2e-test-misc-tab-mobile';
 
 // Selectors for mobile navigation.
 const mobileNavBar = '.e2e-test-navbar-dropdown-toggle';
@@ -39,14 +38,24 @@ const enableFeatureSelector = '.e2e-test-value-selector';
 const rolloutPercentageInputSelector = '.e2e-test-editor-int';
 const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
 
-// Selectors for misc tab and user groups.
-const navbarElementSelector = '.oppia-clickable-navbar-element';
-const miscTabContainerSelector =
-  '.e2e-test-release-coordiator-misc-tab-container';
+// Selectors for user groups.
 const addUserGroupContainerSelector = '.e2e-test-add-user-group-container';
 const userGroupItemSelector = '.e2e-test-user-group-item';
 const userGroupCreateErrorSelector = '.e2e-test-user-group-save-error';
 const removeUserGroupButtonSelector = '.e2e-test-remove-user-group-button';
+
+// Selectors for the Misc tab.
+// The desktop Misc tab button has no e2e class of its own, so it is found by
+// its text among the desktop navbar buttons.
+const desktopNavbarTab = '.oppia-clickable-navbar-element button';
+const mobileMiscTab = '.e2e-test-misc-tab-mobile';
+const miscTabContainer = '.e2e-test-release-coordiator-misc-tab-container';
+const miscTabActionButton = `${miscTabContainer} button`;
+const actionStatusMessage = '.e2e-test-status-message';
+const getMemoryCacheProfileButton = '.e2e-test-get-memory-cache-profile';
+const memoryCacheProfileTable = '.view-results-table';
+const memoryCacheProfileTableCell = `${memoryCacheProfileTable} tbody td`;
+const memoryCacheHandlerPath = '/memorycachehandler';
 
 export class ReleaseCoordinator extends BaseUser {
   /**
@@ -74,23 +83,6 @@ export class ReleaseCoordinator extends BaseUser {
     showMessage('Successfully navigated to features tab.');
   }
 
-  /**
-   * Navigates to the Misc tab.
-   */
-  async navigateToMiscTab(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(mobileNavBar);
-      await this.clickOnElementWithSelector(mobileNavBar);
-      await this.expectElementToBeVisible(mobileMiscTab);
-      await this.clickOnElementWithSelector(mobileMiscTab);
-    } else {
-      const miscTab = this.page.locator(navbarElementSelector).nth(2);
-      await miscTab.waitFor({state: 'visible'});
-      await miscTab.click();
-    }
-
-    await this.expectElementToBeVisible(miscTabContainerSelector);
-  }
   /**
    * This function enables a specific feature flag.
    * @param {string} featureName - The name of the feature flag to enable.
@@ -270,6 +262,18 @@ export class ReleaseCoordinator extends BaseUser {
   }
 
   /**
+   * Returns the locator matching a user group by its exact trimmed name.
+   * @param {string} groupName - The exact name of the user group.
+   */
+  private getUserGroupLocator(groupName: string): Locator {
+    const escapedName = groupName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return this.page
+      .locator(userGroupItemSelector)
+      .filter({hasText: new RegExp(`^\\s*${escapedName}\\s*$`)})
+      .first();
+  }
+
+  /**
    * Checks if the user group is present in the user groups list.
    * @param {string} groupName - The name of the user group to check.
    * @param {boolean} present - Whether the user group is expected to be present.
@@ -278,10 +282,7 @@ export class ReleaseCoordinator extends BaseUser {
     groupName: string,
     present: boolean = true
   ): Promise<void> {
-    const groupLocator = this.page
-      .locator(userGroupItemSelector)
-      .filter({hasText: groupName})
-      .first();
+    const groupLocator = this.getUserGroupLocator(groupName);
     if (present) {
       await expect(groupLocator).toBeVisible();
     } else {
@@ -312,10 +313,7 @@ export class ReleaseCoordinator extends BaseUser {
    */
   async removeUserGroup(groupName: string): Promise<void> {
     await this.expectElementToBeVisible(userGroupItemSelector);
-    const groupLocator = this.page
-      .locator(userGroupItemSelector)
-      .filter({hasText: groupName})
-      .first();
+    const groupLocator = this.getUserGroupLocator(groupName);
     await groupLocator.waitFor({state: 'visible'});
     await groupLocator.click();
     await groupLocator.locator(removeUserGroupButtonSelector).click();
@@ -338,6 +336,104 @@ export class ReleaseCoordinator extends BaseUser {
       userGroupCreateErrorSelector,
       errorMessage
     );
+  }
+
+  /**
+   * Opens the Misc tab of the release coordinator page.
+   */
+  async navigateToMiscTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileNavBar);
+      await this.clickOnElementWithSelector(mobileNavBar);
+      await this.expectElementToBeVisible(mobileMiscTab);
+      await this.clickOnElementWithSelector(mobileMiscTab);
+    } else {
+      await this.clickOnElementWithSelectorAndText(desktopNavbarTab, 'Misc');
+    }
+
+    await this.expectElementToBeVisible(miscTabContainer);
+  }
+
+  /**
+   * Clicks "Get Memory Cache Profile" and waits for the profile to be fetched
+   * and shown in the results table.
+   */
+  async getMemoryCacheProfile(): Promise<void> {
+    await this.expectElementToBeVisible(getMemoryCacheProfileButton);
+    const [profileResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'GET'
+      ),
+      this.clickOnElementWithSelector(getMemoryCacheProfileButton),
+    ]);
+    expect(profileResponse.ok()).toBe(true);
+
+    await this.expectElementToBeVisible(memoryCacheProfileTable);
+  }
+
+  /**
+   * Clicks "Flush Cache" and waits for the backend to flush the cache and the
+   * page to show the success message.
+   */
+  async flushMemoryCache(): Promise<void> {
+    const [flushResponse] = await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          new URL(response.url()).pathname === memoryCacheHandlerPath &&
+          response.request().method() === 'DELETE'
+      ),
+      this.clickOnElementWithSelectorAndText(
+        miscTabActionButton,
+        'Flush Cache'
+      ),
+    ]);
+    expect(flushResponse.ok()).toBe(true);
+
+    await this.expectTextContentToBe(
+      actionStatusMessage,
+      'Success! Memory Cache Flushed.'
+    );
+    // Flushing the cache hides the profile fetched before it.
+    await this.expectElementToBeVisible(memoryCacheProfileTable, false);
+  }
+
+  /**
+   * Checks that the "Number of Keys Allocated" value in the memory cache
+   * profile table is strictly within the given bounds.
+   * @param {{min?: number, max?: number}} range - The exclusive lower and/or
+   *     upper bound for the number of keys.
+   */
+  async expectTotalKeysStoredToBeInRange(range: {
+    min?: number;
+    max?: number;
+  }): Promise<void> {
+    const totalKeysStoredCell = this.page
+      .locator(memoryCacheProfileTableCell)
+      .nth(2);
+    await totalKeysStoredCell.waitFor({state: 'visible'});
+    const totalKeysStoredText = (
+      (await totalKeysStoredCell.textContent()) ?? ''
+    ).trim();
+    const totalKeysStored = parseInt(totalKeysStoredText, 10);
+
+    if (isNaN(totalKeysStored)) {
+      throw new Error(
+        `Expected the number of keys stored to be a number, but it was "${totalKeysStoredText}".`
+      );
+    }
+    if (range.min !== undefined && totalKeysStored <= range.min) {
+      throw new Error(
+        `Expected more than ${range.min} keys stored, but found ${totalKeysStored}.`
+      );
+    }
+    if (range.max !== undefined && totalKeysStored >= range.max) {
+      throw new Error(
+        `Expected fewer than ${range.max} keys stored, but found ${totalKeysStored}.`
+      );
+    }
+    showMessage(`Memory cache has ${totalKeysStored} keys stored.`);
   }
 }
 

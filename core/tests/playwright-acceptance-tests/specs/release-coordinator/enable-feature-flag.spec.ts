@@ -168,15 +168,22 @@ test.describe('Release Coordinator', function () {
       "The user group 'group1' already exists."
     );
 
-    // Create another user group.
+    // Verify exact-name matching: group2 must not match group20.
+    await releaseCoordinator.addUserGroup('group20');
+    await releaseCoordinator.expectUserGroupToBePresent('group20');
+    await releaseCoordinator.expectUserGroupToBePresent('group2', false);
+
+    // Create group2 and verify both group2 and group20 are present.
     await releaseCoordinator.addUserGroup('group2');
     await releaseCoordinator.expectUserGroupToBePresent('group1');
     await releaseCoordinator.expectUserGroupToBePresent('group2');
+    await releaseCoordinator.expectUserGroupToBePresent('group20');
 
-    // Remove the user group 'group2'.
+    // Remove group2 and verify group20 remains intact.
     await releaseCoordinator.removeUserGroup('group2');
     await releaseCoordinator.expectUserGroupToBePresent('group1');
     await releaseCoordinator.expectUserGroupToBePresent('group2', false);
+    await releaseCoordinator.expectUserGroupToBePresent('group20');
   });
 
   test.afterAll(async function () {
