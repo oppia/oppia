@@ -744,7 +744,12 @@ describe('Opportunities List Component', () => {
     }));
 
     it('should let contributors revisit pages without a total count', fakeAsync(() => {
-      component.OPPORTUNITIES_PAGE_SIZE = explorationOpportunitiesLoad1.length;
+      const firstPage = explorationOpportunitiesLoad1.slice(
+        0,
+        component.OPPORTUNITIES_PAGE_SIZE
+      );
+      component.loadOpportunities = () =>
+        Promise.resolve({opportunitiesDicts: firstPage, more: true});
       fixture.detectChanges();
       tick();
       fixture.detectChanges();
@@ -767,9 +772,7 @@ describe('Opportunities List Component', () => {
       buttons[0].click();
       tick();
       fixture.detectChanges();
-      expect(component.visibleOpportunities).toEqual(
-        explorationOpportunitiesLoad1
-      );
+      expect(component.visibleOpportunities).toEqual(firstPage);
       expect(buttons[0].getAttribute('aria-current')).toBe('page');
     }));
 
