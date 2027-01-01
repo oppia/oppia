@@ -2525,7 +2525,7 @@ class CompleteExplorationEventLogEntry:
                 'Expected params to be a dict, received %s'
                 % self.params
             )
-              for key in self.params:
+        for key in self.params:
             if not isinstance(key, str):
                 raise utils.ValidationError(
                     'Expected params keys to be strings, received %s' % key
