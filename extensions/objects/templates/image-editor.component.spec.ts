@@ -2820,7 +2820,11 @@ describe('ImageEditor', () => {
     component.discardUploadedFile();
     expect(document.body.style.cursor).toBe('default');
 
-    // The error is suppressed for the same reason as above.
+    // This throws an error "Type '{ lastModified: number; name:
+    // string; size: number; type: string; }' is missing the following
+    // properties from type 'File': arrayBuffer, slice, stream, text"
+    // We need to suppress this error because we only need the values given
+    // below.
     // @ts-expect-error
     component.data.metadata = dataPng;
     component.saveUploadedFile();
