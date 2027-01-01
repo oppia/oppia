@@ -18,6 +18,7 @@
  */
 
 import {ElementHandle, expect, Locator, Page} from '@playwright/test';
+import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {ExplorationEditor} from './exploration-editor';
 
@@ -46,6 +47,10 @@ const viewDropdownOptionClass = 'e2e-test-mobile-contribution-dropdown-option';
 const topicSelector = '.e2e-test-topic-selector';
 const selectedTopicSelector = '.e2e-test-topic-selector-selected';
 const topicOptionSelector = '.e2e-test-topic-selector-option';
+const selectedEntityTypeSelector = '.e2e-test-entity-type-selector-selected';
+const entityTypeOptionSelector = '.e2e-test-entity-type-selector-option';
+const opportunityLoadingPlaceholderSelector =
+  '.e2e-test-opportunity-loading-placeholder';
 
 const mobileElementSelector = '.e2e-test-mobile-element';
 const desktopElementSelector = '.e2e-test-desktop-element';
@@ -77,7 +82,64 @@ const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
 
+export enum CONTENT_TYPE_FILTER {
+  ALL = 'All',
+  LESSONS = 'Lessons',
+  SKILLS = 'Skills',
+}
+
 export class Contributor extends ExplorationEditor {
+  /** Waits for all visible opportunity lists to finish loading. */
+  private async waitForOpportunitiesToLoad(): Promise<void> {
+    await expect(
+      this.page
+        .locator(opportunityLoadingPlaceholderSelector)
+        .filter({visible: true})
+    ).toHaveCount(0);
+  }
+
+  /**
+   * Opens the translation tab and applies the requested filters.
+   *
+   * @param language - The language to translate into.
+   * @param topicName - The topic to select.
+   * @param contentType - The optional entity type for the new opportunities model.
+   */
+  async navigateToTranslateTextTab(
+    language: string,
+    topicName: string,
+    contentType?: CONTENT_TYPE_FILTER
+  ): Promise<void> {
+    // Keep the pointer clear of navigation menus when the page changes.
+    await this.page.mouse.move(0, 0);
+    if (!this.page.url().includes('/contributor-dashboard')) {
+      await this.goto(testConstants.URLs.ContributorDashboard);
+    }
+    await this.switchToTabInContributionDashboard('Translate Text');
+    await this.selectLanguageFilter(language);
+    await this.filterContentByTopic(topicName);
+    if (contentType) {
+      await this.selectContentTypeFilter(contentType);
+    }
+  }
+
+  /**
+   * Filters translation opportunities by entity type.
+   * @param contentType - The type of content to show.
+   */
+  async selectContentTypeFilter(
+    contentType: CONTENT_TYPE_FILTER
+  ): Promise<void> {
+    const selected = this.page.locator(selectedEntityTypeSelector);
+    await selected.click();
+    await this.page
+      .locator(entityTypeOptionSelector)
+      .and(this.page.getByText(contentType, {exact: true}))
+      .click();
+    await expect(selected).toHaveText(contentType);
+    await this.waitForOpportunitiesToLoad();
+  }
+
   /**
    * Verifies the enabled state of a review pagination button.
    */
@@ -140,29 +202,15 @@ export class Contributor extends ExplorationEditor {
    * @param {string} topicName - The name of the topic to filter by.
    */
   async filterContentByTopic(topicName: string): Promise<void> {
-    await this.clickOnElementWithSelector(topicSelector);
-
-    await this.expectElementToBeVisible(topicOptionSelector);
-    const optionElements = await this.page.$$(topicOptionSelector);
-    let optionElement: ElementHandle<Element> | null = null;
-
-    for (const option of optionElements) {
-      const optionText = await option.evaluate(el =>
-        el.querySelector('.e2e-test-topic-name')?.textContent?.trim()
-      );
-      if (optionText === topicName) {
-        optionElement = option;
-        break;
-      }
-    }
-
-    if (!optionElement) {
-      throw new Error(`Option ${topicName} not found.`);
-    }
-
-    await optionElement.click();
-
-    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+    await this.page.locator(selectedTopicSelector).click();
+    await this.page
+      .locator(topicOptionSelector)
+      .filter({has: this.page.getByText(topicName, {exact: true})})
+      .click();
+    await expect(this.page.locator(selectedTopicSelector)).toHaveText(
+      topicName
+    );
+    await this.waitForOpportunitiesToLoad();
   }
 
   /**

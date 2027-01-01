@@ -587,8 +587,8 @@
     },
     {
       "name": "translation-reviewer/feature-translation-opps-with-new-opps-model/filter-opportunities-by-entity-type",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/translation-reviewer/feature-translation-opps-with-new-opps-model/filter-opportunities-by-entity-type.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/translation-reviewer/feature-translation-opps-with-new-opps-model/filter-opportunities-by-entity-type.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "translation-reviewer/feature-translation-opps-with-new-opps-model/review-metadata-and-skill-translations",
