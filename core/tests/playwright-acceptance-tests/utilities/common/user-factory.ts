@@ -76,6 +76,7 @@ const VIDEO_RECORDING_DIR = `../oppia_full_stack_test_video_recordings/acceptanc
  * Mapping of user roles to their respective factory functions.
  */
 const USER_ROLE_MAPPING = {
+  [ROLES.BLOG_ADMIN]: BlogAdminFactory,
   [ROLES.BLOG_POST_EDITOR]: BlogPostEditorFactory,
   [ROLES.CURRICULUM_ADMIN]: CurriculumAdminFactory,
   [ROLES.MODERATOR]: ModeratorFactory,

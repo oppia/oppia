@@ -441,6 +441,31 @@ export class BlogPostEditor extends BaseUser {
   }
 
   /**
+   * Checks if the tag limit text is present on the page.
+   * @param {number} tagLimit - The tag limit to check.
+   */
+  async expectTagLimitTextToBe(tagLimit: number): Promise<void> {
+    const tagLimitTextSelector = '.e2e-test-tag-limit-text';
+    await this.expectTextContentToBe(
+      tagLimitTextSelector,
+      `Limit of ${tagLimit}`
+    );
+  }
+
+  /**
+   * Checks if the remaining tags limit text is present on the page.
+   * @param {number} tagLimit - The remaining tag limit to check.
+   */
+  async expectRemainingTagsLimitTextToBe(tagLimit: number): Promise<void> {
+    const remainingTagsLimitTextSelector =
+      '.e2e-test-remaining-tags-limit-text';
+    await this.expectTextContentToBe(
+      remainingTagsLimitTextSelector,
+      `${tagLimit} more tags can still be added.`
+    );
+  }
+
+  /**
    * Uses all available RTE features to fill the blog body and then saves.
    */
   async updateBlogBodyUsingAllRTEFeatures(): Promise<void> {

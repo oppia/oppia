@@ -830,6 +830,20 @@ export class BaseUser {
   }
 
   /**
+   * Waits until any toast message on the page has the expected text.
+   * @param {string} expectedMessage - The expected message to match the toast message against.
+   */
+  async expectAnyToastMessage(expectedMessage: string): Promise<void> {
+    await this.page.waitForFunction(
+      ({selector, expected}: {selector: string; expected: string}) =>
+        Array.from(document.querySelectorAll(selector)).some(
+          el => el.textContent?.trim() === expected
+        ),
+      {selector: toastMessageSelector, expected: expectedMessage}
+    );
+  }
+
+  /**
    * Checks if the error modal is visible on the screen.
    */
   async expectErrorModalToBeVisible(): Promise<void> {
