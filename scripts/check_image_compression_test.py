@@ -99,8 +99,9 @@ class CheckImageCompressionTests(test_utils.GenericTestBase):
             self.assertEqual(list(files), ['a b.png', 'c\nd.jpeg'])
             return False
 
-        with self.swap(subprocess, 'check_output', get_changes), self.swap(
-            check_image_compression, 'check_images', check_paths
+        with (
+            self.swap(subprocess, 'check_output', get_changes),
+            self.swap(check_image_compression, 'check_images', check_paths),
         ):
             with self.assertRaises(SystemExit) as error:
                 check_image_compression.main('base')

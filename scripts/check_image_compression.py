@@ -40,12 +40,21 @@ def get_compressed_size(image: pathlib.Path) -> int:
         output = pathlib.Path(directory) / ('compressed' + image.suffix)
         if image.suffix.lower() == '.png':
             command = [
-                'optipng', '-quiet', '-out', str(output), str(image.absolute())
+                'optipng',
+                '-quiet',
+                '-out',
+                str(output),
+                str(image.absolute()),
             ]
         else:
             command = [
-                'jpegtran', '-copy', 'all', '-optimize', '-outfile',
-                str(output), str(image.absolute())
+                'jpegtran',
+                '-copy',
+                'all',
+                '-optimize',
+                '-outfile',
+                str(output),
+                str(image.absolute()),
             ]
         subprocess.run(command, check=True, timeout=120)
         return output.stat().st_size
@@ -91,10 +100,18 @@ def main(base_sha: str) -> None:
     Args:
         base_sha: str. The base commit used to merge the pull request.
     """
-    changed_files = subprocess.check_output([
-        'git', 'diff', '--name-only', '-z', '--diff-filter=ACMRT',
-        base_sha, 'HEAD', '--'
-    ])
+    changed_files = subprocess.check_output(
+        [
+            'git',
+            'diff',
+            '--name-only',
+            '-z',
+            '--diff-filter=ACMRT',
+            base_sha,
+            'HEAD',
+            '--',
+        ]
+    )
     if not check_images(os.fsdecode(changed_files).rstrip('\0').split('\0')):
         sys.exit(1)
 
