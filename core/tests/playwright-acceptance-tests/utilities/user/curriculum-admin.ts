@@ -96,10 +96,6 @@ const toggleRubricsDropdownSelector = '.e2e-test-toggle-rubrics-dropdown';
 const mobileSaveOrPublishSkillSelector = '.e2e-test-mobile-save-skill-changes';
 const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
-const addNewSkillButton = '.e2e-test-create-skill-button-circle';
-const createNewSkillMobileButton =
-  '.e2e-test-mobile-create-skill-button-secondary';
-
 // Skill creation and review material selectors.
 const createNewSkillButton = '.e2e-test-create-skill-button';
 const createSkillMobileSecondaryButton =
@@ -606,26 +602,6 @@ export class CurriculumAdmin extends TopicManager {
   }
 
   /**
-   * Creates a new skill from the skills dashboard.
-   * @param {string} skillName - The name of the skill.
-   * @param {string} reviewMaterial - The review material of the skill.
-   */
-  async createSkillFromSkillsDashboard(
-    skillName: string,
-    reviewMaterial: string
-  ): Promise<void> {
-    const skillButtonSelector = this.isViewportAtMobileWidth()
-      ? createNewSkillMobileButton
-      : addNewSkillButton;
-    await this.navigateToTopicAndSkillsDashboardPage();
-
-    await this.navigateToSkillsTab();
-    await this.expectElementToBeVisible(skillButtonSelector);
-    await this.clickOnElementWithSelector(skillButtonSelector);
-    await this.fillSkillInfoAndSubmit(skillName, reviewMaterial);
-  }
-
-  /**
    * Creates a skill, with a worked example in its review material, from the
    * topics and skills dashboard and opens it in the skill editor.
    * @param {string} description - The description of the skill.
@@ -639,26 +615,6 @@ export class CurriculumAdmin extends TopicManager {
     await this.clickOnElementWithSelector(createNewSkillButton);
     await this.fillSkillInfoAndSubmit(description, reviewMaterial, true);
     await this.openSkillEditor(description);
-  }
-
-  /**
-   * Navigates to the skills tab of the Topics and Skills Dashboard and
-   * creates a new skill with the given description and review material.
-   * @param {string} skillName - The description of the skill.
-   * @param {string} reviewMaterial - The review material text content.
-   */
-  async createSkillFromSkillsDashboard(
-    skillName: string,
-    reviewMaterial: string
-  ): Promise<void> {
-    const skillButtonSelector = this.isViewportAtMobileWidth()
-      ? createSkillMobileSecondaryButton
-      : createSkillCircleButton;
-    await this.navigateToTopicAndSkillsDashboardPage();
-    await this.navigateToSkillsTab();
-    await this.expectElementToBeVisible(skillButtonSelector);
-    await this.clickOnElementWithSelector(skillButtonSelector);
-    await this.fillSkillInfoAndSubmit(skillName, reviewMaterial);
   }
 
   /**
