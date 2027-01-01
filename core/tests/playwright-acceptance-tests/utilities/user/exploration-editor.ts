@@ -641,6 +641,13 @@ export class ExplorationEditor extends BaseUser {
         tab === 'stats' ? statsCardSelector : feedbackCardSelector
       )
     ).toBeVisible();
+    if (this.isViewportAtMobileWidth()) {
+      if (await this.page.locator(mobileNavbarOptions).isVisible()) {
+        await this.clickOnElementWithSelector(mobileOptionsButtonSelector);
+      }
+      await expect(this.page.locator(mobileNavbarOptions)).toBeHidden();
+      await expect(this.page.locator(mobileNavbarDropdown)).toBeHidden();
+    }
   }
 
   /**
