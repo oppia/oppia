@@ -16,7 +16,7 @@
  * @fileoverview Utility class to interact with RTE editor.
  */
 
-import {ElementHandle} from '@playwright/test';
+import {ElementHandle, Locator, expect} from '@playwright/test';
 import {BaseUser} from './playwright-utils';
 import {showMessage} from './show-message';
 
@@ -28,6 +28,17 @@ const stateContentInputField = 'div.e2e-test-rte';
 const textInputField = '.e2e-test-text-input';
 const uploadImageButton = '.e2e-test-upload-image';
 const useTheUploadImageButton = '.e2e-test-use-image';
+const uploadedImageSelector = '.filepath-editor-image-crop-container img';
+const cropAreaSelector = '.filepath-editor-crop-area';
+const cropButtonSelector = '.filepath-editor-crop-button';
+const savedImageSelector = '.filepath-editor-saved-image-container img';
+// Each frame of an animated GIF starts with these bytes.
+const GIF_FRAME_HEADER = '\x21\xf9\x04';
+
+interface GifDetails {
+  width: number;
+  frameCount: number;
+}
 
 interface RTETabContent {
   title: string;
@@ -95,6 +106,96 @@ export class RTEEditor {
     await this.user.clickOnElementWithSelector(uploadImageButton);
     await this.user.uploadFile(imageFilePath);
     await this.user.clickOnElementWithSelector(useTheUploadImageButton);
+
+    await this.user.clickOnElementWithSelector(closeButtonForExtraModel);
+    await this.user.expectElementToBeVisible(closeButtonForExtraModel, false);
+  }
+
+  /**
+   * Gets the width and the number of frames of the GIF shown in an image.
+   * @param {Locator} image - The image element that shows the GIF.
+   */
+  private async getGifDetails(image: Locator): Promise<GifDetails> {
+    const source = await image.getAttribute('src');
+    if (!source) {
+      throw new Error('The image has no source.');
+    }
+    // Uploaded images are shown as data URLs, and saved images are fetched
+    // from the server. The fetched bytes are returned as a base64 string, since
+    // only serializable values can be returned from the page.
+    const base64Data = source.startsWith('data:')
+      ? source.split(',')[1]
+      : await this.user.page.evaluate(async url => {
+          const response = await fetch(url);
+          const bytes = new Uint8Array(await response.arrayBuffer());
+          return btoa(
+            Array.from(bytes, byte => String.fromCharCode(byte)).join('')
+          );
+        }, source);
+    const gif = Buffer.from(base64Data, 'base64');
+    expect(gif.toString('latin1', 0, 3)).toBe('GIF');
+    return {
+      width: gif.readUInt16LE(6),
+      frameCount: gif.toString('latin1').split(GIF_FRAME_HEADER).length - 1,
+    };
+  }
+
+  /**
+   * Adds an animated GIF as an Image RTE element, after cropping its right
+   * side. Checks that the cropped and the saved GIFs are still animated.
+   * @param {string} gifFilePath - Path of the animated GIF to add.
+   * @param {string} gifDescription - Image description to add.
+   */
+  async addCroppedGifRTE(
+    gifFilePath: string,
+    gifDescription: string
+  ): Promise<void> {
+    const page = this.user.page;
+    await this.clickOnRTEOptionWithTitle('Insert image');
+    await page.locator(descriptionBoxSelector).fill(gifDescription);
+    await this.user.clickOnElementWithSelector(uploadImageButton);
+    await this.user.uploadFile(gifFilePath);
+
+    const uploadedImage = page.locator(uploadedImageSelector);
+    await uploadedImage.waitFor({state: 'visible'});
+    const originalGif = await this.getGifDetails(uploadedImage);
+    expect(originalGif.frameCount).toBeGreaterThan(1);
+
+    // Drag the right border of the crop area to the left.
+    await this.user.waitForElementToStabilize(cropAreaSelector);
+    const cropArea = page.locator(cropAreaSelector);
+    await cropArea.scrollIntoViewIfNeeded();
+    const cropAreaBox = await cropArea.boundingBox();
+    if (!cropAreaBox) {
+      throw new Error('Crop area not found.');
+    }
+    const middleY = cropAreaBox.y + cropAreaBox.height / 2;
+    await page.mouse.move(cropAreaBox.x + cropAreaBox.width - 4, middleY);
+    await page.mouse.down();
+    await page.mouse.move(cropAreaBox.x + cropAreaBox.width * 0.6, middleY, {
+      steps: 10,
+    });
+    await page.mouse.up();
+
+    // The GIF libraries are loaded when this button is clicked.
+    await page
+      .locator(cropButtonSelector)
+      .getByText('Crop', {exact: true})
+      .click();
+    await expect
+      .poll(async () => (await this.getGifDetails(uploadedImage)).width, {
+        timeout: 30000,
+      })
+      .toBeLessThan(originalGif.width);
+    const croppedGif = await this.getGifDetails(uploadedImage);
+    expect(croppedGif.frameCount).toBe(originalGif.frameCount);
+
+    await this.user.clickOnElementWithSelector(useTheUploadImageButton);
+    const savedImage = page.locator(savedImageSelector);
+    await savedImage.waitFor({state: 'visible', timeout: 30000});
+    const savedGif = await this.getGifDetails(savedImage);
+    expect(savedGif.width).toBe(croppedGif.width);
+    expect(savedGif.frameCount).toBe(originalGif.frameCount);
 
     await this.user.clickOnElementWithSelector(closeButtonForExtraModel);
     await this.user.expectElementToBeVisible(closeButtonForExtraModel, false);

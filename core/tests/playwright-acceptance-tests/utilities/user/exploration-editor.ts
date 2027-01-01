@@ -2483,6 +2483,26 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
+   * Crops an animated GIF in the image editor and adds it to the card content.
+   * @param {string} gifFilePath - Path of the animated GIF to add.
+   * @param {string} gifDescription - Image description to add.
+   */
+  async addCroppedGifToCardContent(
+    gifFilePath: string,
+    gifDescription: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(stateEditSelector);
+    await this.clickOnElementWithSelector(stateEditSelector);
+    await new RTEEditor(this).addCroppedGifRTE(gifFilePath, gifDescription);
+    await this.clickOnElementWithSelector(saveContentButton);
+    await this.expectElementToBeVisible(stateContentInputField, false);
+    await expect(
+      this.page.locator(stateContentSelector).getByAltText(gifDescription)
+    ).toBeVisible();
+    showMessage('The cropped GIF is added to the card content.');
+  }
+
+  /**
    * Function to update a card with content and insert a concept card.
    * @param {string} content - The content to be added to the card.
    */

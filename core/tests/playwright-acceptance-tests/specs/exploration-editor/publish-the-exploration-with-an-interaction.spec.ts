@@ -17,6 +17,7 @@
  */
 
 import {test} from '@playwright/test';
+import {FILEPATHS} from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
@@ -83,6 +84,18 @@ test.describe('Exploration Creator', function () {
     await explorationVisitor.expectExplorationToBeAccessibleByUrl(
       explorationId
     );
+  });
+
+  test('should crop and save an animated GIF in the card content', async function () {
+    // Opening the creator dashboard loads a new page, so the GIF libraries are
+    // not loaded before the GIF is cropped.
+    await explorationEditor.navigateToCreatorDashboardPage();
+    await explorationEditor.navigateToExplorationEditorFromCreatorDashboard();
+    await explorationEditor.addCroppedGifToCardContent(
+      FILEPATHS.ANIMATED_GIF,
+      'An animated test pattern'
+    );
+    await explorationEditor.saveExplorationDraft();
   });
 
   test.afterAll(async function () {
