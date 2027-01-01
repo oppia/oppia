@@ -1,4 +1,4 @@
-<div class="skill-selector">
+<div class="skill-selector" [attr.dir]="isLanguageRTL() ? 'rtl' : 'ltr'">
   <div class="oppia-skill-selector-top-bar">
     <!-- Classroom context dropdown scoping all topics and skills below. -->
     <div class="oppia-classroom-dropdown-row" *ngIf="canFilterByClassroom">

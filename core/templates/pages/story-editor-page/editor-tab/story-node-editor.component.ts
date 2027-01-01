@@ -515,7 +515,9 @@ export class StoryNodeEditorComponent implements OnInit, OnDestroy {
     let categorizedSkillsInTopic: {
       [key: string]: CategorizedSkills[string];
     } = {};
-    categorizedSkillsInTopic[topicName] = this._categorizedSkills[topicName];
+    if (this._categorizedSkills[topicName]) {
+      categorizedSkillsInTopic[topicName] = this._categorizedSkills[topicName];
+    }
     let modalRef: NgbModalRef = this.ngbModal.open(SelectSkillModalComponent, {
       backdrop: 'static',
       windowClass: 'skill-select-modal',
@@ -524,7 +526,7 @@ export class StoryNodeEditorComponent implements OnInit, OnDestroy {
 
     modalRef.componentInstance.skillSummaries = sortedSkillSummaries;
     modalRef.componentInstance.skillsInSameTopicCount = skillsInSameTopicCount;
-    modalRef.componentInstance.categorizedSkills = this._categorizedSkills;
+    modalRef.componentInstance.categorizedSkills = categorizedSkillsInTopic;
     modalRef.componentInstance.allowSkillsFromOtherTopics =
       allowSkillsFromOtherTopics;
     modalRef.componentInstance.untriagedSkillSummaries =

@@ -29,11 +29,15 @@ import {SkillSummary} from 'core/templates/domain/skill/skill-summary.model';
 import {
   ClassroomBackendApiService,
   ClassroomSummaryDict,
-  TopicClassroomRelationDict,
 } from 'domain/classroom/classroom-backend-api.service';
-import {CategorizedSkills} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
+import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
+import {
+  CategorizedSkills,
+  TopicsAndSkillsDashboardBackendApiService,
+} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
 import {FilterForMatchingSubstringPipe} from 'filters/string-utility-filters/filter-for-matching-substring.pipe';
 import {GroupedSkillSummaries} from 'pages/skill-editor-page/services/skill-editor-state.service';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {UserService} from 'services/user.service';
 
 // Allowed sort order options for skill lists.
@@ -108,6 +112,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   selectedClassroomId: string = '';
   topicNameToId: Map<string, string> = new Map();
   topicNameToClassroomId: Map<string, string> = new Map();
+  private derivedActiveClassroomId: string | null = null;
 
   // Two-panel Browse/Search navigation state.
   expandedTopics: Set<string> = new Set();
@@ -117,6 +122,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   lastClickedNavKey: string = '';
   expandedTooltipSkillId: string | null = null;
   private wasInSearchMode: boolean = false;
+  private userExplicitlySelectedSubtopic: boolean = false;
 
   // Cached derived view state recomputed on input or filter changes.
   browseTopicNavItems: TopicNavItem[] = [];
@@ -131,8 +137,14 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   constructor(
     private filterForMatchingSubstringPipe: FilterForMatchingSubstringPipe,
     private userService: UserService,
-    private classroomBackendApiService: ClassroomBackendApiService
+    private classroomBackendApiService: ClassroomBackendApiService,
+    private topicsAndSkillsDashboardBackendApiService: TopicsAndSkillsDashboardBackendApiService,
+    private i18nLanguageCodeService: I18nLanguageCodeService
   ) {}
+
+  isLanguageRTL(): boolean {
+    return this.i18nLanguageCodeService.isCurrentLanguageRTL();
+  }
 
   ngOnInit(): void {
     this.selectedSkill = this.selectedSkillId;
@@ -146,9 +158,10 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
       .canUserAccessTopicsAndSkillsDashboard()
       .then(canUserAccessTopicsAndSkillsDashboard => {
         this.userCanEditSkills = canUserAccessTopicsAndSkillsDashboard;
+        if (canUserAccessTopicsAndSkillsDashboard) {
+          this.loadClassroomContext();
+        }
       });
-
-    this.loadClassroomContext();
   }
 
   ngOnChanges(): void {
@@ -156,7 +169,20 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     this.recomputeDerivedState();
   }
 
+  private get isRestrictedToActiveTopic(): boolean {
+    return (
+      this.allowSkillsFromOtherTopics === false && Boolean(this.activeTopicId)
+    );
+  }
+
+  private get effectiveActiveClassroomId(): string | undefined {
+    return this.activeClassroomId || this.derivedActiveClassroomId || undefined;
+  }
+
   get canFilterByClassroom(): boolean {
+    if (this.isRestrictedToActiveTopic) {
+      return false;
+    }
     return this.classrooms.length > 0 && this.topicNameToClassroomId.size > 0;
   }
 
@@ -164,32 +190,47 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     return this.skillFilterText.trim().length > 0;
   }
 
-  // Load classroom summaries and topic-classroom relations for scoping.
+  // Load classroom and topic summaries (accessible to admins and
+  // topic managers).
   private loadClassroomContext(): void {
     Promise.all([
       this.classroomBackendApiService
         .getAllClassroomsSummaryAsync()
         .catch((): ClassroomSummaryDict[] => []),
-      this.classroomBackendApiService
-        .getAllTopicsToClassroomRelation()
-        .catch((): TopicClassroomRelationDict[] => []),
-    ]).then(([classrooms, relations]) => {
+      this.topicsAndSkillsDashboardBackendApiService
+        .fetchDashboardDataAsync()
+        .then(data => data.topicSummaries)
+        .catch((): CreatorTopicSummary[] => []),
+    ]).then(([classrooms, topicSummaries]) => {
       this.classrooms = classrooms;
       const classroomNameToId = new Map<string, string>();
       for (const classroom of classrooms) {
         classroomNameToId.set(classroom.name, classroom.classroom_id);
       }
-      for (const relation of relations) {
-        this.topicNameToId.set(relation.topic_name, relation.topic_id);
-        if (relation.classroom_name) {
-          const cid = classroomNameToId.get(relation.classroom_name);
+      for (const topicSummary of topicSummaries) {
+        const topicName = topicSummary.getName();
+        this.topicNameToId.set(topicName, topicSummary.getId());
+        const classroomName = topicSummary.getClassroom();
+        if (classroomName) {
+          const cid = classroomNameToId.get(classroomName);
           if (cid) {
-            this.topicNameToClassroomId.set(relation.topic_name, cid);
+            this.topicNameToClassroomId.set(topicName, cid);
           }
         }
       }
+      this.derivedActiveClassroomId = null;
+      if (this.activeTopicId) {
+        const activeSummary = topicSummaries.find(
+          summary => summary.getId() === this.activeTopicId
+        );
+        this.derivedActiveClassroomId = activeSummary
+          ? this.topicNameToClassroomId.get(activeSummary.getName()) || null
+          : null;
+      }
       if (!this.canFilterByClassroom) {
         this.selectedClassroomId = '';
+      } else if (!this.selectedClassroomId && this.derivedActiveClassroomId) {
+        this.selectedClassroomId = this.derivedActiveClassroomId;
       }
       this.recomputeDerivedState();
       this.initializeActiveTopicState();
@@ -213,6 +254,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
         subtopicRawName: firstSub.rawName,
         subtopicDisplayName: firstSub.displayName,
       };
+      this.userExplicitlySelectedSubtopic = false;
       this.lastClickedNavKey = this.getSubtopicNavKey(
         matchedTopic.topicName,
         firstSub.rawName
@@ -253,7 +295,12 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   // Handle search input changes and sync filter chip between Browse and Search modes.
   onSearchTextChange(): void {
     const nowInSearch = this.isSearchMode;
-    if (!this.wasInSearchMode && nowInSearch && this.activeSubtopic) {
+    if (
+      !this.wasInSearchMode &&
+      nowInSearch &&
+      this.activeSubtopic &&
+      this.userExplicitlySelectedSubtopic
+    ) {
       this.searchSubtopicFilter = {...this.activeSubtopic};
       this.searchTopicFilter = null;
     } else if (this.wasInSearchMode && !nowInSearch) {
@@ -292,6 +339,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
       !visibleTopicNames.has(this.activeSubtopic.topicName)
     ) {
       this.activeSubtopic = null;
+      this.userExplicitlySelectedSubtopic = false;
     }
     if (
       this.searchSubtopicFilter &&
@@ -318,6 +366,14 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     const result: TopicNavItem[] = [];
 
     for (const topicName of Object.keys(source)) {
+      const topicId = this.topicNameToId.get(topicName) || null;
+      if (
+        this.isRestrictedToActiveTopic &&
+        this.topicNameToId.size > 0 &&
+        topicId !== this.activeTopicId
+      ) {
+        continue;
+      }
       const classroomId = this.topicNameToClassroomId.get(topicName) || null;
       if (
         this.selectedClassroomId &&
@@ -362,7 +418,6 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
         continue;
       }
 
-      const topicId = this.topicNameToId.get(topicName) || null;
       const totalMatches = regularSubtopics.reduce(
         (sum, sub) => sum + sub.matchCount,
         0
@@ -394,9 +449,16 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   // Toggle topic expansion and activate its first subtopic in Browse mode.
   onTopicClick(topic: TopicNavItem): void {
     const isExpanded = this.expandedTopics.has(topic.topicName);
+    const current = this.isSearchMode
+      ? this.searchSubtopicFilter
+      : this.activeSubtopic;
     if (isExpanded) {
       this.expandedTopics.delete(topic.topicName);
-      this.lastClickedNavKey = this.getTopicNavKey(topic.topicName);
+      // Only update lastClickedNavKey if collapsing the currently active topic,
+      // so collapsing an unrelated topic does not trigger a dot on an expanded active topic.
+      if (!current || current.topicName === topic.topicName) {
+        this.lastClickedNavKey = this.getTopicNavKey(topic.topicName);
+      }
     } else {
       this.expandedTopics.add(topic.topicName);
       if (!this.isSearchMode && topic.subtopics.length > 0) {
@@ -406,6 +468,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
           subtopicRawName: firstSub.rawName,
           subtopicDisplayName: firstSub.displayName,
         };
+        this.userExplicitlySelectedSubtopic = true;
         this.lastClickedNavKey = this.getSubtopicNavKey(
           topic.topicName,
           firstSub.rawName
@@ -441,6 +504,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
       }
     } else {
       this.activeSubtopic = selection;
+      this.userExplicitlySelectedSubtopic = true;
     }
     this.recomputeDerivedState();
   }
@@ -465,6 +529,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
       }
     } else {
       this.activeSubtopic = selection;
+      this.userExplicitlySelectedSubtopic = true;
     }
     this.recomputeDerivedState();
   }
@@ -577,13 +642,17 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
       return 2;
     }
     const classroomId = this.topicNameToClassroomId.get(path.topicName);
-    if (this.activeClassroomId && classroomId === this.activeClassroomId) {
+    if (
+      this.effectiveActiveClassroomId &&
+      classroomId === this.effectiveActiveClassroomId
+    ) {
       return 3;
     }
     return 4;
   }
 
-  // Return deduplicated search results ordered by active topic, classroom, then others.
+  // Return deduplicated search results ordered by active topic,
+  // classroom, then others.
   private computeSearchResults(): SearchSkillResult[] {
     if (!this.isSearchMode) {
       return [];
@@ -602,8 +671,8 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
           if (this.activeTopicId && topic.topicId === this.activeTopicId) {
             priority = 0;
           } else if (
-            this.activeClassroomId &&
-            topic.classroomId === this.activeClassroomId
+            this.effectiveActiveClassroomId &&
+            topic.classroomId === this.effectiveActiveClassroomId
           ) {
             priority = 1;
           }

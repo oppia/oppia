@@ -18,26 +18,94 @@
 
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  fakeAsync,
+  flushMicrotasks,
+  TestBed,
+  waitForAsync,
+} from '@angular/core/testing';
 import {ClassroomBackendApiService} from 'domain/classroom/classroom-backend-api.service';
 import {ShortSkillSummary} from 'domain/skill/short-skill-summary.model';
 import {SkillSummary} from 'domain/skill/skill-summary.model';
+import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
+import {
+  TopicsAndSkillDashboardData,
+  TopicsAndSkillsDashboardBackendApiService,
+} from 'domain/topics_and_skills_dashboard/topics-and-skills-dashboard-backend-api.service';
+import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {UserService} from 'services/user.service';
 import {SkillSelectorComponent} from './skill-selector.component';
+
+const createMockTopicSummary = (
+  id: string,
+  name: string,
+  classroom: string | null
+): CreatorTopicSummary => {
+  return CreatorTopicSummary.createFromBackendDict({
+    id,
+    name,
+    canonical_story_count: 0,
+    subtopic_count: 1,
+    total_skill_count: 1,
+    total_published_node_count: 0,
+    uncategorized_skill_count: 0,
+    language_code: 'en',
+    description: '',
+    version: 1,
+    additional_story_count: 0,
+    topic_model_created_on: 1,
+    topic_model_last_updated: 1,
+    classroom,
+    url_fragment: name.toLowerCase(),
+    thumbnail_filename: '',
+    thumbnail_bg_color: '',
+    is_published: true,
+    can_edit_topic: true,
+    can_edit_question: true,
+    total_upcoming_chapters_count: 0,
+    total_overdue_chapters_count: 0,
+    total_chapter_counts_for_each_story: [],
+    published_chapter_counts_for_each_story: [],
+  });
+};
+
+const createEmptyDashboardData = (
+  topicSummaries: CreatorTopicSummary[]
+): TopicsAndSkillDashboardData => {
+  return {
+    allClassroomNames: [],
+    canDeleteTopic: false,
+    canCreateTopic: false,
+    canDeleteSkill: false,
+    canCreateSkill: false,
+    untriagedSkillSummaries: [],
+    mergeableSkillSummaries: [],
+    totalSkillCount: 0,
+    topicSummaries,
+    categorizedSkillsDict: {},
+  };
+};
 
 describe('SkillSelectorComponent', () => {
   let component: SkillSelectorComponent;
   let fixture: ComponentFixture<SkillSelectorComponent>;
   let userService: UserService;
+  let canUserAccessDashboardSpy: jasmine.Spy;
   let classroomBackendApiService: ClassroomBackendApiService;
+  let dashboardBackendApiService: TopicsAndSkillsDashboardBackendApiService;
   let getAllClassroomsSpy: jasmine.Spy;
-  let getAllRelationsSpy: jasmine.Spy;
+  let fetchDashboardDataSpy: jasmine.Spy;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       declarations: [SkillSelectorComponent],
-      providers: [UserService, ClassroomBackendApiService],
+      providers: [
+        UserService,
+        ClassroomBackendApiService,
+        TopicsAndSkillsDashboardBackendApiService,
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents();
   }));
@@ -47,18 +115,22 @@ describe('SkillSelectorComponent', () => {
     component = fixture.componentInstance;
     userService = TestBed.inject(UserService);
     classroomBackendApiService = TestBed.inject(ClassroomBackendApiService);
-
-    spyOn(userService, 'canUserAccessTopicsAndSkillsDashboard').and.returnValue(
-      Promise.resolve(true)
+    dashboardBackendApiService = TestBed.inject(
+      TopicsAndSkillsDashboardBackendApiService
     );
+
+    canUserAccessDashboardSpy = spyOn(
+      userService,
+      'canUserAccessTopicsAndSkillsDashboard'
+    ).and.returnValue(Promise.resolve(true));
     getAllClassroomsSpy = spyOn(
       classroomBackendApiService,
       'getAllClassroomsSummaryAsync'
     ).and.returnValue(Promise.resolve([]));
-    getAllRelationsSpy = spyOn(
-      classroomBackendApiService,
-      'getAllTopicsToClassroomRelation'
-    ).and.returnValue(Promise.resolve([]));
+    fetchDashboardDataSpy = spyOn(
+      dashboardBackendApiService,
+      'fetchDashboardDataAsync'
+    ).and.returnValue(Promise.resolve(createEmptyDashboardData([])));
   });
 
   it('should emit selectedSkillId when setSelectedSkillId is called', () => {
@@ -154,6 +226,28 @@ describe('SkillSelectorComponent', () => {
     expect(
       component.shouldShowSubtopicDot('Quadratics', 'Parabolas')
     ).toBeTrue();
+
+    // Expanding Topic B, selecting subtopic in Topic A, then collapsing B must NOT show a dot on A.
+    component.categorizedSkills = {
+      TopicA: {
+        uncategorized: [],
+        SubA: [ShortSkillSummary.create('s1', 'Skill A')],
+      },
+      TopicB: {
+        uncategorized: [],
+        SubB: [ShortSkillSummary.create('s2', 'Skill B')],
+      },
+    };
+    component.expandedTopics.clear();
+    component.recomputeDerivedState();
+    const [topicA, topicB] = component.browseTopicNavItems;
+    component.onTopicClick(topicB);
+    component.onTopicClick(topicA);
+    component.onTopicClick(topicB);
+    expect(component.expandedTopics.has('TopicA')).toBeTrue();
+    expect(component.expandedTopics.has('TopicB')).toBeFalse();
+    expect(component.shouldShowTopicDot('TopicA')).toBeFalse();
+    expect(component.shouldShowSubtopicDot('TopicA', 'SubA')).toBeFalse();
   });
 
   it('should deduplicate search results, rank Found in paths, and support subtopic/topic filter chips', () => {
@@ -225,107 +319,114 @@ describe('SkillSelectorComponent', () => {
     expect(component.expandedTopics.has('Quadratics')).toBeTrue();
   });
 
-  it('should scope topics by selectedClassroomId excluding unassigned topics and hide dropdown for non-admins', waitForAsync(async () => {
-    getAllClassroomsSpy.and.returnValue(
-      Promise.resolve([
-        {
-          classroom_id: 'c_math',
-          name: 'Math',
-          url_fragment: 'math',
-          teaser_text: '',
-          is_published: true,
-          thumbnail_filename: '',
-          thumbnail_bg_color: '',
+  it(
+    'should scope topics by selectedClassroomId excluding unassigned topics ' +
+      'and hide dropdown for non-admins',
+    fakeAsync(() => {
+      getAllClassroomsSpy.and.returnValue(
+        Promise.resolve([
+          {
+            classroom_id: 'c_math',
+            name: 'Math',
+            url_fragment: 'math',
+            teaser_text: '',
+            is_published: true,
+            thumbnail_filename: '',
+            thumbnail_bg_color: '',
+          },
+        ])
+      );
+      fetchDashboardDataSpy.and.returnValue(
+        Promise.resolve(
+          createEmptyDashboardData([
+            createMockTopicSummary('t_alg', 'Algebra', 'Math'),
+            createMockTopicSummary('t_un', 'Unassigned', null),
+            createMockTopicSummary('t_unk', 'UnknownClassTopic', 'NonExistent'),
+          ])
+        )
+      );
+
+      component.categorizedSkills = {
+        Algebra: {
+          uncategorized: [],
+          Equations: [ShortSkillSummary.create('s1', 'Linear equations')],
+          Inequalities: [
+            ShortSkillSummary.create('s3', 'Solving inequalities'),
+          ],
         },
-      ])
-    );
-    getAllRelationsSpy.and.returnValue(
-      Promise.resolve([
-        {
-          topic_name: 'Algebra',
-          topic_id: 't_alg',
-          classroom_name: 'Math',
-          classroom_url_fragment: 'math',
-          feedback_recipient_email: null,
+        Unassigned: {
+          uncategorized: [],
+          Misc: [ShortSkillSummary.create('s2', 'Misc skill')],
         },
-        {
-          topic_name: 'Unassigned',
-          topic_id: 't_un',
-          classroom_name: null,
-          classroom_url_fragment: null,
-          feedback_recipient_email: null,
-        },
-        {
-          topic_name: 'UnknownClassTopic',
-          topic_id: 't_unk',
-          classroom_name: 'NonExistent',
-          classroom_url_fragment: null,
-          feedback_recipient_email: null,
-        },
-      ])
-    );
+      };
+      component.activeClassroomId = 'c_math';
+      component.activeTopicId = 't_alg';
 
-    component.categorizedSkills = {
-      Algebra: {
-        uncategorized: [],
-        Equations: [ShortSkillSummary.create('s1', 'Linear equations')],
-      },
-      Unassigned: {
-        uncategorized: [],
-        Misc: [ShortSkillSummary.create('s2', 'Misc skill')],
-      },
-    };
-    component.activeClassroomId = 'c_math';
-    component.activeTopicId = 't_alg';
+      component.ngOnInit();
+      flushMicrotasks();
 
-    component.ngOnInit();
-    await fixture.whenStable();
-    await new Promise(resolve => setTimeout(resolve, 0));
+      expect(component.canFilterByClassroom).toBeTrue();
+      expect(component.browseTopicNavItems.map(t => t.topicName)).toEqual([
+        'Algebra',
+      ]);
+      expect(component.expandedTopics.has('Algebra')).toBeTrue();
+      expect(component.browseHeader).toBe('Algebra > Equations');
 
-    expect(component.canFilterByClassroom).toBeTrue();
-    expect(component.browseTopicNavItems.map(t => t.topicName)).toEqual([
-      'Algebra',
-    ]);
-    expect(component.expandedTopics.has('Algebra')).toBeTrue();
-    expect(component.browseHeader).toBe('Algebra > Equations');
+      // Searching immediately after auto-selected activeTopicId does not trap user in a filter chip.
+      component.skillFilterText = 'inequalities';
+      component.onSearchTextChange();
+      expect(component.searchSubtopicFilter).toBeNull();
+      expect(component.searchResults.map(r => r.id)).toEqual(['s3']);
+      component.clearSearch();
 
-    // Stale classroom change clears activeSubtopic, searchSubtopicFilter, and searchTopicFilter.
-    component.activeSubtopic = {
-      topicName: 'MissingTopic',
-      subtopicRawName: 'Sub',
-      subtopicDisplayName: 'Sub',
-    };
-    component.searchSubtopicFilter = {
-      topicName: 'MissingTopic',
-      subtopicRawName: 'Sub',
-      subtopicDisplayName: 'Sub',
-    };
-    component.searchTopicFilter = 'MissingTopic';
-    component.onClassroomChange();
-    expect(component.activeSubtopic).toBeNull();
-    expect(component.searchSubtopicFilter).toBeNull();
-    expect(component.searchTopicFilter).toBeNull();
+      // Enforcing allowSkillsFromOtherTopics = false scopes to activeTopicId and hides classroom dropdown.
+      component.allowSkillsFromOtherTopics = false;
+      component.selectedClassroomId = '';
+      component.recomputeDerivedState();
+      expect(component.canFilterByClassroom).toBeFalse();
+      expect(component.browseTopicNavItems.map(t => t.topicName)).toEqual([
+        'Algebra',
+      ]);
+      component.allowSkillsFromOtherTopics = true;
+      component.selectedClassroomId = 'c_math';
+      component.recomputeDerivedState();
 
-    // Non-admin (relation API rejects) hides classroom dropdown and clears selectedClassroomId.
-    component.topicNameToClassroomId.clear();
-    getAllClassroomsSpy.and.returnValue(Promise.reject('401'));
-    getAllRelationsSpy.and.returnValue(Promise.reject('401'));
-    component.activeTopicId = undefined;
-    component.activeClassroomId = undefined;
-    component.ngOnInit();
-    await fixture.whenStable();
-    await new Promise(resolve => setTimeout(resolve, 0));
+      // Stale classroom change clears activeSubtopic, searchSubtopicFilter, and searchTopicFilter.
+      component.activeSubtopic = {
+        topicName: 'MissingTopic',
+        subtopicRawName: 'Sub',
+        subtopicDisplayName: 'Sub',
+      };
+      component.searchSubtopicFilter = {
+        topicName: 'MissingTopic',
+        subtopicRawName: 'Sub',
+        subtopicDisplayName: 'Sub',
+      };
+      component.searchTopicFilter = 'MissingTopic';
+      component.onClassroomChange();
+      expect(component.activeSubtopic).toBeNull();
+      expect(component.searchSubtopicFilter).toBeNull();
+      expect(component.searchTopicFilter).toBeNull();
 
-    expect(component.canFilterByClassroom).toBeFalse();
-    expect(component.selectedClassroomId).toBe('');
+      // API failure hides classroom dropdown and clears selectedClassroomId.
+      component.topicNameToClassroomId.clear();
+      getAllClassroomsSpy.and.returnValue(Promise.reject('401'));
+      fetchDashboardDataSpy.and.returnValue(Promise.reject('401'));
+      component.activeTopicId = undefined;
+      component.activeClassroomId = undefined;
+      component.ngOnInit();
+      flushMicrotasks();
 
-    // Re-init with non-matching activeTopicId covers unmatched branch.
-    component.activeTopicId = 'nonexistent';
-    component.ngOnInit();
-    await fixture.whenStable();
-    await new Promise(resolve => setTimeout(resolve, 0));
-    expect(component.expandedTopics.has('nonexistent')).toBeFalse();
-  }));
+      expect(component.canFilterByClassroom).toBeFalse();
+      expect(component.selectedClassroomId).toBe('');
+
+      // Re-init with non-matching activeTopicId covers unmatched branch.
+      component.activeTopicId = 'nonexistent';
+      component.ngOnInit();
+      flushMicrotasks();
+      expect(component.expandedTopics.has('nonexistent')).toBeFalse();
+    })
+  );
 
   it('should cover untriaged navigation, Search mode toggles, tooltips, and edge cases', () => {
     // Cover empty/undefined categorizedSkills guard before setting data.
@@ -477,5 +578,99 @@ describe('SkillSelectorComponent', () => {
     ).toBe('TopicA');
     expect(component.trackBySubtopicName(0, subA)).toBe('SubA');
     expect(component.trackBySkillId(0, {id: 's1'})).toBe('s1');
+
+    const i18nService = TestBed.inject(I18nLanguageCodeService);
+    spyOn(i18nService, 'isCurrentLanguageRTL').and.returnValue(true);
+    expect(component.isLanguageRTL()).toBeTrue();
   });
+
+  it(
+    'should skip dashboard fetch for non-dashboard users and ' +
+      'auto-derive active classroom for dropdown and search ranking',
+    fakeAsync(() => {
+      // Non-dashboard users should not trigger dashboard fetch.
+      canUserAccessDashboardSpy.and.returnValue(Promise.resolve(false));
+      fetchDashboardDataSpy.calls.reset();
+      component.ngOnInit();
+      flushMicrotasks();
+      expect(fetchDashboardDataSpy).not.toHaveBeenCalled();
+
+      // Auto-derive active classroom from activeTopicId when unset.
+      canUserAccessDashboardSpy.and.returnValue(Promise.resolve(true));
+      getAllClassroomsSpy.and.returnValue(
+        Promise.resolve([
+          {
+            classroom_id: 'c_math',
+            name: 'Math',
+            url_fragment: 'math',
+            teaser_text: '',
+            is_published: true,
+            thumbnail_filename: '',
+            thumbnail_bg_color: '',
+          },
+          {
+            classroom_id: 'c_sci',
+            name: 'Science',
+            url_fragment: 'science',
+            teaser_text: '',
+            is_published: true,
+            thumbnail_filename: '',
+            thumbnail_bg_color: '',
+          },
+        ])
+      );
+      fetchDashboardDataSpy.and.returnValue(
+        Promise.resolve(
+          createEmptyDashboardData([
+            createMockTopicSummary('t_1', 'Fractions', 'Math'),
+            createMockTopicSummary('t_2', 'Decimals', 'Math'),
+            createMockTopicSummary('t_3', 'Physics', 'Science'),
+            createMockTopicSummary('t_4', 'Unattached', null),
+          ])
+        )
+      );
+      component.categorizedSkills = {
+        Physics: {
+          uncategorized: [ShortSkillSummary.create('s_sci', 'Common skill S')],
+        },
+        Decimals: {
+          uncategorized: [ShortSkillSummary.create('s_dec', 'Common skill D')],
+        },
+        Fractions: {
+          uncategorized: [ShortSkillSummary.create('s_frac', 'Common skill F')],
+        },
+      };
+      component.activeTopicId = 't_1';
+      component.activeClassroomId = undefined;
+      component.selectedClassroomId = '';
+      component.ngOnInit();
+      flushMicrotasks();
+      expect(component.selectedClassroomId).toBe('c_math');
+
+      // Switch to All Classrooms and verify derived classroom still
+      // ranks same-classroom skills ahead of other classrooms.
+      component.selectedClassroomId = '';
+      component.onClassroomChange();
+      component.skillFilterText = 'Common skill';
+      component.onSearchTextChange();
+      expect(component.searchResults.map(r => r.id)).toEqual([
+        's_frac',
+        's_dec',
+        's_sci',
+      ]);
+
+      // When activeTopicId has no matching classroom, it stays empty.
+      component.activeTopicId = 't_4';
+      component.selectedClassroomId = '';
+      component.ngOnInit();
+      flushMicrotasks();
+      expect(component.selectedClassroomId).toBe('');
+
+      component.activeTopicId = 'unknown_topic_id';
+      component.selectedClassroomId = '';
+      component.ngOnInit();
+      flushMicrotasks();
+      expect(component.selectedClassroomId).toBe('');
+    })
+  );
 });
