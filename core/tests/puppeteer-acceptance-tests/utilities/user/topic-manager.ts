@@ -207,9 +207,13 @@ const subtopicCardHeader = '.subtopic-name-card-header';
 const subtopicTitleSelector = '.e2e-test-subtopic';
 const topicPreviewTab = '.e2e-test-topic-preview-button';
 const contentTitle = '.content-title';
-const htmlContent = '.html-content';
+const studyGuideSectionContent = '.content-box .card-content';
 const subtopicAssignmentContainer = '.subtopics-container';
-const editSubtopicExplanationSelector = '.e2e-test-edit-html-content';
+const showStudyGuideSections = '.e2e-test-show-study-guide-sections-list';
+const firstStudyGuideSection = '.e2e-test-study-guide-section-0';
+const editSubtopicExplanationSelector = '.e2e-test-section-content-edit-icon';
+const studyGuideContentEditor =
+  '.e2e-test-study-guide-section-content-rich-text-editor';
 const topicMobilePreviewTab = '.e2e-test-mobile-preview-tab';
 const storyTitleSelector = '.e2e-test-story-title';
 const chapterTitleSelector = '.e2e-test-chapter-title';
@@ -370,7 +374,7 @@ const confirmSkillDificultyButton =
   'button.e2e-test-confirm-skill-difficulty-button';
 const skillSelectionModalSelector = '.e2e-test-skill-container';
 const saveSubtopicExplanationButtonSelector =
-  '.e2e-test-save-subtopic-content-button';
+  '.section-content-part .modal-footer .btn-success';
 const noSkillsPresentMessageSelector = '.e2e-test-no-skills-present-message';
 const expandStoryHeaderSelector =
   '.e2e-test-mobile-stories-collapsible-card-header';
@@ -2990,10 +2994,25 @@ export class TopicManager extends BaseUser {
       await this.page.type(subtopicUrlFragmentField, urlFragment);
     }
 
+    if (
+      this.isViewportAtMobileWidth() &&
+      !(await this.page.$(firstStudyGuideSection))
+    ) {
+      await this.clickOnElementWithSelector(showStudyGuideSections);
+    }
+    if (!(await this.page.$(`${firstStudyGuideSection}-expanded`))) {
+      await this.clickOnElementWithSelector(firstStudyGuideSection);
+    }
     await this.clickOnElementWithSelector(editSubtopicExplanationSelector);
-    await this.page.waitForSelector(richTextAreaField, {visible: true});
-    await this.clearAllTextFrom(richTextAreaField);
-    await this.typeInInputField(richTextAreaField, explanation);
+    await this.page.waitForSelector(
+      `${studyGuideContentEditor} ${richTextAreaField}`,
+      {
+        visible: true,
+      }
+    );
+    const contentField = `${studyGuideContentEditor} ${richTextAreaField}`;
+    await this.clearAllTextFrom(contentField);
+    await this.typeInInputField(contentField, explanation);
     await this.clickOnElementWithSelector(
       saveSubtopicExplanationButtonSelector
     );
@@ -3159,7 +3178,7 @@ export class TopicManager extends BaseUser {
       );
     }
 
-    await this.page.waitForSelector(htmlContent);
+    await this.page.waitForSelector(studyGuideSectionContent);
     const isExplanationPresent = await this.isTextPresentOnPage(explanation);
     if (!isExplanationPresent) {
       throw new Error(
