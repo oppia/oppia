@@ -352,6 +352,12 @@ class UserSettingsTests(test_utils.GenericTestBase):
         ):
             self.user_settings.validate()
 
+    def test_validate_passes_without_profile_name_for_certificate(
+        self,
+    ) -> None:
+        self.user_settings.profile_name_for_certificate = None
+        self.user_settings.validate()
+
     def test_validate_long_profile_name_for_certificate_raises_error(
         self,
     ) -> None:
@@ -711,6 +717,14 @@ class UserContributionsTests(test_utils.GenericTestBase):
         )
         self.assertEqual(
             updated_contributions.edited_exploration_ids, ['e2', 'e4']
+        )
+
+    def test_add_created_exploration_id_skips_existing_id(self) -> None:
+        self.user_contributions.add_created_exploration_id('e1')
+        self.user_contributions.add_created_exploration_id('e1')
+
+        self.assertEqual(
+            self.user_contributions.created_exploration_ids, ['e1']
         )
 
     def test_cannot_update_user_contributions_with_invalid_user_id(
@@ -1242,6 +1256,19 @@ class LearnerGoalsTests(test_utils.GenericTestBase):
 
         self.assertListEqual(learner_goals.topic_ids_to_learn, [])
 
+    def test_to_dict(self) -> None:
+        learner_goals = user_domain.LearnerGoals(
+            'user_id0', ['topic_id0'], ['topic_id1']
+        )
+
+        self.assertDictEqual(
+            learner_goals.to_dict(),
+            {
+                'topic_ids_to_learn': ['topic_id0'],
+                'topic_ids_to_master': ['topic_id1'],
+            },
+        )
+
 
 class UserContributionProficiencyTests(test_utils.GenericTestBase):
     """Testing domain object for user contribution scoring model."""
@@ -1292,7 +1319,7 @@ class UserContributionRightsTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.user_contribution_rights = user_domain.UserContributionRights(
-            'user_id', ['hi'], [], True, False
+            'user_id', ['hi'], [], [], True, False
         )
 
     def test_initialization(self) -> None:
@@ -1323,6 +1350,51 @@ class UserContributionRightsTests(test_utils.GenericTestBase):
         with self.assertRaisesRegex(
             utils.ValidationError,
             'Expected can_review_translation_for_language_codes to be a list',
+        ):
+            self.user_contribution_rights.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_can_submit_translation_for_language_codes_incorrect_type(
+        self,
+    ) -> None:
+        # To avoid pylint's line-too-long error, new variable is created here.
+        user_contribution_rights = self.user_contribution_rights
+        user_contribution_rights.can_submit_translation_for_language_codes = 5  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected can_submit_translation_for_language_codes to be a list',
+        ):
+            self.user_contribution_rights.validate()
+
+    def test_incorrect_language_code_for_translation_submission_raise_error(
+        self,
+    ) -> None:
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'invalid_lang_code'
+        ]
+        with self.assertRaisesRegex(
+            utils.ValidationError, 'Invalid language_code: invalid_lang_code'
+        ):
+            self.user_contribution_rights.validate()
+
+    def test_can_submit_translation_for_language_codes_with_duplicate_values(
+        self,
+    ) -> None:
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'hi'
+        ]
+        self.user_contribution_rights.validate()
+
+        self.user_contribution_rights.can_submit_translation_for_language_codes = [  # pylint: disable=line-too-long
+            'hi',
+            'hi',
+        ]
+        with self.assertRaisesRegex(
+            utils.ValidationError,
+            'Expected can_submit_translation_for_language_codes list not to '
+            'have duplicate values',
         ):
             self.user_contribution_rights.validate()
 
@@ -1833,6 +1905,16 @@ class LearnerGroupsUserTest(test_utils.GenericTestBase):
             'they are already its learner.',
         )
 
+    def test_validation_passes_for_valid_learner_groups_user(self) -> None:
+        learner_group_user_details = user_domain.LearnerGroupUserDetails(
+            'group_id_1', True
+        )
+
+        user_domain.LearnerGroupsUser(
+            'user1', ['group_id_2'], [learner_group_user_details], 1
+        ).validate()
+        user_domain.LearnerGroupsUser('user1', ['group_id_2'], [], 1).validate()
+
 
 class TranslationCoordinatorStatsUnitTests(test_utils.GenericTestBase):
     """Tests for the TranslationCoordinatorStats class."""
@@ -1856,7 +1938,7 @@ class UserContributionRightsUnitTest(test_utils.GenericTestBase):
 
     def test_initialization(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', ['en', 'es'], ['fr'], True, False
+            'a', ['en', 'es'], [], ['fr'], True, False
         )
 
         self.assertEqual(user_contribution_rights.id, 'a')
@@ -1873,13 +1955,13 @@ class UserContributionRightsUnitTest(test_utils.GenericTestBase):
 
     def test_can_review_at_least_one_item(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', [], [], True, True
+            'a', [], [], [], True, True
         )
         self.assertTrue(user_contribution_rights.can_review_at_least_one_item())
 
     def test_can_submit_at_least_one_item(self) -> None:
         user_contribution_rights = user_domain.UserContributionRights(
-            'a', [], [], True, False
+            'a', [], [], [], True, False
         )
         self.assertFalse(
             user_contribution_rights.can_submit_at_least_one_item()

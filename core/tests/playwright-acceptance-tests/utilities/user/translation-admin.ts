@@ -71,6 +71,30 @@ export class TranslationAdmin extends BaseUser {
       'Success.'
     );
   }
+  /**
+   * Adds translation submission rights for a user in the given language.
+   *
+   * @param username - The username of the user.
+   * @param languageCode - The language code (e.g. 'hi' for Hindi).
+   */
+  async addTranslationSubmitRights(
+    username: string,
+    languageCode: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(addContributorUsernameInput);
+    await this.typeInInputField(addContributorUsernameInput, username);
+    await this.select(addContributonRightsCategorySelect, 'submit_translation');
+    await this.select(addContributonRightsLanguageDropdown, languageCode);
+    await this.clickOnElementWithSelector(addContributionRightsSubmitButton);
+
+    // The status message first shows 'Adding contribution rights...' and
+    // then changes to 'Success.' once the rights have been granted.
+    await this.waitForNetworkIdle();
+    await this.expectTextContentToContain(
+      actionStatusMessageSelector,
+      'Success.'
+    );
+  }
 }
 
 export const TranslationAdminFactory = (page: Page): TranslationAdmin => {

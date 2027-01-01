@@ -257,6 +257,22 @@ class PreCommitLinterTests(test_utils.LinterTestBase):
             ['19:16', 'Unexpected whitespace before ":"'], self.linter_stdout
         )
 
+    def test_path_arg_with_file_in_excluded_directory(self) -> None:
+        with self.print_swap, self.sys_swap:
+            with self.install_swap:
+                run_lint_checks.main(
+                    args=[
+                        '--path=core/platform/datastore/'
+                        'cloud_datastore_services.py'
+                    ]
+                )
+        self.assertFalse(
+            any(
+                'Please use datastore_services instead of ndb' in output
+                for output in self.linter_stdout
+            )
+        )
+
     def test_main_with_invalid_filepath_with_path_arg(self) -> None:
         with self.print_swap, self.assertRaisesRegex(SystemExit, '1'):
             run_lint_checks.main(args=['--path=invalid_file.py'])
