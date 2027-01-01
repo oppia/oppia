@@ -806,6 +806,7 @@ describe('Skills List Component', () => {
     const ngbModal = TestBed.inject(NgbModal);
     let rejectModal!: () => void;
     spyOn(ngbModal, 'open').and.callFake(() => {
+      desktopTriggers[0].focus();
       return {
         componentInstance: {},
         result: new Promise((_resolve, reject) => {
@@ -821,6 +822,7 @@ describe('Skills List Component', () => {
       fixture.nativeElement.querySelector('.skill-topic-unassigned');
     unassignedBtn.focus();
     unassignedBtn.click();
+    expect(document.activeElement).toBe(desktopTriggers[0]);
     desktopTable.style.display = 'none';
     mobileList.style.display = 'block';
     rejectModal();
@@ -837,6 +839,7 @@ describe('Skills List Component', () => {
     );
     unassignBtn.focus();
     unassignBtn.click();
+    expect(document.activeElement).toBe(desktopTriggers[0]);
     rejectModal();
     tick();
     expect(document.activeElement).toBe(unassignBtn);
