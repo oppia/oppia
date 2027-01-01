@@ -38,6 +38,7 @@ import {
   CurriculumAdmin,
   CurriculumAdminFactory,
 } from '../user/curriculum-admin';
+import {ModeratorFactory} from '../user/moderator';
 import {ReleaseCoordinatorFactory} from '../user/release-coordinator';
 import {BlogAdmin, BlogAdminFactory} from '../user/blog-admin';
 import {BlogPostEditorFactory} from '../user/blog-post-editor';
@@ -58,7 +59,6 @@ import {
   PracticeQuestionReviewerFactory,
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
-import {ModeratorFactory} from '../user/moderator';
 import {
   ContributorAdmin,
   ContributorAdminFactory,
