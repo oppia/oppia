@@ -5666,6 +5666,23 @@ export class LoggedOutUser extends BaseUser {
       'Oppia Idealist page'
     );
   }
+
+  /**
+   * Checks whether the promo bar is visible and optionally verifies its text.
+   * @param {boolean} visible - Whether the promo bar should be visible.
+   * @param {string} promotionContent - The expected promotion content.
+   */
+  async expectPromoBarToBeVisible(
+    visible: boolean = true,
+    promotionContent?: string
+  ): Promise<void> {
+    const promoBarTextSelector = '.e2e-test-promo-bar-text';
+    await this.expectElementToBeVisible(promoBarTextSelector, visible);
+
+    if (visible && promotionContent) {
+      await this.expectTextContentToBe(promoBarTextSelector, promotionContent);
+    }
+  }
 }
 
 export const LoggedOutUserFactory = (page: Page): LoggedOutUser => {

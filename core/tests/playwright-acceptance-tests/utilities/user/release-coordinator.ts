@@ -26,6 +26,7 @@ const releaseCoordinatorUrl = testConstants.URLs.ReleaseCoordinator;
 
 const featuresTab = '.e2e-test-features-tab';
 const mobileFeaturesTab = '.e2e-test-features-tab-mobile';
+const mobileMiscTab = '.e2e-test-misc-tab-mobile';
 
 // Selectors for mobile navigation.
 const mobileNavBar = '.e2e-test-navbar-dropdown-toggle';
@@ -36,20 +37,30 @@ const featureFlagNameSelector = '.e2e-test-feature-name';
 const featureFlagDiv = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
 
-// Selectors for the Misc tab.
+// Selectors for the Misc tab and promo bar.
 // The desktop Misc tab button has no e2e class of its own, so it is found by
 // its text among the desktop navbar buttons.
 const desktopNavbarTab = '.oppia-clickable-navbar-element button';
-const mobileMiscTab = '.e2e-test-misc-tab-mobile';
 const miscTabContainer = '.e2e-test-release-coordiator-misc-tab-container';
 const miscTabActionButton = `${miscTabContainer} button`;
 const actionStatusMessage = '.e2e-test-status-message';
+const promoBarToggleSelector = 'mat-slide-toggle[formcontrolname="enabled"]';
+const promoMessageInputSelector = 'input[formcontrolname="message"]';
+const promoBarSaveButtonSelector =
+  'button.e2e-test-release-coordinator-promo-bar-button';
 const getMemoryCacheProfileButton = '.e2e-test-get-memory-cache-profile';
 const memoryCacheProfileTable = '.view-results-table';
 const memoryCacheProfileTableCell = `${memoryCacheProfileTable} tbody td`;
 const memoryCacheHandlerPath = '/memorycachehandler';
 
 export class ReleaseCoordinator extends BaseUser {
+  /**
+   * Navigates to the release coordinator page.
+   */
+  async navigateToReleaseCoordinatorPage(): Promise<void> {
+    await this.goto(releaseCoordinatorUrl);
+  }
+
   /**
    * This function enables a specific feature flag.
    * @param {string} featureName - The name of the feature flag to enable.
@@ -117,6 +128,55 @@ export class ReleaseCoordinator extends BaseUser {
       );
       throw err;
     }
+  }
+
+  /**
+   * Toggles the promo bar and waits for its expected state.
+   * @param {'enabled' | 'disabled'} expectedState - The expected state of the promo bar.
+   */
+  async togglePromoBar(
+    expectedState: 'enabled' | 'disabled' = 'enabled'
+  ): Promise<void> {
+    const toggle = this.page.locator(promoBarToggleSelector);
+    await toggle.waitFor({state: 'visible'});
+    await toggle.click();
+
+    const toggleInput = toggle.locator('input');
+    if (expectedState === 'enabled') {
+      await expect(toggleInput).toBeChecked();
+    } else {
+      await expect(toggleInput).not.toBeChecked();
+    }
+  }
+
+  /**
+   * Enters a message into the promo bar.
+   * @param {string} promoMessage - The message to enter into the promo bar.
+   */
+  async enterPromoBarMessage(promoMessage: string): Promise<void> {
+    const messageInput = this.page.locator(promoMessageInputSelector);
+    await messageInput.waitFor({state: 'visible'});
+    await messageInput.fill(promoMessage);
+
+    await this.expectElementToBeClickable(promoBarSaveButtonSelector);
+  }
+
+  /**
+   * Saves the promo bar message.
+   */
+  async savePromoBarMessage(): Promise<void> {
+    await this.clickOnElementWithSelector(promoBarSaveButtonSelector);
+    await this.expectElementToBeVisible(actionStatusMessage);
+    await this.expectTextContentToBe(actionStatusMessage, 'Success!');
+  }
+
+  /**
+   * Checks that the action status message matches the expected message.
+   * @param {string} expectedMessage - The expected status message.
+   */
+  async expectActionStatusMessageToBe(expectedMessage: string): Promise<void> {
+    await this.expectElementToBeVisible(actionStatusMessage);
+    await this.expectTextContentToBe(actionStatusMessage, expectedMessage);
   }
 
   /**
