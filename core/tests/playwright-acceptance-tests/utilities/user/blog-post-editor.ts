@@ -49,6 +49,7 @@ const blogPostEditBoxSelector = '.e2e-test-blog-post-edit-box';
 const listOfBlogsInBlogDashboard = '.blog-dashboard-tile-content';
 const blogPostTitlePage = '.e2e-test-blog-post-title';
 const blogPostTitleSelector = '.e2e-test-blog-post-tile-title';
+const publishedBlogsTabSelector = '.e2e-test-published-blogs-tab';
 
 // Selectors for the blog post editor.
 const blogTitleInput = 'input.e2e-test-blog-post-title-field';
@@ -83,6 +84,39 @@ export class BlogPostEditor extends BaseUser {
    */
   async navigateToBlogDashboardPage(): Promise<void> {
     await this.goto(blogDashboardUrl);
+  }
+
+  /**
+   * Opens the published posts tab on the blog dashboard.
+   */
+  async navigateToPublishedBlogPosts(): Promise<void> {
+    await this.navigateToBlogDashboardPage();
+    await this.page.getByRole('tab', {name: /PUBLISHED/}).click();
+    await this.expectElementToBeVisible(publishedBlogsTabSelector);
+  }
+
+  /**
+   * Checks the number of published posts shown on the dashboard.
+   * @param {number} count - The expected number of published posts.
+   */
+  async expectPublishedBlogPostCountToBe(count: number): Promise<void> {
+    await expect(
+      this.page.locator(
+        `${publishedBlogsTabSelector} oppia-blog-dashboard-tile`
+      )
+    ).toHaveCount(count);
+  }
+
+  /**
+   * Checks that exactly one published post has the given title.
+   * @param {string} title - The published blog post title.
+   */
+  async expectPublishedBlogPostWithTitleToBePresent(
+    title: string
+  ): Promise<void> {
+    await expect(
+      this.page.locator(`${publishedBlogsTabSelector} ${blogPostTitlePage}`)
+    ).toHaveText(title);
   }
 
   /**
@@ -404,6 +438,31 @@ export class BlogPostEditor extends BaseUser {
       elements => elements.map(element => element.textContent)
     );
     expect(blogTitleHelpContents).toContain(helpText);
+  }
+
+  /**
+   * Checks if the tag limit text is present on the page.
+   * @param {number} tagLimit - The tag limit to check.
+   */
+  async expectTagLimitTextToBe(tagLimit: number): Promise<void> {
+    const tagLimitTextSelector = '.e2e-test-tag-limit-text';
+    await this.expectTextContentToBe(
+      tagLimitTextSelector,
+      `Limit of ${tagLimit}`
+    );
+  }
+
+  /**
+   * Checks if the remaining tags limit text is present on the page.
+   * @param {number} tagLimit - The remaining tag limit to check.
+   */
+  async expectRemainingTagsLimitTextToBe(tagLimit: number): Promise<void> {
+    const remainingTagsLimitTextSelector =
+      '.e2e-test-remaining-tags-limit-text';
+    await this.expectTextContentToBe(
+      remainingTagsLimitTextSelector,
+      `${tagLimit} more tags can still be added.`
+    );
   }
 
   /**
