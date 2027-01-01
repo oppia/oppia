@@ -97,12 +97,12 @@ test.describe('Topic Manager', function () {
     await topicManager.navigateToTopicAndSkillsDashboardPage();
     await topicManager.openTopicEditor('Arithmetic Operations');
     await topicManager.editTopicDetails(
-      'Arithmetic Operations (New): This is the new topic description.',
-      'Arithmetic Operations (New) • Oppia',
-      'New A101 meta tag',
-      testConstants.data.curriculumAdminThumbnailImage,
-      'AO 101',
-      'arithmetic-new'
+      'Arithmetic Operations (New): This is the new topic description.', // Description.
+      'Arithmetic Operations (New) • Oppia', // Title Fragment.
+      'New A101 meta tag', // Meta tag.
+      testConstants.data.curriculumAdminThumbnailImage, // Thumbnail.
+      'AO 101', // Title.
+      'arithmetic-new' // URL fragment.
     );
     await topicManager.saveTopicDraft(
       undefined,
