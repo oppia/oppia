@@ -70,11 +70,11 @@ test.describe('Topic Manager', function () {
 
     // Create more topics and skills.
     await curriculumAdmin.createTopic('Whole Numbers', 'whole-numbers');
-    await curriculumAdmin.createSkillFromSkillsDashboard(
+    await curriculumAdmin.createSkillInSkillsDashboardPage(
       'Subtraction',
       'Review Material for Subtraction'
     );
-    await curriculumAdmin.createSkillFromSkillsDashboard(
+    await curriculumAdmin.createSkillInSkillsDashboardPage(
       'Word Problems',
       'Review Material for Word Problems'
     );

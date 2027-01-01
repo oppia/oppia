@@ -56,10 +56,6 @@ const saveClassroomButton = '.e2e-test-save-classroom-config-button';
 const enableDiagnosticTestButton =
   '.e2e-test-toggle-diagnostic-test-status-btn';
 
-const addNewSkillButton = '.e2e-test-create-skill-button-circle';
-const createNewSkillMobileButton =
-  '.e2e-test-mobile-create-skill-button-secondary';
-
 const classroomTileSelector = '.e2e-test-classroom-tile';
 const classroomTileNameSelector = '.e2e-test-classroom-tile-name';
 const classroomDetailsSelector = '.e2e-test-classroom-details';
@@ -401,26 +397,6 @@ export class CurriculumAdmin extends TopicManager {
   }
 
   /**
-   * Create a skill.
-   * @param {string} skillName - The name of the skill.
-   * @param {string} reviewMaterial - The review material of the skill.
-   */
-  async createSkillFromSkillsDashboard(
-    skillName: string,
-    reviewMaterial: string
-  ): Promise<void> {
-    const skillButtonSelector = this.isViewportAtMobileWidth()
-      ? createNewSkillMobileButton
-      : addNewSkillButton;
-    await this.navigateToTopicAndSkillsDashboardPage();
-
-    await this.navigateToSkillsTab();
-    await this.expectElementToBeVisible(skillButtonSelector);
-    await this.clickOnElementWithSelector(skillButtonSelector);
-    await this.fillSkillInfoAndSubmit(skillName, reviewMaterial);
-  }
-
-  /**
    * Function to create a topic with a linked skill.
    * @param {string} topicName - The name of the topic.
    * @param {string} skillName - The name of the skill.
@@ -623,7 +599,7 @@ export class CurriculumAdmin extends TopicManager {
    * @param {string} skillName - The description of the skill.
    * @param {string} reviewMaterial - The review material text content.
    */
-  async createSkillFromSkillsDashboard(
+  async createSkillInSkillsDashboardPage(
     skillName: string,
     reviewMaterial: string
   ): Promise<void> {

@@ -516,8 +516,7 @@ export class NewConversationSkinComponent {
   isSupplementalNavShown(): boolean {
     let displayedCard = this.conversationFlowService.getDisplayedCard();
     if (
-      (displayedCard.getStateName() === null ||
-        displayedCard.getStateName() === '') &&
+      displayedCard.getStateName() === null &&
       !this.explorationModeService.isInQuestionMode()
     ) {
       return false;

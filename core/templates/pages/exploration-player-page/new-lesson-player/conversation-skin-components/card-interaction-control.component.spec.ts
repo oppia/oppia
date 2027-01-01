@@ -205,28 +205,14 @@ describe('Card interaction controls component', () => {
     expect(componentInstance.updateDisplayedCardInfo).not.toHaveBeenCalled();
   });
 
-  it('should recognize a concept card with a missing state name', () => {
+  it('should mark concept card as being shown when state name is null and not in question mode', () => {
+    spyOn(
+      explorationModeService,
+      'isPresentingIsolatedQuestions'
+    ).and.returnValue(false);
+    componentInstance.displayedCard = mockDisplayedCard;
     const card: {getStateName: () => string | null} = mockDisplayedCard;
     spyOn(card, 'getStateName').and.returnValue(null);
-    spyOn(
-      explorationModeService,
-      'isPresentingIsolatedQuestions'
-    ).and.returnValue(false);
-    componentInstance.displayedCard = mockDisplayedCard;
-
-    componentInstance.updateDisplayedCardInfo();
-
-    expect(componentInstance.conceptCardIsBeingShown).toBe(true);
-    expect(componentInstance.helpCardHasContinueButton).toBe(false);
-  });
-
-  it('should mark concept card as being shown when state name is empty and not in question mode', () => {
-    spyOn(
-      explorationModeService,
-      'isPresentingIsolatedQuestions'
-    ).and.returnValue(false);
-    componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue('');
 
     componentInstance.updateDisplayedCardInfo();
 
@@ -241,7 +227,8 @@ describe('Card interaction controls component', () => {
     ).and.returnValue(true);
     spyOn(focusManagerService, 'setFocusWithoutScroll');
     componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue('');
+    const card: {getStateName: () => string | null} = mockDisplayedCard;
+    spyOn(card, 'getStateName').and.returnValue(null);
     spyOn(mockDisplayedCard, 'getInteractionId').and.returnValue('Continue');
 
     componentInstance.updateDisplayedCardInfo();
@@ -267,7 +254,8 @@ describe('Card interaction controls component', () => {
     ).and.returnValue(true);
     spyOn(focusManagerService, 'setFocusWithoutScroll');
     componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue('');
+    const card: {getStateName: () => string | null} = mockDisplayedCard;
+    spyOn(card, 'getStateName').and.returnValue(null);
     spyOn(mockDisplayedCard, 'getInteractionId').and.returnValue('TextInput');
 
     componentInstance.updateDisplayedCardInfo();

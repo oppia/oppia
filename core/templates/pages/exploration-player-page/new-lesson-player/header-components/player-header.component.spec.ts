@@ -388,18 +388,7 @@ describe('Lesson player header component', () => {
       expect(componentInstance.topicName).toBe('Topic Name 1');
     }));
 
-    it('should throw when the diagnostic classroom URL fragment is missing', () => {
-      spyOn(pageContextService, 'isInDiagnosticTestPlayerPage').and.returnValue(
-        true
-      );
-      spyOn(urlService, 'getUrlParams').and.returnValue({});
-
-      expect(() => componentInstance.ngOnInit()).toThrowError(
-        'Classroom URL fragment is null'
-      );
-    });
-
-    it('should reject a null diagnostic classroom URL fragment', () => {
+    it('should throw error when classroom URL fragment is null for diagnostic page', () => {
       spyOn(pageContextService, 'isInDiagnosticTestPlayerPage').and.returnValue(
         true
       );

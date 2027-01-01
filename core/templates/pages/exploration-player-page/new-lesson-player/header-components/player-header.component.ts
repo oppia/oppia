@@ -121,10 +121,7 @@ export class PlayerHeaderComponent {
       this.explorationContext === PageContextConstants.DIAGNOSTIC_PAGE
     ) {
       this.classroomUrlFragment = this.urlService.getUrlParams().classroom;
-      if (
-        this.classroomUrlFragment !== null &&
-        this.classroomUrlFragment !== undefined
-      ) {
+      if (this.classroomUrlFragment !== null) {
         const classroomUrlFragment: string = this.classroomUrlFragment;
         this.accessValidationBackendApiService
           .validateAccessToClassroomPage(classroomUrlFragment)

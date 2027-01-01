@@ -172,8 +172,7 @@ export class ProgressNavComponent {
     this.explorationModeService.isInQuestionMode();
 
     this.conceptCardIsBeingShown =
-      (this.displayedCard.getStateName() === null ||
-        this.displayedCard.getStateName() === '') &&
+      this.displayedCard.getStateName() === null &&
       !this.explorationModeService.isPresentingIsolatedQuestions();
 
     if (!this.conceptCardIsBeingShown) {
