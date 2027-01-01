@@ -416,6 +416,7 @@ describe('StateContentEditorComponent', () => {
       httpTestingController = TestBed.inject(HttpTestingController);
       openModal = spyOn(TestBed.inject(NgbModal), 'open').and.returnValue({
         componentInstance: {},
+        result: Promise.resolve(),
       } as NgbModalRef);
       const explorationDataService = TestBed.inject(ExplorationDataService);
       explorationDataService.explorationId = 'test';

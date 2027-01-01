@@ -30,7 +30,10 @@ import {
   NgbModal,
   NgbModalRef,
 } from '@ng-bootstrap/ng-bootstrap';
-import {MarkTranslationsAsNeedingUpdateModalComponent} from './mark-translations-as-needing-update-modal.component';
+import {
+  LEAVE_TRANSLATIONS_AS_IS,
+  MarkTranslationsAsNeedingUpdateModalComponent,
+} from './mark-translations-as-needing-update-modal.component';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {ModifyTranslationsModalComponent} from '../../../pages/exploration-editor-page/modal-templates/exploration-modify-translations-modal.component';
 import {EntityTranslationsService} from 'services/entity-translations.services';
@@ -203,11 +206,16 @@ describe('Mark Translations As Needing Update Modal Component', () => {
     expect(handlerWithSpy).toHaveBeenCalledWith('contentId_1');
   });
 
-  it('should dismiss the modal when cancel is called', () => {
-    const dismissSpy = spyOn(ngbActiveModal, 'dismiss');
+  it('should close with Leave as is without changing translations', () => {
+    const closeSpy = spyOn(ngbActiveModal, 'close');
+    component.markNeedsUpdateHandler = jasmine.createSpy('markNeedsUpdate');
+    component.removeHandler = jasmine.createSpy('remove');
+
     component.cancel();
 
-    expect(dismissSpy).toHaveBeenCalled();
+    expect(closeSpy).toHaveBeenCalledOnceWith(LEAVE_TRANSLATIONS_AS_IS);
+    expect(component.markNeedsUpdateHandler).not.toHaveBeenCalled();
+    expect(component.removeHandler).not.toHaveBeenCalled();
   });
 
   it('should determine if content has displayable translations', () => {

@@ -25,6 +25,8 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {ModifyTranslationsModalComponent} from 'pages/exploration-editor-page/modal-templates/exploration-modify-translations-modal.component';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 
+export const LEAVE_TRANSLATIONS_AS_IS = 'leave-as-is';
+
 @Component({
   selector: 'oppia-mark-translations-as-needing-update-modal',
   templateUrl: './mark-translations-as-needing-update-modal.component.html',
@@ -100,6 +102,6 @@ export class MarkTranslationsAsNeedingUpdateModalComponent extends ConfirmOrCanc
   }
 
   cancel(): void {
-    this.ngbActiveModal.dismiss();
+    this.ngbActiveModal.close(LEAVE_TRANSLATIONS_AS_IS);
   }
 }

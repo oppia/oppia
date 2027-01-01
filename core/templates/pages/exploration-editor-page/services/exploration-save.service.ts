@@ -302,7 +302,18 @@ export class ExplorationSaveService {
         return;
       }
 
-      this.explorationDataService.getLastSavedDataAsync().then(data => {
+      const translationReview =
+        this.pageContextService.isExplorationLinkedToStory()
+          ? this.explorationStatesService.reviewDraftContentTranslations()
+          : Promise.resolve(true);
+      const lastSavedData = translationReview.then(canSave =>
+        canSave ? this.explorationDataService.getLastSavedDataAsync() : null
+      );
+      lastSavedData.then(data => {
+        if (data === null) {
+          resolve();
+          return;
+        }
         const oldStates = States.createFromBackendDict(
           data.states
         ).getStateObjects();
