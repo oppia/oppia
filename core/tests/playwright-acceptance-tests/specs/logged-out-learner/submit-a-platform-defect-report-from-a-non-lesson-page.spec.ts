@@ -19,6 +19,7 @@
  * LO.16. Submit a platform defect report from a non-lesson page
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants, {FILEPATHS} from '../../utilities/common/test-constants';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
@@ -28,22 +29,25 @@ import {showMessage} from '../../utilities/common/show-message';
 const ROLES = testConstants.Roles;
 const activeModalBackdropSelector = '.modal-backdrop, ngb-modal-window, .modal';
 
-describe('Logged-Out User', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Logged-Out User', function () {
   let loggedOutLearner: LoggedOutUser;
   let releaseCoordinator: ReleaseCoordinator;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     releaseCoordinator = await UserFactory.createNewUser(
       'releaseCoordinator',
       'releaseCoordinator@example.com',
+      browser,
       [ROLES.RELEASE_COORDINATOR]
     );
     await releaseCoordinator.enableFeatureFlag('web_feedback_modal_enabled');
-    loggedOutLearner = await UserFactory.createLoggedOutUser();
+    loggedOutLearner = await UserFactory.createLoggedOutUser(browser);
     await UserFactory.closeBrowserForUser(releaseCoordinator);
   });
 
-  it('should report a broken layout or static page bug as a guest user.', async () => {
+  test('should report a broken layout or static page bug as a guest user.', async function () {
     // Navigating to a non-lesson page (About page) and clicking on the "Report a Website Issue" link in the global footer layout.
     await loggedOutLearner.navigateToAboutPage();
     await loggedOutLearner.scrollToBottomOfPage();
@@ -62,10 +66,7 @@ describe('Logged-Out User', function () {
     );
     await loggedOutLearner.expectIncludeTechnicalLogToBePresent(true);
 
-    await loggedOutLearner.expectScreenshotToMatch(
-      'reportASiteIssueModal',
-      __dirname
-    );
+    await loggedOutLearner.expectScreenshotToMatch('reportASiteIssueModal');
     // Should not be able to submit "Report a Website Issue" feedback while the text area description is completely blank.
     await loggedOutLearner.clickButtonInModal(
       'Report a Website Issue',
@@ -86,8 +87,7 @@ describe('Logged-Out User', function () {
       'The maximum allowed file size is 1024 KB (2.1 MB given)'
     );
     await loggedOutLearner.expectScreenshotToMatch(
-      'reportASiteIssueModalAfterEnteringFeedbackWithLargeFile',
-      __dirname
+      'reportASiteIssueModalAfterEnteringFeedbackWithLargeFile'
     );
     // Add an invalid file type.
     await loggedOutLearner.addFeedbackScreenshot(FILEPATHS.SAMPLE_TEST_PDF);
@@ -95,16 +95,14 @@ describe('Logged-Out User', function () {
       'This file is not recognized as an image'
     );
     await loggedOutLearner.expectScreenshotToMatch(
-      'reportASiteIssueModalAfterEnteringFeedbackWithInvalidFileType',
-      __dirname
+      'reportASiteIssueModalAfterEnteringFeedbackWithInvalidFileType'
     );
 
     // Should clear the screenshoterror by dropping a valid screenshot image into the box.
     await loggedOutLearner.addFeedbackScreenshot(testConstants.data.oppiaPage);
     await loggedOutLearner.expectFeedbackScreenshotPreviewToBePresent(true);
     await loggedOutLearner.expectScreenshotToMatch(
-      'reportASiteIssueModalAfterDroppingValidScreenshot',
-      __dirname
+      'reportASiteIssueModalAfterDroppingValidScreenshot'
     );
 
     await loggedOutLearner.clearFeedbackTextArea();
@@ -112,8 +110,7 @@ describe('Logged-Out User', function () {
       'The partner image grid overlaps text headers when scaling down to smaller mobile screen viewports.'
     );
     await loggedOutLearner.expectScreenshotToMatch(
-      'reportASiteIssueModalAfterEnteringFeedback',
-      __dirname
+      'reportASiteIssueModalAfterEnteringFeedback'
     );
     await loggedOutLearner.waitForTurnstileTokenIfPresent();
     await loggedOutLearner.clickButtonInModal(
@@ -134,7 +131,7 @@ describe('Logged-Out User', function () {
     );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
