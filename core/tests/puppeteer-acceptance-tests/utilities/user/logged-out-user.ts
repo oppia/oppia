@@ -514,6 +514,12 @@ const partnershipYoutubeVideoIFrameSelector =
 const learnerStoriesHeadingSelector = '.e2e-test-learner-stories-heading';
 const learnerStoriesCarouselContainerSelector =
   '.e2e-test-learner-stories-coursal-container';
+const learnerStoriesCarouselPrevButtonSelector =
+  '.e2e-test-learner-stories-carousel-prev-button';
+const learnerStoriesCarouselNextButtonSelector =
+  '.e2e-test-learner-stories-carousel-next-button';
+const learnerStoriesCarouselIndicatorSelector =
+  '.e2e-test-learner-stories-carousel-indicator';
 
 // About Us Page Selectors.
 const aboutUsHeadingSelector = '.e2e-test-about-us-title';
@@ -7295,12 +7301,12 @@ export class LoggedOutUser extends BaseUser {
     );
     expect(subHeading).toBe('Learner Stories');
 
-    // Check if coursal works properly.
-    const carouselItems = await this.page.$$eval(
+    // Check if carousel works properly.
+    const carouselSlideIds = await this.page.$$eval(
       `${learnerStoriesCarouselContainerSelector} .carousel-item`,
-      elements => elements.map(element => (element as HTMLElement).textContent)
+      elements => elements.map(element => element.id)
     );
-    expect(carouselItems.length).toBe(3);
+    expect(carouselSlideIds.length).toBe(3);
 
     const activeCarouselItems = await this.page.$$eval(
       activeItemSelector,
@@ -7308,27 +7314,44 @@ export class LoggedOutUser extends BaseUser {
     );
     expect(activeCarouselItems.length).toBe(1);
 
-    // Check if carousel items are moving.
-    // Capture the initial slide ID.
-    const initialSlideId = await this.page.$eval(
-      activeItemSelector,
-      el => el.id
-    );
+    // Confirm manual Next navigation advances through slides and wraps from
+    // the last slide back to the first slide.
+    let activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[0]);
 
-    // Wait for the active class to move to a different slide.
-    await this.page.waitForFunction(
-      (initialId: string, selector: string) => {
-        const active = document.querySelector(selector);
-        return active && active.id !== initialId;
-      },
-      {timeout: 10000}, // Timeout after 10 seconds if no change.
-      initialSlideId,
-      activeItemSelector
+    await this.clickOnElementWithSelector(
+      learnerStoriesCarouselNextButtonSelector
     );
+    activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[1]);
 
-    // Confirm new slide ID is different.
-    const newSlideId = await this.page.$eval(activeItemSelector, el => el.id);
-    expect(newSlideId).not.toBe(initialSlideId);
+    await this.clickOnElementWithSelector(
+      learnerStoriesCarouselNextButtonSelector
+    );
+    activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[2]);
+
+    await this.clickOnElementWithSelector(
+      learnerStoriesCarouselNextButtonSelector
+    );
+    activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[0]);
+
+    // Confirm Previous wraps from the first slide to the last slide.
+    await this.clickOnElementWithSelector(
+      learnerStoriesCarouselPrevButtonSelector
+    );
+    activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[2]);
+
+    // Confirm indicator selection jumps directly to the requested slide.
+    await this.clickOnElementWithSelector(
+      learnerStoriesCarouselIndicatorSelector,
+      null,
+      2
+    );
+    activeSlideId = await this.page.$eval(activeItemSelector, el => el.id);
+    expect(activeSlideId).toBe(carouselSlideIds[1]);
   }
 
   /**

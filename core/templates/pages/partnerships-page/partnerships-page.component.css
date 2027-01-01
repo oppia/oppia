@@ -338,19 +338,85 @@
   text-decoration: none;
 }
 
+.partnerships-carousel {
+  display: block;
+  width: 100%;
+}
+
+.partnerships-carousel .carousel-indicators {
+  bottom: 0;
+  margin-bottom: 0.5rem;
+}
+
+.partnerships-carousel-indicator {
+  background-clip: padding-box;
+  background-color: #03655f;
+  border: 0;
+  border-bottom: 10px solid transparent;
+  border-top: 10px solid transparent;
+  box-sizing: content-box;
+  cursor: pointer;
+  flex: 0 1 auto;
+  height: 3px;
+  margin-left: 3px;
+  margin-right: 3px;
+  opacity: 0.4;
+  padding: 0;
+  text-indent: -999px;
+  transition: opacity 0.6s ease;
+  width: 30px;
+}
+
+.partnerships-carousel-indicator.active {
+  opacity: 1;
+}
+
+.partnerships-carousel-control {
+  bottom: auto;
+  color: #03655f;
+  cursor: pointer;
+  height: 44px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  z-index: 2;
+}
+
+.partnerships-carousel-control:focus-visible,
+.partnerships-carousel-indicator:focus-visible {
+  border-radius: 4px;
+  opacity: 1;
+  outline: 2px solid #00645c;
+  outline-offset: 2px;
+}
+
+.partner-container .carousel-control-prev {
+  left: -52px;
+}
+
+.partner-container .carousel-control-next {
+  right: -52px;
+}
+
+.learners-container .carousel-control-prev {
+  left: 1.5rem;
+}
+
+.learners-container .carousel-control-next {
+  right: 1.5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partnerships-carousel-indicator {
+    transition: none;
+  }
+}
+
 :host {
   .carousel-control-prev-icon,
   .carousel-control-next-icon {
     filter: invert(50%);
-    margin: 0 10px;
-  }
-
-  .carousel-control-prev-icon {
-    margin-left: -5em;
-  }
-
-  .carousel-control-next-icon {
-    margin-right: -5em;
+    margin: 0;
   }
 
   .partnerships-page-button {
@@ -440,7 +506,7 @@
   flex-direction: row;
   gap: 20px;
   justify-content: center;
-  padding: 3em 1em 2em;
+  padding: 3em 4.5rem 2em;
 }
 
 .learners-container mat-card-content img {
@@ -493,6 +559,14 @@
 
   .learners-container {
     margin: 0 2em;
+  }
+
+  .learners-container .carousel-control-prev {
+    left: -1.5rem;
+  }
+
+  .learners-container .carousel-control-next {
+    right: -1.5rem;
   }
 }
 

@@ -120,38 +120,60 @@
     <h2 class="oppia-partnerships-h3">{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES' | translate }}</h2>
     <div class="partners-col">
       <div class="partner-container d-block d-md-none">
-        <ngb-carousel role="group">
-          <ng-template ngbSlide>
-            <mat-card-content data-test="mat-card-content">
-              <img class="partner-logo" alt="partner logo" [src]="partner1">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_1_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_1' | translate }}</p>
-              <a href="https://www.oppia.org/blog/teaching-a-chapter-of-expressions-equations-in-summer-school-0q6r28fzsrwc" target="_blank" rel="noopener" class="e2e-test-partnerships-page-blog-post-mobile-button">
-                {{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_BLOG_POST' | translate }}
-              </a>
-            </mat-card-content>
-          </ng-template>
-          <ng-template ngbSlide>
-            <mat-card-content>
-              <img class="partner-logo" alt="partner logo" [src]="partner2">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_2_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_2' | translate }}</p>
-              <a href="https://www.oppia.org/blog/bridging-the-gap-with-technology-the-destiny-trust-oppia-b1o8p3n1t7wi" target="_blank" rel="noopener">
-                   {{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_BLOG_POST' | translate }}
-              </a>
-            </mat-card-content>
-          </ng-template>
-          <ng-template ngbSlide>
-            <mat-card-content>
-              <img class="partner-logo" alt="partner logo" [src]="partner3">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_3_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_3' | translate }}</p>
-              <a href="https://www.oppia.org/blog/partner-spotlight-centre-for-youth-studies-ngqpqqjgcdhm" target="_blank" rel="noopener">
-                   {{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_BLOG_POST' | translate }}
-              </a>
-            </mat-card-content>
-          </ng-template>
-        </ngb-carousel>
+        <div class="carousel slide partnerships-carousel"
+             role="region"
+             [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION' | translate"
+             [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES' | translate">
+          <div class="visually-hidden"
+               aria-live="polite"
+               aria-atomic="true">
+            {{ partnerSlideAnnouncement }}
+          </div>
+          <button type="button"
+                  class="carousel-control-prev partnerships-carousel-control"
+                  [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_PREVIOUS_SLIDE' | translate"
+                  (click)="showPreviousPartnerSlide()">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+          </button>
+          <button type="button"
+                  class="carousel-control-next partnerships-carousel-control"
+                  [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_NEXT_SLIDE' | translate"
+                  (click)="showNextPartnerSlide()">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+          </button>
+          <div class="carousel-inner">
+            <div *ngFor="let slide of partnerStorySlides; index as i"
+                 class="carousel-item"
+                 [class.active]="i === activePartnerSlideIndex"
+                 [hidden]="i !== activePartnerSlideIndex"
+                 [id]="'partner-story-slide-' + i"
+                 role="group"
+                 [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION' | translate"
+                 [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_SLIDE_LABEL' | translate: { slideNumber: i + 1, totalSlides: partnerStorySlides.length }">
+              <mat-card-content [attr.data-test]="i === 0 ? 'mat-card-content' : null">
+                <img class="partner-logo" alt="partner logo" [src]="slide.imageUrl">
+                <h3 class="oppia-partnerships-h4">{{ slide.headingKey | translate }}</h3>
+                <p>{{ slide.descriptionKey | translate }}</p>
+                <a [href]="slide.blogPostUrl"
+                   target="_blank"
+                   rel="noopener"
+                   [class.e2e-test-partnerships-page-blog-post-mobile-button]="i === 0">
+                  {{ 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_BLOG_POST' | translate }}
+                </a>
+              </mat-card-content>
+            </div>
+          </div>
+          <div class="carousel-indicators">
+            <button *ngFor="let slide of partnerStorySlides; index as i"
+                    type="button"
+                    class="partnerships-carousel-indicator"
+                    [class.active]="i === activePartnerSlideIndex"
+                    [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_GO_TO_SLIDE' | translate: { slideNumber: i + 1, totalSlides: partnerStorySlides.length }"
+                    [attr.aria-current]="i === activePartnerSlideIndex ? 'true' : null"
+                    (click)="selectPartnerSlide(i)">
+            </button>
+          </div>
+        </div>
       </div>
       <div class="partner-container d-none d-md-flex">
         <mat-card-content>
@@ -190,35 +212,56 @@
   <div class="learner-stories">
     <h2 class="oppia-partnerships-h3 e2e-test-learner-stories-heading">{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES' | translate }}</h2>
     <div class="learners-container">
-      <ngb-carousel role="group" class="e2e-test-learner-stories-coursal-container">
-        <ng-template ngbSlide>
-          <mat-card-content>
-            <img alt="learner image" [src]="learner1">
-            <div class="learner-content">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_1_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_1' | translate }}</p>
-            </div>
-          </mat-card-content>
-        </ng-template>
-        <ng-template ngbSlide>
-          <mat-card-content>
-            <img alt="learner image" [src]="learner2">
-            <div class="learner-content">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_2_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_2' | translate }}</p>
-            </div>
-          </mat-card-content>
-        </ng-template>
-        <ng-template ngbSlide>
-          <mat-card-content>
-            <img alt="learner image" [src]="learner3">
-            <div class="learner-content">
-              <h3 class="oppia-partnerships-h4">{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_3_HEADING' | translate }}</h3>
-              <p>{{ 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_3' | translate }}</p>
-            </div>
-          </mat-card-content>
-        </ng-template>
-      </ngb-carousel>
+      <div class="carousel slide partnerships-carousel e2e-test-learner-stories-coursal-container"
+           role="region"
+           [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION' | translate"
+           [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES' | translate">
+        <div class="visually-hidden"
+             aria-live="polite"
+             aria-atomic="true">
+          {{ learnerSlideAnnouncement }}
+        </div>
+        <button type="button"
+                class="carousel-control-prev partnerships-carousel-control e2e-test-learner-stories-carousel-prev-button"
+                [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_PREVIOUS_SLIDE' | translate"
+                (click)="showPreviousLearnerSlide()">
+          <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        </button>
+        <button type="button"
+                class="carousel-control-next partnerships-carousel-control e2e-test-learner-stories-carousel-next-button"
+                [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_NEXT_SLIDE' | translate"
+                (click)="showNextLearnerSlide()">
+          <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        </button>
+        <div class="carousel-inner">
+          <div *ngFor="let slide of learnerStorySlides; index as i"
+               class="carousel-item"
+               [class.active]="i === activeLearnerSlideIndex"
+               [hidden]="i !== activeLearnerSlideIndex"
+               [id]="'learner-story-slide-' + i"
+               role="group"
+               [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION' | translate"
+               [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_SLIDE_LABEL' | translate: { slideNumber: i + 1, totalSlides: learnerStorySlides.length }">
+            <mat-card-content>
+              <img alt="learner image" [src]="slide.imageUrl">
+              <div class="learner-content">
+                <h3 class="oppia-partnerships-h4">{{ slide.headingKey | translate }}</h3>
+                <p>{{ slide.descriptionKey | translate }}</p>
+              </div>
+            </mat-card-content>
+          </div>
+        </div>
+        <div class="carousel-indicators">
+          <button *ngFor="let slide of learnerStorySlides; index as i"
+                  type="button"
+                  class="partnerships-carousel-indicator e2e-test-learner-stories-carousel-indicator"
+                  [class.active]="i === activeLearnerSlideIndex"
+                  [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_GO_TO_SLIDE' | translate: { slideNumber: i + 1, totalSlides: learnerStorySlides.length }"
+                  [attr.aria-current]="i === activeLearnerSlideIndex ? 'true' : null"
+                  (click)="selectLearnerSlide(i)">
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 
