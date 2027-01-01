@@ -1,4 +1,6 @@
-<span [ngStyle]="{'cursor': isEditable ? 'pointer' : 'auto'}" (mouseleave)="leaveArea()">
+<span [ngStyle]="{'cursor': isEditable ? 'pointer' : 'auto'}"
+      (mouseleave)="leaveArea()"
+      (focusout)="onFocusOut($event)">
   <ng-container *ngIf="ratingValue || isEditable">
     <span *ngFor="let star of stars; index as idx"
           tabindex="0"
@@ -6,6 +8,7 @@
           class="{{ star.cssClass }} oppia-rating-star e2e-test-rating-star"
           (click)="clickStar(star.value)"
           (keydown.enter)="clickStar(star.value)"
+          (keydown.space)="clickStar(star.value); $event.preventDefault()"
           (focus)="enterStar(star.value)"
           (mouseenter)="enterStar(star.value)">
       <span class="oppia-icon-accessibility-label">

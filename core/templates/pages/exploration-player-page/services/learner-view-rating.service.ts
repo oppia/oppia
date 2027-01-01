@@ -30,6 +30,10 @@ export class LearnerViewRatingService {
   // non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   userRating!: number;
+  // A remounted player can load the saved rating while a newer choice is queued.
+  pendingRating?: number;
+  private lastSave?: Promise<void>;
+  private saveVersion = 0;
   private _ratingUpdatedEventEmitter: EventEmitter<void> = new EventEmitter();
 
   constructor(
@@ -38,21 +42,42 @@ export class LearnerViewRatingService {
   ) {}
 
   init(successCallback: (usrRating: number) => void): void {
+    const versionAtLoad = this.saveVersion;
     this.learnerViewRatingBackendApiService
       .getUserRatingAsync()
       .then(response => {
-        successCallback(response.user_rating);
-        this.userRating = response.user_rating;
+        // A save confirmed during the load supersedes the GET response.
+        if (versionAtLoad === this.saveVersion) {
+          this.userRating = response.user_rating;
+        }
+        successCallback(this.userRating);
       });
   }
 
-  submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingBackendApiService
-      .submitUserRatingAsync(ratingValue)
-      .then(() => {
-        this.userRating = ratingValue;
-        this._ratingUpdatedEventEmitter.emit();
-      });
+  submitUserRating(ratingValue: number): Promise<void> {
+    const save = async (): Promise<void> => {
+      await this.learnerViewRatingBackendApiService.submitUserRatingAsync(
+        ratingValue
+      );
+      this.saveVersion++;
+      this.userRating = ratingValue;
+      this._ratingUpdatedEventEmitter.emit();
+    };
+
+    // Preserve selection order even when an earlier save fails.
+    this.pendingRating = ratingValue;
+    const saveResult = this.lastSave ? this.lastSave.then(save, save) : save();
+    const request = saveResult.finally(() => {
+      if (this.isLatestRatingRequest(request)) {
+        this.pendingRating = undefined;
+      }
+    });
+    this.lastSave = request;
+    return request;
+  }
+
+  isLatestRatingRequest(request: Promise<void>): boolean {
+    return this.lastSave === request;
   }
 
   getUserRating(): number {

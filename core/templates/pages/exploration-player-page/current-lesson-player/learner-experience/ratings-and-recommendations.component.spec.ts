@@ -28,6 +28,8 @@ import {
 import {NgbPopoverModule} from '@ng-bootstrap/ng-bootstrap';
 import {TranslateService} from '@ngx-translate/core';
 import {MockTranslateService} from '../../../../components/forms/schema-based-editors/integration-tests/schema-based-editors.integration.spec';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
+import {testRatingSaveOrder} from 'pages/exploration-player-page/rating-save-order-test-utils';
 import {AlertsService} from '../../../../services/alerts.service';
 import {UrlService} from '../../../../services/contextual/url.service';
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
@@ -104,7 +106,11 @@ describe('Ratings and recommendations component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, NgbPopoverModule],
-      declarations: [RatingsAndRecommendationsComponent, MockLimitToPipe],
+      declarations: [
+        RatingsAndRecommendationsComponent,
+        RatingDisplayComponent,
+        MockLimitToPipe,
+      ],
       providers: [
         AlertsService,
         LearnerViewRatingService,
@@ -353,7 +359,7 @@ describe('Ratings and recommendations component', () => {
   });
 
   it('should submit user rating when user clicks on rating star', () => {
-    spyOn(learnerViewRatingService, 'submitUserRating');
+    spyOn(learnerViewRatingService, 'submitUserRating').and.resolveTo();
     componentInstance.feedbackPopOver = mockNgbPopover;
     const userRating = 5;
 
@@ -362,6 +368,10 @@ describe('Ratings and recommendations component', () => {
     expect(learnerViewRatingService.submitUserRating).toHaveBeenCalledWith(
       userRating
     );
+  });
+
+  describe('Rating save order', () => {
+    testRatingSaveOrder(() => fixture);
   });
 
   it('should redirect to sign in page when user clicks on signin button', fakeAsync(() => {

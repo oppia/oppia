@@ -17,8 +17,16 @@
  * on conversation skin.
  */
 
-import {Component, Input, OnDestroy, OnInit, Optional} from '@angular/core';
+import {
+  Component,
+  Input,
+  OnDestroy,
+  OnInit,
+  Optional,
+  ViewChild,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {CollectionSummary} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {Subscription} from 'rxjs';
@@ -99,10 +107,11 @@ export class NewRatingsAndRecommendationsComponent
   nextStoryNode: ReadOnlyStoryNode | null = null;
   practiceQuestionsAreEnabled: boolean = false;
   directiveSubscriptions = new Subscription();
+  @ViewChild(RatingDisplayComponent) ratingDisplay?: RatingDisplayComponent;
 
   constructor(
     private alertsService: AlertsService,
-    private learnerViewRatingService: LearnerViewRatingService,
+    readonly learnerViewRatingService: LearnerViewRatingService,
     private urlService: UrlService,
     private userService: UserService,
     @Optional() private ngbModal: NgbModal,
@@ -248,7 +257,20 @@ export class NewRatingsAndRecommendationsComponent
   }
 
   submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingService.submitUserRating(ratingValue);
+    const request = this.learnerViewRatingService.submitUserRating(ratingValue);
+    request.catch(() => {
+      if (
+        !this.learnerViewRatingService.isLatestRatingRequest(request) ||
+        this.directiveSubscriptions.closed ||
+        !this.ratingDisplay
+      ) {
+        return;
+      }
+      this.ratingDisplay.restoreRating(this.userRating);
+      this.alertsService.addWarning(
+        'Could not save your rating. Please try again.'
+      );
+    });
   }
 
   signIn(srcElement: string): void {

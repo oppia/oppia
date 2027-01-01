@@ -59,6 +59,12 @@ export class RatingDisplayComponent {
     this.displayValue(this.ratingValue);
   }
 
+  ngOnChanges(): void {
+    if (this.status !== this.STATUS_ACTIVE) {
+      this.displayValue(this.ratingValue);
+    }
+  }
+
   displayValue(ratingValue: number): void {
     for (let i = 0; i < this.stars.length; i++) {
       this.stars[i].cssClass =
@@ -80,12 +86,20 @@ export class RatingDisplayComponent {
   }
 
   clickStar(starValue: number): void {
-    if (this.isEditable && this.status === this.STATUS_ACTIVE) {
+    if (this.isEditable) {
+      const ratingChanged = this.ratingValue !== starValue;
       this.status = this.STATUS_RATING_SET;
       this.ratingValue = starValue;
       this.displayValue(starValue);
-      this.edit.emit(starValue);
+      if (ratingChanged) {
+        this.edit.emit(starValue);
+      }
     }
+  }
+
+  restoreRating(savedRating: number): void {
+    this.ratingValue = savedRating;
+    this.leaveArea();
   }
 
   enterStar(starValue: number): void {
@@ -96,6 +110,16 @@ export class RatingDisplayComponent {
     if (this.isEditable && starsHaveNotBeenClicked) {
       this.status = this.STATUS_ACTIVE;
       this.displayValue(starValue);
+    }
+  }
+
+  onFocusOut(event: FocusEvent): void {
+    const group = event.currentTarget as HTMLElement;
+    if (
+      !(event.relatedTarget instanceof Node) ||
+      !group.contains(event.relatedTarget)
+    ) {
+      this.leaveArea();
     }
   }
 

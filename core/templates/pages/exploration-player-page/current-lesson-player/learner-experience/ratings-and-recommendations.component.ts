@@ -17,8 +17,9 @@
  * on conversation skin.
  */
 
-import {Component, Input, ViewChild} from '@angular/core';
+import {Component, Input, OnDestroy, ViewChild} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
+import {RatingDisplayComponent} from 'components/ratings/rating-display/rating-display.component';
 import {CollectionSummaryBackendDict} from 'domain/collection/collection-summary.model';
 import {LearnerExplorationSummary} from 'domain/summary/learner-exploration-summary.model';
 import {Subscription} from 'rxjs';
@@ -59,7 +60,7 @@ export interface QuestionPlayerConfig {
   templateUrl: './ratings-and-recommendations.component.html',
   styleUrls: ['./ratings-and-recommendations.component.css'],
 })
-export class RatingsAndRecommendationsComponent {
+export class RatingsAndRecommendationsComponent implements OnDestroy {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
@@ -88,10 +89,11 @@ export class RatingsAndRecommendationsComponent {
   practiceQuestionsAreEnabled: boolean = false;
   directiveSubscriptions = new Subscription();
   @ViewChild('feedbackPopOver') feedbackPopOver!: NgbPopover;
+  @ViewChild(RatingDisplayComponent) ratingDisplay?: RatingDisplayComponent;
 
   constructor(
     private alertsService: AlertsService,
-    private learnerViewRatingService: LearnerViewRatingService,
+    readonly learnerViewRatingService: LearnerViewRatingService,
     private urlService: UrlService,
     private userService: UserService,
     private windowRef: WindowRef,
@@ -167,6 +169,10 @@ export class RatingsAndRecommendationsComponent {
     }
   }
 
+  ngOnDestroy(): void {
+    this.directiveSubscriptions.unsubscribe();
+  }
+
   getIconUrl(storyId: string, thumbnailFilename: string): string {
     return this.assetsBackendApiService.getThumbnailUrlForPreview(
       AppConstants.ENTITY_TYPE.STORY,
@@ -184,7 +190,20 @@ export class RatingsAndRecommendationsComponent {
   }
 
   submitUserRating(ratingValue: number): void {
-    this.learnerViewRatingService.submitUserRating(ratingValue);
+    const request = this.learnerViewRatingService.submitUserRating(ratingValue);
+    request.catch(() => {
+      if (
+        !this.learnerViewRatingService.isLatestRatingRequest(request) ||
+        this.directiveSubscriptions.closed ||
+        !this.ratingDisplay
+      ) {
+        return;
+      }
+      this.ratingDisplay.restoreRating(this.userRating);
+      this.alertsService.addWarning(
+        'Could not save your rating. Please try again.'
+      );
+    });
   }
 
   signIn(srcElement: string): void {
