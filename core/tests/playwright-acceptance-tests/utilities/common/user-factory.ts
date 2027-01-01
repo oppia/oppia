@@ -335,7 +335,12 @@ export class UserFactory {
     browser: Browser,
     roles: OptionalRoles<TRoles> = [] as OptionalRoles<TRoles>,
     args?: string | string[],
-    utilities: TUtilities | undefined = undefined
+    utilities: TUtilities | undefined = undefined,
+    signupWaitUntil:
+      | 'load'
+      | 'domcontentloaded'
+      | 'networkidle'
+      | 'commit' = 'networkidle'
   ): Promise<
     BasicRolesUser &
       MultipleRoleIntersection<TRoles> &
@@ -364,7 +369,7 @@ export class UserFactory {
     user.username = username;
     user.email = email;
 
-    await user.signUpNewUser(username, email);
+    await user.signUpNewUser(username, email, signupWaitUntil);
     activeUsers.push(user);
 
     const utilityInstances = (utilities ?? []).map(utility =>
@@ -431,31 +436,32 @@ export class UserFactory {
       browser
     );
 
-    superAdminInstance = UserFactory.composeUserWithRoles(user, [
+    const superAdmin = UserFactory.composeUserWithRoles(user, [
       SuperAdminFactory(user.page),
       VoiceoverAdminFactory(user.page),
       BlogAdminFactory(user.page),
       TranslationAdminFactory(user.page),
     ]);
 
-    // The super admin must also have the voiceover-admin role because
-    // assigning a voiceover submitter to an exploration is role-gated.
-    await superAdminInstance.assignRoleToUser(
-      superAdminInstance.username as string,
+    // The super admin needs this role to assign voiceover submitters.
+    await superAdmin.assignRoleToUser(
+      superAdmin.username as string,
       ROLES.VOICEOVER_ADMIN
     );
-    await superAdminInstance.expectUserToHaveRole(
-      superAdminInstance.username as string,
+    await superAdmin.expectUserToHaveRole(
+      superAdmin.username as string,
       ROLES.VOICEOVER_ADMIN
     );
-    await superAdminInstance.assignRoleToUser(
-      'superAdm',
+    await superAdmin.assignRoleToUser(
+      superAdmin.username as string,
       ROLES.TRANSLATION_ADMIN
     );
-    await superAdminInstance.expectUserToHaveRole(
-      'superAdm',
+    await superAdmin.expectUserToHaveRole(
+      superAdmin.username as string,
       ROLES.TRANSLATION_ADMIN
     );
+
+    superAdminInstance = superAdmin;
 
     showMessage('Super admin created successfully.');
     return superAdminInstance;

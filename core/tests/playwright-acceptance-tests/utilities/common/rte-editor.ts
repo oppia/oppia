@@ -34,6 +34,68 @@ interface RTETabContent {
   content: string;
 }
 
+export const RTE_BUTTON_TITLES = {
+  BOLD: {
+    EN: 'Bold',
+    HI: 'बोल्ड',
+  },
+  ITALIC: {
+    EN: 'Italic',
+    HI: 'इटैलिक',
+  },
+  NUM_LIST: {
+    EN: 'Numbered List',
+    HI: 'अंकीय सूची',
+  },
+  BULLETED_LIST: {
+    EN: 'Bulleted List',
+    HI: 'बुलॅट सूची',
+  },
+  PRE: {
+    EN: 'Pre',
+    HI: 'Pre',
+  },
+  BLOCK_QUOTE: {
+    HI: 'ब्लॉक-कोट',
+  },
+  INCR_INDENT: {
+    EN: 'Increase Indent',
+    HI: 'इन्डॅन्ट बढ़ायें',
+  },
+  DECR_INDENT: {
+    EN: 'Decrease Indent',
+    HI: 'इन्डॅन्ट कम करें',
+  },
+  COLLAPSIBLE: {
+    EN: 'collapsible',
+    HI: 'collapsible',
+  },
+  IMAGE: {
+    EN: 'image',
+    HI: 'image',
+  },
+  LINK: {
+    EN: 'link',
+    HI: 'link',
+  },
+  MATH_FORMULA: {
+    EN: 'mathematical formula',
+    HI: 'mathematical formula',
+  },
+  CONCEPT_CARD: {
+    EN: 'Concept Card',
+    HI: 'Concept Card',
+  },
+  TABS: {
+    EN: 'Insert tabs',
+    HI: 'Insert tabs',
+  },
+  VIDEO: {
+    EN: 'Insert video',
+    HI: 'Insert video',
+  },
+} as const;
+
 export class RTEEditor {
   private user: BaseUser;
 
