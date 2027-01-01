@@ -24,6 +24,19 @@ import {PageTitleService} from 'services/page-title.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AppConstants} from 'app.constants';
 
+interface PartnerStorySlide {
+  imageUrl: string;
+  headingKey: string;
+  descriptionKey: string;
+  blogPostUrl: string;
+}
+
+interface LearnerStorySlide {
+  imageUrl: string;
+  headingKey: string;
+  descriptionKey: string;
+}
+
 @Component({
   selector: 'partnerships-page',
   templateUrl: './partnerships-page.component.html',
@@ -52,6 +65,12 @@ export class PartnershipsPageComponent implements OnInit, OnDestroy {
   learner1: string = '';
   learner2: string = '';
   learner3: string = '';
+  partnerStorySlides: PartnerStorySlide[] = [];
+  learnerStorySlides: LearnerStorySlide[] = [];
+  activePartnerSlideIndex: number = 0;
+  activeLearnerSlideIndex: number = 0;
+  partnerSlideAnnouncement: string = '';
+  learnerSlideAnnouncement: string = '';
   panelOpenState: boolean = false;
 
   constructor(
@@ -79,6 +98,79 @@ export class PartnershipsPageComponent implements OnInit, OnDestroy {
         interpolatedLanguage +
         AppConstants.PARTNERSHIPS_FORM_TRANSLATED_LINK.SUFFIX;
     }
+  }
+
+  private getSlideAnnouncement(
+    slideIndex: number,
+    totalSlides: number,
+    headingKey: string
+  ): string {
+    return this.translateService.instant(
+      'I18N_PARTNERSHIPS_PAGE_CAROUSEL_SLIDE_ANNOUNCEMENT',
+      {
+        slideNumber: slideIndex + 1,
+        totalSlides: totalSlides,
+        slideTitle: this.translateService.instant(headingKey),
+      }
+    );
+  }
+
+  showPreviousPartnerSlide(): void {
+    this.selectPartnerSlide(
+      (this.activePartnerSlideIndex - 1 + this.partnerStorySlides.length) %
+        this.partnerStorySlides.length
+    );
+  }
+
+  showNextPartnerSlide(): void {
+    this.selectPartnerSlide(
+      (this.activePartnerSlideIndex + 1) % this.partnerStorySlides.length
+    );
+  }
+
+  selectPartnerSlide(index: number): void {
+    if (
+      index < 0 ||
+      index >= this.partnerStorySlides.length ||
+      index === this.activePartnerSlideIndex
+    ) {
+      return;
+    }
+    this.activePartnerSlideIndex = index;
+    this.partnerSlideAnnouncement = this.getSlideAnnouncement(
+      index,
+      this.partnerStorySlides.length,
+      this.partnerStorySlides[index].headingKey
+    );
+  }
+
+  showPreviousLearnerSlide(): void {
+    this.selectLearnerSlide(
+      (this.activeLearnerSlideIndex - 1 + this.learnerStorySlides.length) %
+        this.learnerStorySlides.length
+    );
+  }
+
+  showNextLearnerSlide(): void {
+    this.selectLearnerSlide(
+      (this.activeLearnerSlideIndex + 1) % this.learnerStorySlides.length
+    );
+  }
+
+  selectLearnerSlide(index: number): void {
+    if (
+      index < 0 ||
+      index >= this.learnerStorySlides.length ||
+      index === this.activeLearnerSlideIndex
+    ) {
+      return;
+    }
+    this.activeLearnerSlideIndex = index;
+    this.learnerSlideAnnouncement = this.getSlideAnnouncement(
+      index,
+      this.learnerStorySlides.length,
+      this.learnerStorySlides[index].headingKey
+    );
   }
 
   ngOnInit(): void {
@@ -148,6 +240,46 @@ export class PartnershipsPageComponent implements OnInit, OnDestroy {
     this.learner3 = this.urlInterpolationService.getStaticImageUrl(
       '/general/learner3.png'
     );
+    this.partnerStorySlides = [
+      {
+        imageUrl: this.partner1,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_1_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_1',
+        blogPostUrl:
+          'https://www.oppia.org/blog/teaching-a-chapter-of-expressions-equations-in-summer-school-0q6r28fzsrwc',
+      },
+      {
+        imageUrl: this.partner2,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_2_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_2',
+        blogPostUrl:
+          'https://www.oppia.org/blog/bridging-the-gap-with-technology-the-destiny-trust-oppia-b1o8p3n1t7wi',
+      },
+      {
+        imageUrl: this.partner3,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_3_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES_3',
+        blogPostUrl:
+          'https://www.oppia.org/blog/partner-spotlight-centre-for-youth-studies-ngqpqqjgcdhm',
+      },
+    ];
+    this.learnerStorySlides = [
+      {
+        imageUrl: this.learner1,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_1_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_1',
+      },
+      {
+        imageUrl: this.learner2,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_2_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_2',
+      },
+      {
+        imageUrl: this.learner3,
+        headingKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_3_HEADING',
+        descriptionKey: 'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES_3',
+      },
+    ];
   }
 
   ngOnDestroy(): void {
