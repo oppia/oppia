@@ -28,6 +28,7 @@ from core.jobs.types import job_run_result
 from core.platform import models
 
 from typing import Final, List, Type, cast
+from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -412,7 +413,7 @@ class PlatformFeedbackCleanupJobTests(PlatformFeedbackCleanupJobTestBase):
             screenshot_entity_id='screenshot_entity_id',
         )
 
-        with self.swap(
+        with mock.patch.object(
             fs_services,
             'GcsFileSystem',
             self.FakeGcsFileSystem,
@@ -456,7 +457,7 @@ class PlatformFeedbackCleanupAuditJobTests(PlatformFeedbackCleanupJobTestBase):
         )
         self.put_multi([expired_feedback_model, expired_session_log_model])
 
-        with self.swap(
+        with mock.patch.object(
             fs_services,
             'GcsFileSystem',
             self.FakeGcsFileSystem,

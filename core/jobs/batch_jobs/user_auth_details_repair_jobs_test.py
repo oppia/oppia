@@ -24,6 +24,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import user_auth_details_repair_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from unittest import mock
 
 import apache_beam as beam
 from typing import Dict, Generic, List, Tuple, TypeVar
@@ -106,7 +107,7 @@ class RepairJobTestBase(job_test_utils.JobTestBase):
     """Shared helpers for the repair job tests."""
 
     def run_job(self) -> beam.PCollection[job_run_result.JobRunResult]:
-        with self.swap(beam, 'CoGroupByKey', IterableCoGroupByKey):
+        with mock.patch.object(beam, 'CoGroupByKey', IterableCoGroupByKey):
             return super().run_job()
 
     def put_auth_model(

@@ -25,6 +25,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import opportunity_management_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from unittest import mock
 
 from typing import Final, Type
 
@@ -324,7 +325,7 @@ class GenerateSkillOpportunityModelJobTests(job_test_utils.JobTestBase):
         )
         self.assertEqual(len(all_opportunity_models), 0)
 
-        with self.swap(
+        with mock.patch.object(
             opportunity_management_jobs.GenerateSkillOpportunityModelJob,
             '_count_unique_question_ids',
             lambda _: -1,

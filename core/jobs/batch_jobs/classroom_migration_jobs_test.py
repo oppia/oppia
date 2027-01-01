@@ -25,6 +25,7 @@ from core.jobs.types import job_run_result
 from core.platform import models
 
 from typing import Type
+from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -46,7 +47,7 @@ class ClassroomFeedbackRecipientEmailJobTestsBase(job_test_utils.JobTestBase):
         )
         del legacy_classroom_properties['feedback_recipient_email']
 
-        with self.swap(
+        with mock.patch.object(
             classroom_model,
             '_properties',
             legacy_classroom_properties,

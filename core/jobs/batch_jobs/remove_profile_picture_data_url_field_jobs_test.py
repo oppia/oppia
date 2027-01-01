@@ -24,6 +24,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import remove_profile_picture_data_url_field_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -98,7 +99,7 @@ class RemoveProfilePictureFieldJobTests(job_test_utils.JobTestBase):
         )
 
     def test_removal_of_profile_field(self) -> None:
-        with self.swap(
+        with mock.patch.object(
             user_models,
             'UserSettingsModel',
             MockUserSettingsModelWithProfilePicture,

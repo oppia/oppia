@@ -22,6 +22,7 @@ from core.domain import beam_job_services
 from core.jobs import job_test_utils
 from core.jobs.io import job_io
 from core.jobs.types import job_run_result
+from unittest import mock
 
 import apache_beam as beam
 
@@ -53,7 +54,7 @@ class PutResultsTests(job_test_utils.PipelinedTestBase):
             job_run_result.JobRunResult(stdout='ghi', stderr='789'),
         ]
 
-        with self.swap(job_run_result, 'MAX_OUTPUT_CHARACTERS', 8):
+        with mock.patch.object(job_run_result, 'MAX_OUTPUT_CHARACTERS', 8):
             self.assert_pcoll_empty(
                 self.pipeline
                 | beam.Create(messages)

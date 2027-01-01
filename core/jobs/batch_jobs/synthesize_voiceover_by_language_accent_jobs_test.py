@@ -34,6 +34,7 @@ from core.jobs.batch_jobs import synthesize_voiceover_by_language_accent_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
 from core.tests import test_utils
+from unittest import mock
 
 from typing import Dict, List, Optional, Type, Union
 
@@ -531,7 +532,7 @@ class VoiceoverSynthesisByAccentJobRunTests(
             'Total content IDs processed: 4. Total characters processed: 0.\n'
         )
 
-        with self.swap(
+        with mock.patch.object(
             voiceover_regeneration_services,
             'synthesize_voiceover_for_html_string',
             mock_synthesize_voiceover_for_html_string,
@@ -574,7 +575,7 @@ class VoiceoverSynthesisByAccentJobRunTests(
             'Total content IDs processed: 4. Total characters processed: 0.\n'
         )
 
-        with self.swap(
+        with mock.patch.object(
             voiceover_regeneration_services,
             'synthesize_voiceover_for_html_string',
             mock_synthesize_voiceover_for_html_string,
