@@ -25,7 +25,6 @@ import {
 import {Subscription} from 'rxjs';
 import {UrlService} from 'services/contextual/url.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
-import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {ExplorationPlayerConstants} from '../exploration-player-page.constants';
 import {PlayerPositionService} from '../../services/player-position.service';
 import {PlayerTranscriptService} from '../../services/player-transcript.service';
@@ -101,7 +100,6 @@ export class ProgressNavComponent {
 
   constructor(
     private explorationModeService: ExplorationModeService,
-    private focusManagerService: FocusManagerService,
     private playerPositionService: PlayerPositionService,
     private playerTranscriptService: PlayerTranscriptService,
     private urlService: UrlService,
@@ -180,14 +178,6 @@ export class ProgressNavComponent {
       this.interactionCustomizationArgs =
         this.displayedCard.getInteractionCustomizationArgs();
       this.interactionId = this.displayedCard.getInteractionId();
-
-      if (this.interactionId === 'Continue') {
-        // To ensure that focus is added after all functions
-        // in main thread are completely executed.
-        setTimeout(() => {
-          this.focusManagerService.setFocusWithoutScroll('continue-btn');
-        }, 0);
-      }
     }
     this.helpCardHasContinueButton = false;
     this.newCardStateName = this.displayedCard.getStateName();
