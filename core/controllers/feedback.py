@@ -39,7 +39,7 @@ class UpdatedLastMessageAuthorFeedbackThreadDict(TypedDict):
     state_name: Optional[str]
     status: str
     subject: str
-    summary: str
+    summary: Optional[str]
     thread_id: str
     message_count: int
     last_nonempty_message_text: Optional[str]
@@ -56,7 +56,7 @@ class UpdatedAuthorUsernameFeedbackThreadDict(TypedDict):
     state_name: Optional[str]
     status: str
     subject: str
-    summary: str
+    summary: Optional[str]
     thread_id: str
     message_count: int
     last_nonempty_message_text: Optional[str]
