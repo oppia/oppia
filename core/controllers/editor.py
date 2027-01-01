@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import logging
+import re
 
 from core import feature_flag_list, feconf, utils
 from core.constants import constants
@@ -1453,10 +1454,14 @@ class ImageUploadHandler(
         filepath = '%s/%s' % (filename_prefix, filename)
 
         if fs.isfile(filepath):
-            raise self.InvalidInputException(
-                'A file with the name %s already exists. Please choose a '
-                'different name.' % filename
+            is_math_svg = bool(
+                re.match(constants.MATH_SVG_FILENAME_REGEX, filename)
             )
+            if not is_math_svg or fs.get(filepath) != raw:
+                raise self.InvalidInputException(
+                    'A file with the name %s already exists. Please choose a '
+                    'different name.' % filename
+                )
         image_is_compressible = file_format in feconf.COMPRESSIBLE_IMAGE_FORMATS
         fs_services.save_original_and_compressed_versions_of_image(
             filename,

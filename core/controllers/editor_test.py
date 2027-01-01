@@ -38,6 +38,7 @@ from core.domain import (
     question_services,
     rights_domain,
     rights_manager,
+    skill_services,
     state_domain,
     stats_services,
     translation_domain,
@@ -4430,6 +4431,150 @@ class ImageUploadHandlerTests(BaseEditorControllerTests):
         filepath = '%s/%s' % (filename_prefix, filename)
         self.assertFalse(fs.isfile(filepath))
 
+        self.logout()
+
+    def test_upload_math_svg_idempotency_and_content_mismatch(self) -> None:
+        """Test that re-uploading the same math SVG succeeds while different
+        content under the same filename is rejected.
+        """
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        skill_id = skill_services.get_new_skill_id()
+        self.save_new_skill(skill_id, self.admin_id, description='Description')
+
+        filename = (
+            'mathImg_20220923_043725_4riv8t66q8_height_3d205_width_1d784_'
+            'vertical_1d306.svg'
+        )
+        filename_prefix = 'image'
+        publish_url = '%s/%s/%s' % (
+            feconf.EXPLORATION_IMAGE_UPLOAD_PREFIX,
+            feconf.IMAGE_CONTEXT_QUESTION_SUGGESTIONS,
+            skill_id,
+        )
+
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'test_svg.svg'),
+            'rb',
+            encoding=None,
+        ) as f:
+            raw_image = f.read()
+
+        response = self.post_json(
+            publish_url,
+            {
+                'image': 'img',
+                'filename': filename,
+                'filename_prefix': filename_prefix,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=200,
+            upload_files=[('image', 'unused_filename', raw_image)],
+        )
+        self.assertEqual(response['filename'], filename)
+
+        fs = fs_services.GcsFileSystem(
+            feconf.IMAGE_CONTEXT_QUESTION_SUGGESTIONS, skill_id
+        )
+        filepath = '%s/%s' % (filename_prefix, filename)
+        self.assertEqual(fs.get(filepath), raw_image)
+
+        retry_response = self.post_json(
+            publish_url,
+            {
+                'image': 'img',
+                'filename': filename,
+                'filename_prefix': filename_prefix,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=200,
+            upload_files=[('image', 'unused_filename', raw_image)],
+        )
+        self.assertEqual(retry_response['filename'], filename)
+        self.assertEqual(fs.get(filepath), raw_image)
+
+        different_svg = raw_image.replace(b'<svg', b'<svg id="different"')
+        mismatch_response = self.post_json(
+            publish_url,
+            {
+                'image': 'img',
+                'filename': filename,
+                'filename_prefix': filename_prefix,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=400,
+            upload_files=[('image', 'unused_filename', different_svg)],
+        )
+        self.assertIn('already exists', mismatch_response['error'])
+        self.assertEqual(fs.get(filepath), raw_image)
+        self.logout()
+
+    def test_upload_math_svg_recovers_missing_derived_version(self) -> None:
+        """Test that retrying a math SVG upload restores missing compressed
+        or micro versions.
+        """
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        skill_id = skill_services.get_new_skill_id()
+        self.save_new_skill(skill_id, self.admin_id, description='Description')
+
+        filename = (
+            'mathImg_20220923_043725_4riv8t66q8_height_3d205_width_1d784_'
+            'vertical_1d306.svg'
+        )
+        filename_prefix = 'image'
+        publish_url = '%s/%s/%s' % (
+            feconf.EXPLORATION_IMAGE_UPLOAD_PREFIX,
+            feconf.IMAGE_CONTEXT_QUESTION_SUGGESTIONS,
+            skill_id,
+        )
+
+        with open(
+            os.path.join(feconf.TESTS_DATA_DIR, 'test_svg.svg'),
+            'rb',
+            encoding=None,
+        ) as f:
+            raw_image = f.read()
+
+        self.post_json(
+            publish_url,
+            {
+                'image': 'img',
+                'filename': filename,
+                'filename_prefix': filename_prefix,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=200,
+            upload_files=[('image', 'unused_filename', raw_image)],
+        )
+
+        fs = fs_services.GcsFileSystem(
+            feconf.IMAGE_CONTEXT_QUESTION_SUGGESTIONS, skill_id
+        )
+        compressed_filepath = '%s/%s_compressed.svg' % (
+            filename_prefix,
+            filename[:-4],
+        )
+        self.assertTrue(fs.isfile(compressed_filepath))
+        fs.delete(compressed_filepath)
+        self.assertFalse(fs.isfile(compressed_filepath))
+
+        retry_response = self.post_json(
+            publish_url,
+            {
+                'image': 'img',
+                'filename': filename,
+                'filename_prefix': filename_prefix,
+            },
+            csrf_token=csrf_token,
+            expected_status_int=200,
+            upload_files=[('image', 'unused_filename', raw_image)],
+        )
+        self.assertEqual(retry_response['filename'], filename)
+        self.assertTrue(fs.isfile(compressed_filepath))
+        self.assertEqual(fs.get(compressed_filepath), raw_image)
         self.logout()
 
     def test_upload_successful_when_image_uploaded(self) -> None:

@@ -209,6 +209,16 @@ describe('RteHelperModalComponent', () => {
     }));
   });
 
+  const setMathContent = (
+    target: RteHelperModalComponent,
+    mathContent: CustomizationArgsForRteType['math_content']
+  ): void => {
+    const fixture: Pick<CustomizationArgsForRteType, 'math_content'> = {
+      math_content: mathContent,
+    };
+    Object.assign(target, {attrsCustomizationArgsDict: fixture});
+  };
+
   describe('when the editor is Math expression editor', function () {
     var customizationArgSpecs = [
       {
@@ -305,6 +315,130 @@ describe('RteHelperModalComponent', () => {
       });
     }));
 
+    it('should upload unchanged math pasted without a copy flag', fakeAsync(() => {
+      setMathContent(component, {
+        raw_latex: 'x^2',
+        svg_filename: 'mathImage_source.svg',
+      });
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(pageContextService, 'getEntityId').and.returnValue('destination');
+      const file = new Blob(['Svg Data']);
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(file);
+      const upload = spyOn(
+        assetsBackendApiService,
+        'saveMathExpressionImage'
+      ).and.returnValue(Promise.resolve({filename: 'mathImage_new.svg'}));
+      component.ngOnInit();
+      flush();
+      component.customizationArgsForm.value[0] = {
+        raw_latex: 'x^2',
+        svgFile: 'Svg Data',
+        svg_filename: 'mathImage_new.svg',
+        mathExpressionSvgIsBeingProcessed: false,
+      };
+      component.save();
+      flush();
+      expect(upload).toHaveBeenCalledOnceWith(
+        file,
+        'mathImage_new.svg',
+        'exploration',
+        'destination'
+      );
+      expect(activeModal.close).toHaveBeenCalledWith({
+        math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_new.svg'},
+      });
+    }));
+
+    it('should re-upload math SVG if raw_latex has changed', fakeAsync(() => {
+      setMathContent(component, {
+        raw_latex: 'x^2',
+        svg_filename: 'mathImage_existing.svg',
+      });
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(new Blob());
+      spyOn(assetsBackendApiService, 'saveMathExpressionImage').and.returnValue(
+        Promise.resolve({filename: 'mathImage_new.svg'})
+      );
+      component.ngOnInit();
+      flush();
+
+      component.customizationArgsForm.value[0] = {
+        raw_latex: 'x^3',
+        svgFile: 'Svg Data',
+        svg_filename: 'mathImage_new.svg',
+        mathExpressionSvgIsBeingProcessed: false,
+      };
+
+      component.save();
+      flush();
+
+      expect(
+        assetsBackendApiService.saveMathExpressionImage
+      ).toHaveBeenCalledTimes(1);
+      expect(activeModal.close).toHaveBeenCalledWith({
+        math_content: {
+          raw_latex: 'x^3',
+          svg_filename: 'mathImage_new.svg',
+        },
+      });
+    }));
+
+    it('should ignore subsequent save calls while upload is pending and reset isSaving after completion', fakeAsync(() => {
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(new Blob());
+      let resolveUpload!: (value: {filename: string}) => void;
+      spyOn(assetsBackendApiService, 'saveMathExpressionImage').and.returnValue(
+        new Promise<{filename: string}>(resolve => {
+          resolveUpload = resolve;
+        })
+      );
+      component.ngOnInit();
+      flush();
+
+      component.customizationArgsForm.value[0] = {
+        raw_latex: 'x^2',
+        svgFile: 'Svg Data',
+        svg_filename: 'mathImage.svg',
+        mathExpressionSvgIsBeingProcessed: false,
+      };
+
+      component.save();
+      expect(component.isSaving).toBeTrue();
+      component.save();
+      expect(
+        assetsBackendApiService.saveMathExpressionImage
+      ).toHaveBeenCalledTimes(1);
+
+      resolveUpload({filename: 'mathImage.svg'});
+      flush();
+
+      expect(component.isSaving).toBeFalse();
+      expect(activeModal.close).toHaveBeenCalledWith({
+        math_content: {
+          raw_latex: 'x^2',
+          svg_filename: 'mathImage.svg',
+        },
+      });
+    }));
+
     it('should handle being unable to communicate to server and show error while saving', fakeAsync(() => {
       spyOn(alertsService, 'addWarning');
       spyOn(mockExternalRteSaveEventEmitter, 'emit').and.callThrough();
@@ -341,6 +475,7 @@ describe('RteHelperModalComponent', () => {
         'Error communicating with server.'
       );
       expect(activeModal.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should handle missing entity context when saving math SVG', fakeAsync(() => {
@@ -1418,6 +1553,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet when math SVG exceeds 100 KB', fakeAsync(() => {
@@ -1452,6 +1588,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet when SVG exceeds 1 MB for blog post', fakeAsync(() => {
@@ -1488,6 +1625,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   it('should dismiss the bottom sheet while saving math in local storage', fakeAsync(() => {
@@ -1553,6 +1691,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     component.save();
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    expect(component.isSaving).toBeFalse();
   }));
 
   describe('when a math save cancel path is hit', () => {
@@ -1589,6 +1728,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'SVG file is missing.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should dismiss the bottom sheet with cancel when the SVG file cannot be processed', fakeAsync(() => {
@@ -1610,6 +1750,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'Failed to process SVG file.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
 
     it('should dismiss the bottom sheet with cancel when the entity context is missing', fakeAsync(() => {
@@ -1636,6 +1777,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
         'Error: Could not retrieve entity type or entity ID.'
       );
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+      expect(component.isSaving).toBeFalse();
     }));
   });
 });
