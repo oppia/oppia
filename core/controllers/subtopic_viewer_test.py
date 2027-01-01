@@ -403,6 +403,33 @@ class BaseSubtopicViewerControllerTests(test_utils.GenericTestBase):
 
 
 class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
+    def test_get_renders_legacy_page_without_study_guide(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id_2, 1
+        )
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee')
+        )
+        self.assertEqual(
+            response['sections'][0]['heading']['unicode_str'], 'Subtopic Title'
+        )
+        self.assertEqual(
+            response['sections'][0]['content']['html'],
+            response['page_contents']['subtitled_html']['html'],
+        )
+
+    def test_get_renders_legacy_html_for_guide_only_subtopic(self) -> None:
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-twoo')
+        )
+        self.assertEqual(
+            response['page_contents']['subtitled_html']['html'],
+            response['sections'][0]['content']['html'],
+        )
+        self.assertTrue(response['page_contents']['subtitled_html']['html'])
+
     def test_get_for_only_subtopic_in_topic(self) -> None:
         topic_id = 'single_subtopic_topic_id'
         subtopic_id = 1

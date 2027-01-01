@@ -3698,6 +3698,10 @@ class DeleteStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
         super().setUp()
         self.admin_id = self.get_user_id_from_email(self.SUPER_ADMIN_EMAIL)
 
+    def test_delete_without_live_guides(self) -> None:
+        self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
+        self.delete_json(feconf.DELETE_STUDY_GUIDE_MODELS_URL, {})
+
     def test_delete_study_guide_models(self) -> None:
         topic_id_1 = topic_fetchers.get_new_topic_id()
         subtopic_1 = topic_domain.Subtopic.create_default_subtopic(

@@ -2064,6 +2064,30 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(topic_summary.name, 'New Name')
         self.assertEqual(topic_summary.version, 4)
 
+    def test_multiple_legacy_content_changes_reuse_study_guide(self) -> None:
+        changes = [
+            subtopic_page_domain.SubtopicPageChange(
+                {
+                    'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                    'property_name': (
+                        subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
+                    ),
+                    'subtopic_id': 1,
+                    'old_value': old_value,
+                    'new_value': {'html': new_value, 'content_id': 'content'},
+                }
+            )
+            for old_value, new_value in (
+                ('', '<p>First</p>'),
+                ('<p>First</p>', '<p>Second</p>'),
+            )
+        ]
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin, self.TOPIC_ID, changes, 'Update content twice.'
+        )
+        guide = study_guide_services.get_study_guide_by_id(self.TOPIC_ID, 1)
+        self.assertEqual(guide.sections[0].content.html, '<p>Second</p>')
+
     def test_simultaneous_subtopic_and_subtopic_page_changes(self) -> None:
         # Change the subtopic title first and then the subtopic page contents.
         changelist = [

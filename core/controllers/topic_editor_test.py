@@ -27,6 +27,7 @@ from core.domain import (
     story_fetchers,
     story_services,
     study_guide_domain,
+    subtopic_page_services,
     topic_domain,
     topic_fetchers,
     topic_services,
@@ -668,6 +669,34 @@ class TopicEditorStoryHandlerTests(BaseTopicEditorControllerTests):
 
 
 class SubtopicPageEditorTests(BaseTopicEditorControllerTests):
+    def test_get_rejects_invalid_or_missing_subtopic(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        for subtopic_id in ('invalid', '999'):
+            self.get_json(
+                '%s/%s/%s'
+                % (
+                    feconf.SUBTOPIC_PAGE_EDITOR_DATA_URL_PREFIX,
+                    self.topic_id,
+                    subtopic_id,
+                ),
+                expected_status_int=404,
+            )
+        self.logout()
+
+    def test_get_rejects_missing_legacy_page(self) -> None:
+        subtopic_page_services.delete_subtopic_page(
+            self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL),
+            self.topic_id,
+            1,
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        self.get_json(
+            '%s/%s/%s'
+            % (feconf.SUBTOPIC_PAGE_EDITOR_DATA_URL_PREFIX, self.topic_id, 1),
+            expected_status_int=404,
+        )
+        self.logout()
+
     def test_get_can_not_access_handler_with_invalid_topic_id(self) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL)
 
