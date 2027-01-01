@@ -447,7 +447,7 @@ const tabsFirstVolunteerExpectationsInVolunteerPage =
 const tabsSecondVolunteerExpectationsInVolunteerPage =
   '.e2e-test-volunteer-page-second-expectations';
 // This is a Material tab label, so it is not prefixed with "e2e-test".
-const tabsLabelsInVolunteerPage = '.mat-tab-label';
+const tabsLabelsInVolunteerPage = '[role="tab"]';
 
 // Footer and Teach page navigation selectors.
 

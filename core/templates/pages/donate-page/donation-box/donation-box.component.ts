@@ -27,11 +27,11 @@ import {
   selector: 'donation-box',
   template: `
     <iframe
-      src="https://donorbox.org/embed/oppia-annual-fundraising-campaign-2024"
       class="e2e-test-donate-page-iframe"
       name="donorbox"
       allow="payment"
       seamless="seamless"
+      src="https://donorbox.org/embed/oppia-annual-fundraising-campaign-2024"
       frameborder="0"
       scrolling="no"
       width="100%"

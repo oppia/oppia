@@ -37,27 +37,17 @@
   height: 30px
 }
 
-.mat-icon-button {
+.mat-mdc-icon-button {
   margin-right: -20px;
 }
 
-.mat-menu-item {
+.mat-mdc-menu-item {
   background: #fff 0% 0% no-repeat padding-box;
   border: 1px solid #707070;
   height: 24px;
   line-height: unset;
   padding: 0 8px;
   width: 128px;
-}
-
-:host /deep/ .mat-menu-content:not(:empty) {
-  padding-bottom: unset;
-  padding-top: unset;
-}
-
-:host /deep/ .cdk-overlay-pane .mat-menu-panel {
-  border-radius: 1px;
-  min-height: unset;
 }
 
 .truncated-text {

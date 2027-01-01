@@ -33,13 +33,13 @@
   transform: translateX(-50%);
 }
 
-.mat-button.hint-display-modal-got-it-button {
+.mat-mdc-button.hint-display-modal-got-it-button {
   background-color: #00645c !important;
   color: white;
   font-weight: 700;
 }
 
-.mat-button.hint-display-modal-got-it-button:focus {
+.mat-mdc-button.hint-display-modal-got-it-button:focus {
   outline: none !important;
 }
 

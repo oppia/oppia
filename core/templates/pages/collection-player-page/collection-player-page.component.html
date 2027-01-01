@@ -232,7 +232,7 @@
 
     <div *ngIf="collection && collectionSummary"
          class="oppia-card-preview-panel">
-      <mat-card class="oppia-activity-summary-tile md-default-theme">
+      <mat-card appearance="outlined" class="oppia-activity-summary-tile md-default-theme">
         <div class="title-section"
              [ngStyle]="{'background-color': collectionSummary.thumbnail_bg_color}">
           <img [src]="getStaticImageUrl(collectionSummary.thumbnail_icon_url)"

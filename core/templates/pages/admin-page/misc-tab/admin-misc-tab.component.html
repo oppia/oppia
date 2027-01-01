@@ -1,4 +1,4 @@
-<mat-card class="oppia-page-card oppia-long-text oppia-long-text-card">
+<mat-card appearance="outlined" class="oppia-page-card oppia-long-text oppia-long-text-card">
   <h3>Topic Similarities</h3>
   <div class="oppia-topic-similarities-container">
     Upload a csv file:<br>
@@ -9,7 +9,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Extract Data</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="submitQuery()">
@@ -53,7 +53,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Regenerate contribution opportunities for a topic:</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="regenerateOpportunitiesRelatedToTopic()">
@@ -73,7 +73,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Regenerate topic summaries:</h3>
   <p>
     Creates new topic summaries to replace the old topic summaries with.
@@ -87,7 +87,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Generate Study Guide Models:</h3>
   <p>
     Generates new Study Guide Models by using the content of the existing Subtopic Page Models.
@@ -101,7 +101,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Delete Study Guide Models:</h3>
   <p>
     Deletes all Study Guide Models and their corresponding StudyGuideSnapshotMetadataModels, StudyGuideSnapshotContentModels, StudyGuideCommitLogEntryModels.
@@ -115,7 +115,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Verify Study Guide Models:</h3>
   <p>
     Verifies all Study Guide Models. This will check that the StudyGuideSnapshotMetadataModels, StudyGuideSnapshotContentModels, StudyGuideCommitLogEntryModels and their quantities for each of the StudyGuideModels is accurate. (If a StudyGuideModel has version 4, there should be 4 of each of these models - 1 for each version)
@@ -129,7 +129,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Rollback exploration to latest known safe state:</h3>
   <em>
     Here, a "safe state" refers to the latest version of the exploration for
@@ -153,7 +153,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Send a Test Mail to Admin</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="sendDummyMailToAdmin()">
@@ -164,7 +164,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Update username</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="updateUsername()">
@@ -192,7 +192,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Number of pending deletion requests</h3>
   <div class="oppia-query-form">
     <form class="form"
@@ -206,7 +206,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Get models related to a user</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="getModelsRelatedToUser()">
@@ -224,7 +224,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Delete user</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="deleteUser()">
@@ -249,7 +249,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Grant super admin privileges to Firebase account</h3>
   <p>The chosen user will be forcibly logged out.</p>
   <p>This operation is idempotent.</p>
@@ -271,7 +271,7 @@
 </mat-card>
 
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Update Blog Post Data</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="updateBlogPostData()">
@@ -307,7 +307,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Revoke super admin privileges from Firebase account</h3>
   <p>The chosen user will be forcibly logged out.</p>
   <p>This operation is idempotent.</p>
@@ -328,7 +328,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text">
   <h3>Lookup exploration interactions</h3>
   <div class="oppia-query-form">
     <form class="form" (submit)="retrieveExplorationInteractionIds()">
@@ -354,7 +354,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-admin-page-card oppia-page-card oppia-long-text azure-controls-card">
+<mat-card appearance="outlined" class="oppia-admin-page-card oppia-page-card oppia-long-text azure-controls-card">
   <h3>Azure Text-to-Speech service</h3>
   <p class="oppia-azure-controls-text-container">
     <span *ngIf="voiceoverAutogenerationIsEnabled">

@@ -57,7 +57,7 @@ export class HintEditorComponent implements OnInit, OnDestroy {
   @Input() indexPlusOne!: number;
   hintEditorIsOpen!: boolean;
   hintMemento!: Hint;
-  editHintForm!: FormGroup;
+  editHintForm!: FormGroup<{schemaBasedEditor: FormControl<string | null>}>;
   HINT_FORM_SCHEMA!: HintFormSchema;
   isEditable: boolean = false;
   directiveSubscriptions = new Subscription();

@@ -66,7 +66,7 @@ const createNewExplorationButtonSelector =
 const creationModalSelector = '.e2e-test-creation-modal';
 const createCollectionButtonSelector = '.e2e-test-create-collection';
 const collectionCategoryMatSelectSelector = `${collectionCategoryDropdownSelector} mat-select`;
-const collectionCategoryOptionSelector = 'mat-option .mat-option-text';
+const collectionCategoryOptionSelector = 'mat-option';
 
 export class CollectionEditor extends BaseUser {
   /**

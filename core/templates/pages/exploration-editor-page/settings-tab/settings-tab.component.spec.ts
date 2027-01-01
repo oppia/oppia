@@ -64,7 +64,7 @@ import {SettingsTabComponent} from './settings-tab.component';
 import {UserInfo} from 'domain/user/user-info.model';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
 import {State} from 'domain/state/state.model';
-import {MatChipInputEvent} from '@angular/material/chips';
+import {createChipInputEvent} from 'tests/unit-test-utils';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {
   MetadataDiffData,
@@ -319,12 +319,7 @@ describe('Settings Tab Component', () => {
     component.filterChoices('');
 
     explorationTagsService.displayed = ['name'];
-    component.add({
-      value: 'shivam',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    component.add(createChipInputEvent('shivam'));
     component.remove('shivam');
     expect(component.stateNames).toEqual(['Introduction']);
     expect(component.hasPageLoaded).toBe(true);
@@ -368,12 +363,9 @@ describe('Settings Tab Component', () => {
     spyOn(component, 'saveExplorationTags').and.stub();
     explorationTagsService.displayed = [];
 
-    component.add({
-      value: 'name',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    const event = createChipInputEvent('name');
+    component.add(event);
+    expect(event.chipInput.inputElement.value).toBe('');
     tick();
 
     expect(explorationTagsService.displayed).toEqual(['name']);
@@ -386,23 +378,13 @@ describe('Settings Tab Component', () => {
       spyOn(component, 'saveExplorationTags').and.stub();
       explorationTagsService.displayed = [];
 
-      component.add({
-        value: 'name',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('name'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual(['name']);
 
       // When user try to enter same tag again.
-      component.add({
-        value: 'name',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('name'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual(['name']);
@@ -416,23 +398,13 @@ describe('Settings Tab Component', () => {
       spyOn(component, 'saveExplorationTags').and.stub();
       explorationTagsService.displayed = [];
 
-      component.add({
-        value: 'name',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('name'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual(['name']);
 
       // When user try to enter same tag again.
-      component.add({
-        value: 'NAME',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('NAME'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual(['name']);
@@ -447,23 +419,13 @@ describe('Settings Tab Component', () => {
       explorationTagsService.displayed = [];
 
       // When user try to enter special character.
-      component.add({
-        value: '!@#$%^&*()',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('!@#$%^&*()'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual([]);
 
       // When user try to enter numbers.
-      component.add({
-        value: '1234567890',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('1234567890'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual([]);
@@ -474,28 +436,13 @@ describe('Settings Tab Component', () => {
     spyOn(component, 'saveExplorationTags').and.stub();
     explorationTagsService.displayed = [];
 
-    component.add({
-      value: 'tagone',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    component.add(createChipInputEvent('tagone'));
     tick();
 
-    component.add({
-      value: 'tagtwo',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    component.add(createChipInputEvent('tagtwo'));
     tick();
 
-    component.add({
-      value: 'tagthree',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    component.add(createChipInputEvent('tagthree'));
     tick();
 
     expect(explorationTagsService.displayed).toEqual([
@@ -523,18 +470,8 @@ describe('Settings Tab Component', () => {
     spyOn(component, 'saveExplorationTags').and.stub();
     explorationTagsService.displayed = [];
 
-    component.add({
-      value: 'first',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
-    component.add({
-      value: 'second',
-      input: {
-        value: '',
-      },
-    } as MatChipInputEvent);
+    component.add(createChipInputEvent('first'));
+    component.add(createChipInputEvent('second'));
 
     component.remove('second');
     tick();

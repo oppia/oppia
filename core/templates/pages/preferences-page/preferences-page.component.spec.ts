@@ -17,7 +17,6 @@
  */
 
 import {NO_ERRORS_SCHEMA, Pipe, ElementRef, PipeTransform} from '@angular/core';
-import {FormGroup} from '@angular/forms';
 import {
   ComponentFixture,
   fakeAsync,
@@ -25,6 +24,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
+import {ReactiveFormsModule} from '@angular/forms';
 import {
   NgbModal,
   NgbModalModule,
@@ -83,7 +83,7 @@ describe('Preferences Page Component', () => {
       default_dashboard: 'creator',
       user_bio: 'test user bio',
       profile_name_for_certificate: 'test_name',
-      subject_interests: '',
+      subject_interests: [],
       can_receive_email_updates: true,
       can_receive_editor_role_email: true,
       can_receive_feedback_message_email: false,
@@ -148,7 +148,7 @@ describe('Preferences Page Component', () => {
     beforeEach(waitForAsync(() => {
       mockWindowRef = new MockWindowRef();
       TestBed.configureTestingModule({
-        imports: [NgbModalModule, HttpClientTestingModule],
+        imports: [ReactiveFormsModule, NgbModalModule, HttpClientTestingModule],
         declarations: [
           MockTranslatePipe,
           MockTruncatePipe,
@@ -232,7 +232,7 @@ describe('Preferences Page Component', () => {
       componentInstance.ngOnInit();
       tick();
       tick();
-      let formValues = componentInstance.preferencesForm.value;
+      const formValues = componentInstance.preferencesForm.getRawValue();
       expect(componentInstance.preferencesForm).toBeDefined;
       expect(componentInstance.hasPageLoaded).toBeTrue();
       expect(componentInstance.username).toEqual(username);
@@ -310,7 +310,7 @@ describe('Preferences Page Component', () => {
 
       componentInstance.ngOnInit();
       tick();
-      let formValues = componentInstance.preferencesForm.value;
+      const formValues = componentInstance.preferencesForm.getRawValue();
       expect(formValues.profilePicturePngDataUrl).toEqual(
         '/assets/images/avatar/user_blue_150px.png'
       );
@@ -468,8 +468,8 @@ describe('Preferences Page Component', () => {
           })
         );
 
-        const formGrp = componentInstance.preferencesForm.controls
-          .emailPreferences as FormGroup;
+        const formGrp =
+          componentInstance.preferencesForm.controls.emailPreferences;
         formGrp.controls.canReceiveEditorRoleEmail.setValue(false);
         formGrp.markAsDirty();
         componentInstance.preferencesForm.updateValueAndValidity();
@@ -510,8 +510,8 @@ describe('Preferences Page Component', () => {
             })
           );
 
-          const formGrp = componentInstance.preferencesForm.controls
-            .emailPreferences as FormGroup;
+          const formGrp =
+            componentInstance.preferencesForm.controls.emailPreferences;
           formGrp.patchValue({
             canReceiveEmailUpdates: true,
             canReceiveContributorDashboardEmail: false,
@@ -551,8 +551,8 @@ describe('Preferences Page Component', () => {
             })
           );
 
-          const formGrp = componentInstance.preferencesForm.controls
-            .emailPreferences as FormGroup;
+          const formGrp =
+            componentInstance.preferencesForm.controls.emailPreferences;
           formGrp.patchValue({
             canReceiveEmailUpdates: false,
             canReceiveContributorDashboardEmail: true,
@@ -739,7 +739,7 @@ describe('Preferences Page Component', () => {
       default_dashboard: 'creator',
       user_bio: 'test user bio',
       profile_name_for_certificate: 'test_name',
-      subject_interests: '',
+      subject_interests: [],
       can_receive_email_updates: true,
       can_receive_editor_role_email: true,
       can_receive_feedback_message_email: false,
@@ -792,7 +792,7 @@ describe('Preferences Page Component', () => {
         'get'
       ).and.returnValue(false);
       TestBed.configureTestingModule({
-        imports: [HttpClientTestingModule, NgbModalModule],
+        imports: [ReactiveFormsModule, HttpClientTestingModule, NgbModalModule],
         declarations: [
           PreferencesPageComponent,
           MockTranslatePipe,

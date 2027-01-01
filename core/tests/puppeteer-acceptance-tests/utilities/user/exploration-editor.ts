@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {error} from 'console';
@@ -67,7 +67,7 @@ const editRoleButton = '.e2e-test-edit-roles';
 const addUsernameInputBox = '#newMemberUsername';
 const addRoleDropdown = 'mat-select.e2e-test-role-select';
 const roleSelectValueSelector =
-  'mat-select.e2e-test-role-select .mat-select-value';
+  'mat-select.e2e-test-role-select .mat-mdc-select-value';
 const selectOverlayBackdrop = '.cdk-overlay-backdrop';
 const managerRoleOption = 'Manager (can edit permissions)';
 const collaboratorRoleOption = 'Collaborator (can make changes)';
@@ -276,7 +276,7 @@ const editRolesButtonSelector = '.oppia-edit-roles-btn-container';
 const stateContentEditorSelector =
   '.e2e-test-edit-content.oppia-editable-section';
 const languageDropdownValueSelector =
-  'mat-select.e2e-test-exploration-language-select .mat-select-value';
+  'mat-select.e2e-test-exploration-language-select .mat-mdc-select-value';
 
 const mainTabContainerSelector = '.e2e-test-exploration-main-tab';
 const historyTabContentContainerSelector = '.e2e-test-exploration-history-tab';
@@ -726,7 +726,7 @@ export class ExplorationEditor extends BaseUser {
 
       // Check if the checkbox is currently checked.
       const checkboxIsCurrentlyChecked = await checkboxElement.evaluate(el =>
-        el.classList.contains('mat-checkbox-checked')
+        el.classList.contains('mat-mdc-checkbox-checked')
       );
 
       const shouldBeChecked = options.includes(optionText);
@@ -737,7 +737,7 @@ export class ExplorationEditor extends BaseUser {
         await this.clickOnElement(checkboxElement);
         await this.page.waitForFunction(
           (element: Element) => {
-            return element.classList.contains('mat-checkbox-checked');
+            return element.classList.contains('mat-mdc-checkbox-checked');
           },
           {},
           checkboxElement
@@ -748,7 +748,7 @@ export class ExplorationEditor extends BaseUser {
         await this.clickOnElement(checkboxElement);
         await this.page.waitForFunction(
           (element: Element) => {
-            return !element.classList.contains('mat-checkbox-checked');
+            return !element.classList.contains('mat-mdc-checkbox-checked');
           },
           {},
           checkboxElement
@@ -2365,15 +2365,11 @@ export class ExplorationEditor extends BaseUser {
       const optionText =
         (await option.evaluate(el => el.textContent?.trim())) ?? '';
       if (optionsSelections.includes(optionText)) {
-        const inputElementContainer = await option.$(
-          '.mat-checkbox-inner-container'
-        );
-        if (!inputElementContainer) {
+        const inputElement = await option.$('input[type="checkbox"]');
+        if (!inputElement) {
           throw new Error(`Option ${optionText} not found.`);
         }
-        await inputElementContainer.click();
-
-        const inputElement = await option.$('input');
+        await inputElement.click();
         await this.page.waitForFunction(
           (inputElement: HTMLInputElement) => inputElement.checked,
           {},
@@ -2919,7 +2915,8 @@ export class ExplorationEditor extends BaseUser {
 
     try {
       return await confirmPublish();
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       showMessage('Failed to publish the exploration.\n' + error.stack);
 
       const errorSavingExplorationElement = await this.page.$(
@@ -3417,7 +3414,8 @@ export class ExplorationEditor extends BaseUser {
       } else {
         throw new Error('The goal does not match the expected goal.');
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error('Error:', error.message);
       throw error;
     }
@@ -3439,10 +3437,10 @@ export class ExplorationEditor extends BaseUser {
    * Checks if the category matches the expected category.
    */
   async expectSelectedCategoryToBe(expectedCategory: string): Promise<void> {
-    await this.page.waitForSelector('.mat-select-value');
+    await this.page.waitForSelector('.mat-mdc-select-value');
     const selectedCategory = await this.page.evaluate(() => {
       return (
-        document.querySelector('.mat-select-value') as HTMLElement
+        document.querySelector('.mat-mdc-select-value') as HTMLElement
       ).innerText.trim();
     });
     if (selectedCategory === expectedCategory) {
@@ -3543,13 +3541,14 @@ export class ExplorationEditor extends BaseUser {
     // When adding a tag in the exploration settings UI, it gets auto-converted
     // to lowercase by the input field.
     const lowercaseExpectedTags = expectedTags.map(tag => tag.toLowerCase());
-    await this.page.waitForSelector('mat-chip-list');
+    await this.page.waitForSelector('mat-chip-grid');
     const observedTags = await this.page.evaluate(() => {
-      const tagElements = Array.from(document.querySelectorAll('mat-chip'));
+      const tagElements = Array.from(
+        document.querySelectorAll('.e2e-test-exploration-tag')
+      );
       return tagElements
         .map(tag => {
-          const textContent =
-            tag.querySelector('.mat-chip-remove')?.previousSibling?.textContent;
+          const textContent = tag.textContent;
           return textContent ? textContent.trim() : '';
         })
         .filter(Boolean);
@@ -4397,7 +4396,8 @@ export class ExplorationEditor extends BaseUser {
         currentCardNameContainerSelector,
         headingName
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (retry) {
         showMessage(`Unable to navigate to the card ${cardName}. Retrying...`);
         await this.navigateToCard(cardName, false);
@@ -4637,7 +4637,7 @@ export class ExplorationEditor extends BaseUser {
     });
 
     let checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+      `${setAsCheckpointButton} input[type="checkbox"]`,
       el => (el as HTMLInputElement).checked
     );
 
@@ -4647,7 +4647,7 @@ export class ExplorationEditor extends BaseUser {
 
     // Check checkbox value again and throw error if it's still not checked.
     checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+      `${setAsCheckpointButton} input[type="checkbox"]`,
       el => (el as HTMLInputElement).checked
     );
 
@@ -4849,7 +4849,7 @@ export class ExplorationEditor extends BaseUser {
           `The misconception ${misconceptionName} is not present.`
         );
       }
-    } catch (error) {
+    } catch {
       if (isPresent) {
         throw new Error('No misconceptions found.');
       }
@@ -5263,7 +5263,8 @@ export class ExplorationEditor extends BaseUser {
         expectedCardContent,
         matchCase
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       throw new Error(
         `Card content ${matchCase ? 'did not' : 'did'} match expected content.\n` +
           `Original Error: ${error.stack}`
@@ -5279,7 +5280,8 @@ export class ExplorationEditor extends BaseUser {
     try {
       await this.page.waitForSelector(nextCardButton, {timeout: 7000});
       await this.clickOnElementWithSelector(nextCardButton);
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         await this.clickOnElementWithSelector(nextCardArrowButton);
       } else {
@@ -5713,7 +5715,7 @@ export class ExplorationEditor extends BaseUser {
         {timeout: 5000}
       );
       showMessage('Feedback submitted successfully');
-    } catch (error) {
+    } catch {
       throw new Error('Feedback was not successfully submitted');
     }
   }
@@ -8822,7 +8824,8 @@ export class ExplorationEditor extends BaseUser {
         expectedOpenFeedback,
         expectedViews
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {
@@ -8940,7 +8943,8 @@ export class ExplorationEditor extends BaseUser {
         expectedOpenThreads,
         expectedPlays
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       // On timeout, fall through so the checks below report the
       // values that were actually found.
       if (!(error instanceof puppeteer.errors.TimeoutError)) {

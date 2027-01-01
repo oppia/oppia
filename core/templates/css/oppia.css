@@ -128,7 +128,7 @@ why they need to be overriden.  */
   width: 100%;
 }
 
-.mat-button {
+.mat-mdc-button {
   font-size: 16px;
   line-height: 22px;
   min-height: 22px;
@@ -136,7 +136,7 @@ why they need to be overriden.  */
   padding: 6px;
 }
 
-.mat-button.theme {
+.mat-mdc-button.theme {
   border-radius: 3px;
 }
 
@@ -144,16 +144,27 @@ why they need to be overriden.  */
   color: #00645c;
 }
 
-.mat-shadow-bottom-z-1, .mat-button.mat-raised:not([disabled]),
-.mat-button.mat-fab {
+.mat-shadow-bottom-z-1, .mat-mdc-button.mat-raised:not([disabled]),
+.mat-mdc-button.mat-mdc-fab {
   box-shadow: 0 2px 5px 0 rgba(0,0,0,0.26);
 }
 
-.mat-button.mat-default-theme.mat-raised:not([disabled]):hover,
-.mat-button.mat-raised:not([disabled]):hover {
+.mat-mdc-button.mat-default-theme.mat-raised:not([disabled]):hover,
+.mat-mdc-button.mat-raised:not([disabled]):hover {
   background-color: rgba(158,158,158,0.3);
   box-shadow: 0 4px 8px 0 rgba(0,0,0,0.4);
   transform: translate3d(0,-1px,0);
+}
+
+/* The menu panel renders in the global overlay outside the blog tile. */
+.oppia-blog-card-options .mat-mdc-menu-content:not(:empty) {
+  padding-bottom: unset;
+  padding-top: unset;
+}
+
+.mat-mdc-menu-panel.oppia-blog-card-options {
+  border-radius: 1px;
+  min-height: unset;
 }
 
 .mat-bottom-sheet-container {
@@ -168,17 +179,17 @@ why they need to be overriden.  */
   outline: 2px solid rgb(255, 255, 255);
 }
 
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button[disabled] {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button[disabled] {
   background-color: transparent;
   color: rgba(0,0,0,0.38);
   cursor: default;
 }
 
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button[disabled]:hover {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button[disabled]:hover {
   text-decoration: none;
 }
 
-.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-button {
+.oppia-learner-confirm-button.oppia-learner-submit-answer-button.mat-mdc-button {
   border-radius: 2px;
   font: 16px;
   line-height: 22px;
@@ -197,19 +208,19 @@ why they need to be overriden.  */
   padding: 0.25rem;
 }
 
-.mat-button.oppia-learner-confirm-button,
-.mat-button.oppia-learner-got-it-button,
-.mat-button.oppia-learner-hint-solution-button {
+.mat-mdc-button.oppia-learner-confirm-button,
+.mat-mdc-button.oppia-learner-got-it-button,
+.mat-mdc-button.oppia-learner-hint-solution-button {
   background: #0d48a1;
   color: #fff;
   padding: 6px 12px;
 }
 
-.mat-button.oppia-learner-confirm-button:hover {
+.mat-mdc-button.oppia-learner-confirm-button:hover {
   background-color: #115fd4;
 }
 
-.mat-button.oppia-learner-reload-image-button {
+.mat-mdc-button.oppia-learner-reload-image-button {
   background: #fff;
   border: 2px solid;
   border-color: #0d48a1;
@@ -220,18 +231,18 @@ why they need to be overriden.  */
   padding-top: 12px;
 }
 
-.mat-button.oppia-learner-reload-image-button:focus,
-.mat-button.oppia-learner-reload-image-button:hover {
+.mat-mdc-button.oppia-learner-reload-image-button:focus,
+.mat-mdc-button.oppia-learner-reload-image-button:hover {
   background-color: rgba(224,242,241,1);
   text-decoration: none;
 }
 
-.mat-button.oppia-learner-confirm-button:focus,
-.mat-button.oppia-learner-confirm-button:hover,
-.mat-button.oppia-learner-got-it-button:focus,
-.mat-button.oppia-learner-got-it-button:hover,
-.mat-button.oppia-learner-hint-solution-button:focus,
-.mat-button.oppia-learner-hint-solution-button:hover {
+.mat-mdc-button.oppia-learner-confirm-button:focus,
+.mat-mdc-button.oppia-learner-confirm-button:hover,
+.mat-mdc-button.oppia-learner-got-it-button:focus,
+.mat-mdc-button.oppia-learner-got-it-button:hover,
+.mat-mdc-button.oppia-learner-hint-solution-button:focus,
+.mat-mdc-button.oppia-learner-hint-solution-button:hover {
   background-color: #115fd4;
   text-decoration: none;
 }
@@ -532,7 +543,7 @@ a:focus {
 }
 
 /* Change all the borders of an input to red when there is validation errors. */
-input.ng-dirty.ng-invalid, textarea.ng-dirty.ng-invalid, mat-form-field.ng-invalid .mat-form-field-outline {
+input.ng-dirty.ng-invalid, textarea.ng-dirty.ng-invalid, mat-form-field.ng-invalid .mdc-notched-outline {
   border-color: #f44336;
 }
 
@@ -1801,7 +1812,7 @@ pre.oppia-pre-wrapped-text {
 .popover-body.container-fluid {
   padding: 10px;
 }
-.popover-content .mat-button, .mat-button[disabled] {
+.popover-content .mat-mdc-button, .mat-mdc-button[disabled] {
   font-size: 13px;
 }
 /* The eight rules below should be in sync. */
@@ -2733,7 +2744,7 @@ div#ng-curtain {
   position: relative;
 }
 
-.mat-card.oppia-page-card {
+.mat-mdc-card.oppia-page-card {
   padding: 30px 55px 30px 45px;
 }
 
@@ -2875,7 +2886,7 @@ mat-card.preview-conversation-skin-supplemental-card {
   border-bottom: thin solid #eee;
   margin-bottom: 5px;
 }
-.trained-feedback-selection-container mat-form-field.mat-form-field-label {
+.trained-feedback-selection-container mat-form-field .mat-mdc-floating-label {
   border-bottom: 0;
 }
 
@@ -2923,7 +2934,7 @@ mat-card.preview-conversation-skin-supplemental-card {
   display: none;
 }
 
-.oppia-modal-lesson-information-card .modal-dialog .modal-content .mat-card {
+.oppia-modal-lesson-information-card .modal-dialog .modal-content .mat-mdc-card {
   margin: 0;
   padding: 0;
 }
@@ -3934,7 +3945,7 @@ div.oppia-issues-learner-action {
   align-items: end;
 }
 
-.practice-tab-mat-checkbox .mat-checkbox-label {
+.practice-tab-mat-checkbox .mdc-label {
   font-weight: normal;
 }
 
@@ -3994,11 +4005,11 @@ div.oppia-issues-learner-action {
  description texts for questions getting overflowed in the editor because
  of fixed height given which exceeds after word-break and breaks the view.
 */
-.mat-radio-group-questions .mat-radio-button .mat-radio-label {
+.mat-radio-group-questions .mat-mdc-radio-button .mdc-form-field {
   align-items: flex-start;
 }
 
-.mat-radio-group-questions .mat-radio-button .mat-radio-label .mat-list-item {
+.mat-radio-group-questions .mat-mdc-radio-button .mdc-form-field .mat-mdc-list-item {
   height: auto;
 }
 
@@ -4147,7 +4158,7 @@ oppia-response-text-input {
   white-space: pre-wrap;
 }
 
-mat-tooltip-component .mat-tooltip.oppia-mat-tooltip-list {
+mat-tooltip-component .mat-mdc-tooltip.oppia-mat-tooltip-list {
   font-size: 12px;
   white-space: pre-wrap;
 }

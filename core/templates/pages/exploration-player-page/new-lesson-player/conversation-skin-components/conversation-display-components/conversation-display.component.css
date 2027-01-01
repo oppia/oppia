@@ -306,8 +306,8 @@ input.form-control:focus {
     white-space: normal;
   }
 
-  .oppia-learner-view-card button.mat-button.mat-default-theme.instructions-button:focus,
-  .oppia-learner-view-card button.mat-button.mat-default-theme.instructions-button:hover {
+  .oppia-learner-view-card button.mat-mdc-button.mat-default-theme.instructions-button:focus,
+  .oppia-learner-view-card button.mat-mdc-button.mat-default-theme.instructions-button:hover {
     background-color: #115fd4;
   }
 }

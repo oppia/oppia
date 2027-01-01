@@ -46,7 +46,7 @@ describe('NormalizeUrlCaseGuard', function () {
 
   it('should allow navigation if URL is already lowercase', function () {
     const state = mockRouterState('/learn/science');
-    const route = {} as ActivatedRouteSnapshot;
+    const route = new ActivatedRouteSnapshot();
 
     const result = guard.canActivate(route, state);
     expect(result).toBe(true);
@@ -54,7 +54,7 @@ describe('NormalizeUrlCaseGuard', function () {
 
   it('should redirect if URL contains uppercase characters', function () {
     const state = mockRouterState('/learn/SCIENCE');
-    const route = {} as ActivatedRouteSnapshot;
+    const route = new ActivatedRouteSnapshot();
 
     const result = guard.canActivate(route, state);
     expect(result instanceof UrlTree).toBeTrue();
@@ -65,7 +65,7 @@ describe('NormalizeUrlCaseGuard', function () {
 
   it('should redirect if URL has mixed case', function () {
     const state = mockRouterState('/learn/ScIeNcE');
-    const route = {} as ActivatedRouteSnapshot;
+    const route = new ActivatedRouteSnapshot();
 
     const result = guard.canActivate(route, state);
     expect(result instanceof UrlTree).toBeTrue();

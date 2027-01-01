@@ -26,7 +26,7 @@ import {
   ViewChild,
 } from '@angular/core';
 import {FormControl} from '@angular/forms';
-import {MatChipList} from '@angular/material/chips';
+import {MatChipGrid} from '@angular/material/chips';
 import cloneDeep from 'lodash/cloneDeep';
 import {Observable} from 'rxjs';
 import {map, startWith} from 'rxjs/operators';
@@ -42,20 +42,19 @@ export class MultiSelectionFieldComponent {
 
   @Input() label!: string;
   @Input() placeholder!: string;
-  @Input() selectable = true;
   @Input() removable = true;
   @Input() separatorKeysCodes: number[] = [ENTER];
   @Input() validationErrorMessage = '';
   @Input() allowLowercaseOnly: boolean = false;
 
-  formCtrl = new FormControl();
+  formCtrl = new FormControl('', {nonNullable: true});
   filteredSelections: Observable<string[] | string[]>;
   readOnlySelections: string[] = [];
 
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
-  @ViewChild('chipList') chipList!: MatChipList;
+  @ViewChild('chipList') chipList!: MatChipGrid;
   @ViewChild('newSelectionInput')
   newSelectionInput!: ElementRef<HTMLInputElement>;
 

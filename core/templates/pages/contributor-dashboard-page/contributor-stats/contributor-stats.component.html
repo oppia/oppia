@@ -49,7 +49,7 @@
     </div>
   </div>
   <div *ngIf="type == 'translationContribution' || type == 'translationReview'" class="stats-cards-container">
-    <mat-card *ngFor="let translationStatByLanguageAndTopic of statsData[type] | keyvalue" layout="row" class="list-view-item">
+    <mat-card appearance="outlined" *ngFor="let translationStatByLanguageAndTopic of statsData[type] | keyvalue" layout="row" class="list-view-item">
       <div>
         {{selectedContributionType}} - {{languageUtilService.getAudioLanguageDescription(translationStatByLanguageAndTopic.key)}}
       </div>
@@ -203,7 +203,7 @@
         </button>
       </div>
     </mat-card>
-    <mat-card *ngIf="statsData[type].size === 0"
+    <mat-card appearance="outlined" *ngIf="statsData[type].size === 0"
               layout="row"
               class="list-view-item oppia-contributions-required-message-container">
       <div class="oppia-contributions-required-message">
@@ -214,7 +214,7 @@
 
   <div *ngIf="type == 'questionContribution' || type == 'questionReview'"
        class="stats-cards-container">
-    <mat-card *ngIf="statsData[type]"
+    <mat-card appearance="outlined" *ngIf="statsData[type]"
               layout="row"
               class="list-view-item">
       <div>
@@ -351,7 +351,7 @@
         </button>
       </div>
     </mat-card>
-    <mat-card *ngIf="!statsData[type]"
+    <mat-card appearance="outlined" *ngIf="!statsData[type]"
               layout="row"
               class="list-view-item oppia-contributions-required-message-container">
       <div class="oppia-contributions-required-message">

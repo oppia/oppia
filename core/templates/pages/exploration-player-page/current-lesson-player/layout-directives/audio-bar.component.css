@@ -6,17 +6,9 @@
   font-size: 1.7em;
 }
 
-.mat-progress-bar {
+.mat-mdc-progress-bar {
+  --mdc-linear-progress-active-indicator-color: #009688;
   height: 5px;
-}
-
-.mat-progress-bar .mat-progress-bar-fill {
-  background-color: #009688;
-}
-
-.mat-progress-bar-primary:after {
-  background-color: #009688;
-  border-color: #009688;
 }
 
 .audio-header .fa-sort-up, .audio-header .fa-sort-down {

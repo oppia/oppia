@@ -83,7 +83,7 @@
       </div>
     </div>
     <div *ngIf="!dataLoading && (languages.length > 0)">
-      <mat-card layout="row"
+      <mat-card appearance="outlined" layout="row"
                 class="list-view-item oppia-contributions-required-message-container">
         <div class="badge-box">
           <div>Submissions</div>
@@ -133,7 +133,7 @@
       Questions
     </div>
     <div *ngIf="!dataLoading && userHasQuestionRights">
-      <mat-card layout="row"
+      <mat-card appearance="outlined" layout="row"
                 class="list-view-item oppia-contributions-required-message-container">
         <div *ngIf="userCanSuggestQuestions"
              class="badge-box">
@@ -187,7 +187,7 @@
         <div class="badge-type-text">Translations</div>
       </div>
       <div *ngIf="!dataLoading && (languages.length > 0)">
-        <mat-card layout="row"
+        <mat-card appearance="outlined" layout="row"
                   class="list-view-item oppia-contributions-required-message-container">
           <div class="badge-box">
             <div>Submissions</div>
@@ -238,7 +238,7 @@
         Questions
       </div>
       <div *ngIf="!dataLoading && userHasQuestionRights">
-        <mat-card layout="row"
+        <mat-card appearance="outlined" layout="row"
                   class="list-view-item oppia-contributions-required-message-container">
           <div *ngIf="userCanSuggestQuestions"
                class="badge-box">
@@ -286,7 +286,7 @@
       </div>
     </div>
   </div>
-  <mat-card [hidden]="dataLoading"
+  <mat-card appearance="outlined" [hidden]="dataLoading"
             *ngIf="(mobileBadgeTypeSelected === MobileBadgeType.Translation && !translationBadges[selectedLanguage])"
             layout="row"
             class="contributions-required-container mobile-badge-container list-view-item">
@@ -294,7 +294,7 @@
       Start contributing to see your badges!
     </div>
   </mat-card>
-  <mat-card [hidden]="dataLoading"
+  <mat-card appearance="outlined" [hidden]="dataLoading"
             *ngIf="!translationBadges[selectedLanguage] && !userHasQuestionRights"
             layout="row" class="contributions-required-container desktop-badge-container list-view-item">
     <div class="oppia-contributions-required-message">

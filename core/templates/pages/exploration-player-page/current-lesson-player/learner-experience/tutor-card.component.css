@@ -84,7 +84,7 @@ oppia-content-language-selector {
   transition: width 500ms;
 }
 
-.mat-checkbox p {
+.mat-mdc-checkbox p {
   white-space: normal;
   word-wrap: break-word;
 }
@@ -307,8 +307,8 @@ oppia-content-language-selector {
     white-space: normal;
   }
 
-  .oppia-learner-view-card button.mat-button.mat-default-theme.instructions-button:focus,
-  .oppia-learner-view-card button.mat-button.mat-default-theme.instructions-button:hover {
+  .oppia-learner-view-card button.mat-mdc-button.mat-default-theme.instructions-button:focus,
+  .oppia-learner-view-card button.mat-mdc-button.mat-default-theme.instructions-button:hover {
     background-color: #115fd4;
   }
 

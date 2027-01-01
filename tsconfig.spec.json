@@ -4,6 +4,7 @@
     "types": ["jasmine", "node"]
   },
   "files": [
+    "combined-tests.spec.ts",
     "assets/constants.ts",
     "assets/rich_text_components_definitions.ts"
   ],

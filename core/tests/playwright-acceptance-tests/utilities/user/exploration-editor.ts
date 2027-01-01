@@ -42,7 +42,7 @@ const MAX_NODE_LABEL_LENGTH = 15;
 const languageUpdateDropdown =
   'mat-select.e2e-test-exploration-language-select';
 const languageDropdownValueSelector =
-  'mat-select.e2e-test-exploration-language-select .mat-select-value';
+  'mat-select.e2e-test-exploration-language-select .mat-mdc-select-value';
 const saveInteractionButton = 'button.e2e-test-save-interaction';
 const saveChangesButton = 'button.e2e-test-save-changes';
 const editRoleButton = '.e2e-test-edit-roles';
@@ -1401,7 +1401,7 @@ export class ExplorationEditor extends BaseUser {
 
       // Check whether the checkbox is currently checked.
       const checkboxIsCurrentlyChecked = await checkboxElement.evaluate(el =>
-        el.classList.contains('mat-checkbox-checked')
+        el.classList.contains('mat-mdc-checkbox-checked')
       );
 
       const shouldBeChecked = options.includes(optionText);
@@ -1412,7 +1412,9 @@ export class ExplorationEditor extends BaseUser {
         await this.page.waitForFunction(
           ({selector, index}) => {
             const elements = document.querySelectorAll(selector);
-            return elements[index]?.classList.contains('mat-checkbox-checked');
+            return elements[index]?.classList.contains(
+              'mat-mdc-checkbox-checked'
+            );
           },
           {
             selector: `${optionElementSelector} ${checkboxSelector}`,
@@ -1425,7 +1427,9 @@ export class ExplorationEditor extends BaseUser {
         await this.page.waitForFunction(
           ({selector, index}) => {
             const elements = document.querySelectorAll(selector);
-            return !elements[index]?.classList.contains('mat-checkbox-checked');
+            return !elements[index]?.classList.contains(
+              'mat-mdc-checkbox-checked'
+            );
           },
           {
             selector: `${optionElementSelector} ${checkboxSelector}`,
@@ -2052,7 +2056,7 @@ export class ExplorationEditor extends BaseUser {
    */
   async expectSelectedCategoryToBe(expectedCategory: string): Promise<void> {
     await this.expectTextContentToBe(
-      `${settingsCategorySelect} .mat-select-value`,
+      `${settingsCategorySelect} .mat-mdc-select-value`,
       expectedCategory
     );
   }
@@ -2101,26 +2105,16 @@ export class ExplorationEditor extends BaseUser {
     const sortedExpectedTags = expectedTags
       .map(tag => tag.toLowerCase())
       .sort();
-    const tagChipsSelector = `mat-chip-list:has(${settingsTagsInput}) mat-chip`;
+    const tagChipsSelector = `mat-chip-grid:has(${settingsTagsInput}) .e2e-test-exploration-tag`;
     const getTags = (chips: Element[]): string[] =>
-      chips.map(chip =>
-        (
-          chip.querySelector('.mat-chip-remove')?.previousSibling
-            ?.textContent ?? ''
-        ).trim()
-      );
+      chips.map(chip => (chip.textContent ?? '').trim());
 
     try {
       await this.page.waitForFunction(
         ({selector, expected}: {selector: string; expected: string[]}) => {
           const observedTags = Array.from(
             document.querySelectorAll(selector)
-          ).map(chip =>
-            (
-              chip.querySelector('.mat-chip-remove')?.previousSibling
-                ?.textContent ?? ''
-            ).trim()
-          );
+          ).map(chip => (chip.textContent ?? '').trim());
           return (
             JSON.stringify(observedTags.sort()) === JSON.stringify(expected)
           );
@@ -2828,7 +2822,7 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(setAsCheckpointButton);
 
     let checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+      `${setAsCheckpointButton} input[type="checkbox"]`,
       el => (el as HTMLInputElement).checked
     );
 
@@ -2838,7 +2832,7 @@ export class ExplorationEditor extends BaseUser {
 
     // Check checkbox value again and throw error if it's still not checked.
     checkboxState = await this.page.$eval(
-      `${setAsCheckpointButton} input.mat-checkbox-input`,
+      `${setAsCheckpointButton} input[type="checkbox"]`,
       el => (el as HTMLInputElement).checked
     );
 
@@ -3974,18 +3968,11 @@ export class ExplorationEditor extends BaseUser {
       if (!optionsSelections.includes(optionText)) {
         continue;
       }
-      const inputElementContainer = await option.$(
-        '.mat-checkbox-inner-container'
-      );
-      const inputElement = await option.$('input');
-      if (!inputElementContainer || !inputElement) {
+      const inputElement = await option.$('input[type="checkbox"]');
+      if (!inputElement) {
         throw new Error(`Option ${optionText} not found.`);
       }
-      await inputElementContainer.click();
-      await this.page.waitForFunction(
-        (element: HTMLInputElement) => element.checked,
-        inputElement
-      );
+      await inputElement.check();
     }
   }
 

@@ -8,7 +8,7 @@
     <div class="subtopics-container" cdkDropListGroup>
       <div class="empty-placeholder"></div>
       <div class="item-flex-container">
-        <mat-card class="item-container uncategorized-skill-ids e2e-test-uncategorized-skills-container"
+        <mat-card appearance="outlined" class="item-container uncategorized-skill-ids e2e-test-uncategorized-skills-container"
                   [ngClass]="{'skills-valid': !uncategorizedSkillSummaries?.length, 'skills-invalid': uncategorizedSkillSummaries?.length}">
           <strong>Uncategorized Skills</strong>
           <div class="number-skills-container">
@@ -48,7 +48,7 @@
       </div>
       <div *ngFor="let subtopic of subtopics"
            class="item-flex-container">
-        <mat-card class="subtopic item-container">
+        <mat-card appearance="outlined" class="subtopic item-container">
           <div class="subtopic-header"
                (click)="editNameOfSubtopicWithId(subtopic.getId())">
             <strong [ngbTooltip]="subtopic.getTitle()"

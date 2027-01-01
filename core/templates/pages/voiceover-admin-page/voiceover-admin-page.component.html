@@ -1,4 +1,4 @@
-<mat-card class="oppia-editor-card-with-avatar oppia-page-card oppia-long-text-card">
+<mat-card appearance="outlined" class="oppia-editor-card-with-avatar oppia-page-card oppia-long-text-card">
   <h3 class="header-text">Update language/accent pairs that learners and voice artists can select</h3>
   <div class="card-content">
     <div *ngIf="!pageIsInitialized">
@@ -50,8 +50,7 @@
                 </mat-form-field>
               </span>
               <button (click)="removeLanguageAccentCodeSupport(languageAccentCodeToDescription.key)"
-                      mat-icon-button
-                      mat-button>
+                      mat-icon-button>
                 <mat-icon>close</mat-icon>
               </button>
             </div>
@@ -75,7 +74,6 @@
         </mat-form-field>
         <button (click)="removeLanguageAccentDropdown()"
                 mat-icon-button
-                mat-button
                 class="btn btn-secondary oppia-cancel-language-accent-dropdown">
           Cancel
         </button>
@@ -93,7 +91,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-page-card oppia-long-text-card">
+<mat-card appearance="outlined" class="oppia-page-card oppia-long-text-card">
   <h3>Autogenerate Voiceovers for Exploration</h3>
 
   <p>
@@ -171,7 +169,7 @@
   </div>
 </mat-card>
 
-<mat-card class="oppia-page-card oppia-long-text-card automatic-voiceover-regeneration-record-card">
+<mat-card appearance="outlined" class="oppia-page-card oppia-long-text-card automatic-voiceover-regeneration-record-card">
   <h3>Automatic voiceover updates</h3>
 
   <div class="info-text">

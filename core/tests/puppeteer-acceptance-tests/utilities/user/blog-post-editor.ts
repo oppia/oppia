@@ -16,7 +16,7 @@
  * @fileoverview Blog Admin users utility file.
  */
 
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 import {RTEEditor} from '../common/rte-editor';
@@ -314,7 +314,8 @@ export class BlogPostEditor extends BaseUser {
           'Expected pasted text to be present, but it was not found.'
         );
       }
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       const newError = new Error(`Failed to verify pasted content: ${error}`);
       newError.stack = error.stack;
       throw newError;

@@ -1,4 +1,4 @@
-<mat-card class="blog-dashboard-tile e2e-test-blog-dashboard-tile" *ngIf="activeView === 'gridView'">
+<mat-card appearance="outlined" class="blog-dashboard-tile e2e-test-blog-dashboard-tile" *ngIf="activeView === 'gridView'">
   <div class="blog-dashboard-tile-content">
     <mat-card-content>
       <div class="blog-dashboard-tile-header">
@@ -14,7 +14,7 @@
                 [matMenuTriggerFor]="blogCardOptions">
           <mat-icon class="align-text-bottom">more_vert</mat-icon>
         </button>
-        <mat-menu #blogCardOptions="matMenu">
+        <mat-menu #blogCardOptions="matMenu" class="oppia-blog-card-options">
           <button mat-menu-item
                   (click)="editBlogPost()"
                   class="e2e-test-edit-blog-post-button">

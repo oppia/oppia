@@ -20,17 +20,14 @@ import {Component, EventEmitter, Input, Output} from '@angular/core';
 
 @Component({
   selector: 'oppia-audio-slider',
-  template: `<mat-slider
-    color="accent"
-    [value]="value"
-    style="width: 100%;"
-    [thumbLabel]="thumbLabel"
-    [max]="max"
-    (change)="setDuration($event)"
-    tick-interval="auto"
-    [step]="1"
-    aria-label="audio-slider"
-  >
+  template: `<mat-slider color="accent" [discrete]="thumbLabel" [max]="max">
+    <input
+      matSliderThumb
+      aria-label="audio-slider"
+      [value]="value"
+      (change)="setDuration({value: thumb.value})"
+      #thumb="matSliderThumb"
+    />
   </mat-slider>`,
   styleUrls: ['./audio-slider.component.css'],
 })

@@ -16,9 +16,12 @@
  * @fileoverview Unit tests for the filtered choices field component.
  */
 
+import {OverlayContainer} from '@angular/cdk/overlay';
+import {TestbedHarnessEnvironment} from '@angular/cdk/testing/testbed';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
-import {BrowserAnimationsModule} from '@angular/platform-browser/animations';
+import {MatSelectHarness} from '@angular/material/select/testing';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {MaterialModule} from 'modules/material.module';
 import {FilteredChoicesFieldComponent} from './filtered-choices-field.component';
 
@@ -28,7 +31,7 @@ describe('Filtered Choices Field Component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [BrowserAnimationsModule, MaterialModule, FormsModule],
+      imports: [NoopAnimationsModule, MaterialModule, FormsModule],
       declarations: [FilteredChoicesFieldComponent],
     }).compileComponents();
   }));
@@ -54,6 +57,32 @@ describe('Filtered Choices Field Component', () => {
     componentInstance.choices = ['choice 1', 'choice 2'];
     componentInstance.filterChoices('2');
     expect(componentInstance.filteredChoices).toEqual(['choice 2']);
+  });
+
+  it('should filter and select an option in the open dropdown', async () => {
+    componentInstance.choices = ['English', 'Spanish'];
+    spyOn(componentInstance.selectionChange, 'emit');
+    fixture.detectChanges();
+
+    const loader = TestbedHarnessEnvironment.loader(fixture);
+    const select = await loader.getHarness(MatSelectHarness);
+    await select.open();
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const searchInput = overlay.querySelector<HTMLInputElement>(
+      'ngx-mat-select-search input[placeholder="search"]'
+    );
+    if (!searchInput) {
+      throw new Error('Expected a search input in the open dropdown.');
+    }
+    searchInput.value = 'span';
+    searchInput.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+
+    expect(await select.getOptions({text: 'English'})).toEqual([]);
+    await select.clickOptions({text: 'Spanish'});
+    expect(componentInstance.selectionChange.emit).toHaveBeenCalledWith(
+      'Spanish'
+    );
   });
 
   it('should update selection', () => {

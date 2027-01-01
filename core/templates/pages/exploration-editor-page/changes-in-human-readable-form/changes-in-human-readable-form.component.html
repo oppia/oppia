@@ -15,7 +15,7 @@
         <div>
           <strong>Edits to property:</strong> {{ lostChange.propertyName }}
         </div>
-        <div *ngIf="lostChange.propertyName === 'content'">
+        <div *ngIf="lostChange.isStateProperty('content')">
           <div *ngIf="!lostChange.isNewValueEmpty()" class="state-edit-desc">
             <strong>Edited content: </strong>
             <div class="content" [innerHTML]="lostChange.newValue.html">
@@ -70,7 +70,7 @@
           </span>
         </div>
 
-        <div *ngIf="lostChange.propertyName === 'default_outcome'">
+        <div *ngIf="lostChange.isStateProperty('default_outcome')">
           <div *ngIf="lostChange.getRelativeChangeToGroups() === 'added'" class="state-edit-desc default-outcome">
             Added default outcome:
             <p class="sub-edit">
@@ -103,7 +103,7 @@
           </div>
         </div>
 
-        <div *ngIf="lostChange.propertyName === 'hints'"  class="state-edit-desc">
+        <div *ngIf="lostChange.isStateProperty('hints')"  class="state-edit-desc">
           <div *ngIf="lostChange.getRelativeChangeToGroups() === 'added'">
             Added hints
             <ul>
@@ -123,7 +123,7 @@
           </span>
         </div>
 
-        <div *ngIf="lostChange.propertyName === 'solution'"  class="state-edit-desc">
+        <div *ngIf="lostChange.isStateProperty('solution')"  class="state-edit-desc">
           <div *ngIf="lostChange.isOldValueEmpty()" class="state-edit-desc">
             <strong>Added Solution: </strong>
             <div class="sub-edit">

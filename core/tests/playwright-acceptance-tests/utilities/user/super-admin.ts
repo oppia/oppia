@@ -43,7 +43,7 @@ const languageSelectorCloseButtonSelector =
 const roleEditorInputField = 'input.e2e-test-username-for-role-editor';
 const roleEditorButtonSelector = 'button.e2e-test-role-edit-button';
 const addRoleButton = 'button.oppia-add-role-button';
-const rolesSelectDropdown = 'div.mat-select-trigger';
+const rolesSelectDropdown = 'mat-select';
 const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
 
 const justifyContentDiv = 'div.justify-content-between';
@@ -78,7 +78,7 @@ export class SuperAdmin extends LoggedInUser {
     await this.clickOnElementWithSelector(roleEditorButtonSelector);
     await this.clickOnElementWithSelector(addRoleButton);
     await this.clickOnElementWithSelector(rolesSelectDropdown);
-    const allRoleElements = await this.page.$$('.mat-option-text');
+    const allRoleElements = await this.page.$$('mat-option');
     for (let i = 0; i < allRoleElements.length; i++) {
       const roleText = await this.page.evaluate(
         (element: SVGElement | HTMLElement) =>

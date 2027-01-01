@@ -73,7 +73,7 @@
   padding-top: 0;
 }
 
-.oppia-subscription-card.mat-card {
+.oppia-subscription-card.mat-mdc-card {
   padding: 0;
 }
 

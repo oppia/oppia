@@ -4,7 +4,7 @@
     <h1 class="oppia-preferences-page-heading e2e-test-preferences-title" tabindex="0">
         {{ 'I18N_PREFERENCES_HEADING' | translate }}
     </h1>
-    <mat-card class="oppia-page-card">
+    <mat-card appearance="outlined" class="oppia-page-card">
       <div *ngIf="hasPageLoaded">
         <!--
             The 'hasPageLoaded' variable is used to ensure that the form group is created.
@@ -177,7 +177,7 @@
             </span>
             <mat-grid-list *ngIf="subscriptionList?.length > 0" cols="2" rowHeight="100px">
               <mat-grid-tile *ngFor="let subscription of subscriptionList">
-                <mat-card class="oppia-subscription-card oppia-subscription-list-container">
+                <mat-card appearance="outlined" class="oppia-subscription-card oppia-subscription-list-container">
                   <a class="oppia-subscription-profile-link"
                      href="/profile/{{ subscription.creator_username }}"
                      tabindex="0"

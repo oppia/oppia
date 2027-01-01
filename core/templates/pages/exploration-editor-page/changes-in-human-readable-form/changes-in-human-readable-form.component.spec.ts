@@ -67,6 +67,36 @@ describe('Changes in Human Readable Form Component', () => {
     fixture.detectChanges();
   });
 
+  it('should display hint and solution edits using their respective fields', () => {
+    component.lostChanges = [
+      LostChange.createNew(utilsService, {
+        cmd: 'edit_state_property',
+        property_name: 'hints',
+        old_value: [],
+        new_value: [
+          {hint_content: {content_id: 'hint_1', html: 'Count the groups'}},
+        ],
+      }),
+      LostChange.createNew(utilsService, {
+        cmd: 'edit_state_property',
+        property_name: 'solution',
+        old_value: null,
+        new_value: {
+          answer_is_exclusive: true,
+          correct_answer: 'Six',
+          explanation: {content_id: 'solution', html: 'Three pairs make six'},
+        },
+      }),
+    ];
+
+    fixture.detectChanges();
+
+    const element: HTMLElement = fixture.nativeElement;
+    expect(element.textContent).toContain('Count the groups');
+    expect(element.textContent).toContain('Six');
+    expect(element.textContent).toContain('Three pairs make six');
+  });
+
   it('should make human readable when adding a state', () => {
     component.lostChanges = [
       LostChange.createNew(utilsService, {

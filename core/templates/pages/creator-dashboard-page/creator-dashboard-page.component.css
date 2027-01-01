@@ -519,7 +519,7 @@ ul.oppia-dashboard-tiles {
   body {
     width: fit-content;
   }
-  .mat-card {
+  .mat-mdc-card {
     width: fit-content;
   }
 }

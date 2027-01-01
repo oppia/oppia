@@ -5,12 +5,12 @@
   font-size: 2em;
   width: 960px;
 }
-.mat-raised-button {
+.mat-mdc-raised-button {
   border: transparent;
   box-shadow: 0;
   color: #00645c;
 }
-.mat-raised-button:not {
+.mat-mdc-raised-button:not {
   box-shadow: 0;
 }
 
@@ -98,7 +98,7 @@ tr.example-element-row:not(.example-expanded-row):active {
 }
 
 .b,
-.mat-header-cell {
+.mat-mdc-header-cell {
   color: rgb(51, 51, 51);
   font-family: Roboto, sans-serif;
   font-size: 14px;
@@ -107,20 +107,20 @@ tr.example-element-row:not(.example-expanded-row):active {
   word-wrap: break-word;
 }
 
-td.mat-cell {
+td.mat-mdc-cell {
   text-align: end;
 }
 
-td.mat-cell:first-of-type {
+td.mat-mdc-cell:first-of-type {
   padding-left: 20px;
   text-align: start;
 }
 
-td.mat-cell:last-of-type {
+td.mat-mdc-cell:last-of-type {
   padding-right: 20px;
 }
 
-tr.mat-header-row {
+tr.mat-mdc-header-row {
   border-bottom: 2px rgba(0, 0, 0, 0.54) solid;
 }
 
@@ -129,10 +129,10 @@ td.user-value {
   text-align: left;
 }
 
-.mat-header-cell:first-child {
+.mat-mdc-header-cell:first-child {
   border-top-left-radius: 5px;
 }
-.mat-header-cell:last-child {
+.mat-mdc-header-cell:last-child {
   border-top-right-radius: 5px;
 }
 
@@ -140,7 +140,7 @@ td.user-value {
   display: none;
 }
 
-th.mat-header-cell:first-of-type {
+th.mat-mdc-header-cell:first-of-type {
   border-top-left-radius: 5px;
   width: 50px;
 }
@@ -240,7 +240,7 @@ select {
     overflow: hidden;
     width: 100%;
   }
-  .mat-header-row {
+  .mat-mdc-header-row {
     display: none;
   }
 
@@ -251,24 +251,24 @@ select {
     justify-content: space-around;
   }
 
-  .mat-row {
+  .mat-mdc-row {
     align-items: start;
     display: flex;
     flex-direction: column;
     height: auto;
     padding: 8px 24px;
   }
-  td.mat-cell {
+  td.mat-mdc-cell {
     margin-bottom: 2px;
     text-align: start;
   }
 
-  td.mat-cell:first-of-type {
+  td.mat-mdc-cell:first-of-type {
     padding-left: 0;
     text-align: start;
   }
 
-  td.mat-cell:last-of-type {
+  td.mat-mdc-cell:last-of-type {
     padding-right: 0;
   }
   .mobile-label {
@@ -277,11 +277,11 @@ select {
     width: 150px;
   }
 
-  th.mat-header-row {
+  th.mat-mdc-header-row {
     display: none;
   }
 
-  th.mat-row {
+  th.mat-mdc-row {
     align-items: start;
     display: flex;
     flex-direction: column;

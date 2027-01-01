@@ -158,6 +158,19 @@ describe('RteHelperModalComponent', () => {
       expect(activeModal.dismiss).toHaveBeenCalledWith(false);
     }));
 
+    it('should preserve disabled customization arguments on save', fakeAsync(() => {
+      component.ngOnInit();
+      flush();
+      component.customizationArgsForm.controls[0].disable({emitEvent: false});
+      component.save();
+      flush();
+
+      expect(activeModal.close).toHaveBeenCalledWith({
+        heading: 'This value is not default.',
+        video_id: 'Ntcw0H0hwPU',
+      });
+    }));
+
     it('should save modal customization args when closing it', fakeAsync(() => {
       spyOn(mockExternalRteSaveEventEmitter, 'emit').and.callThrough();
       spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
@@ -400,6 +413,7 @@ describe('RteHelperModalComponent', () => {
         raw_latex: 'x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2',
         svgFile: 'Svg Data',
         svg_filename: 'mathImage.svg',
+        mathExpressionSvgIsBeingProcessed: false,
       };
       component.onCustomizationArgsFormChange(
         component.customizationArgsForm.value
@@ -432,6 +446,7 @@ describe('RteHelperModalComponent', () => {
         raw_latex: 'x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2',
         svgFile: 'Svg Data',
         svg_filename: 'mathImage.svg',
+        mathExpressionSvgIsBeingProcessed: false,
       };
       component.onCustomizationArgsFormChange(
         component.customizationArgsForm.value
@@ -465,6 +480,7 @@ describe('RteHelperModalComponent', () => {
           raw_latex: '',
           svgFile: null,
           svg_filename: '',
+          mathExpressionSvgIsBeingProcessed: false,
         };
         component.onCustomizationArgsFormChange(
           component.customizationArgsForm.value
@@ -938,7 +954,7 @@ describe('RteHelperModalComponent', () => {
       component = fixture.componentInstance;
       (component.componentId = 'tabs'),
         (component.attrsCustomizationArgsDict = {
-          tabs_contents: [
+          tab_contents: [
             {
               title: 'Tab 1',
               content: 'Content for Tab 1',
@@ -955,10 +971,10 @@ describe('RteHelperModalComponent', () => {
     it('should disable save button and display error message', fakeAsync(() => {
       component.ngOnInit();
       flush();
-      component.customizationArgsForm.value[0][0].title = '';
-      component.onCustomizationArgsFormChange(
-        component.customizationArgsForm.value
-      );
+      component.customizationArgsForm.controls[0].setValue([
+        {title: '', content: 'Content for Tab 1'},
+        {title: 'Tab 2', content: 'Content for Tab 2'},
+      ]);
       expect(component.isErrorMessageNonempty()).toBe(true);
       expect(component.errorMessage).toBe(
         'Please ensure that the title of tab 1 is filled.'
@@ -969,11 +985,10 @@ describe('RteHelperModalComponent', () => {
     it('should disable save button and display error message', fakeAsync(() => {
       component.ngOnInit();
       flush();
-      component.customizationArgsForm.value[0][0].title = 'Tab 1';
-      component.customizationArgsForm.value[0][1].content = '';
-      component.onCustomizationArgsFormChange(
-        component.customizationArgsForm.value
-      );
+      component.customizationArgsForm.controls[0].setValue([
+        {title: 'Tab 1', content: 'Content for Tab 1'},
+        {title: 'Tab 2', content: ''},
+      ]);
       expect(component.isErrorMessageNonempty()).toBe(true);
       expect(component.errorMessage).toBe(
         'Please ensure that the content of tab 2 is filled.'
@@ -984,13 +999,14 @@ describe('RteHelperModalComponent', () => {
     it('should display error message when heading length exceeds limit', fakeAsync(() => {
       component.ngOnInit();
       flush();
-      component.customizationArgsForm.value[0][0].title =
-        'asdfasdfasdfasdfasdfasdfasfdasfasdfasdfasdfasdfaszxcvzxcvzxcvzxdfgdsfgsdfgsdfgvbxcvbcvzxcvsdfsdafzxcvzxcvzxcvzxcvzxcvsdzfasdafzxcvzxcvzxcvdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfcom';
-      (component.customizationArgsForm.value[0][1].content =
-        'Lorem ipsum dolor sit amet'),
-        component.onCustomizationArgsFormChange(
-          component.customizationArgsForm.value
-        );
+      component.customizationArgsForm.controls[0].setValue([
+        {
+          title:
+            'asdfasdfasdfasdfasdfasdfasfdasfasdfasdfasdfasdfaszxcvzxcvzxcvzxdfgdsfgsdfgsdfgvbxcvbcvzxcvsdfsdafzxcvzxcvzxcvzxcvzxcvsdzfasdafzxcvzxcvzxcvdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfasdfcom',
+          content: 'Content for Tab 1',
+        },
+        {title: 'Tab 2', content: 'Lorem ipsum dolor sit amet'},
+      ]);
       expect(component.isErrorMessageNonempty()).toBe(true);
       flush();
     }));
@@ -998,12 +1014,14 @@ describe('RteHelperModalComponent', () => {
     it('should display error message when content length exceeds limit', fakeAsync(() => {
       component.ngOnInit();
       flush();
-      component.customizationArgsForm.value[0][0].title = 'Tab 1';
-      component.customizationArgsForm.value[0][1].content =
-        'Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo. Nullam dictum felis eu pede mollis pretium. Integer tincidunt. Cras dapibus. Vivamus elementum semper nisi. Aenean vulputate';
-      component.onCustomizationArgsFormChange(
-        component.customizationArgsForm.value
-      );
+      component.customizationArgsForm.controls[0].setValue([
+        {title: 'Tab 1', content: 'Content for Tab 1'},
+        {
+          title: 'Tab 2',
+          content:
+            'Lorem ipsum dolor sit amet, consectetuer adipiscing elit. Aenean commodo ligula eget dolor. Aenean massa. Cum sociis natoque penatibus et magnis dis parturient montes, nascetur ridiculus mus. Donec quam felis, ultricies nec, pellentesque eu, pretium quis, sem. Nulla consequat massa quis enim. Donec pede justo, fringilla vel, aliquet nec, vulputate eget, arcu. In enim justo, rhoncus ut, imperdiet a, venenatis vitae, justo. Nullam dictum felis eu pede mollis pretium. Integer tincidunt. Cras dapibus. Vivamus elementum semper nisi. Aenean vulputate',
+        },
+      ]);
       expect(component.isErrorMessageNonempty()).toBe(true);
       flush();
     }));
@@ -1154,6 +1172,7 @@ describe('RteHelperModalComponent', () => {
       raw_latex: 'x^2',
       svgFile: null,
       svg_filename: 'mathImage.svg',
+      mathExpressionSvgIsBeingProcessed: false,
     };
     spyOn(alertsService, 'addWarning');
     component.save();
@@ -1184,6 +1203,7 @@ describe('RteHelperModalComponent', () => {
       raw_latex: 'x^2',
       svgFile: 'some_svg_file',
       svg_filename: 'mathImage.svg',
+      mathExpressionSvgIsBeingProcessed: false,
     };
     spyOn(
       imageUploadHelperService,
@@ -1437,6 +1457,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
       raw_latex: 'x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2',
       svgFile: 'Svg Data',
       svg_filename: 'mathImage.svg',
+      mathExpressionSvgIsBeingProcessed: false,
     };
     component.onCustomizationArgsFormChange(
       component.customizationArgsForm.value
@@ -1473,6 +1494,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
       raw_latex: 'x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2 + y^2 + x^2',
       svgFile: 'Svg Data',
       svg_filename: 'mathImage.svg',
+      mathExpressionSvgIsBeingProcessed: false,
     };
     component.onCustomizationArgsFormChange(
       component.customizationArgsForm.value
@@ -1546,6 +1568,7 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
       raw_latex: '',
       svgFile: null,
       svg_filename: '',
+      mathExpressionSvgIsBeingProcessed: false,
     };
     component.onCustomizationArgsFormChange(
       component.customizationArgsForm.value

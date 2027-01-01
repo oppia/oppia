@@ -3,7 +3,7 @@
 /*
   This affects the progress nav bar.
 */
-.progress-nav-bar .oppia-nav-button .mat-button.oppia-autofocus:focus {
+.progress-nav-bar .oppia-nav-button .mat-mdc-button.oppia-autofocus:focus {
   background-color: #0d48a1;
 }
 

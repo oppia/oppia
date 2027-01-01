@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
@@ -38,7 +38,7 @@ const actionStatusMessageSelector = '.e2e-test-status-message';
 const addRoleButton = 'button.oppia-add-role-button';
 const roleEditorButtonSelector = 'button.e2e-test-role-edit-button';
 const roleEditorInputField = 'input.e2e-test-username-for-role-editor';
-const rolesSelectDropdown = 'div.mat-select-trigger';
+const rolesSelectDropdown = 'mat-select';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
 
 // Blog Post.
@@ -218,7 +218,7 @@ export class SuperAdmin extends BaseUser {
     await this.clickOnElementWithSelector(roleEditorButtonSelector);
     await this.clickOnElementWithSelector(addRoleButton);
     await this.clickOnElementWithSelector(rolesSelectDropdown);
-    const allRoleElements = await this.page.$$('.mat-option-text');
+    const allRoleElements = await this.page.$$('mat-option');
     for (let i = 0; i < allRoleElements.length; i++) {
       const roleText = await this.page.evaluate(
         (element: HTMLElement) => element.innerText,
@@ -1040,7 +1040,7 @@ export class SuperAdmin extends BaseUser {
       );
       showMessage('Default value changed successfully.');
     } catch (error) {
-      const err = error instanceof Error ? error : new Error(String(error));
+      const err = toError(error);
       console.error(
         `Failed to change default value of platform parameter "${platformParam}".\n` +
           'Original Error:\n' +

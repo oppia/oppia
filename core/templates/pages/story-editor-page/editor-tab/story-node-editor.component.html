@@ -1,7 +1,7 @@
 <div class="story-node e2e-test-chapter-editor">
   <div class="story-node-content-container">
     <div class="story-node-content">
-      <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
+      <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
         <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterCard()">
           <span>Chapter Card</span>
           <i class="fa fa-caret-down"
@@ -146,7 +146,7 @@
           </div>
         </div>
       </mat-card>
-      <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
+      <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card">
         <div class="e2e-test-add-chapter-outline">
           <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterOutline()">
             <span>Chapter Outline</span>
@@ -182,7 +182,7 @@
           </div>
         </div>
       </mat-card>
-      <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card story-skill-desktop">
+      <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card skill-requirements-card story-skill-desktop">
         <div class="story-node-header skill-requirements-header">
           <span>Skill Requirements and Achievements</span>
         </div>
@@ -230,7 +230,7 @@
       </mat-card>
 
       <div class="story-skill-mobile">
-        <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-prerequisite-skills"
                (click)="togglePrerequisiteSkillsList()">
             <span>Prerequisite Skills</span>
@@ -269,7 +269,7 @@
           </div>
         </mat-card>
 
-        <mat-card class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card skill-requirements-card oppia-mobile-collapsible-card">
           <div class="story-node-header skill-requirements-header oppia-mobile-collapsible-card-header e2e-test-section-header-acquired-skills"
                (click)="toggleAcquiredSkillsList()">
             <span>Acquired Skills</span>
@@ -309,7 +309,7 @@
       </div>
     </div>
     <div class="story-node-content-info">
-      <mat-card class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
+      <mat-card appearance="outlined" class="oppia-page-card oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
                 *ngIf="!isSerialChapterFeatureFlagEnabled()">
         <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
           <span>To-Do List</span>
@@ -341,7 +341,7 @@
         </div>
       </mat-card>
 
-      <mat-card class="oppia-page-card checklist-container oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
+      <mat-card appearance="outlined" class="oppia-page-card checklist-container oppia-long-text story-node-card story-node-input-card oppia-mobile-collapsible-card"
                 *ngIf="isSerialChapterFeatureFlagEnabled()">
         <div class="story-node-header oppia-mobile-collapsible-card-header" (click)="toggleChapterTodoCard()">
           <span>Chapter Publication Checklist</span>

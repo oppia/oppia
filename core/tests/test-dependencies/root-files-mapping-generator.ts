@@ -105,7 +105,7 @@ const MANUALLY_MAPPED_DEPENDENCIES: Record<string, string[]> = {
   ],
   'core/templates/pages/header_css_libs.html': [
     'core/templates/css/oppia.css',
-    'core/templates/css/oppia-material.css',
+    'core/templates/css/oppia-material.scss',
   ],
   'core/templates/pages/oppia-root/index.ts': [
     'core/templates/pages/oppia-root/oppia-root.mainpage.html',

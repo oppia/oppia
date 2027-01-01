@@ -1620,7 +1620,7 @@ export class BaseUser {
     textContent: string
   ): Promise<ElementHandle<Element>> {
     const matChipElement = await this.expectElementToBeVisible(
-      `xpath=//mat-chip[contains(text(), '${textContent}')]`
+      `xpath=//mat-chip-row[contains(., '${textContent}')]`
     );
     return matChipElement as ElementHandle<Element>;
   }

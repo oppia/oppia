@@ -17,7 +17,7 @@
  */
 
 import puppeteer, {ElementHandle} from 'puppeteer';
-import {BaseUser} from '../common/puppeteer-utils';
+import {BaseUser, toError} from '../common/puppeteer-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
 
@@ -51,15 +51,15 @@ const featureFlagSelector = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
 
 // Selectors for jobs.
-const jobInputField = '.mat-input-element';
-const jobOutputRowSelector = '.mat-row';
+const jobInputField = '.mat-mdc-input-element';
+const jobOutputRowSelector = '.mat-mdc-row';
 const beamJobRunOutputSelector = '.beam-job-run-output';
 
 const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
 
 const navbarElementSelector = '.oppia-clickable-navbar-element';
 const promoBarToggleSelector = '#mat-slide-toggle-1';
-const promoMessageInputSelector = '.mat-input-element';
+const promoMessageInputSelector = '.mat-mdc-input-element';
 const actionStatusMessageSelector = '.e2e-test-status-message';
 const toastMessageSelector = '.toast-message';
 const memoryCacheProfileTableSelector = '.view-results-table';
@@ -105,7 +105,8 @@ export class ReleaseCoordinator extends BaseUser {
         timeout: 10000,
       });
       showMessage('Successfully navigated to features tab.');
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error('Failed to navigate to features tab:', error);
       throw error;
     }
@@ -220,7 +221,8 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error(
         `Failed to edit feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -322,7 +324,8 @@ export class ReleaseCoordinator extends BaseUser {
       }
 
       throw new Error(`Feature flag: "${featureName}" not found.`);
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       console.error(
         `Failed to enable feature flag: "${featureName}". Error: ${error.message}`
       );
@@ -552,7 +555,8 @@ export class ReleaseCoordinator extends BaseUser {
       await this.page.waitForSelector(jobOutputRowSelector, {
         visible: true,
       });
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       if (error instanceof puppeteer.errors.TimeoutError) {
         const newError = new Error('Job did not complete within 30 seconds');
         newError.stack = error.stack;
@@ -728,7 +732,7 @@ export class ReleaseCoordinator extends BaseUser {
           'Dummy handler is expected to be disabled but it is enabled'
         );
       }
-    } catch (error) {
+    } catch {
       if (enabled) {
         throw new Error(
           'Dummy handler is expected to be enabled but it is disabled'

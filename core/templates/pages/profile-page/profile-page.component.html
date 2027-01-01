@@ -1,6 +1,6 @@
 <background-banner></background-banner>
 <div class="oppia-profile-container e2e-test-profile-container">
-  <mat-card class="oppia-profile-user-card">
+  <mat-card appearance="outlined" class="oppia-profile-user-card">
     <div class="oppia-profile-user-container">
       <div class="oppia-profile-picture-container">
         <div class="oppia-profile-picture">
@@ -112,7 +112,7 @@
     </div>
   </mat-card>
 
-  <mat-card class="oppia-profile-content-card">
+  <mat-card appearance="outlined" class="oppia-profile-content-card">
     <div class="oppia-profile-portfolio-container">
       <mat-card-content class="oppia-profile-portfolio-container">
         <oppia-exploration-summary-tile *ngFor="let expl of getExplorationsToDisplay()"

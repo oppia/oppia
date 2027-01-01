@@ -1,4 +1,4 @@
-.mat-radio-button {
+.mat-mdc-radio-button {
   margin-top: 10px;
   width: 100%;
 }
@@ -28,7 +28,7 @@
 
 /* :ng-deep is used to style the inner elements of the radio button. */
 /* stylelint-disable-next-line selector-pseudo-element-no-unknown */
-::ng-deep .single-option .mat-radio-container {
+::ng-deep .single-option .mdc-radio {
   display: none;
 }
 

@@ -83,6 +83,7 @@ class DragAndDropEventClass<T> {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     } as CdkDragDrop<T[], T[]>;
   }
 
@@ -254,6 +255,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -291,6 +293,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -328,6 +331,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -433,6 +437,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     let removeSkillSpy = spyOn(topicUpdateService, 'removeSkillFromSubtopic');
@@ -460,6 +465,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       container: container,
       item: {data: containerData[0]},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     } as CdkDragDrop<ShortSkillSummary[]>;
 
     let moveSkillSpy = spyOn(topicUpdateService, 'moveSkillToSubtopic');
@@ -556,6 +562,7 @@ describe('Rearrange Skills In Subtopic Modal Component', () => {
       isPointerOverContainer: true,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     spyOn(topicUpdateService, 'moveSkillToSubtopic');

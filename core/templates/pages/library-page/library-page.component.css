@@ -161,7 +161,7 @@ oppia-library-page .community-library-breadcrumbs-container i {
   position: relative;
   width: 10vw;
 }
-.mat-button.oppia-library-carousel-scroller {
+.mat-mdc-button.oppia-library-carousel-scroller {
   cursor: pointer;
 }
 .carousel-container {

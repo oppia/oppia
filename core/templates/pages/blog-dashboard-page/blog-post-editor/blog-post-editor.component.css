@@ -45,7 +45,7 @@
   text-align: left;
 }
 
-.mat-button {
+.mat-mdc-button {
   background-color: #00609c;
   color: white;
   height: 2.813vw;
@@ -67,11 +67,11 @@
   opacity: 0.7;
 }
 
-.mat-button.publish-button {
+.mat-mdc-button.publish-button {
   background-color: #00645c
 }
 
-.mat-button:disabled {
+.mat-mdc-button:disabled {
   background-color: #00000061;
   color: #00000061;
   letter-spacing: 0;
@@ -83,31 +83,31 @@
   color: #fff;
 }
 
-.mat-card {
+.mat-mdc-card {
   margin: 10px
 }
 
-.mat-card-avatar.author-profile {
+.mat-mdc-card-avatar.author-profile {
   height: unset;
   text-align: center;
   width: unset;
 }
 
-.mat-card-avatar.profile-image {
+.mat-mdc-card-avatar.profile-image {
   height: 3.750vw;
   min-height: 48px;
   min-width: 48px;
   width: 3.750vw;
 }
 
-.mat-card-image:first-child {
+.mat-mdc-card-image:first-child {
   height: 15.625vw;
   margin: 0;
   object-fit: cover;
   width: calc(100%)
 }
 
-.mat-card-title {
+.mat-mdc-card-title {
   color: #333;
   font: normal normal bold 1.6rem/1.9rem 'Roboto', Arial, sans-serif;
 }
@@ -130,16 +130,19 @@
   width: max-content;
 }
 
-.preview-button /deep/ .mat-button-wrapper {
+/* Material renders these elements inside its component views. */
+/* stylelint-disable selector-pseudo-element-no-unknown */
+.preview-button ::ng-deep .mdc-button__label {
   color: #555;
   display: flex;
   flex-direction: column;
   float: right;
 }
 
-.mat-spinner /deep/ circle {
+.mat-mdc-progress-spinner ::ng-deep circle {
   stroke: #fff;
 }
+/* stylelint-enable selector-pseudo-element-no-unknown */
 
 .sub-text {
   color: #555;
@@ -243,7 +246,7 @@
     max-width: 25%;
   }
 
-  .mat-button {
+  .mat-mdc-button {
     width: 16vw;
   }
 
@@ -322,7 +325,7 @@
 
   @media(max-width: 700px) {
 
-    .preview-button.mat-icon-button {
+    .preview-button.mat-mdc-icon-button {
       height: unset;
       width: unset;
     }
@@ -333,12 +336,12 @@
       width: 24px;
     }
 
-    .btn.mat-button {
+    .btn.mat-mdc-button {
       height: 20px;
       width: 82px;
     }
 
-    .mat-card-image:first-child {
+    .mat-mdc-card-image:first-child {
       height: 16.667vw;
       min-height: 60px;
       min-width: 240px;

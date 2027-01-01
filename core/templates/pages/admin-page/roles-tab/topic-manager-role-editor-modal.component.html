@@ -13,7 +13,7 @@
         <div class="mat-icon-button oppia-progress-spinner" *ngIf="topicIdInUpdate === topicId">
           <mat-spinner [diameter]="24"></mat-spinner>
         </div>
-        <button mat-button matSuffix mat-icon-button
+        <button matSuffix mat-icon-button
                 *ngIf="topicIdInUpdate !== topicId && managedTopicIds.length > 1"
                 aria-label="Clear"
                 (click)="removeTopicId(topicId)">

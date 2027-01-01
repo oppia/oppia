@@ -94,7 +94,7 @@ otherwise they will interfere with the iframed conversation skin directive. */
 }
 
 .conversation-skin-supplemental-nav-submit-button,
-.conversation-skin-supplemental-nav-submit-button.mat-button {
+.conversation-skin-supplemental-nav-submit-button.mat-mdc-button {
   margin-right: 10px;
   position: absolute;
   right: 8px;
@@ -122,7 +122,7 @@ otherwise they will interfere with the iframed conversation skin directive. */
   margin-right: 10px;
 }
 
-button.oppia-button-raised.e2e-test-next-lesson-button.mat-focus-indicator.mat-raised-button.mat-button-base {
+button.oppia-button-raised.e2e-test-next-lesson-button.mat-focus-indicator.mat-mdc-raised-button.mat-mdc-button-base {
   align-items: center;
   background-color: #0d48a1;
   border: none;

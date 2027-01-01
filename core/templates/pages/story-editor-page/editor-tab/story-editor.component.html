@@ -18,7 +18,7 @@
   <div role="form" class="form-horizontal">
     <div class="parent-container">
       <div class="content-container">
-        <mat-card class="oppia-page-card oppia-long-text content-card story-content-card oppia-mobile-collapsible-card">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text content-card story-content-card oppia-mobile-collapsible-card">
           <div class="chapter-list-card-header oppia-mobile-collapsible-card-header" (click)="toggleStoryEditorCard()">
             <h3 class="story-card-header">Story Card</h3>
             <i class="fa fa-caret-down"
@@ -169,7 +169,7 @@
       </div>
 
       <div class="chapter-list-container" *ngIf="!isSerialChapterFeatureFlagEnabled()">
-        <mat-card class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card">
           <div class="story-node-editor">
             <div class="chapter-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
                  (click)="toggleChapterLists()">
@@ -290,7 +290,7 @@
 
       <div class="chapter-list-container"
            *ngIf="isSerialChapterFeatureFlagEnabled() && !isStoryEditorArcsFeatureFlagEnabled()">
-        <mat-card class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card chapter-control-container">
+        <mat-card appearance="outlined" class="oppia-page-card oppia-long-text content-card oppia-mobile-collapsible-card chapter-control-container">
           <div class="story-node-editor-container">
             <div class="chapter-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
                  (click)="toggleChapterLists()">
@@ -404,7 +404,7 @@
 
       <div class="chapter-list-container arc-mode-container"
            *ngIf="isSerialChapterFeatureFlagEnabled() && isStoryEditorArcsFeatureFlagEnabled()">
-        <mat-card class="oppia-page-card chapter-control-container arc-mode-card">
+        <mat-card appearance="outlined" class="oppia-page-card chapter-control-container arc-mode-card">
           <div class="arc-mode-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-add-chapter"
                (click)="toggleChapterLists()">
             <span class="arc-mode-card-heading-text">Chapters</span>

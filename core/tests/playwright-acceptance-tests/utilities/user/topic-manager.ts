@@ -123,7 +123,8 @@ const linkAnotherSkillToQuestionButton = '.e2e-test-link-another-skill-button';
 const skillNameInputSelector = '.e2e-test-skill-name-input';
 const skillSelectionModalSelector = '.e2e-test-skill-container';
 const skillSelectionItemSelector = '.e2e-test-skill-selection-item';
-const radioInnerCircleContainerSelector = '.mat-radio-container';
+const radioInnerCircleContainerSelector =
+  'mat-radio-button input[type="radio"]';
 const confirmSkillSelectionButtonSelector =
   '.e2e-test-confirm-skill-selection-button';
 const skillLinkageDescriptionSelector = '.e2e-test-skill-linkage-description';

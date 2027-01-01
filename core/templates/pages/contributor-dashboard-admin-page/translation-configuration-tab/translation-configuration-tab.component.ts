@@ -26,8 +26,6 @@ import {AlertsService} from 'services/alerts.service';
 import {AppConstants} from 'app.constants';
 import AUTO_TRANSLATION_PROVIDER_MAPPING from 'assets/auto_translation_provider_mapping.json';
 
-import './translation-configuration-tab.component.css';
-
 interface LanguageOption {
   code: string;
   name: string;
@@ -163,8 +161,15 @@ export class TranslationConfigurationTabComponent implements OnInit {
       );
       this.alertsService.addSuccessMessage('Configuration saved successfully.');
     } catch (error) {
+      let errorMessage = '';
+      if (error && typeof error === 'object' && 'message' in error) {
+        const message = (error as {message?: string}).message;
+        if (typeof message === 'string') {
+          errorMessage = message;
+        }
+      }
       this.alertsService.addWarning(
-        error.message || 'Failed to save configuration.'
+        errorMessage || 'Failed to save configuration.'
       );
     }
   }

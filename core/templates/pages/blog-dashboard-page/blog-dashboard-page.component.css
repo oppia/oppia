@@ -35,7 +35,7 @@
   padding-top: 0.5vw;
 }
 
-.blog-dashboard-card .mat-card-avatar {
+.blog-dashboard-card .mat-mdc-card-avatar {
   height: 12vw;
   max-height: 140px;
   max-width: 140px;
@@ -137,25 +137,27 @@
   font-size: 20px;
 }
 
-:host /deep/ .mat-tab-label {
+/* Material renders these elements inside its component views. */
+/* stylelint-disable selector-pseudo-element-no-unknown */
+:host ::ng-deep .mdc-tab {
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 1.6rem;
 }
 
-:host /deep/ .mat-tab-labels {
+:host ::ng-deep .mat-mdc-tab-labels {
   flex-grow: 1;
   justify-content: space-evenly;
 }
 
-:host /deep/ .mat-tab-label:focus {
+:host ::ng-deep .mdc-tab:focus {
   color: #00645c;
 }
 
-:host /deep/ .mat-tab-body-content {
+:host ::ng-deep .mat-mdc-tab-body-content {
   overflow: hidden;
 }
 
-:host /deep/ mat-card-header .mat-card-header-text {
+:host ::ng-deep mat-card-header .mat-mdc-card-header-text {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
@@ -175,7 +177,7 @@ mat-card-header.blog-dashboard-header {
     margin-bottom: unset;
   }
 
-  :host /deep/ .mat-tab-label {
+  :host ::ng-deep .mdc-tab {
     font-family: 'Roboto', Arial, sans-serif;
     font-size: 1.1rem;
   }
@@ -203,13 +205,14 @@ mat-card-header.blog-dashboard-header {
     line-height: 16px;
   }
 
-  :host /deep/ .mat-card-header-text {
+  :host ::ng-deep .mat-mdc-card-header-text {
     margin-right: 0;
   }
 }
+/* stylelint-enable selector-pseudo-element-no-unknown */
 
 @media(max-width: 880px) {
-  .mat-card.oppia-page-card {
+  .mat-mdc-card.oppia-page-card {
     padding-left: 10px;
     padding-right: 10px;
   }

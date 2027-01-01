@@ -343,7 +343,7 @@
   padding: 6%;
 }
 
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button {
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button {
   border-radius: 50%;
   height: 32px;
   line-height: 32px;
@@ -355,28 +355,28 @@
   width: 32px;
 }
 
-.mat-button.oppia-learner-hint-solution-button {
+.mat-mdc-button.oppia-learner-hint-solution-button {
   background: #6c58b6;
   color: #fff;
   padding: 6px 12px;
 }
 
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button:focus,
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button:hover {
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button:focus,
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button:hover {
   background-color: #7968b8;
   text-decoration: none;
 }
 
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button.viewed {
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button.viewed {
   background: #009688;
 }
 
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button.viewed:hover,
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button.viewed:focus {
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button.viewed:hover,
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button.viewed:focus {
   background: #038a7d;
 }
 
-.mat-button.mat-default-theme.oppia-learner-hint-solution-button .material-icons {
+.mat-mdc-button.mat-default-theme.oppia-learner-hint-solution-button .material-icons {
   font-size: 22px;
 }
 

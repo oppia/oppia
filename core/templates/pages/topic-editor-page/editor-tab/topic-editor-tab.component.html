@@ -10,7 +10,7 @@
 </a>
 <div role="form" class="form-horizontal topic-editor e2e-test-topic-editor-main-tab">
   <div class="topic-content-container">
-    <mat-card class="oppia-long-text topic-item-card oppia-mobile-collapsible-card">
+    <mat-card appearance="outlined" class="oppia-long-text topic-item-card oppia-mobile-collapsible-card">
       <div class="topic-editor-main-container">
         <div class="item-list-card-header oppia-mobile-collapsible-card-header"
              (click)="togglePreviewListCards()">
@@ -188,7 +188,7 @@
         </div>
       </div>
     </mat-card>
-    <mat-card class="item-list-card subtopic-skill-card-container topic-bottom-card oppia-mobile-collapsible-card">
+    <mat-card appearance="outlined" class="item-list-card subtopic-skill-card-container topic-bottom-card oppia-mobile-collapsible-card">
       <div class="item-list-card-header e2e-test-show-subtopics-list oppia-mobile-collapsible-card-header"
            (click)="togglePreviewListCards(SUBTOPIC_LIST)">
         <div class="subtopic-reassign-header">
@@ -373,7 +373,7 @@
         </div>
       </div>
     </mat-card>
-    <mat-card class="item-list-card diagnostic-test-card-container oppia-mobile-collapsible-card" tabindex="0">
+    <mat-card appearance="outlined" class="item-list-card diagnostic-test-card-container oppia-mobile-collapsible-card" tabindex="0">
       <div class="item-list-card-header oppia-mobile-collapsible-card-header"
            (click)="togglePreviewListCards()">
         <h3>Diagnostic test</h3>
@@ -402,7 +402,6 @@
             </span>
             <button class="oppia-remove-diagnostic-test-skill-button e2e-test-remove-skill-from-diagnostic-test"
                     (click)="removeSkillFromDiagnosticTest(skill)"
-                    mat-button
                     mat-icon-button
                     aria-label="Clear"
                     *ngIf="topicRights.canEditTopic()">
@@ -424,7 +423,7 @@
           </select>
 
           <button class="oppia-remove-diagnostic-test-skill-button"
-                  mat-button mat-icon-button
+                  mat-icon-button
                   aria-label="Clear"
                   (click)="removeDiagnosticTestSkillDropdown()"
                   *ngIf="topicRights.canEditTopic()">
@@ -456,7 +455,7 @@
     </mat-card>
   </div>
   <div class="topic-info-container">
-    <mat-card class="item-list-card topic-item-card topic-bottom-card oppia-mobile-collapsible-card">
+    <mat-card appearance="outlined" class="item-list-card topic-item-card topic-bottom-card oppia-mobile-collapsible-card">
       <div class="item-list-card-header oppia-mobile-collapsible-card-header e2e-test-mobile-stories-collapsible-card-header"
            (click)="togglePreviewListCards(STORY_LIST)">
         <h3 tabindex="0">Canonical Stories</h3>
@@ -484,7 +483,7 @@
         </div>
       </div>
     </mat-card>
-    <mat-card class="entity-count" tabindex="0">
+    <mat-card appearance="outlined" class="entity-count" tabindex="0">
       <div class="subtopic-count">
         <span class="subtopic-count-value" *ngIf="!topicDataHasLoaded"><loading-dots></loading-dots></span>
         <span class="subtopic-count-value" *ngIf="topicDataHasLoaded">{{ topic.getSubtopics().length }}</span>
