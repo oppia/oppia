@@ -17,6 +17,7 @@
  */
 
 import {
+  Component,
   ComponentFactoryResolver,
   ComponentRef,
   ElementRef,
@@ -29,6 +30,21 @@ import {InteractionDisplayComponent} from './interaction-display.component';
 interface MockInteractionComponent {
   placeholderWithValue: string;
   lastAnswer?: string;
+}
+
+@Component({
+  selector: 'oppia-test-interaction-display-parent',
+  template: `
+    <oppia-interaction-display
+      [htmlData]="htmlData"
+      [interactionMayTakeFocus]="interactionMayTakeFocus"
+    >
+    </oppia-interaction-display>
+  `,
+})
+class MockParentComponent {
+  htmlData: string = '';
+  interactionMayTakeFocus: boolean = true;
 }
 
 describe('Interaction display', () => {
@@ -48,7 +64,7 @@ describe('Interaction display', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      declarations: [InteractionDisplayComponent],
+      declarations: [InteractionDisplayComponent, MockParentComponent],
     }).compileComponents();
 
     fixture = TestBed.createComponent(InteractionDisplayComponent);
@@ -165,6 +181,23 @@ describe('Interaction display', () => {
     expect(
       getInteractionElement().hasAttribute('label-for-focus-target')
     ).toBeFalse();
+  });
+
+  it('should keep the interaction if only its permission to take focus changes', () => {
+    const parentFixture = TestBed.createComponent(MockParentComponent);
+    const getInteraction = (): HTMLElement =>
+      parentFixture.nativeElement.querySelector(
+        '[require-nonnegative-input-with-value]'
+      );
+    parentFixture.componentInstance.htmlData = htmlDataWithFocusLabel;
+    parentFixture.detectChanges();
+    const interaction = getInteraction();
+    expect(interaction).not.toBeNull();
+
+    parentFixture.componentInstance.interactionMayTakeFocus = false;
+    parentFixture.detectChanges();
+
+    expect(getInteraction()).toBe(interaction);
   });
 
   it('should invoke interactioni after view is initialized', () => {

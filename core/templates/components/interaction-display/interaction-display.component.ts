@@ -146,8 +146,12 @@ export class InteractionDisplayComponent {
     }
   }
 
-  ngOnChanges(changes: {htmlData: SimpleChange}): void {
+  // Angular only passes the inputs that have changed, so htmlData can be
+  // missing. The interaction is only rebuilt when htmlData changes, because
+  // rebuilding it would clear an answer that the learner has started to enter.
+  ngOnChanges(changes: {htmlData?: SimpleChange}): void {
     if (
+      changes.htmlData &&
       changes.htmlData.currentValue !== changes.htmlData.previousValue &&
       this.viewContainerRef
     ) {
