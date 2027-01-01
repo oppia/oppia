@@ -18,7 +18,7 @@
 
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {TranslateService} from '@ngx-translate/core';
+import {TranslateModule, TranslateService} from '@ngx-translate/core';
 
 import {PartnershipsPageComponent} from './partnerships-page.component';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -63,9 +63,7 @@ describe('Partnerships page', () => {
   });
 
   const getCarouselContainers = (): NodeListOf<HTMLElement> => {
-    return fixture.nativeElement.querySelectorAll(
-      '[role="region"][aria-roledescription="carousel"]'
-    );
+    return fixture.nativeElement.querySelectorAll('.partnerships-carousel');
   };
 
   const mockTranslateInstant = (
@@ -266,8 +264,14 @@ describe('Partnerships page', () => {
 
       const slides = carousel.querySelectorAll<HTMLElement>('.carousel-item');
       expect(slides.length).toBe(3);
+      expect(carousel.getAttribute('role')).toBe('region');
+      expect(carousel.getAttribute('aria-roledescription')).toBe(
+        'I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION'
+      );
       expect(slides[0].getAttribute('role')).toBe('group');
-      expect(slides[0].getAttribute('aria-roledescription')).toBe('slide');
+      expect(slides[0].getAttribute('aria-roledescription')).toBe(
+        'I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION'
+      );
       expect(slides[0].classList.contains('active')).toBe(true);
       expect(slides[0].hidden).toBe(false);
       expect(slides[1].classList.contains('active')).toBe(false);
@@ -304,6 +308,13 @@ describe('Partnerships page', () => {
     if (!prevButton || !nextButton) {
       return;
     }
+
+    const mobileContainer = partnerCarousel.parentElement;
+    expect(mobileContainer).not.toBeNull();
+    if (!mobileContainer) {
+      return;
+    }
+    mobileContainer.style.setProperty('display', 'block', 'important');
 
     nextButton.focus();
     nextButton.click();
@@ -445,5 +456,70 @@ describe('Partnerships page', () => {
     component.ngOnDestroy();
 
     expect(component.directiveSubscriptions.closed).toBe(true);
+  });
+});
+
+describe('Partnerships page localized aria-roledescription', () => {
+  let fixture: ComponentFixture<PartnershipsPageComponent>;
+  let component: PartnershipsPageComponent;
+  let translateService: TranslateService;
+
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [TranslateModule.forRoot()],
+      declarations: [PartnershipsPageComponent],
+      providers: [UrlInterpolationService, PageTitleService],
+      schemas: [NO_ERRORS_SCHEMA],
+    }).compileComponents();
+  });
+
+  beforeEach(() => {
+    translateService = TestBed.inject(TranslateService);
+    translateService.setTranslation('ar', {
+      I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION: 'شرائح عرض',
+      I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION: 'شريحة',
+      I18N_PARTNERSHIPS_PAGE_TITLE: 'شراكة مع أوبيا',
+    });
+    fixture = TestBed.createComponent(PartnershipsPageComponent);
+    component = fixture.componentInstance;
+  });
+
+  it('should render translated Arabic aria-roledescription in RTL mode', () => {
+    const previousDir = document.documentElement.dir;
+    document.documentElement.dir = 'rtl';
+    try {
+      fixture.detectChanges();
+      translateService.use('ar');
+      fixture.detectChanges();
+
+      const carousels: NodeListOf<HTMLElement> =
+        fixture.nativeElement.querySelectorAll('.partnerships-carousel');
+      expect(carousels.length).toBe(2);
+      carousels.forEach(carousel => {
+        expect(carousel.getAttribute('aria-roledescription')).toBe('شرائح عرض');
+        const slides = carousel.querySelectorAll<HTMLElement>('[role="group"]');
+        expect(slides.length).toBe(3);
+        slides.forEach(slide => {
+          expect(slide.getAttribute('aria-roledescription')).toBe('شريحة');
+        });
+      });
+
+      expect(component.formLink).toBe(
+        AppConstants.PARTNERSHIPS_FORM_TRANSLATED_LINK.PREFIX +
+          'ar' +
+          AppConstants.PARTNERSHIPS_FORM_TRANSLATED_LINK.SUFFIX
+      );
+
+      const learnerCarousel = carousels[1];
+      const nextButton = learnerCarousel.querySelector<HTMLButtonElement>(
+        '.e2e-test-learner-stories-carousel-next-button'
+      );
+      expect(nextButton).not.toBeNull();
+      nextButton?.click();
+      fixture.detectChanges();
+      expect(component.activeLearnerSlideIndex).toBe(1);
+    } finally {
+      document.documentElement.dir = previousDir;
+    }
   });
 });

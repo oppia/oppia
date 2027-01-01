@@ -122,7 +122,7 @@
       <div class="partner-container d-block d-md-none">
         <div class="carousel slide partnerships-carousel"
              role="region"
-             aria-roledescription="carousel"
+             [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION' | translate"
              [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_PARTNER_STORIES' | translate">
           <div class="visually-hidden"
                aria-live="polite"
@@ -148,7 +148,7 @@
                  [hidden]="i !== activePartnerSlideIndex"
                  [id]="'partner-story-slide-' + i"
                  role="group"
-                 aria-roledescription="slide"
+                 [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION' | translate"
                  [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_SLIDE_LABEL' | translate: { slideNumber: i + 1, totalSlides: partnerStorySlides.length }">
               <mat-card-content [attr.data-test]="i === 0 ? 'mat-card-content' : null">
                 <img class="partner-logo" alt="partner logo" [src]="slide.imageUrl">
@@ -214,7 +214,7 @@
     <div class="learners-container">
       <div class="carousel slide partnerships-carousel e2e-test-learner-stories-coursal-container"
            role="region"
-           aria-roledescription="carousel"
+           [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_ROLE_DESCRIPTION' | translate"
            [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_LEARNER_STORIES' | translate">
         <div class="visually-hidden"
              aria-live="polite"
@@ -240,7 +240,7 @@
                [hidden]="i !== activeLearnerSlideIndex"
                [id]="'learner-story-slide-' + i"
                role="group"
-               aria-roledescription="slide"
+               [attr.aria-roledescription]="'I18N_PARTNERSHIPS_CAROUSEL_SLIDE_ROLE_DESCRIPTION' | translate"
                [attr.aria-label]="'I18N_PARTNERSHIPS_PAGE_CAROUSEL_SLIDE_LABEL' | translate: { slideNumber: i + 1, totalSlides: learnerStorySlides.length }">
             <mat-card-content>
               <img alt="learner image" [src]="slide.imageUrl">
