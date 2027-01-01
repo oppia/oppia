@@ -16,7 +16,7 @@
  * @fileoverview Release coordinator users utility file.
  */
 
-import {expect, Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -35,6 +35,15 @@ const saveButtonSelector = '.e2e-test-save-button';
 const featureFlagNameSelector = '.e2e-test-feature-name';
 const featureFlagDiv = '.e2e-test-feature-flag';
 const enableFeatureSelector = '.e2e-test-value-selector';
+const rolloutPercentageInputSelector = '.e2e-test-editor-int';
+const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
+
+// Selectors for user groups.
+const addUserGroupContainerSelector = '.e2e-test-add-user-group-container';
+const userGroupItemSelector = '.e2e-test-user-group-item';
+const userGroupNameSelector = '.e2e-test-user-group-name';
+const userGroupCreateErrorSelector = '.e2e-test-user-group-save-error';
+const removeUserGroupButtonSelector = '.e2e-test-remove-user-group-button';
 
 // Selectors for the Misc tab.
 // The desktop Misc tab button has no e2e class of its own, so it is found by
@@ -50,6 +59,31 @@ const memoryCacheProfileTableCell = `${memoryCacheProfileTable} tbody td`;
 const memoryCacheHandlerPath = '/memorycachehandler';
 
 export class ReleaseCoordinator extends BaseUser {
+  /**
+   * Navigates to the release coordinator page.
+   */
+  async navigateToReleaseCoordinatorPage(): Promise<void> {
+    await this.goto(releaseCoordinatorUrl);
+  }
+
+  /**
+   * Navigates to the features tab.
+   */
+  async navigateToFeaturesTab(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(mobileNavBar);
+      await this.clickOnElementWithSelector(mobileNavBar);
+      await this.expectElementToBeVisible(mobileFeaturesTab);
+      await this.clickOnElementWithSelector(mobileFeaturesTab);
+    } else {
+      await this.expectElementToBeVisible(featuresTab);
+      await this.clickOnElementWithSelector(featuresTab);
+    }
+
+    await this.expectElementToBeVisible(featureFlagDiv);
+    showMessage('Successfully navigated to features tab.');
+  }
+
   /**
    * This function enables a specific feature flag.
    * @param {string} featureName - The name of the feature flag to enable.
@@ -117,6 +151,195 @@ export class ReleaseCoordinator extends BaseUser {
       );
       throw err;
     }
+  }
+
+  /**
+   * Expects the feature flag to be present in the features tab and returns its
+   * container locator.
+   * @param {string} featureFlag - The name of the feature flag to expect.
+   */
+  async expectFeatureFlagToBePresent(featureFlag: string): Promise<Locator> {
+    await this.expectElementToBeVisible(featureFlagNameSelector);
+    const escapedName = featureFlag.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const featureFlagRow = this.page
+      .locator(featureFlagDiv)
+      .filter({
+        has: this.page.locator(featureFlagNameSelector, {
+          hasText: new RegExp(`^\\s*${escapedName}\\s*$`),
+        }),
+      })
+      .first();
+    await featureFlagRow.waitFor({state: 'visible'});
+    return featureFlagRow;
+  }
+
+  /**
+   * Checks if the force enabled status of a feature flag is as expected.
+   * @param {string} featureFlag - The name of the feature flag to expect.
+   * @param {boolean} forceEnabled - The expected force enabled status of the feature flag.
+   */
+  async expectFeatureFlagForcedEnabledStatusToBe(
+    featureFlag: string,
+    forceEnabled: boolean
+  ): Promise<void> {
+    const featureFlagRow = await this.expectFeatureFlagToBePresent(featureFlag);
+    const forceEnabledSelect = featureFlagRow.locator(enableFeatureSelector);
+    await expect(forceEnabledSelect).toHaveValue(
+      forceEnabled ? '0: true' : '1: false'
+    );
+  }
+
+  /**
+   * Edits the rollout percentage for a specific feature flag.
+   * @param {string} featureName - The name of the feature flag to edit.
+   * @param {number} percentage - The rollout percentage to set for the feature flag.
+   */
+  async editFeatureRolloutPercentage(
+    featureName: string,
+    percentage: number
+  ): Promise<void> {
+    await this.navigateToReleaseCoordinatorPage();
+    await this.navigateToFeaturesTab();
+
+    const featureFlagRow = await this.expectFeatureFlagToBePresent(featureName);
+    const inputLocator = featureFlagRow.locator(rolloutPercentageInputSelector);
+    await inputLocator.waitFor({state: 'visible'});
+    await inputLocator.fill(percentage.toString());
+
+    const saveButton = featureFlagRow.locator(saveButtonSelector);
+    await saveButton.waitFor({state: 'visible'});
+    await saveButton.click();
+
+    await expect(saveButton).toBeDisabled();
+    showMessage(
+      `Feature flag: "${featureName}" rollout percentage has been set to ${percentage}%.`
+    );
+  }
+
+  /**
+   * Checks if the rollout percentage input is enabled or disabled, and
+   * optionally verifies its value.
+   * @param {string} featureFlag - The name of the feature flag to expect.
+   * @param {'enabled' | 'disabled'} state - The expected state of the rollout percentage input.
+   * @param {number} value - The expected value of the rollout percentage input.
+   */
+  async expectRolloutPercentageInputToBe(
+    featureFlag: string,
+    state: 'enabled' | 'disabled',
+    value?: number
+  ): Promise<void> {
+    const featureFlagRow = await this.expectFeatureFlagToBePresent(featureFlag);
+    const rolloutInput = featureFlagRow.locator(rolloutPercentageInputSelector);
+    await rolloutInput.waitFor({state: 'attached'});
+    if (state === 'disabled') {
+      await expect(rolloutInput).toBeDisabled();
+    } else {
+      await expect(rolloutInput).toBeEnabled();
+    }
+
+    if (typeof value === 'number') {
+      await expect(rolloutInput).toHaveValue(value.toString());
+    }
+  }
+
+  /**
+   * Verifies the status of the Dummy Handler in the Features Tab.
+   * @param {boolean} enabled - Expected status of the Dummy Handler.
+   */
+  async verifyDummyHandlerStatusInFeaturesTab(enabled: boolean): Promise<void> {
+    await this.navigateToReleaseCoordinatorPage();
+    await this.navigateToFeaturesTab();
+
+    const indicator = this.page.locator(agDummyFeatureIndicator);
+    if (enabled) {
+      await expect(indicator).toBeVisible({timeout: 5000});
+    } else {
+      await expect(indicator).toBeHidden({timeout: 5000});
+    }
+
+    showMessage(
+      `Dummy handler is ${enabled ? 'enabled' : 'disabled'}, as expected`
+    );
+  }
+
+  /**
+   * Returns the locator matching a user group by its exact trimmed name.
+   * @param {string} groupName - The exact name of the user group.
+   */
+  private getUserGroupLocator(groupName: string): Locator {
+    const escapedName = groupName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchingName = this.page.locator(userGroupNameSelector, {
+      hasText: new RegExp(`^\\s*${escapedName}\\s*$`),
+    });
+    return this.page
+      .locator(userGroupItemSelector)
+      .filter({has: matchingName})
+      .first();
+  }
+
+  /**
+   * Checks if the user group is present in the user groups list.
+   * @param {string} groupName - The name of the user group to check.
+   * @param {boolean} present - Whether the user group is expected to be present.
+   */
+  async expectUserGroupToBePresent(
+    groupName: string,
+    present: boolean = true
+  ): Promise<void> {
+    const groupLocator = this.getUserGroupLocator(groupName);
+    if (present) {
+      await expect(groupLocator).toBeVisible();
+    } else {
+      await expect(groupLocator).toHaveCount(0);
+    }
+  }
+
+  /**
+   * Adds a new user group with the given name.
+   * @param {string} groupName - The name of the user group to add.
+   */
+  async addUserGroup(groupName: string): Promise<void> {
+    const userGroupInputSelector = `${addUserGroupContainerSelector} input`;
+    const addNewUserGroupButtonSelector = `${addUserGroupContainerSelector} button`;
+
+    await this.expectElementToBeVisible(addUserGroupContainerSelector);
+    const userGroupInput = this.page.locator(userGroupInputSelector);
+    await userGroupInput.waitFor({state: 'visible'});
+    await userGroupInput.fill(groupName);
+    await this.clickOnElementWithSelector(addNewUserGroupButtonSelector);
+
+    await this.expectUserGroupToBePresent(groupName);
+  }
+
+  /**
+   * Deletes the user group with the given name.
+   * @param {string} groupName - The name of the user group to delete.
+   */
+  async removeUserGroup(groupName: string): Promise<void> {
+    await this.expectElementToBeVisible(userGroupItemSelector);
+    const groupLocator = this.getUserGroupLocator(groupName);
+    await groupLocator.waitFor({state: 'visible'});
+    await groupLocator.click();
+    await groupLocator.locator(removeUserGroupButtonSelector).click();
+
+    const confirmDeleteButton = this.page.locator('button.btn-danger', {
+      hasText: 'Delete User Group',
+    });
+    await confirmDeleteButton.waitFor({state: 'visible'});
+    await confirmDeleteButton.click();
+
+    await this.expectUserGroupToBePresent(groupName, false);
+  }
+
+  /**
+   * Checks if the user group creation error is present.
+   * @param {string} errorMessage - The expected error message.
+   */
+  async expectUserGroupCreationErrorToBe(errorMessage: string): Promise<void> {
+    await this.expectTextContentToContain(
+      userGroupCreateErrorSelector,
+      errorMessage
+    );
   }
 
   /**

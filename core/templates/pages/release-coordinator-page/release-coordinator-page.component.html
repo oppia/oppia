@@ -85,7 +85,7 @@
           <div *ngIf="!(userGroupInEditMode && userGroupIdsToDetailsShowRecord[userGroup.userGroupId])"
                class="oppia-user-group e2e-test-user-group-item"
                (click)="toggleUserGroupDetailsSection(userGroup.userGroupId)">
-            {{ userGroup.name }}
+            <span class="e2e-test-user-group-name">{{ userGroup.name }}</span>
             <button mat-button matSuffix mat-icon-button
                     aria-label="Clear"
                     *ngIf="userGroupIdsToDetailsShowRecord[userGroup.userGroupId]"

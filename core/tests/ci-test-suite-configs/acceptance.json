@@ -712,8 +712,8 @@
     },
     {
       "name": "release-coordinator/enable-feature-flag",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/release-coordinator/enable-feature-flag.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/release-coordinator/enable-feature-flag.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "release-coordinator/enable-the-promo-bar",
