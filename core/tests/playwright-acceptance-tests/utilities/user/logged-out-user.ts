@@ -75,6 +75,11 @@ const createAccountButton = '.create-account-btn';
 const validityInfoTextSelector = '.guide-text';
 
 const explorationTitleSelector = '.e2e-test-exp-summary-tile-title';
+const collectionPlayerTitleSelector = '.oppia-collection-player-title-font';
+const desktopCollectionExplorationSelector =
+  'a:has(.e2e-test-collection-exploration)';
+const mobileCollectionExplorationSelector =
+  '.oppia-collection-node-small-screen';
 const lessonInfoTextSelector = '.e2e-test-lesson-info-header';
 const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
@@ -2236,6 +2241,62 @@ export class LoggedOutUser extends BaseUser {
       (url: string) => window.location.href.includes(url),
       testConstants.URLs.CommunityLibrary
     );
+  }
+
+  /**
+   * Checks that an exploration with the given title is shown in the community
+   * library.
+   * @param {string} explorationTitle - The title of the exploration.
+   */
+  async expectExplorationToBePresentInLibrary(
+    explorationTitle: string
+  ): Promise<void> {
+    await expect(
+      this.page
+        .locator(explorationTitleSelector)
+        .filter({hasText: explorationTitle})
+        .first()
+    ).toBeVisible();
+    showMessage(`"${explorationTitle}" is shown in the community library.`);
+  }
+
+  /**
+   * Navigates to the page of a collection.
+   * @param {string} collectionId - The ID of the collection.
+   */
+  async navigateToCollectionPage(collectionId: string): Promise<void> {
+    await this.goto(`${baseUrl}/collection/${collectionId}`);
+  }
+
+  /**
+   * Checks the title shown at the top of the collection page.
+   * @param {string} collectionTitle - The expected title of the collection.
+   */
+  async expectCollectionTitleToBe(collectionTitle: string): Promise<void> {
+    await this.expectTextContentToContain(
+      collectionPlayerTitleSelector,
+      collectionTitle
+    );
+    showMessage(`Collection page shows "${collectionTitle}".`);
+  }
+
+  /**
+   * Checks that an exploration is shown on the collection page.
+   * @param {string} explorationTitle - The title of the exploration.
+   */
+  async expectExplorationToBePresentInCollection(
+    explorationTitle: string
+  ): Promise<void> {
+    // On mobile the title is only in the label of the exploration's link.
+    const exploration = this.isViewportAtMobileWidth()
+      ? this.page.locator(
+          `${mobileCollectionExplorationSelector}[aria-label$="${explorationTitle}"]`
+        )
+      : this.page
+          .locator(desktopCollectionExplorationSelector)
+          .filter({hasText: explorationTitle});
+    await expect(exploration).toBeVisible();
+    showMessage(`"${explorationTitle}" is shown on the collection page.`);
   }
 
   /**

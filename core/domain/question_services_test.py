@@ -703,6 +703,22 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
         ):
             question_models.QuestionSummaryModel.get(self.question_id)
 
+    def test_delete_question_twice_with_force_deletion(self) -> None:
+        question_services.delete_question(
+            self.editor_id, self.question_id, force_deletion=True
+        )
+        self.assertIsNone(
+            question_models.QuestionModel.get_by_id(self.question_id)
+        )
+
+        question_services.delete_question(
+            self.editor_id, self.question_id, force_deletion=True
+        )
+
+        self.assertIsNone(
+            question_models.QuestionModel.get_by_id(self.question_id)
+        )
+
     def test_delete_question_marked_deleted(self) -> None:
         question_models.QuestionModel.delete_multi(
             [self.question_id],
@@ -1152,6 +1168,26 @@ class QuestionServicesUnitTest(test_utils.GenericTestBase):
         # Question C: linked_skill_ids unchanged.
         self.assertEqual(
             question_by_id[question_id_c].linked_skill_ids, ['skill_2']
+        )
+
+    def test_replace_skill_id_for_all_questions_with_no_linked_questions(
+        self,
+    ) -> None:
+        question_services.replace_skill_id_for_all_questions(
+            'skill_without_questions', 'Skill Description', 'new_skill_id'
+        )
+
+        self.assertEqual(
+            question_services.get_question_skill_links_of_skill(
+                'skill_without_questions', 'Skill Description'
+            ),
+            [],
+        )
+        self.assertEqual(
+            question_services.get_question_skill_links_of_skill(
+                'new_skill_id', 'New Skill Description'
+            ),
+            [],
         )
 
     def test_replace_skill_id_for_all_questions_fails_when_skill_ids_are_same(

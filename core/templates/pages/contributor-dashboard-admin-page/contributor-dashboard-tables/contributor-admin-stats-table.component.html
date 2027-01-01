@@ -1,4 +1,5 @@
-<div class="example-container">
+<div class="example-container"
+     [class.oppia-contributor-dashboard-mobile-mode]="isMobileView()">
   <div *ngIf="loadingMessage && !noDataMessage" class="e2e-test-loading-message">
     <div class="oppia-align-center">
       <span>{{ loadingMessage }}</span>

@@ -6320,6 +6320,11 @@ export default {
   // opportunities-list-item.component.html.
   "OPPORTUNITIES_LIST_ITEM_MOBILE_BREAKPOINT": 700,
 
+  // The breakpoint (in px) below which the contributor admin dashboard
+  // switches to its mobile layout. Shared by the dashboard page and the
+  // stats table so both stay in sync.
+  "CONTRIBUTOR_ADMIN_DASHBOARD_MOBILE_BREAKPOINT": 800,
+
   // Represents the string value indicating "All topics" in the Contributor
   // Dashboard topic selector.
   "TOPIC_SENTINEL_NAME_ALL": "All",
