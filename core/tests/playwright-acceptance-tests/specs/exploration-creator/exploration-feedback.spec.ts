@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,16 +19,20 @@
  * EC. Feedback.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 
-describe('Exploration Editor', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Exploration Editor', function () {
   let explorationEditor: ExplorationEditor;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     explorationEditor = await UserFactory.createNewUser(
       'explorationEditor',
-      'exploration_editor@example.com'
+      'exploration_editor@example.com',
+      browser
     );
 
     await explorationEditor.navigateToCreatorDashboardPage();
@@ -38,25 +42,35 @@ describe('Exploration Editor', function () {
     await explorationEditor.navigateToFeedbackTab();
   });
 
-  it('should be able to give exploration feedback', async function () {
+  test('should be able to give exploration feedback', async function () {
     await explorationEditor.startAFeedbackThread(
       'Test Feedback',
-      'Test Feedback'
+      'Test Feedback Message'
     );
-    await explorationEditor.expectFeedbackThreadToBePresent('Test Feedback');
 
-    await explorationEditor.expectFeedbackStatusInList(1, 'Open');
-    await explorationEditor.expectFeedbackAuthorToBe('explorationEditor');
+    await explorationEditor.expectFeedbackStatusInList('Test Feedback', 'Open');
+    await explorationEditor.expectFeedbackThreadAuthor(
+      'Test Feedback',
+      'explorationEditor'
+    );
 
-    await explorationEditor.viewFeedbackThread(1);
-    await explorationEditor.changeFeedbackStatus('fixed');
-    await explorationEditor.replyToSuggestion('Thank you for your feedback!');
+    await explorationEditor.viewFeedbackThread('Test Feedback');
+    await explorationEditor.expectFeedbackMessageToBePresent(
+      'Test Feedback Message'
+    );
+    await explorationEditor.replyToFeedback(
+      'Thank you for your feedback!',
+      'fixed'
+    );
 
     await explorationEditor.goBackToTheFeedbackTab();
-    await explorationEditor.expectFeedbackStatusInList(1, 'Fixed');
+    await explorationEditor.expectFeedbackStatusInList(
+      'Test Feedback',
+      'Fixed'
+    );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
