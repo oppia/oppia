@@ -20,8 +20,8 @@ from __future__ import annotations
 
 import re
 
-from core import feconf, utils
-from core.domain import state_domain
+from core import feconf
+from core.domain import state_domain, voiceover_domain_errors
 
 from typing import Dict, List, Optional, Tuple, TypedDict, Union
 
@@ -180,20 +180,20 @@ class EntityVoiceovers:
     def validate(self) -> None:
         """Validates the EntityVoiceovers object."""
         if not isinstance(self.entity_type, str):
-            raise utils.ValidationError(
+            raise voiceover_domain_errors.InvalidEntityTypeError(
                 'entity_type must be a string, received %s' % self.entity_type
             )
         if not isinstance(self.entity_id, str):
-            raise utils.ValidationError(
+            raise voiceover_domain_errors.InvalidEntityIdError(
                 'entity_id must be a string, received %s' % self.entity_id
             )
         if not isinstance(self.entity_version, int):
-            raise utils.ValidationError(
+            raise voiceover_domain_errors.InvalidEntityVersionError(
                 'entity_version must be an int, received %s'
                 % self.entity_version
             )
         if not isinstance(self.language_accent_code, str):
-            raise utils.ValidationError(
+            raise voiceover_domain_errors.InvalidLanguageAccentCodeError(
                 'language_accent_code must be a string, received %s'
                 % self.language_accent_code
             )
@@ -202,7 +202,7 @@ class EntityVoiceovers:
                 feconf.LANGUAGE_ACCENT_CODE_REGEX, self.language_accent_code
             )
         ):
-            raise utils.ValidationError(
+            raise voiceover_domain_errors.InvalidLanguageAccentCodeError(
                 'language_accent_code must be formatted as '
                 '{{language}}-{{accent}}, received %s'
                 % self.language_accent_code
@@ -212,7 +212,7 @@ class EntityVoiceovers:
             voiceover_type_to_voiceover,
         ) in self.voiceovers_mapping.items():
             if not isinstance(content_id, str):
-                raise utils.ValidationError(
+                raise voiceover_domain_errors.InvalidVoiceoverContentIdError(
                     'content_id must be a string, received %s' % content_id
                 )
             for (
@@ -223,7 +223,7 @@ class EntityVoiceovers:
                     feconf.VoiceoverType.MANUAL.value,
                     feconf.VoiceoverType.AUTO.value,
                 ]:
-                    raise utils.ValidationError(
+                    raise voiceover_domain_errors.InvalidVoiceoverTypeError(
                         'voiceover type must be VoiceoverType, received %s'
                         % voiceover_type
                     )
@@ -235,18 +235,27 @@ class EntityVoiceovers:
             audio_offset_list,
         ) in self.automated_voiceovers_audio_offsets_msecs.items():
             if not isinstance(content_id, str):
-                raise utils.ValidationError(
+                raise voiceover_domain_errors.InvalidVoiceoverContentIdError(
                     'content_id must be a string, received %s' % content_id
                 )
 
+            if not isinstance(audio_offset_list, list):
+                raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
+                    'Audio offsets must be a list.'
+                )
+
             for token_audio_offset_dict in audio_offset_list:
+                if not isinstance(token_audio_offset_dict, dict):
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
+                        'Each audio offset must be a dictionary.'
+                    )
                 if 'token' not in token_audio_offset_dict:
-                    raise utils.ValidationError(
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'Missing key `token` in word audio offset data.'
                     )
 
                 if 'audio_offset_msecs' not in token_audio_offset_dict:
-                    raise utils.ValidationError(
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'Missing key `audio_offset_msecs` in word audio offset '
                         'data.'
                     )
@@ -257,12 +266,12 @@ class EntityVoiceovers:
                 ]
 
                 if not isinstance(token, str):
-                    raise utils.ValidationError(
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'Token must be a string, received %s' % token
                     )
 
                 if not isinstance(audio_offset_msecs, float):
-                    raise utils.ValidationError(
+                    raise voiceover_domain_errors.InvalidVoiceoverAudioOffsetError(
                         'audio_offset_msecs must be a floating value, '
                         'received %s' % audio_offset_msecs
                     )

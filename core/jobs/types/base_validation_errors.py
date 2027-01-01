@@ -129,11 +129,22 @@ class ModelIdRegexError(BaseValidationError):
 
 
 class ModelDomainObjectValidateError(BaseValidationError):
-    """Error class for domain object validation errors."""
+    """Reports domain validation failures with the affected model ID.
+
+    Passing a validation exception preserves its type for sampling. Callers
+    that pass a message keep the existing shared error group.
+    """
 
     def __init__(
-        self, model: base_models.BaseModel, error_message: str
+        self,
+        model: base_models.BaseModel,
+        error_message: Union[str, utils.ValidationError],
     ) -> None:
+        self.error_type = (
+            type(error_message).__name__
+            if isinstance(error_message, utils.ValidationError)
+            else type(self).__name__
+        )
         message = 'Entity fails domain validation with the error: %s' % (
             error_message
         )

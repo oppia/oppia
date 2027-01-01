@@ -18,8 +18,8 @@
 
 from __future__ import annotations
 
-from core import feconf, utils
-from core.domain import state_domain, voiceover_domain
+from core import feconf
+from core.domain import state_domain, voiceover_domain, voiceover_domain_errors
 from core.tests import test_utils
 
 
@@ -128,7 +128,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'entity_id must be a string'
+            voiceover_domain_errors.InvalidEntityIdError,
+            'entity_id must be a string',
         ):
             self.entity_voiceovers_instance.entity_id = 123  # type: ignore[assignment]
             self.entity_voiceovers_instance.validate()
@@ -138,7 +139,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'entity_version must be an int'
+            voiceover_domain_errors.InvalidEntityVersionError,
+            'entity_version must be an int',
         ):
             self.entity_voiceovers_instance.entity_version = 'version'  # type: ignore[assignment]
             self.entity_voiceovers_instance.validate()
@@ -148,7 +150,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'entity_type must be a string'
+            voiceover_domain_errors.InvalidEntityTypeError,
+            'entity_type must be a string',
         ):
             self.entity_voiceovers_instance.entity_type = 1  # type: ignore[assignment]
             self.entity_voiceovers_instance.validate()
@@ -163,7 +166,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'voiceover type must be VoiceoverType'
+            voiceover_domain_errors.InvalidVoiceoverTypeError,
+            'voiceover type must be VoiceoverType',
         ):
             self.entity_voiceovers_instance.voiceovers_mapping['content_id_0'][
                 1  # type: ignore[index]
@@ -177,7 +181,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'language_accent_code must be a string'
+            voiceover_domain_errors.InvalidLanguageAccentCodeError,
+            'language_accent_code must be a string',
         ):
             self.entity_voiceovers_instance.language_accent_code = 1  # type: ignore[assignment]
             self.entity_voiceovers_instance.validate()
@@ -187,7 +192,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'content_id must be a string, received'
+            voiceover_domain_errors.InvalidVoiceoverContentIdError,
+            'content_id must be a string, received',
         ):
             (
                 self.entity_voiceovers_instance.automated_voiceovers_audio_offsets_msecs
@@ -198,7 +204,7 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
 
     def test_validate_missing_token_key_in_audio_offset(self) -> None:
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            voiceover_domain_errors.InvalidVoiceoverAudioOffsetError,
             'Missing key `token` in word audio offset data.',
         ):
             del self.entity_voiceovers_instance.automated_voiceovers_audio_offsets_msecs[
@@ -208,7 +214,7 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
 
     def test_validate_missing_offset_key_in_audio_offset(self) -> None:
         with self.assertRaisesRegex(
-            utils.ValidationError,
+            voiceover_domain_errors.InvalidVoiceoverAudioOffsetError,
             'Missing key `audio_offset_msecs` in word audio offset data.',
         ):
             del self.entity_voiceovers_instance.automated_voiceovers_audio_offsets_msecs[
@@ -218,7 +224,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
 
     def test_validate_token_data_type(self) -> None:
         with self.assertRaisesRegex(
-            utils.ValidationError, 'Token must be a string'
+            voiceover_domain_errors.InvalidVoiceoverAudioOffsetError,
+            'Token must be a string',
         ):
             (
                 self.entity_voiceovers_instance.automated_voiceovers_audio_offsets_msecs[
@@ -229,7 +236,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
 
     def test_validate_audio_offset_data_type(self) -> None:
         with self.assertRaisesRegex(
-            utils.ValidationError, 'audio_offset_msecs must be a floating value'
+            voiceover_domain_errors.InvalidVoiceoverAudioOffsetError,
+            'audio_offset_msecs must be a floating value',
         ):
             (
                 self.entity_voiceovers_instance.automated_voiceovers_audio_offsets_msecs[
@@ -243,15 +251,24 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
             'language_accent_code must be formatted as {{language}}-{{accent}}'
         )
 
-        with self.assertRaisesRegex(utils.ValidationError, expected_error_msg):
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidLanguageAccentCodeError,
+            expected_error_msg,
+        ):
             self.entity_voiceovers_instance.language_accent_code = 'en'
             self.entity_voiceovers_instance.validate()
 
-        with self.assertRaisesRegex(utils.ValidationError, expected_error_msg):
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidLanguageAccentCodeError,
+            expected_error_msg,
+        ):
             self.entity_voiceovers_instance.language_accent_code = 'en-'
             self.entity_voiceovers_instance.validate()
 
-        with self.assertRaisesRegex(utils.ValidationError, expected_error_msg):
+        with self.assertRaisesRegex(
+            voiceover_domain_errors.InvalidLanguageAccentCodeError,
+            expected_error_msg,
+        ):
             self.entity_voiceovers_instance.language_accent_code = 'enUS'
             self.entity_voiceovers_instance.validate()
 
@@ -260,7 +277,8 @@ class EntityVoiceoversUnitTests(test_utils.GenericTestBase):
         # the codebase we plan to get rid of the tests that intentionally test
         # wrong inputs that we can normally catch by typing.
         with self.assertRaisesRegex(
-            utils.ValidationError, 'content_id must be a string'
+            voiceover_domain_errors.InvalidVoiceoverContentIdError,
+            'content_id must be a string',
         ):
             self.entity_voiceovers_instance.voiceovers_mapping[1] = None  # type: ignore[index, assignment]
             self.entity_voiceovers_instance.validate()
