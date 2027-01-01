@@ -95,10 +95,10 @@ class FirebaseServerSyncJobTests(FirebaseServerSyncJobTestBase):
 
     def test_prod_mode_job_raises_permission_error(self) -> None:
         with (
-            self.swap_to_always_return(
+            mock.patch.object(
                 feature_flag_domain,
                 'get_server_mode',
-                feature_flag_domain.ServerMode.PROD,
+                return_value=feature_flag_domain.ServerMode.PROD,
             ),
             self.assertRaisesRegex(PermissionError, 'Refusing to mutate prod'),
         ):
@@ -319,10 +319,10 @@ class AuditFirebaseServerSyncJobTests(FirebaseServerSyncJobTestBase):
     JOB_CLASS = firebase_server_sync_jobs.AuditFirebaseServerSyncJob
 
     def test_prod_mode_job_is_ok(self) -> None:
-        with self.swap_to_always_return(
+        with  mock.patch.object(
             feature_flag_domain,
             'get_server_mode',
-            feature_flag_domain.ServerMode.PROD,
+            return_value=feature_flag_domain.ServerMode.PROD,
         ):
             self.assert_job_output_is_empty()
 
