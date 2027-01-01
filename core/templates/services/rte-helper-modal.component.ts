@@ -129,6 +129,7 @@ export class RteHelperModalComponent {
   @Input() customizationArgSpecs!: CustomizationArgsSpecsType;
   @Input() attrsCustomizationArgsDict!: CustomizationArgsForRteType;
   @Input() componentIsNewlyCreated!: boolean;
+  @Input() isCopied: boolean = false;
   modalIsLoading: boolean = true;
   isSaving: boolean = false;
   errorMessage!: string;
@@ -611,6 +612,7 @@ export class RteHelperModalComponent {
         // If the math expression is unchanged and an svg_filename already exists,
         // there is no need to re-upload the same SVG file to the backend.
         if (
+          !this.isCopied &&
           existingMathContent &&
           existingMathContent.svg_filename &&
           existingMathContent.raw_latex === rawLatex

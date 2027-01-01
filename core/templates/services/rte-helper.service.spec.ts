@@ -388,6 +388,27 @@ describe('Rte Helper Service', () => {
     ).toBe(false);
   });
 
+  it('should pass the copied state to the customization modal', () => {
+    const componentInstance = {isCopied: false};
+    spyOn(ngbModal, 'open').and.callFake(
+      () =>
+        ({
+          componentInstance,
+          result: Promise.resolve(),
+        }) as unknown as NgbModalRef
+    );
+    rteHelperService.openCustomizationModal(
+      false,
+      'math',
+      [] as CustomizationArgsSpecsType,
+      {} as CustomizationArgsForRteType,
+      undefined,
+      undefined,
+      true
+    );
+    expect(componentInstance.isCopied).toBeTrue();
+  });
+
   it('should open customization modal', () => {
     var ngbModalSpy = spyOn(ngbModal, 'open').and.callFake(
       () =>

@@ -61,7 +61,8 @@ export interface RteHelperService {
     onSubmitCallback: (
       customizationArgsDict: Partial<CustomizationArgsForRteType>
     ) => void,
-    onDismissCallback: (widgetShouldBeRemoved: boolean) => void
+    onDismissCallback: (widgetShouldBeRemoved: boolean) => void,
+    isCopied?: boolean
   ) => void;
 }
 
@@ -278,7 +279,8 @@ export class CkEditorInitializerService {
                         editor.fire('change');
                       }
                     }
-                  }
+                  },
+                  that.data.isCopied === true
                 );
               },
               /**

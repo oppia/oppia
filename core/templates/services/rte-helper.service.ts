@@ -66,7 +66,8 @@ export class RteHelperService {
     customizationArgSpecs: CustomizationArgsSpecsType,
     attrsCustomizationArgsDict: CustomizationArgsForRteType,
     onSubmitCallback?: (arg0: unknown) => void,
-    onDismissCallback?: (widgetShouldBeRemoved: boolean) => void
+    onDismissCallback?: (widgetShouldBeRemoved: boolean) => void,
+    isCopied: boolean = false
   ): void {
     document.execCommand('enableObjectResizing', false);
     const modalRef = this.modalService.open(RteHelperModalComponent, {
@@ -75,6 +76,7 @@ export class RteHelperService {
     modalRef.componentInstance.componentIsNewlyCreated =
       componentIsNewlyCreated;
     modalRef.componentInstance.componentId = componentId;
+    modalRef.componentInstance.isCopied = isCopied;
     modalRef.componentInstance.customizationArgSpecs = customizationArgSpecs;
     modalRef.componentInstance.attrsCustomizationArgsDict =
       attrsCustomizationArgsDict;

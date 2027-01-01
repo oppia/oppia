@@ -1724,6 +1724,55 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     });
   }));
 
+  it('should upload unchanged copied math to the current entity', fakeAsync(() => {
+    component.componentId = 'math';
+    component.isCopied = true;
+    component.attrsCustomizationArgsDict = {
+      math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_existing.svg'},
+    } as unknown as CustomizationArgsForRteType;
+    component.customizationArgSpecs = [
+      {
+        name: 'math_content',
+        default_value: {raw_latex: '', svg_filename: ''},
+      },
+    ] as unknown as CustomizationArgsSpecsType;
+    (component as unknown as {data: undefined}).data = undefined;
+    component.tmpCustomizationArgs = [];
+    spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+      AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+    );
+    spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+    spyOn(pageContextService, 'getEntityId').and.returnValue('destination');
+    const file = new Blob(['Svg Data']);
+    spyOn(
+      imageUploadHelperService,
+      'convertImageDataToImageFile'
+    ).and.returnValue(file);
+    const upload = spyOn(
+      assetsBackendApiService,
+      'saveMathExpressionImage'
+    ).and.returnValue(Promise.resolve({filename: 'mathImage_new.svg'}));
+    component.ngOnInit();
+    flush();
+    component.customizationArgsForm.value[0] = {
+      raw_latex: 'x^2',
+      svgFile: 'Svg Data',
+      svg_filename: 'mathImage_new.svg',
+      mathExpressionSvgIsBeingProcessed: false,
+    };
+    component.save();
+    flush();
+    expect(upload).toHaveBeenCalledOnceWith(
+      file,
+      'mathImage_new.svg',
+      'exploration',
+      'destination'
+    );
+    expect(bottomSheetRef.dismiss).toHaveBeenCalledWith({
+      math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_new.svg'},
+    });
+  }));
+
   describe('when a math save cancel path is hit', () => {
     beforeEach(fakeAsync(() => {
       component.componentId = 'math';
