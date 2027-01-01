@@ -87,6 +87,16 @@ class PlatformParameterRegistryTests(test_utils.GenericTestBase):
         self.assertIsInstance(parameter, parameter_domain.PlatformParameter)
         parameter.validate()
 
+    def test_create_platform_parameter_with_explicit_default(self) -> None:
+        parameter = registry.Registry.create_platform_parameter(
+            ParamName.PARAMETER_A,  # type: ignore[arg-type]
+            'test',
+            DataTypes.STRING,
+            default='custom_default',
+        )
+        parameter.validate()
+        self.assertEqual(parameter.default_value, 'custom_default')
+
     def test_create_platform_parameter_with_invalid_type_failure(self) -> None:
         class DataType(enum.Enum):
             """Enum for data type."""
@@ -287,6 +297,49 @@ class PlatformParameterRegistryTests(test_utils.GenericTestBase):
                 )
             )
             self.assertIsNotNone(parameter_updated)
+
+            registry.Registry.update_platform_parameter(
+                parameter_name,
+                feconf.SYSTEM_COMMITTER_ID,
+                'second commit message',
+                [],
+                'second_default',
+            )
+            parameter_updated_again = (
+                registry.Registry.load_platform_parameter_from_storage(
+                    parameter_name
+                )
+            )
+            self.assertIsNotNone(parameter_updated_again)
+            assert parameter_updated_again is not None
+            self.assertEqual(
+                parameter_updated_again.default_value, 'second_default'
+            )
+
+    def test_load_platform_parameter_from_storage_missing_spec_raises_error(
+        self,
+    ) -> None:
+        parameter_name = 'parameter_a'
+        with self.swap_name_to_description_data_type_and_default:
+            registry.Registry.update_platform_parameter(
+                parameter_name,
+                feconf.SYSTEM_COMMITTER_ID,
+                'commit message',
+                [],
+                'default',
+            )
+
+        with self.swap(
+            registry,
+            'PLATFORM_PARAMETER_NAME_TO_DESCRIPTION_DATA_TYPE_AND_DEFAULT',
+            {},
+        ):
+            with self.assertRaisesRegex(
+                Exception, 'Platform parameter not found: parameter_a.'
+            ):
+                registry.Registry.load_platform_parameter_from_storage(
+                    parameter_name
+                )
 
     def test_default_value_return_from_specs_when_none_in_model(
         self,
