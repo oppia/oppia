@@ -564,3 +564,31 @@ def populate_subtopic_page_model_fields(
     subtopic_page_model.language_code = subtopic_page.language_code
 
     return subtopic_page_model
+
+
+def get_subtopic_page_snapshot_metadata_from_model(
+    model: subtopic_models.SubtopicPageSnapshotMetadataModel,
+) -> subtopic_page_domain.SubtopicPageSnapshotMetadata:
+    """Returns a SubtopicPageSnapshotMetadata domain object given a
+    SubtopicPageSnapshotMetadataModel loaded from the datastore.
+
+    Args:
+        model: SubtopicPageSnapshotMetadataModel. The snapshot metadata model
+            loaded from the datastore.
+
+    Returns:
+        SubtopicPageSnapshotMetadata. The corresponding domain object.
+    """
+    return subtopic_page_domain.SubtopicPageSnapshotMetadata(
+        model.get_unversioned_instance_id(),
+        int(model.get_version_string()),
+        model.committer_id,
+        model.commit_type,
+        model.commit_message,
+        model.commit_cmds,
+        model.commit_cmds_user_ids,
+        model.content_user_ids,
+        model.created_on,
+        model.last_updated,
+        model.deleted,
+    )
