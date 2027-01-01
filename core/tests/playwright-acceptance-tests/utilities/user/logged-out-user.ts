@@ -30,13 +30,17 @@ const baseUrl = testConstants.URLs.BaseURL;
 const classroomsPageUrl = testConstants.URLs.ClassroomsPage;
 const communityLibraryUrl = testConstants.URLs.CommunityLibrary;
 const homeUrl = testConstants.URLs.Home;
+const impactReport2025Url = testConstants.URLs.ImpactReport2025Url;
 const creatorDashboardUrl = testConstants.URLs.CreatorDashboard;
 const learnerDashboardUrl = testConstants.URLs.LearnerDashboard;
 const moderatorPageUrl = testConstants.URLs.ModeratorPage;
 const preferencesPageUrl = testConstants.URLs.Preferences;
 const topicsAndSkillsDashboardUrl = testConstants.URLs.TopicAndSkillsDashboard;
-const contactUrl = testConstants.URLs.Contact;
 const partnershipsUrl = testConstants.URLs.Partnerships;
+const partnershipsFormUrl = testConstants.URLs.PartnershipsForm;
+const partnershipsFormInPortugueseUrl =
+  testConstants.URLs.PartnershipsFormInPortuguese;
+const contactUrl = testConstants.URLs.Contact;
 
 const emailLinkSelector = '.oppia-contact-mail';
 const privacyPolicyUrl = testConstants.URLs.PrivacyPolicy;
@@ -136,8 +140,6 @@ const submitResponseToInteractionInput = 'oppia-interaction-display input';
 const submitResponseToInteractionTextArea =
   'oppia-interaction-display textarea';
 
-const previousConversationToggleSelector = '.e2e-test-previous-responses-text';
-const formErrorContainer = '.e2e-test-form-error-container';
 const checkpointModalSelector = '.lesson-info-tooltip-add-ons';
 const closeLessonInfoTooltipSelector = '.e2e-test-close-lesson-info-tooltip';
 const progressRemainderModalSelector = '.oppia-progress-reminder-modal';
@@ -164,8 +166,6 @@ const lessonInfoCardSelector = '.oppia-lesson-info-card';
 const hintButtonSelector = '.e2e-test-view-hint';
 const gotItButtonSelector = '.e2e-test-learner-got-it-button';
 const modalWindowSelector = 'ngb-modal-window';
-const modalHeaderSelector = '.e2e-test-modal-header';
-const modalBodySelector = '.e2e-test-modal-body';
 const closeSolutionModalButton = '.e2e-test-learner-got-it-button';
 const continueToSolutionButton = '.e2e-test-continue-to-solution-btn';
 const viewSolutionButton = '.e2e-test-view-solution';
@@ -191,9 +191,12 @@ const audioSliderSelector = 'oppia-audio-slider mat-slider';
 const playVoiceoverButton = '.e2e-test-play-circle';
 const voiceoverDropdown = '.e2e-test-audio-bar';
 const pauseVoiceoverButton = '.e2e-test-pause-circle';
+const voiceoverSelectSelector = '.e2e-test-audio-lang-select';
 
 // Classroom Page.
 const classroomContentHeadingSelector = '.e2e-test-classroom-content-heading';
+const classroomNameHeadingSelector = '.e2e-test-classroom-name';
+const classroomTileContainerSelector = '.oppia-classroom-tile-container';
 const diagnosticTestPlayerSelector = 'oppia-diagnostic-test-player';
 const diagnosticTestBoxSelector = '.e2e-test-diagnostic-test-box';
 const diagnosticTestHeadingSelector = `${diagnosticTestBoxSelector} h4`;
@@ -293,6 +296,20 @@ const impactStatsTitleSelector = '.e2e-test-about-oppia-impact-stat-title';
 const impactChartContainerSelector = '.e2e-test-about-impact-chart-container';
 const impactReportButtonInAboutPage =
   '.e2e-test-about-page-impact-report-button';
+const partnerDesktopTabInAboutPage = '.e2e-test-about-page-partner-desktop-tab';
+const partnerMobileTabInAboutPage = '.e2e-test-about-page-partner-mobile-tab';
+const partnerWithUsDesktopButtonInAboutPage =
+  '.e2e-test-about-page-desktop-partner-button';
+const partnerWithUsMobileButtonInAboutPage =
+  '.e2e-test-about-page-mobile-partner-button';
+const partnerLearnMoreDesktopButtonInAboutPage =
+  '.e2e-test-about-page-partner-learn-more-desktop-button';
+const partnerLearnMoreMobileButtonInAboutPage =
+  '.e2e-test-about-page-partner-learn-more-mobile-button';
+const partnerWithUsButtonAtTheTopOfPartnershipsPage =
+  '.e2e-test-partnerships-page-partner-with-us-button-at-the-top';
+const partnerWithUsButtonAtTheBottomOfPartnershipsPage =
+  '.e2e-test-partnerships-page-partner-with-us-button-at-the-bottom';
 const featuresSectionInAboutPage = '.e2e-test-about-page-features-section';
 const featuresAccordionExpandButtonDesktopInAboutPage =
   '.e2e-test-about-page-features-panel-title-desktop';
@@ -522,6 +539,22 @@ const blogCardTagContainerSelector = '.blog-card-tag-container';
 const blogShareButtonSelector = '.share-blog-post-button';
 const blogSuggestedForYouSectionSelector = '.post-to-recommend-section';
 const blogSuggestedForYouHeadingSelector = '.post-to-recommend-section-heading';
+const commonModalTitleSelector = '.e2e-test-modal-header';
+const commonModalBodySelector = '.e2e-test-modal-body';
+
+// Get Started page.
+const getStartedUrl = testConstants.URLs.GetStarted;
+const welcomeToOppiaUrl = testConstants.URLs.WelcomeToOppia;
+const electromagnetismUrl = testConstants.URLs.Electromagnetism;
+const programmingWithCarlaUrl = testConstants.URLs.ProgrammingWithCarla;
+const creatingAnExplorationUrl = testConstants.URLs.CreatingAnExploration;
+const embeddingAnExplorationUrl = testConstants.URLs.EmbeddingAnExploration;
+// The "create one here" link points to Google's sign-up entry point, which
+// redirects to testConstants.URLs.ExternalLink.GoogleSignUp.
+const googleSignUpLinkUrl = 'https://accounts.google.com/SignUp';
+const getStartedPageHeading = '.e2e-test-get-started-page';
+const getStartedPageLink = (text: string): string =>
+  `.oppia-get-started a:text-is("${text}")`;
 
 // Contact Us selectors and URLs.
 const navbarGetInvolvedTabContactUsButton =
@@ -615,15 +648,23 @@ export class LoggedOutUser extends BaseUser {
     if (!languageDropdownElement) {
       throw new Error('Language dropdown element not found');
     }
-    const initialLanguage = await this.page.$eval(
-      languageDropdown,
-      el => el.textContent
-    );
+    const initialLanguage =
+      (await this.page.$eval(languageDropdown, el => el.textContent))?.trim() ??
+      '';
     await this.clickOnElement(languageDropdownElement);
-    // Capture the navigation the language click triggers before reloading.
-    await this.clickAndWaitForNavigation(languageOption, true);
-    // Here we need to reload the page again to confirm the language change.
-    await this.reloadPage();
+
+    // If direction changes (e.g. between RTL and LTR), Oppia automatically reloads the page.
+    // If direction does not change, clicking the language option updates the language in-place.
+    const isDirectionChange =
+      (initialLanguage.includes('العربية') && langCode !== 'ar') ||
+      (!initialLanguage.includes('العربية') && langCode === 'ar');
+
+    if (isDirectionChange) {
+      await this.clickAndWaitForNavigation(languageOption, true);
+    } else {
+      await this.clickOnElementWithSelector(languageOption);
+      await this.reloadPage();
+    }
 
     await this.page.waitForFunction(
       ({selector, textContent}: {selector: string; textContent: string}) => {
@@ -761,75 +802,6 @@ export class LoggedOutUser extends BaseUser {
 
     await this.clickAndWaitForNavigation(startHereButtonSelector, true);
     await this.expectElementToBeVisible(startHereButtonSelector, false);
-  }
-
-  /**
-   * Click on the submit answer button.
-   */
-  async clickOnSubmitAnswerButton(): Promise<void> {
-    const feedbackSelector = '.e2e-test-conversation-feedback-latest';
-
-    await this.expectElementToBeClickable(submitAnswerButton);
-
-    // Get current status of old and latest responses to use it later.
-    // Handle cases where elements might not exist.
-    const initialPreviousResponses = await this.page
-      .$eval(
-        previousConversationToggleSelector,
-        element => element?.textContent?.trim() || null
-      )
-      .catch(() => null);
-
-    const initialLatestResponse = await this.page
-      .$eval(feedbackSelector, element => element?.textContent?.trim() || null)
-      .catch(() => null);
-
-    // Click on Submit Answer button.
-    await this.clickOnElementWithSelector(submitAnswerButton);
-
-    // Wait for either element to change content.
-    await this.page.waitForFunction(
-      ({
-        submitButtonSelector,
-        formErrorContainer,
-        selector1,
-        value1,
-        selector2,
-        value2,
-      }: {
-        submitButtonSelector: string;
-        formErrorContainer: string;
-        selector1: string;
-        value1: string | null;
-        selector2: string;
-        value2: string | null;
-      }) => {
-        const submitButton = document.querySelector(submitButtonSelector);
-        const element1 = document.querySelector(selector1);
-        const element2 = document.querySelector(selector2);
-
-        const currentValue1 = element1?.textContent?.trim() || null;
-        const currentValue2 = element2?.textContent?.trim() || null;
-
-        return (
-          (submitButton as HTMLButtonElement)?.disabled ||
-          Boolean(
-            document.querySelector(formErrorContainer)?.textContent?.trim()
-          ) ||
-          currentValue1 !== value1 ||
-          currentValue2 !== value2
-        );
-      },
-      {
-        submitButtonSelector: submitAnswerButton,
-        formErrorContainer,
-        selector1: previousConversationToggleSelector,
-        value1: initialPreviousResponses,
-        selector2: feedbackSelector,
-        value2: initialLatestResponse,
-      },
-      {timeout: 10000}
-    );
   }
 
   /**
@@ -984,6 +956,15 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Checks if the current voiceover language matches the expected language.
+   * @param language - The expected language.
+   */
+  async expectCurrentVoiceoverLanguageToBe(language: string): Promise<void> {
+    await this.expectElementToBeVisible(voiceoverSelectSelector);
+    await this.expectElementValueToBe(voiceoverSelectSelector, language);
+  }
+
+  /**
    * Checks if value of input is equal to the given value.
    * @param {string} value - The value to check.
    */
@@ -1061,6 +1042,25 @@ export class LoggedOutUser extends BaseUser {
     );
     expect(cardContent.trim()).toBe(expectedCardContent);
     showMessage('Card content is as expected.');
+  }
+
+  /**
+   * Verifies that the expected number of classroom cards are present on the
+   * classrooms page.
+   * @param {number} classroomsCount - The expected number of classrooms.
+   */
+  async expectClassroomCountInClassroomsPageToBe(
+    classroomsCount: number
+  ): Promise<void> {
+    if (classroomsCount > 0) {
+      await this.expectElementToBeVisible(classroomTileContainerSelector);
+    }
+    await expect(this.page.locator(classroomTileContainerSelector)).toHaveCount(
+      classroomsCount
+    );
+    showMessage(
+      `${classroomsCount} classrooms are present in classrooms page.`
+    );
   }
 
   /**
@@ -1427,6 +1427,22 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Checks both the hint dialog title and its contents.
+   * @param {string} expectedHint - The expected text in the hint dialog.
+   */
+  async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
+    const modal = this.page.locator(modalWindowSelector).filter({
+      has: this.page.locator(gotItButtonSelector),
+    });
+    const title = modal.locator(commonModalTitleSelector);
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText('Hint');
+    await expect(modal.locator(commonModalBodySelector)).toContainText(
+      expectedHint
+    );
+  }
+
+  /**
    * Function to verify the home page title.
    * @param {string} title - The expected title of the home page.
    */
@@ -1711,28 +1727,6 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
-   * Checks the learner validation message, including errors shown before submit.
-   * @param {string} expectedError - The expected validation message.
-   */
-  async expectAnswerErrorMessageToBe(expectedError: string): Promise<void> {
-    await expect(this.page.locator(formErrorContainer)).toContainText(
-      expectedError
-    );
-  }
-
-  /**
-   * Checks both the hint dialog title and its contents.
-   * @param {string} expectedHint - The expected text in the hint dialog.
-   */
-  async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
-    const modal = this.page.locator(modalWindowSelector).filter({
-      has: this.page.locator(gotItButtonSelector),
-    });
-    await expect(modal.locator(modalHeaderSelector)).toHaveText('Hint');
-    await expect(modal.locator(modalBodySelector)).toContainText(expectedHint);
-  }
-
-  /**
    * Checks if the page's language matches the expected language.
    * @param {string} expectedLanguage - The expected language of the page.
    */
@@ -1975,6 +1969,18 @@ export class LoggedOutUser extends BaseUser {
     expect(await this.isElementVisible(practiceSessionContainerSelector)).toBe(
       true
     );
+  }
+
+  /**
+   * Verifies that the user is on the correct classroom page.
+   * @param {string} classroomName - The expected name of the classroom.
+   */
+  async expectToBeOnClassroomPage(classroomName: string): Promise<void> {
+    await this.expectTextContentToBe(
+      classroomNameHeadingSelector,
+      classroomName
+    );
+    showMessage(`The ${classroomName} classroom name is visible.`);
   }
 
   /**
@@ -2418,6 +2424,14 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Navigates to the classrooms page.
+   * @param {boolean} verifyURL - Whether to verify the URL after navigation. Defaults to true.
+   */
+  async navigateToClassroomsPage(verifyURL: boolean = true): Promise<void> {
+    await this.goto(classroomsPageUrl, verifyURL);
+  }
+
+  /**
    * Navigates to the community library page using the navbar.
    */
   async navigateToCommunityLibraryOnNavbar(): Promise<void> {
@@ -2708,6 +2722,104 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Navigates to the Get Started page.
+   */
+  async navigateToGetStartedPage(): Promise<void> {
+    await this.goto(getStartedUrl);
+    await this.expectElementToBeVisible(getStartedPageHeading);
+  }
+
+  /**
+   * Checks that the link with the given text on the Get Started page points
+   * to the expected URL. The link is not opened, since it leads to an
+   * external site.
+   * @param {string} linkText - The text of the link.
+   * @param {string} expectedUrl - The expected href of the link.
+   */
+  private async expectGetStartedPageLinkToHaveHref(
+    linkText: string,
+    expectedUrl: string
+  ): Promise<void> {
+    await this.expectLinkToHaveHref(getStartedPageLink(linkText), expectedUrl);
+  }
+
+  /**
+   * Checks that the "create one here" link on the Get Started page points to the Google account sign-up page.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectCreateOneHereLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'create one here',
+      googleSignUpLinkUrl
+    );
+  }
+
+  /**
+   * Checks that the "Welcome to Oppia" link on the Get Started page points to the "Welcome to Oppia" exploration.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectWelcomeToOppiaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Welcome to Oppia',
+      welcomeToOppiaUrl
+    );
+  }
+
+  /**
+   * Checks that the "Get Electrified!" link on the Get Started page points to the "Get Electrified!" collection.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectGetElectrifiedLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Get Electrified!',
+      electromagnetismUrl
+    );
+  }
+
+  /**
+   * Checks that the "Programming with Carla" link on the Get Started page points to the "Programming with Carla" collection.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectProgrammingWithCarlaLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'Programming with Carla',
+      programmingWithCarlaUrl
+    );
+  }
+
+  /**
+   * Checks that the "in our user documentation" link on the Get Started page points to the "Creating an Exploration" user documentation.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectInOurUserDocumentationLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'in our user documentation',
+      creatingAnExplorationUrl
+    );
+  }
+
+  /**
+   * Checks that the "embed it in your own web page" link on the Get Started page points to the "Embedding an Exploration" user documentation.
+   * The link is not opened, since it leads to an external site.
+   */
+  async expectEmbedItInYourOwnWebPageLinkOnGetStartedPageToBeCorrect(): Promise<void> {
+    await this.expectGetStartedPageLinkToHaveHref(
+      'embed it in your own web page',
+      embeddingAnExplorationUrl
+    );
+  }
+
+  /**
+   * Clicks the "discover more ways to get involved" link on the Get Started
+   * page and checks that it opens the Contact page.
+   */
+  async clickDiscoverMoreWaysToGetInvolvedLinkOnGetStartedPage(): Promise<void> {
+    const link = getStartedPageLink('discover more ways to get involved');
+    await this.expectElementToBeVisible(link);
+    await this.clickButtonToNavigateToNewPage(link, contactUrl);
+  }
+
+  /**
    * Opens the feedback popup and checks if the feedback form is present.
    */
   async openFeedbackPopup(): Promise<void> {
@@ -2843,6 +2955,23 @@ export class LoggedOutUser extends BaseUser {
   ): Promise<void> {
     const navigationUtils = new NavigationUtils(this);
     await navigationUtils.playExploration(baseUrl, explorationId);
+  }
+
+  /**
+   * Gives feedback on the exploration.
+   * @param {string} feedback - The feedback to give on the exploration.
+   * @param {boolean} stayAnonymous - Whether to stay anonymous while giving feedback.
+   */
+  async giveFeedback(feedback: string, stayAnonymous?: boolean): Promise<void> {
+    // TODO(19443): Once this issue is resolved (which was not allowing to make the feedback
+    // in mobile viewport which is required for testing the feedback messages tab),
+    // remove this part of skipping this function for Mobile viewport and make it run in mobile viewport
+    // as well. see: https://github.com/oppia/oppia/issues/19443.
+    if (process.env.MOBILE === 'true') {
+      return;
+    }
+    await this.openFeedbackPopup();
+    await this.writeAndSubmitFeedback(feedback, stayAnonymous ?? false);
   }
 
   /**
@@ -4878,6 +5007,119 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Verifies that the "View Impact Report" button in the About page
+   * links to the 2025 Impact Report.
+   */
+  async clickViewReportButtonInAboutPage(): Promise<void> {
+    await this.expectElementToBeVisible(impactReportButtonInAboutPage);
+    await expect(
+      this.page.locator(impactReportButtonInAboutPage)
+    ).toHaveAttribute('href', impactReport2025Url);
+  }
+
+  /**
+   * Selects the Partner tab on the About page and verifies that the
+   * "Partner with us" button links to the Partnerships form.
+   */
+  async clickPartnerWithUsButtonInAboutPage(): Promise<void> {
+    const partnerTab = this.isViewportAtMobileWidth()
+      ? partnerMobileTabInAboutPage
+      : partnerDesktopTabInAboutPage;
+    const partnerWithUsButton = this.isViewportAtMobileWidth()
+      ? partnerWithUsMobileButtonInAboutPage
+      : partnerWithUsDesktopButtonInAboutPage;
+
+    await this.expectElementToBeVisible(partnerTab);
+    await this.clickOnElementWithSelector(partnerTab);
+    await this.expectElementToBeVisible(partnerWithUsButton);
+    await expect(this.page.locator(partnerWithUsButton)).toHaveAttribute(
+      'href',
+      partnershipsFormUrl
+    );
+  }
+
+  /**
+   * Changes the site language to the given language, selects the Partner
+   * tab on the About page, and verifies that the "Partner with us" button
+   * links to the translated Partnerships form.
+   *
+   * @param {string} langCode - Language code (e.g. 'pt-br').
+   */
+  async clickPartnerWithUsButtonInAboutPageInGivenLanguage(
+    langCode: string
+  ): Promise<void> {
+    await this.changeSiteLanguage(langCode);
+    const partnerTab = this.isViewportAtMobileWidth()
+      ? partnerMobileTabInAboutPage
+      : partnerDesktopTabInAboutPage;
+    const partnerWithUsButton = this.isViewportAtMobileWidth()
+      ? partnerWithUsMobileButtonInAboutPage
+      : partnerWithUsDesktopButtonInAboutPage;
+
+    await this.expectElementToBeVisible(partnerTab);
+    await this.clickOnElementWithSelector(partnerTab);
+    await this.expectElementToBeVisible(partnerWithUsButton);
+    await expect(this.page.locator(partnerWithUsButton)).toHaveAttribute(
+      'href',
+      partnershipsFormInPortugueseUrl
+    );
+    await this.changeSiteLanguage('en');
+  }
+
+  /**
+   * Selects the Partner tab on the About page and clicks the "Learn More"
+   * button to navigate to the Partnerships page.
+   */
+  async clickPartnerLearnMoreButtonInAboutPage(): Promise<void> {
+    const partnerTab = this.isViewportAtMobileWidth()
+      ? partnerMobileTabInAboutPage
+      : partnerDesktopTabInAboutPage;
+    const partnerLearnMoreButton = this.isViewportAtMobileWidth()
+      ? partnerLearnMoreMobileButtonInAboutPage
+      : partnerLearnMoreDesktopButtonInAboutPage;
+
+    await this.expectElementToBeVisible(partnerTab);
+    await this.clickOnElementWithSelector(partnerTab);
+    await this.expectElementToBeVisible(partnerLearnMoreButton);
+    await this.clickOnElementWithSelector(partnerLearnMoreButton);
+    await this.waitForPageToFullyLoad();
+    await expect(this.page).toHaveURL(partnershipsUrl);
+  }
+
+  /**
+   * Verifies that the "Partner with us" button at the top of the Partnerships page
+   * links to the Partnerships form.
+   */
+  async clickPartnerWithUsButtonInPartnershipsPage(): Promise<void> {
+    await this.expectElementToBeVisible(
+      partnerWithUsButtonAtTheTopOfPartnershipsPage
+    );
+    await expect(
+      this.page.locator(partnerWithUsButtonAtTheTopOfPartnershipsPage)
+    ).toHaveAttribute('href', partnershipsFormUrl);
+  }
+
+  /**
+   * Changes the site language to the given language and verifies that the
+   * "Partner with us" button at the bottom of the Partnerships page links
+   * to the translated Partnerships form.
+   *
+   * @param {string} langCode - Language code (e.g. 'pt-br').
+   */
+  async clickPartnerWithUsButtonInPartnershipsPageInGivenLanguage(
+    langCode: string
+  ): Promise<void> {
+    await this.changeSiteLanguage(langCode);
+    await this.expectElementToBeVisible(
+      partnerWithUsButtonAtTheBottomOfPartnershipsPage
+    );
+    await expect(
+      this.page.locator(partnerWithUsButtonAtTheBottomOfPartnershipsPage)
+    ).toHaveAttribute('href', partnershipsFormInPortugueseUrl);
+    await this.changeSiteLanguage('en');
+  }
+
+  /**
    * Function to navigate to the Robots.txt page.
    */
   async navigateToRobotsTxt(): Promise<void> {
@@ -5364,39 +5606,6 @@ export class LoggedOutUser extends BaseUser {
       volunteerIdealistPageUrl,
       'Oppia Idealist page'
     );
-  }
-
-  /**
-   * Clicks a link that opens in a new tab and checks that the new tab opens the
-   * expected URL.
-   * @param {string} button - The selector of the link to click.
-   * @param {string} buttonName - The name of the link, used in error messages.
-   * @param {string} expectedDestinationPageUrl - The expected URL of the page opened in the new tab.
-   * @param {string} expectedDestinationPageName - The name of the destination page, used in error messages.
-   */
-  private async clickLinkButtonToNewTab(
-    button: string,
-    buttonName: string,
-    expectedDestinationPageUrl: string,
-    expectedDestinationPageName: string
-  ): Promise<void> {
-    const newTabPromise = this.page.context().waitForEvent('page');
-    await this.clickOnElementWithSelector(button);
-    const newTab = await newTabPromise;
-    try {
-      await newTab.waitForURL(
-        url => url.href.startsWith(expectedDestinationPageUrl),
-        {timeout: 30000, waitUntil: 'commit'}
-      );
-    } catch {
-      throw new Error(
-        `${buttonName} should open the ${expectedDestinationPageName} page`
-      );
-    }
-    showMessage(
-      `${buttonName} opened the ${expectedDestinationPageName} page.`
-    );
-    await newTab.close();
   }
 }
 
