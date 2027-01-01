@@ -1142,6 +1142,7 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(interactionDiv);
     await this.clickOnElementWithSelector(interactionDiv);
     await this.clickOnElementWithSelector(textInputField);
+    await this.clearAllTextFrom(textInputField);
     await this.typeInInputField(textInputField, content);
     await this.clickOnElementWithSelector(saveInteractionButton);
     await this.expectElementToBeVisible(addInteractionModalSelector, false);
@@ -2483,10 +2484,12 @@ export class ExplorationEditor extends BaseUser {
   async expectNodeWariningSignToBeVisible(
     visible: boolean = true
   ): Promise<void> {
-    // Nodes are not rendered in the mobile viewport.
+    // Nodes are not rendered in the mobile viewport, and the mobile state
+    // graph modal does not pass showWarningSign/showTranslationWarnings to
+    // its state-graph-visualization, so warning signs never render there.
     if (this.isViewportAtMobileWidth()) {
       showMessage(
-        'Skipping node warning sign check on mobile viewport because nodes are not visible.'
+        'Skipping node warning sign check on mobile viewport because warning signs are not rendered in the state graph modal.'
       );
       return;
     }
