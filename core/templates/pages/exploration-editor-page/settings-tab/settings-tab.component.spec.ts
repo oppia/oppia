@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for settingsTab.
  */
 
-// @ts-nocheck
-
 import {
   ChangeDetectorRef,
   EventEmitter,
@@ -73,6 +71,11 @@ import {
   VersionHistoryService,
 } from '../services/version-history.service';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
+import {
+  ExplorationPropertyService,
+  ExplorationPropertyValues,
+} from '../services/exploration-property.service';
+import {ParamSpec} from 'domain/exploration/param-spec.model';
 import {ParamSpecs} from 'domain/exploration/param-specs.model';
 import {ExplorationParamSpecsService} from '../services/exploration-param-specs.service';
 import {VersionHistoryBackendApiService} from '../services/version-history-backend-api.service';
@@ -635,16 +638,17 @@ describe('Settings Tab Component', () => {
       editableExplorationBackendApiService,
       'deleteExplorationAsync'
     ).and.returnValue(Promise.resolve());
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: {
-        reload: () => {},
-      },
-    } as Window);
+    const mockWindow: {location: Location | string} = {
+      location: {reload: () => {}} as Location,
+    };
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(
+      mockWindow as Window
+    );
 
     component.deleteExploration();
     tick();
 
-    expect(windowRef.nativeWindow.location).toBe('/creator-dashboard');
+    expect(mockWindow.location).toBe('/creator-dashboard');
   }));
 
   it('should not delete exploration when dismissing delete exploration modal', fakeAsync(() => {
@@ -656,16 +660,35 @@ describe('Settings Tab Component', () => {
       }
     );
     spyOn(alertsService, 'clearWarnings');
-    spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
-      location: '',
-    } as unknown as Window);
+    const mockWindow: {location: Location | string} = {location: ''};
+    spyOnProperty(windowRef, 'nativeWindow').and.returnValue(
+      mockWindow as Window
+    );
 
     component.deleteExploration();
     tick();
 
     expect(alertsService.clearWarnings).toHaveBeenCalled();
-    expect(windowRef.nativeWindow.location).toBe('');
+    expect(mockWindow.location).toBe('');
   }));
+
+  it('should offer the playtester role only for a private exploration', () => {
+    const isPrivateSpy = spyOn(explorationRightsService, 'isPrivate');
+
+    isPrivateSpy.and.returnValue(true);
+    expect(component.getAssignableRoles().map(role => role.value)).toEqual([
+      'owner',
+      'editor',
+      'viewer',
+    ]);
+
+    isPrivateSpy.and.returnValue(false);
+    expect(component.getAssignableRoles().map(role => role.value)).toEqual([
+      'owner',
+      'editor',
+    ]);
+    expect(component.getAssignableRoles()).toBe(component.getAssignableRoles());
+  });
 
   it('should open a modal when removeRole is called', fakeAsync(() => {
     spyOn(ngbModal, 'open').and.callFake(
@@ -1534,7 +1557,9 @@ describe('Settings Tab Component', () => {
     expect(component.categoryDisplayed).toBe('');
 
     component.categoryDisplayed = 'Geometry';
-    expect(explorationCategoryService.displayed).toBe('Geometry');
+    expect<ExplorationPropertyValues>(
+      explorationCategoryService.displayed
+    ).toBe('Geometry');
   });
 
   it('should get and set the language code displayed value', () => {
@@ -1545,7 +1570,9 @@ describe('Settings Tab Component', () => {
     expect(component.languageCodeDisplayed).toBe('');
 
     component.languageCodeDisplayed = 'hi';
-    expect(explorationLanguageCodeService.displayed).toBe('hi');
+    expect<ExplorationPropertyValues>(
+      explorationLanguageCodeService.displayed
+    ).toBe('hi');
   });
 
   it('should get and set the init state name displayed value', () => {
@@ -1556,7 +1583,9 @@ describe('Settings Tab Component', () => {
     expect(component.initStateNameDisplayed).toBe('');
 
     component.initStateNameDisplayed = 'Second state';
-    expect(explorationInitStateNameService.displayed).toBe('Second state');
+    expect<ExplorationPropertyValues>(
+      explorationInitStateNameService.displayed
+    ).toBe('Second state');
   });
 
   it('should get the exploration title and objective', () => {
@@ -1592,25 +1621,26 @@ describe('Settings Tab Component', () => {
       'areSuggestionNotificationsMuted'
     ).and.returnValue(true);
 
-    expect(component.areFeedbackNotificationsMuted()).toBeTrue();
-    expect(component.areSuggestionNotificationsMuted()).toBeTrue();
+    expect(component.areFeedbackNotificationsMuted()).toBe(true);
+    expect(component.areSuggestionNotificationsMuted()).toBe(true);
   });
 
   it('should expose whether param specs are saved', () => {
     const explorationParamSpecsService = TestBed.inject(
       ExplorationParamSpecsService
     );
+    const paramSpec = ParamSpec.createDefault();
     explorationParamSpecsService.savedMemento = new ParamSpecs({
-      randomProp: {obj_type: 'randomVal'},
+      randomProp: paramSpec,
     });
-    expect(component.hasSavedParamSpecs()).toBeTrue();
-    expect(component.hasParamDict()).toBeTrue();
-    expect(component.getParamDict()).toEqual({
-      randomProp: {obj_type: 'randomVal'},
-    });
+    expect(component.hasSavedParamSpecs()).toBe(true);
+    expect(component.hasParamDict()).toBe(true);
+    expect(component.getParamDict()).toEqual({randomProp: paramSpec});
 
-    explorationParamSpecsService.savedMemento = null;
-    expect(component.hasSavedParamSpecs()).toBeFalse();
-    expect(component.hasParamDict()).toBeFalse();
+    const propertyService: ExplorationPropertyService =
+      explorationParamSpecsService;
+    propertyService.savedMemento = null;
+    expect(component.hasSavedParamSpecs()).toBe(false);
+    expect(component.hasParamDict()).toBe(false);
   });
 });
