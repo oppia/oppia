@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import datetime
 
-from core import feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     exp_domain,
@@ -37,8 +37,9 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import suggestion_stats_computation_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from core.tests import test_utils
 
-from typing import Dict, Final, List, Tuple, Type, Union
+from typing import Dict, Final, List, Optional, Tuple, Type, Union
 
 MYPY = False
 if MYPY:
@@ -51,6 +52,64 @@ if MYPY:
 StatsType = List[Tuple[str, Dict[str, Union[bool, int, str]]]]
 
 
+def create_stats_models_for_topic(
+    language_code: str, contributor_id: str, reviewer_id: str, topic_id: str
+) -> None:
+    """Creates one stats model of each type for the given topic. No suggestion
+    or opportunity backs these models, so the job does not regenerate them.
+
+    Args:
+        language_code: str. The language code of the translation stats.
+        contributor_id: str. The user ID of the contributor.
+        reviewer_id: str. The user ID of the reviewer.
+        topic_id: str. The ID of the topic that the stats belong to.
+    """
+    today = datetime.date.today()
+    suggestion_models.TranslationContributionStatsModel.create(
+        language_code=language_code,
+        contributor_user_id=contributor_id,
+        topic_id=topic_id,
+        submitted_translations_count=2,
+        submitted_translation_word_count=6,
+        accepted_translations_count=1,
+        accepted_translations_without_reviewer_edits_count=1,
+        accepted_translation_word_count=3,
+        rejected_translations_count=1,
+        rejected_translation_word_count=3,
+        contribution_dates=[today],
+    )
+    suggestion_models.TranslationReviewStatsModel.create(
+        language_code=language_code,
+        reviewer_user_id=reviewer_id,
+        topic_id=topic_id,
+        reviewed_translations_count=2,
+        reviewed_translation_word_count=6,
+        accepted_translations_count=1,
+        accepted_translations_with_reviewer_edits_count=0,
+        accepted_translation_word_count=3,
+        first_contribution_date=today,
+        last_contribution_date=today,
+    )
+    suggestion_models.QuestionContributionStatsModel.create(
+        contributor_user_id=contributor_id,
+        topic_id=topic_id,
+        submitted_questions_count=2,
+        accepted_questions_count=1,
+        accepted_questions_without_reviewer_edits_count=1,
+        first_contribution_date=today,
+        last_contribution_date=today,
+    )
+    suggestion_models.QuestionReviewStatsModel.create(
+        reviewer_user_id=reviewer_id,
+        topic_id=topic_id,
+        reviewed_questions_count=2,
+        accepted_questions_count=1,
+        accepted_questions_with_reviewer_edits_count=0,
+        first_contribution_date=today,
+        last_contribution_date=today,
+    )
+
+
 class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
     JOB_CLASS: Type[
         suggestion_stats_computation_jobs.GenerateContributionStatsJob
@@ -61,6 +120,9 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
     )
     VALID_USER_ID_2: Final = 'uid_%s' % (
         'b' * feconf.USER_ID_RANDOM_PART_LENGTH
+    )
+    DELETED_USER_ID: Final = 'pid_%s' % (
+        'c' * feconf.USER_ID_RANDOM_PART_LENGTH
     )
     EXP_1_ID: Final = 'exp_1_id'
     EXP_2_ID: Final = 'exp_2_id'
@@ -1072,8 +1134,11 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
         state.interaction.default_outcome.dest = None
         return state
 
-    def _create_question(self) -> str:
+    def _create_question(self, author_id: str = 'author_1') -> str:
         """Creates a question.
+
+        Args:
+            author_id: str. The user ID of the author of the question.
 
         Returns:
             str. A topic ID.
@@ -1190,7 +1255,7 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
             skill_id,
             1,
             suggestion_models.STATUS_ACCEPTED,
-            'author_1',
+            author_id,
             None,
             suggestion_change,
             'category1',
@@ -1414,6 +1479,656 @@ class GenerateContributionStatsJobTests(job_test_utils.JobTestBase):
                 suggestion_3_model.created_on.date(),
                 suggestion_1_model.created_on.date(),
             ],
+        )
+
+    def test_deletes_stale_stats_models_that_are_not_regenerated(
+        self,
+    ) -> None:
+        # These models have no suggestion or opportunity behind them, which is
+        # what happens when the topic they belong to is deleted.
+        create_stats_models_for_topic(
+            self.LANG_1,
+            self.VALID_USER_ID_1,
+            self.VALID_USER_ID_2,
+            self.TOPIC_2_ID,
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION CONTRIBUTION STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionReviewStatsModel.get(
+                self.VALID_USER_ID_2, self.TOPIC_2_ID
+            )
+        )
+
+    def test_overwrites_regenerated_stats_model_and_deletes_only_stale_ones(
+        self,
+    ) -> None:
+        # An outdated model for a topic that still has the suggestion behind
+        # it. It should be regenerated, not deleted.
+        suggestion_models.TranslationContributionStatsModel.create(
+            language_code=self.LANG_1,
+            contributor_user_id=self.VALID_USER_ID_1,
+            topic_id=self.TOPIC_1_ID,
+            submitted_translations_count=10,
+            submitted_translation_word_count=30,
+            accepted_translations_count=10,
+            accepted_translations_without_reviewer_edits_count=10,
+            accepted_translation_word_count=30,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=[datetime.date.today()],
+        )
+        # A model for a deleted topic. It should be deleted.
+        suggestion_models.TranslationContributionStatsModel.create(
+            language_code=self.LANG_1,
+            contributor_user_id=self.VALID_USER_ID_1,
+            topic_id=self.TOPIC_2_ID,
+            submitted_translations_count=1,
+            submitted_translation_word_count=3,
+            accepted_translations_count=1,
+            accepted_translations_without_reviewer_edits_count=1,
+            accepted_translation_word_count=3,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=[datetime.date.today()],
+        )
+        suggestion_model = self.create_model(
+            suggestion_models.GeneralSuggestionModel,
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            author_id=self.VALID_USER_ID_1,
+            change_cmd={
+                'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                'state_name': 'state',
+                'content_id': 'content_id',
+                'language_code': 'lang',
+                'content_html': '111 222 333',
+                'translation_html': '111 222 333',
+                'data_format': 'unicode',
+            },
+            score_category='irelevant',
+            status=suggestion_models.STATUS_ACCEPTED,
+            target_type='exploration',
+            target_id=self.EXP_1_ID,
+            target_version_at_submission=0,
+            language_code=self.LANG_1,
+            final_reviewer_id='reviewer1',
+        )
+        suggestion_model.update_timestamps()
+        suggestion_model.put()
+        opportunity_model = self.create_model(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            id=self.EXP_1_ID,
+            topic_id=self.TOPIC_1_ID,
+            chapter_title='irelevant',
+            content_count=1,
+            story_id='irelevant',
+            story_title='irelevant',
+            topic_name='irelevant',
+        )
+        opportunity_model.update_timestamps()
+        opportunity_model.put()
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+            ]
+        )
+
+        regenerated_model = (
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+        # Ruling out the possibility of None for mypy type checking.
+        assert regenerated_model is not None
+        self.assertEqual(regenerated_model.submitted_translations_count, 1)
+        self.assertEqual(regenerated_model.accepted_translations_count, 1)
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+
+    def _create_accepted_translation_suggestion(
+        self,
+        target_type: str,
+        target_id: str,
+        author_id: Optional[str] = None,
+    ) -> None:
+        """Creates an accepted translation suggestion, reviewed by
+        VALID_USER_ID_2.
+
+        Args:
+            target_type: str. The type of the entity that is translated.
+            target_id: str. The ID of the entity that is translated.
+            author_id: str|None. The user ID of the author. Defaults to
+                VALID_USER_ID_1.
+        """
+        suggestion_model = self.create_model(
+            suggestion_models.GeneralSuggestionModel,
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            author_id=(
+                self.VALID_USER_ID_1 if author_id is None else author_id
+            ),
+            change_cmd={
+                'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                'state_name': 'state',
+                'content_id': 'content_id',
+                'language_code': 'lang',
+                'content_html': '111 222 333',
+                'translation_html': '111 222 333',
+                'data_format': 'unicode',
+            },
+            score_category='irelevant',
+            status=suggestion_models.STATUS_ACCEPTED,
+            target_type=target_type,
+            target_id=target_id,
+            target_version_at_submission=0,
+            language_code=self.LANG_1,
+            final_reviewer_id=self.VALID_USER_ID_2,
+        )
+        suggestion_model.update_timestamps()
+        suggestion_model.put()
+
+    def _create_translation_opportunity_model(
+        self, entity_type: str, entity_id: str, topic_ids: List[str]
+    ) -> None:
+        """Creates a TranslationOpportunityModel for the given entity.
+
+        Args:
+            entity_type: str. The type of the entity.
+            entity_id: str. The ID of the entity.
+            topic_ids: list(str). The IDs of the topics of the entity.
+        """
+        opportunity_model = self.create_model(
+            opportunity_models.TranslationOpportunityModel,
+            id='%s.%s' % (entity_type, entity_id),
+            entity_type=entity_type,
+            entity_id=entity_id,
+            topic_ids=topic_ids,
+            content_count=1,
+            incomplete_translation_language_codes=[],
+            translation_counts={},
+        )
+        opportunity_model.update_timestamps()
+        opportunity_model.put()
+
+    def _create_topic(self, topic_id: str, url_fragment: str) -> None:
+        """Creates a topic.
+
+        Args:
+            topic_id: str. The ID of the topic.
+            url_fragment: str. The URL fragment of the topic.
+        """
+        topic = topic_domain.Topic.create_default_topic(
+            topic_id, url_fragment, url_fragment, 'description', 'fragment'
+        )
+        topic_services.save_new_topic('owner_id', topic)
+
+    def test_uses_translation_opportunity_topic_for_skill_translations(
+        self,
+    ) -> None:
+        self._create_topic(self.TOPIC_1_ID, 'topic-one')
+        self._create_accepted_translation_suggestion('skill', 'skill_1')
+        self._create_translation_opportunity_model(
+            'skill', 'skill_1', [self.TOPIC_1_ID]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, self.TOPIC_1_ID
+            )
+        )
+
+    def _create_exploration_opportunity_model(self) -> None:
+        """Creates an ExplorationOpportunitySummaryModel for EXP_1_ID, with
+        TOPIC_1_ID as its topic.
+        """
+        exp_opportunity_model = self.create_model(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            id=self.EXP_1_ID,
+            topic_id=self.TOPIC_1_ID,
+            chapter_title='irelevant',
+            content_count=1,
+            story_id='irelevant',
+            story_title='irelevant',
+            topic_name='irelevant',
+        )
+        exp_opportunity_model.update_timestamps()
+        exp_opportunity_model.put()
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_uses_translation_opportunity_of_exploration_when_flag_is_on(
+        self,
+    ) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
+        self._create_topic(self.TOPIC_2_ID, 'topic-two')
+        self._create_translation_opportunity_model(
+            'exploration', self.EXP_1_ID, [self.TOPIC_2_ID]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+
+    def test_uses_exploration_opportunity_when_flag_is_off(
+        self,
+    ) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
+        self._create_topic(self.TOPIC_2_ID, 'topic-two')
+        self._create_translation_opportunity_model(
+            'exploration', self.EXP_1_ID, [self.TOPIC_2_ID]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_ignores_exploration_opportunity_when_flag_is_on(self) -> None:
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_exploration_opportunity_model()
+
+        self.assert_job_output_is_empty()
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_uses_first_existing_topic_of_translation_opportunity(
+        self,
+    ) -> None:
+        # TOPIC_1_ID has no topic model, e.g. because the topic was deleted.
+        self._create_topic(self.TOPIC_2_ID, 'topic-two')
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_translation_opportunity_model(
+            'exploration', self.EXP_1_ID, [self.TOPIC_1_ID, self.TOPIC_2_ID]
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION CONTRIBUTION STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
+    def test_deletes_stats_of_translation_targets_whose_topic_was_deleted(
+        self,
+    ) -> None:
+        # When a topic is deleted, the TranslationOpportunityModels of its
+        # explorations still keep the deleted topic's ID. Stats that were
+        # recorded for that topic should be removed.
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID
+        )
+        self._create_translation_opportunity_model(
+            'exploration', self.EXP_1_ID, [self.TOPIC_1_ID]
+        )
+        create_stats_models_for_topic(
+            self.LANG_1,
+            self.VALID_USER_ID_1,
+            self.VALID_USER_ID_2,
+            self.TOPIC_1_ID,
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION CONTRIBUTION STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, self.TOPIC_1_ID
+            )
+        )
+
+    def test_deletes_stats_of_translation_targets_without_a_topic(
+        self,
+    ) -> None:
+        # This happens when the only topic of a skill is deleted: the
+        # opportunity of the skill is kept, but with no topics. Stats that were
+        # recorded for it under 'uncategorized' should be removed.
+        self._create_accepted_translation_suggestion('skill', 'skill_1')
+        self._create_translation_opportunity_model('skill', 'skill_1', [])
+        create_stats_models_for_topic(
+            self.LANG_1,
+            self.VALID_USER_ID_1,
+            self.VALID_USER_ID_2,
+            'uncategorized',
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION CONTRIBUTION STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, 'uncategorized'
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, 'uncategorized'
+            )
+        )
+
+    def test_keeps_stats_model_whose_suggestion_failed_to_be_processed(
+        self,
+    ) -> None:
+        suggestion_models.TranslationContributionStatsModel.create(
+            language_code=self.LANG_1,
+            contributor_user_id=self.VALID_USER_ID_1,
+            topic_id=self.TOPIC_1_ID,
+            submitted_translations_count=1,
+            submitted_translation_word_count=3,
+            accepted_translations_count=0,
+            accepted_translations_without_reviewer_edits_count=0,
+            accepted_translation_word_count=0,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=[datetime.date.today()],
+        )
+        suggestion_model = self.create_model(
+            suggestion_models.GeneralSuggestionModel,
+            id='suggestion_id',
+            suggestion_type=feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            author_id=self.VALID_USER_ID_1,
+            change_cmd={
+                'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                'state_name': 'state',
+                'content_id': 'content_id',
+                'language_code': 'lang',
+                'content_html': 111,
+                'translation_html': 111,
+                'data_format': 'html',
+            },
+            score_category='irelevant',
+            status=suggestion_models.STATUS_IN_REVIEW,
+            target_type='exploration',
+            target_id=self.EXP_1_ID,
+            target_version_at_submission=0,
+            language_code=self.LANG_1,
+        )
+        suggestion_model.update_timestamps()
+        suggestion_model.put()
+        opportunity_model = self.create_model(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            id=self.EXP_1_ID,
+            topic_id=self.TOPIC_1_ID,
+            chapter_title='irelevant',
+            content_count=1,
+            story_id='irelevant',
+            story_title='irelevant',
+            topic_name='irelevant',
+        )
+        opportunity_model.update_timestamps()
+        opportunity_model.put()
+
+        # The suggestion could not be processed, so its stats model is not
+        # regenerated. It must not be reported as stale or deleted.
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stderr=(
+                        'ERROR: "suggestion_id: argument cannot be of \'int\' '
+                        'type, must be of text type": 1'
+                    )
+                )
+            ]
+        )
+
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_1_ID
+            )
+        )
+
+    def test_skips_translation_stats_of_deleted_users(self) -> None:
+        # When an account is deleted, its stats are deleted and its user ID in
+        # suggestions is replaced by a pseudonymous ID. The stats of the
+        # deleted user should not be generated again, and any that still
+        # exist should be removed.
+        self._create_accepted_translation_suggestion(
+            'exploration', self.EXP_1_ID, author_id=self.DELETED_USER_ID
+        )
+        opportunity_model = self.create_model(
+            opportunity_models.ExplorationOpportunitySummaryModel,
+            id=self.EXP_1_ID,
+            topic_id=self.TOPIC_1_ID,
+            chapter_title='irelevant',
+            content_count=1,
+            story_id='irelevant',
+            story_title='irelevant',
+            topic_name='irelevant',
+        )
+        opportunity_model.update_timestamps()
+        opportunity_model.put()
+        suggestion_models.TranslationContributionStatsModel.create(
+            language_code=self.LANG_1,
+            contributor_user_id=self.DELETED_USER_ID,
+            topic_id=self.TOPIC_1_ID,
+            submitted_translations_count=1,
+            submitted_translation_word_count=3,
+            accepted_translations_count=1,
+            accepted_translations_without_reviewer_edits_count=1,
+            accepted_translation_word_count=3,
+            rejected_translations_count=0,
+            rejected_translation_word_count=0,
+            contribution_dates=[datetime.date.today()],
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED TRANSLATION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.DELETED_USER_ID, self.TOPIC_1_ID
+            )
+        )
+        # The reviewer is not deleted, so their stats are still generated.
+        self.assertIsNotNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, self.TOPIC_1_ID
+            )
+        )
+
+    def test_skips_question_stats_of_deleted_users(self) -> None:
+        self._create_question(author_id=self.DELETED_USER_ID)
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='TOTAL PROCESSED QUESTION REVIEW STATS'
+                    ' COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        self.assertEqual(
+            suggestion_models.QuestionContributionStatsModel.get_all_by_user_id(
+                self.DELETED_USER_ID
+            ),
+            [],
         )
 
 
@@ -2310,3 +3025,51 @@ class AuditGenerateContributionStatsJobTests(job_test_utils.JobTestBase):
         )
 
         self.assertIsNone(translation_stats_model)
+
+    def test_reports_stale_stats_models_without_deleting_them(self) -> None:
+        create_stats_models_for_topic(
+            self.LANG_1,
+            self.VALID_USER_ID_1,
+            self.VALID_USER_ID_2,
+            self.TOPIC_2_ID,
+        )
+
+        self.assert_job_output_is(
+            [
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION CONTRIBUTION STATS COUNT'
+                    ' SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE TRANSLATION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION CONTRIBUTION STATS COUNT SUCCESS: 1'
+                ),
+                job_run_result.JobRunResult(
+                    stdout='STALE QUESTION REVIEW STATS COUNT SUCCESS: 1'
+                ),
+            ]
+        )
+
+        # The audit job only reports the stale models, so they still exist.
+        self.assertIsNotNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.TranslationReviewStatsModel.get(
+                self.LANG_1, self.VALID_USER_ID_2, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.VALID_USER_ID_1, self.TOPIC_2_ID
+            )
+        )
+        self.assertIsNotNone(
+            suggestion_models.QuestionReviewStatsModel.get(
+                self.VALID_USER_ID_2, self.TOPIC_2_ID
+            )
+        )

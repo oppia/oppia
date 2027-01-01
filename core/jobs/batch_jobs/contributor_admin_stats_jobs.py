@@ -24,9 +24,11 @@ from core.domain import (
     opportunity_services,
     skill_services,
     story_fetchers,
+    suggestion_services,
     topic_fetchers,
 )
-from core.jobs import base_jobs
+from core.jobs import base_jobs, job_utils
+from core.jobs.batch_jobs import suggestion_stats_computation_jobs
 from core.jobs.io import ndb_io
 from core.jobs.transforms import job_result_transforms
 from core.jobs.types import job_run_result
@@ -34,29 +36,120 @@ from core.platform import models
 
 import apache_beam as beam
 import result
-from typing import Callable, Dict, Iterable, List, Optional, Tuple, Union, cast
+from typing import (
+    Callable,
+    Dict,
+    Iterable,
+    List,
+    Optional,
+    Set,
+    Tuple,
+    Type,
+    TypeVar,
+    Union,
+    cast,
+)
 
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import (
+        base_models,
         datastore_services,
         opportunity_models,
         suggestion_models,
         topic_models,
+        user_models,
     )
 
-(opportunity_models, suggestion_models, topic_models) = (
-    models.Registry.import_models(
-        [models.Names.OPPORTUNITY, models.Names.SUGGESTION, models.Names.TOPIC]
-    )
+(
+    base_models,
+    opportunity_models,
+    suggestion_models,
+    topic_models,
+    user_models,
+) = models.Registry.import_models(
+    [
+        models.Names.BASE_MODEL,
+        models.Names.OPPORTUNITY,
+        models.Names.SUGGESTION,
+        models.Names.TOPIC,
+        models.Names.USER,
+    ]
 )
 
 datastore_services = models.Registry.import_datastore_services()
+
+StatsModelType = TypeVar(
+    'StatsModelType',
+    suggestion_models.TranslationContributionStatsModel,
+    suggestion_models.TranslationReviewStatsModel,
+    suggestion_models.QuestionContributionStatsModel,
+    suggestion_models.QuestionReviewStatsModel,
+)
+
+
+# TODO(#15613): Here we use MyPy ignore because Apache Beam lacks type hints.
+class GetTranslationSuggestionsWithTopic(beam.PTransform):  # type: ignore[misc]
+    """Returns the translation suggestions whose target belongs to a topic, i.e.
+    the ones that GenerateContributionStatsJob generates stats for.
+    """
+
+    def expand(
+        self,
+        suggestions: beam.PCollection[suggestion_models.GeneralSuggestionModel],
+    ) -> beam.PCollection[suggestion_models.GeneralSuggestionModel]:
+        """Filters the translation suggestions whose target belongs to a topic.
+
+        Args:
+            suggestions: PCollection[GeneralSuggestionModel]. The suggestion
+                models, of any suggestion type.
+
+        Returns:
+            PCollection[GeneralSuggestionModel]. The translation suggestion
+            models whose target belongs to a topic.
+        """
+        suggestions_by_target = (
+            suggestions
+            | 'Filter translation suggestions'
+            >> beam.Filter(
+                lambda m: (
+                    m.suggestion_type
+                    == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
+                )
+            )
+            | 'Key translation suggestions by target'
+            >> beam.Map(lambda m: ('%s.%s' % (m.target_type, m.target_id), m))
+        )
+        topic_ids_by_target = (
+            suggestions.pipeline
+            | 'Get topics of translation targets'
+            >> suggestion_stats_computation_jobs.GetTopicIdsOfTranslationTargets()
+        )
+        return (
+            {
+                'suggestions': suggestions_by_target,
+                'topic_id': topic_ids_by_target,
+            }
+            | 'Merge translation suggestions and topics' >> beam.CoGroupByKey()
+            | 'Filter translation targets with a topic'
+            >> beam.Filter(
+                lambda target_and_data: len(target_and_data[1]['topic_id']) > 0
+            )
+            | 'Extract translation suggestions'
+            >> beam.FlatMap(
+                lambda target_and_data: target_and_data[1]['suggestions']
+            )
+        )
 
 
 class GenerateContributorAdminStatsJob(base_jobs.JobBase):
     """Job that populates model with stats used in contributor admin
     dashboard
+
+    Always run GenerateContributionStatsJob just before running this job or
+    AuditGenerateContributorAdminStatsJob. It deletes the stats of topics that
+    no longer exist. If it is not run first, this job fails when all the stats
+    of a reviewer are for deleted topics.
     """
 
     DATASTORE_UPDATES_ALLOWED = True
@@ -79,67 +172,24 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             )
         )
 
-        translation_suggestions = (
-            general_suggestions_models
-            | 'Filter translation suggestions'
-            >> beam.Filter(
-                lambda m: (
-                    m.suggestion_type
-                    == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
-                )
-            )
-            | 'Group submitted translation suggestions by target'
-            >> (beam.GroupBy(lambda m: m.target_id))
-        )
-
-        exp_opportunities = (
-            self.pipeline
-            | 'Get all non-deleted exp opportunity models'
-            >> ndb_io.GetModels(
-                opportunity_models.ExplorationOpportunitySummaryModel.get_all(
-                    include_deleted=False
-                )
-            )
-            | 'Transform to exp opportunity domain object'
-            >> beam.Map(
-                opportunity_services.get_exploration_opportunity_summary_from_model
-            )
-            | 'Group exp opportunity by ID' >> beam.GroupBy(lambda m: m.id)
-        )
-
-        exp_opportunity_to_submitted_suggestions = (
-            {
-                'suggestion': translation_suggestions,
-                'opportunity': exp_opportunities,
-            }
-            | 'Merge translation suggestion objects' >> beam.CoGroupByKey()
-            | 'Get rid of key of submitted translation objects' >> beam.Values()  # pylint: disable=no-value-for-parameter
-        )
-
         shortlisted_translation_suggestions = (
-            exp_opportunity_to_submitted_suggestions
-            | 'Filter valid translation suggestions'
-            >> beam.Filter(
-                lambda grouped_data: (
-                    len(grouped_data['opportunity']) > 0
-                    and len(grouped_data['suggestion']) > 0
-                )
-            )
-            | 'Extract translation suggestions only'
-            >> beam.Map(lambda grouped_data: grouped_data['suggestion'])
-            | 'Extract and fully flatten t suggestions'
-            >> beam.FlatMap(lambda grouped_data: list(grouped_data[0]))
+            general_suggestions_models
+            | 'Get translation suggestions with a topic'
+            >> GetTranslationSuggestionsWithTopic()
         )
 
-        translation_general_suggestions_stats = (
+        translation_general_suggestions = (
             shortlisted_translation_suggestions
             | 'Group by language and user'
             >> beam.Map(
-                lambda stats: ((stats.language_code, stats.author_id), stats)
+                lambda suggestion: (
+                    (suggestion.language_code, suggestion.author_id),
+                    suggestion,
+                )
             )
         )
 
-        question_suggestions = (
+        question_suggestions_grouped_by_skill_id = (
             general_suggestions_models
             | 'Filter question suggestions'
             >> beam.Filter(
@@ -151,7 +201,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             >> (beam.GroupBy(lambda m: m.target_id))
         )
 
-        skill_opportunities = (
+        skill_opportunities_by_id = (
             self.pipeline
             | 'Get all non-deleted skill opportunity models'
             >> (
@@ -168,8 +218,8 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
         skill_opportunity_to_submitted_suggestions = (
             {
-                'suggestion': question_suggestions,
-                'opportunity': skill_opportunities,
+                'suggestion': question_suggestions_grouped_by_skill_id,
+                'opportunity': skill_opportunities_by_id,
             }
             | 'Merge submitted question objects' >> beam.CoGroupByKey()
             | 'Get rid of key of submitted question objects' >> beam.Values()  # pylint: disable=no-value-for-parameter
@@ -190,10 +240,10 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             >> beam.FlatMap(lambda grouped_data: list(grouped_data[0]))
         )
 
-        question_general_suggestions_stats = (
+        question_general_suggestions = (
             shortlisted_question_suggestions
             | 'Group by user'
-            >> beam.Map(lambda stats: (stats.author_id, stats))
+            >> beam.Map(lambda suggestion: (suggestion.author_id, suggestion))
         )
 
         translation_contribution_stats = (
@@ -256,10 +306,13 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             >> beam.Map(lambda stats: (stats.reviewer_user_id, stats))
         )
 
-        translation_submitter_total_stats_model_results = (
+        # The results are kept together with the ID of the total stats model
+        # that they belong to, so that the totals whose generation failed are
+        # not treated as stale below.
+        translation_submitter_total_stats_ids_and_results = (
             {
                 'translation_contribution_stats': translation_contribution_stats,
-                'translation_general_suggestions_stats': translation_general_suggestions_stats,
+                'translation_general_suggestions': translation_general_suggestions,
             }
             | 'Merge Translation models' >> beam.CoGroupByKey()
             | 'Filter valid translation cases'
@@ -271,27 +324,31 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             | 'Transform translation contribution stats'
             >> beam.MapTuple(
                 lambda key, value: (
+                    '%s.%s' % key,
                     self.transform_translation_contribution_stats(
                         key,
                         value['translation_contribution_stats'],
-                        value['translation_general_suggestions_stats'],
-                    )
+                        value['translation_general_suggestions'],
+                    ),
                 )
             )
             | 'Filter total translation contribution stats'
-            >> beam.Filter(lambda res: res is not None)
+            >> beam.Filter(lambda id_and_result: id_and_result[1] is not None)
         )
 
         translation_submitter_total_stats_models = (
-            translation_submitter_total_stats_model_results
+            translation_submitter_total_stats_ids_and_results
             | 'Filter translation contribution ok results'
-            >> beam.Filter(lambda res: res.is_ok())
+            >> beam.Filter(lambda id_and_result: id_and_result[1].is_ok())
             | 'Unpack translation contribution result'
-            >> beam.Map(lambda res: res.unwrap())
+            >> beam.Map(lambda id_and_result: id_and_result[1].unwrap())
         )
 
         translation_submitter_error_job_run_results = (
-            translation_submitter_total_stats_model_results
+            translation_submitter_total_stats_ids_and_results
+            # Pylint disable is needed because pylint is not able to correctly
+            # detect that the value is passed through the pipe.
+            | 'Remove translation contribution IDs' >> beam.Values()  # pylint: disable=no-value-for-parameter
             | 'Filter translation contribution err results'
             >> beam.Filter(lambda res: res.is_err())
             | 'Transform translation contribution error to job run result'
@@ -304,12 +361,14 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             >> beam.GroupByKey()
             | 'Transform translation reviewer stats'
             >> beam.MapTuple(self.transform_translation_review_stats)
+            | 'Filter total translation reviewer stats'
+            >> beam.Filter(lambda model: model is not None)
         )
 
-        question_submitter_total_stats_model_results = (
+        question_submitter_total_stats_ids_and_results = (
             {
                 'question_contribution_stats': question_contribution_stats,
-                'question_general_suggestions_stats': question_general_suggestions_stats,
+                'question_general_suggestions': question_general_suggestions,
             }
             | 'Merge Question models' >> beam.CoGroupByKey()
             | 'Filter valid question cases'
@@ -320,26 +379,32 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             )
             | 'Transform question contribution stats'
             >> beam.MapTuple(
-                lambda key, value: self.transform_question_contribution_stats(
+                lambda key, value: (
                     key,
-                    value['question_contribution_stats'],
-                    value['question_general_suggestions_stats'],
+                    self.transform_question_contribution_stats(
+                        key,
+                        value['question_contribution_stats'],
+                        value['question_general_suggestions'],
+                    ),
                 )
             )
             | 'Filter total question contribution stats'
-            >> beam.Filter(lambda res: res is not None)
+            >> beam.Filter(lambda id_and_result: id_and_result[1] is not None)
         )
 
         question_submitter_total_stats_models = (
-            question_submitter_total_stats_model_results
+            question_submitter_total_stats_ids_and_results
             | 'Filter question contribution ok result'
-            >> beam.Filter(lambda res: res.is_ok())
+            >> beam.Filter(lambda id_and_result: id_and_result[1].is_ok())
             | 'Unpack question contribution result'
-            >> beam.Map(lambda res: res.unwrap())
+            >> beam.Map(lambda id_and_result: id_and_result[1].unwrap())
         )
 
         question_submitter_error_job_run_results = (
-            question_submitter_total_stats_model_results
+            question_submitter_total_stats_ids_and_results
+            # Pylint disable is needed because pylint is not able to correctly
+            # detect that the value is passed through the pipe.
+            | 'Remove question contribution IDs' >> beam.Values()  # pylint: disable=no-value-for-parameter
             | 'Filter question contribution err results'
             >> beam.Filter(lambda res: res.is_err())
             | 'Transform question contribution error to job run result'
@@ -352,9 +417,112 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             >> beam.GroupByKey()
             | 'Transform question reviewer stats'
             >> beam.MapTuple(self.transform_question_review_stats)
+            | 'Filter total question reviewer stats'
+            >> beam.Filter(lambda model: model is not None)
+        )
+
+        # Total stats models that already exist in the datastore but were not
+        # regenerated above are stale, e.g. the totals of a contributor whose
+        # only stats were for a topic that has since been deleted. They are
+        # removed so that the totals only reflect the current stats, in the
+        # same way as GenerateContributionStatsJob removes the stale stats.
+        stale_translation_submitter_total_stats_models = self._get_stale_total_stats_models(
+            suggestion_models.TranslationSubmitterTotalContributionStatsModel,
+            translation_submitter_total_stats_models,
+            translation_submitter_total_stats_ids_and_results,
+            'translation submitter',
+        )
+        stale_translation_reviewer_total_stats_models = self._get_stale_total_stats_models(
+            suggestion_models.TranslationReviewerTotalContributionStatsModel,
+            translation_reviewer_total_stats_models,
+            None,
+            'translation reviewer',
+        )
+        stale_question_submitter_total_stats_models = (
+            self._get_stale_total_stats_models(
+                suggestion_models.QuestionSubmitterTotalContributionStatsModel,
+                question_submitter_total_stats_models,
+                question_submitter_total_stats_ids_and_results,
+                'question submitter',
+            )
+        )
+        not_regenerated_question_reviewer_total_stats_models = (
+            self._get_stale_total_stats_models(
+                suggestion_models.QuestionReviewerTotalContributionStatsModel,
+                question_reviewer_total_stats_models,
+                None,
+                'question reviewer',
+            )
+            # A total with no reviews is created when a user is given question
+            # review rights, so that they are listed on the contributor admin
+            # dashboard before their first review. It is not stale, although
+            # there are no stats that it could be regenerated from.
+            | 'Keep totals of question reviewers without any reviews'
+            >> beam.Filter(lambda model: model.reviewed_questions_count > 0)
+        )
+        # The contributor admin dashboard only lists the question reviewers that
+        # have a total. So, the total of a user who can still review questions
+        # is reset to zero instead of being removed.
+        question_reviewer_ids = (
+            self.pipeline
+            | 'Get contribution rights of users'
+            >> ndb_io.GetModels(
+                user_models.UserContributionRightsModel.get_all(
+                    include_deleted=False
+                )
+            )
+            | 'Filter users who can review questions'
+            >> beam.Filter(lambda model: model.can_review_questions)
+            | 'Get IDs of question reviewers'
+            >> beam.Map(lambda model: model.id)
+            | 'Combine question reviewer IDs' >> beam.combiners.ToSet()
+        )
+        stale_question_reviewer_total_stats_models = (
+            not_regenerated_question_reviewer_total_stats_models
+            | 'Filter totals of users who cannot review questions'
+            >> beam.Filter(
+                lambda model, reviewer_ids: model.id not in reviewer_ids,
+                beam.pvalue.AsSingleton(question_reviewer_ids),
+            )
+        )
+        reset_question_reviewer_total_stats_models = (
+            not_regenerated_question_reviewer_total_stats_models
+            | 'Filter totals of users who can still review questions'
+            >> beam.Filter(
+                lambda model, reviewer_ids: model.id in reviewer_ids,
+                beam.pvalue.AsSingleton(question_reviewer_ids),
+            )
+            | 'Reset question reviewer totals'
+            >> beam.Map(self._reset_question_reviewer_total_stats)
         )
 
         if self.DATASTORE_UPDATES_ALLOWED:
+            for stale_models, stats_name in (
+                (
+                    stale_translation_submitter_total_stats_models,
+                    'translation submitter',
+                ),
+                (
+                    stale_translation_reviewer_total_stats_models,
+                    'translation reviewer',
+                ),
+                (
+                    stale_question_submitter_total_stats_models,
+                    'question submitter',
+                ),
+                (
+                    stale_question_reviewer_total_stats_models,
+                    'question reviewer',
+                ),
+            ):
+                unused_delete_result = (
+                    stale_models
+                    | 'Get keys of stale %s total stats models' % stats_name
+                    >> beam.Map(lambda model: model.key)
+                    | 'Delete stale %s total stats models' % stats_name
+                    >> ndb_io.DeleteModels()
+                )
+
             unused_translation_submitter_put_results = (
                 translation_submitter_total_stats_models
                 | 'Put TranslationSubmitterTotalContributionStatsModel models'
@@ -376,6 +544,12 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             unused_question_reviewer_put_results = (
                 question_reviewer_total_stats_models
                 | 'Put QuestionReviewerTotalContributionStatsModel models'
+                >> ndb_io.PutModels()
+            )
+
+            unused_question_reviewer_reset_results = (
+                reset_question_reviewer_total_stats_models
+                | 'Put reset QuestionReviewerTotalContributionStatsModel models'
                 >> ndb_io.PutModels()
             )
 
@@ -419,6 +593,42 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             )
         )
 
+        reset_question_reviewer_models_job_run_results = (
+            reset_question_reviewer_total_stats_models
+            | 'Create reset question reviewer job run result'
+            >> (
+                job_result_transforms.CountObjectsToJobRunResult(
+                    'Reset Question Reviewer Models'
+                )
+            )
+        )
+
+        stale_models_job_run_results = [
+            stale_models
+            | 'Create stale %s job run result' % stats_name
+            >> job_result_transforms.CountObjectsToJobRunResult(
+                'Stale %s Models' % stats_name.title()
+            )
+            for stale_models, stats_name in (
+                (
+                    stale_translation_submitter_total_stats_models,
+                    'translation submitter',
+                ),
+                (
+                    stale_translation_reviewer_total_stats_models,
+                    'translation reviewer',
+                ),
+                (
+                    stale_question_submitter_total_stats_models,
+                    'question submitter',
+                ),
+                (
+                    stale_question_reviewer_total_stats_models,
+                    'question reviewer',
+                ),
+            )
+        ]
+
         return (
             translation_submitter_models_job_run_results,
             translation_reviewer_models_job_run_results,
@@ -426,7 +636,111 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             question_reviewer_models_job_run_results,
             translation_submitter_error_job_run_results,
             question_submitter_error_job_run_results,
+            reset_question_reviewer_models_job_run_results,
+            *stale_models_job_run_results,
         ) | 'Merge job run results' >> beam.Flatten()
+
+    @staticmethod
+    def _reset_question_reviewer_total_stats(
+        model: suggestion_models.QuestionReviewerTotalContributionStatsModel,
+    ) -> suggestion_models.QuestionReviewerTotalContributionStatsModel:
+        """Returns a copy of the given question reviewer total with no reviews.
+
+        The contribution dates are kept. The first date is replaced when the
+        user reviews their next question.
+
+        Args:
+            model: QuestionReviewerTotalContributionStatsModel. The total stats
+                model to reset.
+
+        Returns:
+            QuestionReviewerTotalContributionStatsModel. The reset model.
+        """
+        reset_model = job_utils.clone_model(
+            model,
+            topic_ids_with_question_reviews=[],
+            reviewed_questions_count=0,
+            accepted_questions_count=0,
+            accepted_questions_with_reviewer_edits_count=0,
+            rejected_questions_count=0,
+        )
+        reset_model.update_timestamps()
+        return reset_model
+
+    def _get_stale_total_stats_models(
+        self,
+        model_class: Type[base_models.BaseModel],
+        regenerated_models: beam.PCollection[base_models.BaseModel],
+        ids_and_results: Optional[
+            beam.PCollection[
+                Tuple[str, result.Result[base_models.BaseModel, str]]
+            ]
+        ],
+        stats_name: str,
+    ) -> beam.PCollection[base_models.BaseModel]:
+        """Returns the existing total stats models that were not regenerated.
+
+        A total stats model is regenerated only if its contributor has stats
+        for at least one topic that still exists. Any existing total stats
+        model with an ID that was not regenerated is therefore stale and
+        should be removed. Total stats models whose generation failed are
+        never treated as stale, so that an error does not cause valid totals
+        to be deleted.
+
+        Args:
+            model_class: Type[BaseModel]. The class of the total stats models.
+            regenerated_models: PCollection[BaseModel]. The total stats models
+                regenerated by this job.
+            ids_and_results: PCollection|None. The IDs of the total stats
+                models and the results of generating them, or None if their
+                generation cannot fail with an error result.
+            stats_name: str. A human-readable name for the stats, used to keep
+                the labels of the pipeline steps unique.
+
+        Returns:
+            PCollection[BaseModel]. The existing total stats models that are
+            stale.
+        """
+        model_ids_to_keep = [
+            regenerated_models
+            | 'Get IDs of regenerated %s total stats models' % stats_name
+            >> beam.Map(lambda model: model.id)
+        ]
+        if ids_and_results is not None:
+            model_ids_to_keep.append(
+                ids_and_results
+                | 'Filter %s total stats that failed' % stats_name
+                >> beam.Filter(lambda id_and_result: id_and_result[1].is_err())
+                # Pylint disable is needed because pylint is not able to
+                # correctly detect that the value is passed through the pipe.
+                | 'Get IDs of failed %s total stats' % stats_name >> beam.Keys()  # pylint: disable=no-value-for-parameter
+            )
+        existing_models_by_id = (
+            self.pipeline
+            | 'Get existing %s total stats models' % stats_name
+            >> ndb_io.GetModels(model_class.get_all(include_deleted=False))
+            | 'Key existing %s total stats models by ID' % stats_name
+            >> beam.Map(lambda model: (model.id, model))
+        )
+        keyed_model_ids_to_keep = (
+            model_ids_to_keep
+            | 'Merge IDs of %s total stats to keep' % stats_name
+            >> beam.Flatten()
+            | 'Key %s total stats to keep by ID' % stats_name
+            >> beam.Map(lambda model_id: (model_id, None))
+        )
+        return (
+            {'existing': existing_models_by_id, 'keep': keyed_model_ids_to_keep}
+            | 'Group %s total stats models by ID' % stats_name
+            >> beam.CoGroupByKey()
+            | 'Keep %s total stats models that were not regenerated'
+            % stats_name
+            >> beam.Filter(
+                lambda id_and_models: len(id_and_models[1]['keep']) == 0
+            )
+            | 'Get stale %s total stats models' % stats_name
+            >> beam.FlatMap(lambda id_and_models: id_and_models[1]['existing'])
+        )
 
     @staticmethod
     def transform_translation_contribution_stats(
@@ -434,7 +748,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         translation_contribution_stats: Iterable[
             suggestion_models.TranslationContributionStatsModel
         ],
-        translation_general_suggestions_stats: Iterable[
+        translation_general_suggestions: Iterable[
             suggestion_models.GeneralSuggestionModel
         ],
     ) -> Optional[
@@ -452,11 +766,11 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 Tuple of (language_code, contributor_user_id).
             translation_contribution_stats:
                 Iterable[suggestion_models.TranslationContributionStatsModel].
-                TranslationReviewStatsModel grouped by
+                TranslationContributionStatsModel grouped by
                 (language_code, contributor_user_id).
-            translation_general_suggestions_stats:
+            translation_general_suggestions:
                 Iterable[suggestion_models.GeneralSuggestionModel].
-                TranslationReviewStatsModel grouped by
+                GeneralSuggestionModel grouped by
                 (language_code, author_id).
 
         Returns:
@@ -472,19 +786,17 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             return None
 
         by_created_on = lambda m: m.created_on
-        translation_general_suggestions_sorted_stats = sorted(
-            translation_general_suggestions_stats, key=by_created_on
+        sorted_translation_general_suggestions = sorted(
+            translation_general_suggestions, key=by_created_on
         )
 
         translation_contribution_stats = list(translation_contribution_stats)
-        general_suggestion_stats = list(
-            translation_general_suggestions_sorted_stats
-        )
+        general_suggestion_models = list(sorted_translation_general_suggestions)
         recent_review_outcomes = []
 
         counts = {'accepted': 0, 'accepted_with_edits': 0, 'rejected': 0}
 
-        for v in general_suggestion_stats:
+        for v in general_suggestion_models:
             if v.status == 'accepted' and v.edited_by_reviewer is False:
                 recent_review_outcomes.append('accepted')
             elif v.status == 'accepted' and v.edited_by_reviewer is True:
@@ -507,12 +819,11 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
         entity_id = '%s.%s' % (language_code, contributor_user_id)
 
-        for stat in translation_contribution_stats:
-            if GenerateContributorAdminStatsJob.not_validate_topic(
-                stat.topic_id
-            ):
-                translation_contribution_stats.remove(stat)
-
+        translation_contribution_stats = (
+            GenerateContributorAdminStatsJob.get_stats_with_valid_topics(
+                translation_contribution_stats
+            )
+        )
         if len(translation_contribution_stats) == 0:
             # No need to generate total contribution stats if there is no valid stats model.
             return None
@@ -557,14 +868,12 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
             # Weights of overall_accuracy as documented in
             # https://docs.google.com/document/d/19lCEYQUgV7_DwIK_0rz3zslRHX2qKOHn-t9Twpi0qu0/edit.
-            overall_accuracy = round(
-                (accepted_translations_count / submitted_translations_count)
-                * (100),
-                2,
+            overall_accuracy = suggestion_services.get_overall_accuracy(
+                accepted_translations_count, submitted_translations_count
             )
 
             with datastore_services.get_ndb_context():
-                translation_submit_stats_models = suggestion_models.TranslationSubmitterTotalContributionStatsModel(  # pylint: disable=line-too-long
+                translation_submitter_total_stats_model = suggestion_models.TranslationSubmitterTotalContributionStatsModel(  # pylint: disable=line-too-long
                     id=entity_id,
                     language_code=language_code,
                     contributor_id=contributor_user_id,
@@ -590,8 +899,8 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                     first_contribution_date=first_contribution_date,
                     last_contribution_date=last_contribution_date,
                 )
-                translation_submit_stats_models.update_timestamps()
-                return result.Ok(translation_submit_stats_models)
+                translation_submitter_total_stats_model.update_timestamps()
+                return result.Ok(translation_submitter_total_stats_model)
         except Exception as e:
             return result.Err(
                 'Unable to create total translation contribution stats for '
@@ -605,7 +914,9 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         translation_reviewer_stats: Iterable[
             suggestion_models.TranslationReviewStatsModel
         ],
-    ) -> suggestion_models.TranslationReviewerTotalContributionStatsModel:
+    ) -> Optional[
+        suggestion_models.TranslationReviewerTotalContributionStatsModel
+    ]:
         """Transforms TranslationReviewStatsModel to
         TranslationReviewerTotalContributionStatsModel.
 
@@ -618,21 +929,22 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 (language_code, reviewer_user_id).
 
         Returns:
-            suggestion_models
-            .TranslationReviewerTotalContributionStatsModel.
-            New TranslationReviewerTotalContributionStatsModel model.
+            TranslationReviewerTotalContributionStatsModel|None. The new
+            TranslationReviewerTotalContributionStatsModel, or None if the
+            reviewer is deleted.
         """
-
-        translation_reviewer_stats = list(translation_reviewer_stats)
-
         language_code, reviewer_user_id = keys
+        if reviewer_user_id[:4] == 'pid_':
+            # No need to generate total review stats if user is deleted.
+            return None
+
         entity_id = '%s.%s' % (language_code, reviewer_user_id)
 
-        for stat in translation_reviewer_stats:
-            if GenerateContributorAdminStatsJob.not_validate_topic(
-                stat.topic_id
-            ):
-                translation_reviewer_stats.remove(stat)
+        translation_reviewer_stats = (
+            GenerateContributorAdminStatsJob.get_stats_with_valid_topics(
+                translation_reviewer_stats
+            )
+        )
 
         topic_ids = [v.topic_id for v in translation_reviewer_stats]
         reviewed_translations_count = sum(
@@ -660,7 +972,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         )
 
         with datastore_services.get_ndb_context():
-            translation_review_stats_models = suggestion_models.TranslationReviewerTotalContributionStatsModel(  # pylint: disable=line-too-long
+            translation_reviewer_total_stats_model = suggestion_models.TranslationReviewerTotalContributionStatsModel(  # pylint: disable=line-too-long
                 id=entity_id,
                 language_code=language_code,
                 contributor_id=reviewer_user_id,
@@ -677,8 +989,8 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 first_contribution_date=first_contribution_date,
                 last_contribution_date=last_contribution_date,
             )
-            translation_review_stats_models.update_timestamps()
-            return translation_review_stats_models
+            translation_reviewer_total_stats_model.update_timestamps()
+            return translation_reviewer_total_stats_model
 
     @staticmethod
     def transform_question_contribution_stats(
@@ -686,7 +998,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         question_contribution_stats: Iterable[
             suggestion_models.QuestionContributionStatsModel
         ],
-        question_general_suggestions_stats: Iterable[
+        question_general_suggestions: Iterable[
             suggestion_models.GeneralSuggestionModel
         ],
     ) -> Optional[
@@ -703,7 +1015,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 Iterable[suggestion_models.QuestionContributionStatsModel].
                 QuestionContributionStatsModel grouped by
                 contributor_user_id.
-            question_general_suggestions_stats:
+            question_general_suggestions:
                 Iterable[suggestion_models.GeneralSuggestionModel].
                 GeneralSuggestionModel grouped by author_id.
 
@@ -719,20 +1031,18 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
             return None
 
         by_created_on = lambda m: m.created_on
-        question_general_suggestions_sorted_stats = sorted(
-            question_general_suggestions_stats, key=by_created_on
+        sorted_question_general_suggestions = sorted(
+            question_general_suggestions, key=by_created_on
         )
 
         question_contribution_stats = list(question_contribution_stats)
-        general_suggestion_stats = list(
-            question_general_suggestions_sorted_stats
-        )
+        general_suggestion_models = list(sorted_question_general_suggestions)
         recent_review_outcomes = []
         rejected_questions_count = 0
 
         counts = {'accepted': 0, 'accepted_with_edits': 0, 'rejected': 0}
 
-        for v in general_suggestion_stats:
+        for v in general_suggestion_models:
             if v.status == 'accepted' and v.edited_by_reviewer is False:
                 recent_review_outcomes.append('accepted')
             elif v.status == 'accepted' and v.edited_by_reviewer is True:
@@ -756,12 +1066,11 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
         entity_id = contributor_user_id
 
-        for stat in question_contribution_stats:
-            if GenerateContributorAdminStatsJob.not_validate_topic(
-                stat.topic_id
-            ):
-                question_contribution_stats.remove(stat)
-
+        question_contribution_stats = (
+            GenerateContributorAdminStatsJob.get_stats_with_valid_topics(
+                question_contribution_stats
+            )
+        )
         if len(question_contribution_stats) == 0:
             # No need to generate total contribution stats if there is no valid stats model.
             return None
@@ -794,12 +1103,12 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
 
             # Weights of overall_accuracy as documented in
             # https://docs.google.com/document/d/19lCEYQUgV7_DwIK_0rz3zslRHX2qKOHn-t9Twpi0qu0/edit.
-            overall_accuracy = round(
-                accepted_questions_count / submitted_questions_count * 100, 2
+            overall_accuracy = suggestion_services.get_overall_accuracy(
+                accepted_questions_count, submitted_questions_count
             )
 
             with datastore_services.get_ndb_context():
-                question_submit_stats_models = suggestion_models.QuestionSubmitterTotalContributionStatsModel(  # pylint: disable=line-too-long
+                question_submitter_total_stats_model = suggestion_models.QuestionSubmitterTotalContributionStatsModel(  # pylint: disable=line-too-long
                     id=entity_id,
                     contributor_id=contributor_user_id,
                     topic_ids_with_question_submissions=topic_ids,
@@ -815,8 +1124,8 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                     first_contribution_date=first_contribution_date,
                     last_contribution_date=last_contribution_date,
                 )
-                question_submit_stats_models.update_timestamps()
-                return result.Ok(question_submit_stats_models)
+                question_submitter_total_stats_model.update_timestamps()
+                return result.Ok(question_submitter_total_stats_model)
         except Exception as e:
             return result.Err(
                 'Unable to create total question contribution stats for '
@@ -829,7 +1138,9 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         question_reviewer_stats: Iterable[
             suggestion_models.QuestionReviewStatsModel
         ],
-    ) -> suggestion_models.QuestionReviewerTotalContributionStatsModel:
+    ) -> Optional[
+        suggestion_models.QuestionReviewerTotalContributionStatsModel
+    ]:
         """Transforms QuestionReviewStatsModel to
         QuestionReviewerTotalContributionStatsModel.
 
@@ -841,12 +1152,21 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                 reviewer_user_id.
 
         Returns:
-            suggestion_models.QuestionReviewerTotalContributionStatsModel.
-            New QuestionReviewerTotalContributionStatsModel model.
+            QuestionReviewerTotalContributionStatsModel|None. The new
+            QuestionReviewerTotalContributionStatsModel, or None if the
+            reviewer is deleted.
         """
+        if reviewer_user_id[:4] == 'pid_':
+            # No need to generate total review stats if user is deleted.
+            return None
 
-        question_reviewer_stats = list(question_reviewer_stats)
         entity_id = reviewer_user_id
+
+        question_reviewer_stats = (
+            GenerateContributorAdminStatsJob.get_stats_with_valid_topics(
+                question_reviewer_stats
+            )
+        )
 
         topic_ids = [v.topic_id for v in question_reviewer_stats]
         reviewed_questions_count = sum(
@@ -870,7 +1190,7 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
         )
 
         with datastore_services.get_ndb_context():
-            question_review_stats_models = (
+            question_reviewer_total_stats_model = (
                 suggestion_models.QuestionReviewerTotalContributionStatsModel(  # pylint: disable=line-too-long
                     id=entity_id,
                     contributor_id=reviewer_user_id,
@@ -885,8 +1205,28 @@ class GenerateContributorAdminStatsJob(base_jobs.JobBase):
                     last_contribution_date=last_contribution_date,
                 )
             )
-            question_review_stats_models.update_timestamps()
-            return question_review_stats_models
+            question_reviewer_total_stats_model.update_timestamps()
+            return question_reviewer_total_stats_model
+
+    @staticmethod
+    def get_stats_with_valid_topics(
+        stats_models: Iterable[StatsModelType],
+    ) -> List[StatsModelType]:
+        """Returns the stats models whose topic exists.
+
+        Args:
+            stats_models: Iterable[StatsModelType]. The stats models to filter.
+
+        Returns:
+            List[StatsModelType]. The stats models whose topic exists.
+        """
+        return [
+            stats_model
+            for stats_model in stats_models
+            if not GenerateContributorAdminStatsJob.not_validate_topic(
+                stats_model.topic_id
+            )
+        ]
 
     @staticmethod
     def not_validate_topic(topic_id: str) -> bool:
@@ -944,7 +1284,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
             )
         )
 
-        translation_general_suggestions_stats = (
+        translation_general_suggestions = (
             general_suggestions_models
             | 'Filter reviewed translate suggestions'
             >> beam.Filter(
@@ -955,11 +1295,14 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
             )
             | 'Group by language and user'
             >> beam.Map(
-                lambda stats: ((stats.language_code, stats.author_id), stats)
+                lambda suggestion: (
+                    (suggestion.language_code, suggestion.author_id),
+                    suggestion,
+                )
             )
         )
 
-        question_general_suggestions_stats = (
+        question_general_suggestions = (
             general_suggestions_models
             | 'Filter reviewed questions suggestions'
             >> beam.Filter(
@@ -968,7 +1311,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
                 )
             )
             | 'Group by user'
-            >> beam.Map(lambda stats: (stats.author_id, stats))
+            >> beam.Map(lambda suggestion: (suggestion.author_id, suggestion))
         )
 
         translation_contribution_stats = (
@@ -1005,14 +1348,14 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
         translation_suggestion_counts_and_logs = (
             {
                 'translation_contribution_stats': translation_contribution_stats,
-                'translation_general_suggestions_stats': translation_general_suggestions_stats,
+                'translation_general_suggestions': translation_general_suggestions,
             }
             | 'Merge Translation models' >> beam.CoGroupByKey()
             | 'Get translation suggestion count and logs'
             >> beam.MapTuple(
                 lambda key, value: self.log_translation_contribution(
                     value['translation_contribution_stats'],
-                    value['translation_general_suggestions_stats'],
+                    value['translation_general_suggestions'],
                 )
             )
             | 'Filter out None values from translation suggestion'
@@ -1045,14 +1388,14 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
         question_suggestion_counts_and_logs = (
             {
                 'question_contribution_stats': question_contribution_stats,
-                'question_general_suggestions_stats': question_general_suggestions_stats,
+                'question_general_suggestions': question_general_suggestions,
             }
             | 'Merge Question models' >> beam.CoGroupByKey()
             | 'Get question suggestion count and logs'
             >> beam.MapTuple(
                 lambda key, value: self.log_question_contribution(
                     value['question_contribution_stats'],
-                    value['question_general_suggestions_stats'],
+                    value['question_general_suggestions'],
                 )
             )
             | 'Filter out None values from question suggestion'
@@ -1094,7 +1437,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
         translation_contribution_stats: Iterable[
             suggestion_models.TranslationContributionStatsModel
         ],
-        translation_general_suggestions_stats: Iterable[
+        translation_general_suggestions: Iterable[
             suggestion_models.GeneralSuggestionModel
         ],
     ) -> Optional[Tuple[int, str]]:
@@ -1105,11 +1448,11 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
         Args:
             translation_contribution_stats:
                 Iterable[suggestion_models.TranslationContributionStatsModel].
-                TranslationReviewStatsModel grouped by
+                TranslationContributionStatsModel grouped by
                 (language_code, contributor_user_id).
-            translation_general_suggestions_stats:
+            translation_general_suggestions:
                 Iterable[suggestion_models.GeneralSuggestionModel].
-                TranslationReviewStatsModel grouped by
+                GeneralSuggestionModel grouped by
                 (language_code, author_id).
 
         Returns:
@@ -1129,7 +1472,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
             else:
                 valid_topic_ids_with_contribution_stats.append(stat.topic_id)
 
-        general_suggestion_models = list(translation_general_suggestions_stats)
+        general_suggestion_models = list(translation_general_suggestions)
 
         debug_logs = '<====TRANSLATION_CONTRIBUTION====>\n'
 
@@ -1249,7 +1592,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
         question_contribution_stats: Iterable[
             suggestion_models.QuestionContributionStatsModel
         ],
-        question_general_suggestions_stats: Iterable[
+        question_general_suggestions: Iterable[
             suggestion_models.GeneralSuggestionModel
         ],
     ) -> Optional[Tuple[int, str]]:
@@ -1262,7 +1605,7 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
                 Iterable[suggestion_models.QuestionContributionStatsModel].
                 QuestionContributionStatsModel grouped by
                 contributor_user_id.
-            question_general_suggestions_stats:
+            question_general_suggestions:
                 Iterable[suggestion_models.GeneralSuggestionModel].
                 GeneralSuggestionModel grouped by author_id.
 
@@ -1283,14 +1626,14 @@ class AuditAndLogIncorretDataInContributorAdminStatsJob(base_jobs.JobBase):
             else:
                 valid_topic_ids_with_contribution_stats.append(stat.topic_id)
 
-        general_suggestion_stats = list(question_general_suggestions_stats)
+        general_suggestion_models = list(question_general_suggestions)
 
         debug_logs = '<====QUESTION_CONTRIBUTION====>\n'
 
         logged_suggestions_count = 0
 
         with datastore_services.get_ndb_context():
-            for s in general_suggestion_stats:
+            for s in general_suggestion_models:
                 topic_assignments = list(
                     skill_services.get_all_topic_assignments_for_skill(
                         s.target_id
@@ -1380,56 +1723,10 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             )
         )
 
-        all_translation_suggestions_grouped_by_topic_id = (
-            general_suggestions_models
-            | 'Filter translation suggestions'
-            >> beam.Filter(
-                lambda m: (
-                    m.suggestion_type
-                    == feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT
-                )
-            )
-            | 'Group submitted translation suggestions by target'
-            >> (beam.GroupBy(lambda m: m.target_id))
-        )
-
-        exp_opportunities = (
-            self.pipeline
-            | 'Get all non-deleted exp opportunity models'
-            >> ndb_io.GetModels(
-                opportunity_models.ExplorationOpportunitySummaryModel.get_all(
-                    include_deleted=False
-                )
-            )
-            | 'Transform to exp opportunity domain object'
-            >> beam.Map(
-                opportunity_services.get_exploration_opportunity_summary_from_model
-            )
-            | 'Group exp opportunity by ID' >> beam.GroupBy(lambda m: m.id)
-        )
-
-        exp_opportunity_to_translation_suggestions = (
-            {
-                'suggestion': all_translation_suggestions_grouped_by_topic_id,
-                'opportunity': exp_opportunities,
-            }
-            | 'Merge translation suggestion objects' >> beam.CoGroupByKey()
-            | 'Get rid of key of submitted translation objects' >> beam.Values()  # pylint: disable=no-value-for-parameter
-        )
-
         translation_suggestions = (
-            exp_opportunity_to_translation_suggestions
-            | 'Filter valid translation suggestions'
-            >> beam.Filter(
-                lambda grouped_data: (
-                    len(grouped_data['opportunity']) > 0
-                    and len(grouped_data['suggestion']) > 0
-                )
-            )
-            | 'Extract translation suggestions only'
-            >> beam.Map(lambda grouped_data: grouped_data['suggestion'])
-            | 'Extract and fully flatten t suggestions'
-            >> beam.FlatMap(lambda grouped_data: list(grouped_data[0]))
+            general_suggestions_models
+            | 'Get translation suggestions with a topic'
+            >> GetTranslationSuggestionsWithTopic()
         )
 
         question_totals = (
@@ -1452,7 +1749,7 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             )
         )
 
-        all_question_suggestions_grouped_by_skill_id = (
+        question_suggestions_grouped_by_skill_id = (
             general_suggestions_models
             | 'Filter question suggestions'
             >> beam.Filter(
@@ -1464,7 +1761,7 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             >> (beam.GroupBy(lambda m: m.target_id))
         )
 
-        skill_opportunities = (
+        skill_opportunities_by_id = (
             self.pipeline
             | 'Get all non-deleted skill opportunity models'
             >> (
@@ -1481,8 +1778,8 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
 
         skill_opportunity_to_question_suggestions = (
             {
-                'suggestion': all_question_suggestions_grouped_by_skill_id,
-                'opportunity': skill_opportunities,
+                'suggestion': question_suggestions_grouped_by_skill_id,
+                'opportunity': skill_opportunities_by_id,
             }
             | 'Merge submitted question objects' >> beam.CoGroupByKey()
             | 'Get rid of key of submitted question objects' >> beam.Values()  # pylint: disable=no-value-for-parameter
@@ -1503,7 +1800,7 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             >> beam.FlatMap(lambda grouped_data: list(grouped_data[0]))
         )
 
-        topics_set = (
+        existing_topic_ids = (
             self.pipeline
             | 'Get Topics'
             >> ndb_io.GetModels(
@@ -1551,7 +1848,8 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                     ),
                     contrib_model_name='TranslationContributionStatsModel',
                     suggestion_model_name='Translation GeneralSuggestionModel',
-                )
+                ),
+                beam.pvalue.AsSingleton(existing_topic_ids),
             )
             | 'Filter non-none translation groups'
             >> beam.Filter(lambda r: r is not None)
@@ -1563,17 +1861,17 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             | 'Unwrap translation Ok (kv)' >> beam.Map(lambda r: r.unwrap())
         )
 
-        translation_validaion_results = (
+        translation_validation_results = (
             valid_translation_groups
             | 'Validate Translation Stats'
             >> beam.Map(
-                lambda kv, topics: self._validate_translation(
+                lambda kv, topic_ids: self._validate_translation(
                     kv[1]['total'][0],
                     kv[1]['contribs'],
                     kv[1]['suggestions'],
-                    topics,
+                    topic_ids,
                 ),
-                beam.pvalue.AsSingleton(topics_set),
+                beam.pvalue.AsSingleton(existing_topic_ids),
             )
         )
 
@@ -1594,7 +1892,8 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                     ),
                     contrib_model_name='QuestionContributionStatsModel',
                     suggestion_model_name='Question GeneralSuggestionModel',
-                )
+                ),
+                beam.pvalue.AsSingleton(existing_topic_ids),
             )
             | 'Filter non-none question groups'
             >> beam.Filter(lambda r: r is not None)
@@ -1606,23 +1905,23 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             | 'Unwrap questions Ok (kv)' >> beam.Map(lambda r: r.unwrap())
         )
 
-        question_validaion_results = (
+        question_validation_results = (
             valid_question_groups
             | 'Validate Question Stats'
             >> beam.Map(
-                lambda kv, topics: self._validate_question(
+                lambda kv, topic_ids: self._validate_question(
                     kv[1]['total'][0],
                     kv[1]['contribs'],
                     kv[1]['suggestions'],
-                    topics,
+                    topic_ids,
                 ),
-                beam.pvalue.AsSingleton(topics_set),
+                beam.pvalue.AsSingleton(existing_topic_ids),
             )
         )
 
         # Result aggregation as before.
-        success_translation_validaition_count_results = (
-            translation_validaion_results
+        success_translation_validation_count_results = (
+            translation_validation_results
             | 'Filter OK translations' >> beam.Filter(lambda res: res.is_ok())
             | 'Unwrap OK translations' >> beam.Map(lambda res: res.unwrap())
             | 'Count OK translations'
@@ -1659,13 +1958,13 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             >> (job_result_transforms.ResultsToJobRunResults())
         )
 
-        error_translation_validaition = (
-            translation_validaion_results
+        error_translation_validation = (
+            translation_validation_results
             | 'Filter ERR translations' >> beam.Filter(lambda res: res.is_err())
         )
 
-        error_translation_validaition_count_results = (
-            error_translation_validaition
+        error_translation_validation_count_results = (
+            error_translation_validation
             | 'Count ERR translations' >> beam.combiners.Count.Globally()
             | 'Filter ERR translations count > 0'
             >> beam.Filter(lambda x: x > 0)
@@ -1678,14 +1977,14 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             )
         )
 
-        error_translation_validaition_logs = (
-            error_translation_validaition
+        error_translation_validation_logs = (
+            error_translation_validation
             | 'Map ERR translations to logs'
             >> (job_result_transforms.ResultsToJobRunResults())
         )
 
-        success_question_validaition_count_results = (
-            question_validaion_results
+        success_question_validation_count_results = (
+            question_validation_results
             | 'Filter OK questions' >> beam.Filter(lambda res: res.is_ok())
             | 'Unwrap OK questions' >> beam.Map(lambda res: res.unwrap())
             | 'Count OK questions'
@@ -1721,13 +2020,13 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             >> (job_result_transforms.ResultsToJobRunResults())
         )
 
-        error_question_validaition = (
-            question_validaion_results
+        error_question_validation = (
+            question_validation_results
             | 'Filter ERR questions' >> beam.Filter(lambda res: res.is_err())
         )
 
-        error_question_validaition_count_results = (
-            error_question_validaition
+        error_question_validation_count_results = (
+            error_question_validation
             | 'Count ERR questions' >> beam.combiners.Count.Globally()
             | 'Filter ERR questions count > 0' >> beam.Filter(lambda x: x > 0)
             | 'Map ERR questions count'
@@ -1738,24 +2037,291 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
             )
         )
 
-        error_question_validaition_logs = (
-            error_question_validaition
+        error_question_validation_logs = (
+            error_question_validation
             | 'Map ERR questions to logs'
             >> (job_result_transforms.ResultsToJobRunResults())
         )
 
+        translation_reviewer_results = self._validate_reviewer_totals(
+            suggestion_models.TranslationReviewerTotalContributionStatsModel,
+            suggestion_models.TranslationReviewStatsModel,
+            'translation',
+            existing_topic_ids,
+        )
+        question_reviewer_results = self._validate_reviewer_totals(
+            suggestion_models.QuestionReviewerTotalContributionStatsModel,
+            suggestion_models.QuestionReviewStatsModel,
+            'question',
+            existing_topic_ids,
+        )
+
         return (
-            success_translation_validaition_count_results,
+            success_translation_validation_count_results,
             translation_groups_with_no_total_count_results,
             translation_groups_with_no_total_logs,
-            error_translation_validaition_count_results,
-            error_translation_validaition_logs,
-            success_question_validaition_count_results,
+            error_translation_validation_count_results,
+            error_translation_validation_logs,
+            success_question_validation_count_results,
             question_groups_with_no_total_count_results,
             question_groups_with_no_total_logs,
-            error_question_validaition_count_results,
-            error_question_validaition_logs,
+            error_question_validation_count_results,
+            error_question_validation_logs,
+            translation_reviewer_results,
+            question_reviewer_results,
         ) | 'Flatten all results' >> beam.Flatten()
+
+    def _validate_reviewer_totals(
+        self,
+        total_model_class: Union[
+            Type[
+                suggestion_models.TranslationReviewerTotalContributionStatsModel
+            ],
+            Type[suggestion_models.QuestionReviewerTotalContributionStatsModel],
+        ],
+        review_stats_model_class: Union[
+            Type[suggestion_models.TranslationReviewStatsModel],
+            Type[suggestion_models.QuestionReviewStatsModel],
+        ],
+        content_type: str,
+        existing_topic_ids: beam.PCollection[Set[str]],
+    ) -> beam.PCollection[job_run_result.JobRunResult]:
+        """Validates the total stats of reviewers against their review stats.
+
+        Args:
+            total_model_class: type(BaseModel). The class of the reviewer total
+                stats models.
+            review_stats_model_class: type(BaseModel). The class of the review
+                stats models that the totals are generated from.
+            content_type: str. The type of the reviewed content, i.e.
+                'translation' or 'question'.
+            existing_topic_ids: PCollection[set(str)]. The IDs of the topics
+                that exist.
+
+        Returns:
+            PCollection[JobRunResult]. The number of valid, missing and invalid
+            totals, and the details of the missing and invalid ones.
+        """
+        totals_by_id = (
+            self.pipeline
+            | 'Get %s reviewer totals' % content_type
+            >> ndb_io.GetModels(
+                total_model_class.get_all(include_deleted=False)
+            )
+            | 'Key %s reviewer totals by ID' % content_type
+            >> beam.Map(lambda total: (total.id, total))
+        )
+        review_stats_by_total_id = (
+            self.pipeline
+            | 'Get %s review stats' % content_type
+            >> ndb_io.GetModels(
+                review_stats_model_class.get_all(include_deleted=False)
+            )
+            | 'Key %s review stats by total ID' % content_type
+            >> beam.Map(
+                lambda stats_model: (
+                    (
+                        '%s.%s'
+                        % (
+                            stats_model.language_code,
+                            stats_model.reviewer_user_id,
+                        )
+                        if content_type == 'translation'
+                        else stats_model.reviewer_user_id
+                    ),
+                    stats_model,
+                )
+            )
+        )
+        statuses_and_messages = (
+            {'totals': totals_by_id, 'review_stats': review_stats_by_total_id}
+            | 'Group %s reviewer data' % content_type >> beam.CoGroupByKey()
+            | 'Validate %s reviewer totals' % content_type
+            >> beam.FlatMap(
+                lambda id_and_group, valid_topic_ids: (
+                    self._validate_reviewer_total(
+                        id_and_group[0],
+                        list(id_and_group[1]['totals']),
+                        list(id_and_group[1]['review_stats']),
+                        content_type,
+                        valid_topic_ids,
+                    )
+                ),
+                beam.pvalue.AsSingleton(existing_topic_ids),
+            )
+        )
+
+        models_name = '%s Reviewer Models' % content_type.title()
+        job_run_results = [
+            statuses_and_messages
+            | 'Filter valid %s reviewer totals' % content_type
+            >> beam.Filter(
+                lambda status_and_message: status_and_message[0] == 'Valid'
+            )
+            | 'Count valid %s reviewer totals' % content_type
+            >> job_result_transforms.CountObjectsToJobRunResult(
+                'Valid %s' % models_name
+            )
+        ]
+        for failed_status in ('Missing Total', 'Invalid Total'):
+            step_name = '%s %s reviewer' % (failed_status, content_type)
+            failures = (
+                statuses_and_messages
+                | 'Filter %s' % step_name
+                >> beam.Filter(
+                    lambda status_and_message, status: (
+                        status_and_message[0] == status
+                    ),
+                    failed_status,
+                )
+                | 'Convert %s to error' % step_name
+                >> beam.Map(
+                    lambda status_and_message: result.Err(status_and_message[1])
+                )
+            )
+            job_run_results.append(
+                failures
+                | 'Count %s' % step_name >> beam.combiners.Count.Globally()
+                | 'Filter %s count > 0' % step_name
+                >> beam.Filter(lambda count: count > 0)
+                | 'Map %s count' % step_name
+                >> beam.Map(
+                    lambda count, prefix: job_run_result.JobRunResult.as_stdout(
+                        '%s FAILED: %s' % (prefix, count)
+                    ),
+                    '%s %s' % (failed_status, models_name),
+                )
+            )
+            job_run_results.append(
+                failures
+                | 'Map %s to logs' % step_name
+                >> job_result_transforms.ResultsToJobRunResults()
+            )
+        return (
+            job_run_results
+            | 'Flatten %s reviewer results' % content_type >> beam.Flatten()
+        )
+
+    @staticmethod
+    def _validate_reviewer_total(
+        total_id: str,
+        totals: List[
+            Union[
+                suggestion_models.TranslationReviewerTotalContributionStatsModel,
+                suggestion_models.QuestionReviewerTotalContributionStatsModel,
+            ]
+        ],
+        review_stats: List[
+            Union[
+                suggestion_models.TranslationReviewStatsModel,
+                suggestion_models.QuestionReviewStatsModel,
+            ]
+        ],
+        content_type: str,
+        valid_topic_ids: Set[str],
+    ) -> List[Tuple[str, str]]:
+        """Validates the total stats of one reviewer, using the same rules as
+        GenerateContributorAdminStatsJob uses to generate them.
+
+        Args:
+            total_id: str. The ID of the reviewer total stats model.
+            totals: list(BaseModel). The total stats model with the given ID,
+                or an empty list if there is none.
+            review_stats: list(BaseModel). The review stats models of the
+                reviewer.
+            content_type: str. The type of the reviewed content, i.e.
+                'translation' or 'question'.
+            valid_topic_ids: set(str). The IDs of the topics that exist.
+
+        Returns:
+            list(tuple(str, str)). One item with the status of the total
+            ('Valid', 'Missing Total' or 'Invalid Total') and its details, or
+            an empty list if the reviewer does not need to be checked.
+        """
+        # The ID of a translation reviewer total starts with a language code.
+        if total_id.split('.')[-1][:4] == 'pid_':
+            # Skip the check for deleted users.
+            return []
+
+        valid_review_stats = [
+            stats_model
+            for stats_model in review_stats
+            if stats_model.topic_id in valid_topic_ids
+        ]
+        if not totals:
+            if not valid_review_stats:
+                return []
+            review_stats_ids = sorted(
+                str(stats_model.id) for stats_model in valid_review_stats
+            )
+            return [
+                (
+                    'Missing Total',
+                    'Missing %s reviewer total %s for review stats: %s'
+                    % (content_type, total_id, ', '.join(review_stats_ids)),
+                )
+            ]
+
+        total = totals[0]
+        content_name = '%ss' % content_type
+        fields = [
+            'reviewed_%s_count' % content_name,
+            'accepted_%s_count' % content_name,
+            'accepted_%s_with_reviewer_edits_count' % content_name,
+        ]
+        if content_type == 'translation':
+            fields.append('accepted_translation_word_count')
+        # The total is compared with the values that it would be generated with.
+        expected_values = {
+            field: sum(
+                getattr(stats_model, field)
+                for stats_model in valid_review_stats
+            )
+            for field in fields
+        }
+        # Review stats do not have a rejected count, so it is the number of
+        # reviewed items that were not accepted.
+        expected_values['rejected_%s_count' % content_name] = (
+            expected_values[fields[0]] - expected_values[fields[1]]
+        )
+        if valid_review_stats:
+            expected_values['first_contribution_date'] = min(
+                stats_model.first_contribution_date
+                for stats_model in valid_review_stats
+            )
+            expected_values['last_contribution_date'] = max(
+                stats_model.last_contribution_date
+                for stats_model in valid_review_stats
+            )
+
+        errors = [
+            'field %s expected %s != total %s'
+            % (field, expected_value, getattr(total, field))
+            for field, expected_value in expected_values.items()
+            if getattr(total, field) != expected_value
+        ]
+        expected_topic_ids = {
+            stats_model.topic_id for stats_model in valid_review_stats
+        }
+        total_topic_ids = set(
+            getattr(total, 'topic_ids_with_%s_reviews' % content_type)
+        )
+        missing_topic_ids = expected_topic_ids - total_topic_ids
+        if missing_topic_ids:
+            errors.append('missing topic_ids %s' % sorted(missing_topic_ids))
+        extra_topic_ids = total_topic_ids - expected_topic_ids
+        if extra_topic_ids:
+            errors.append('extra topic_ids %s' % sorted(extra_topic_ids))
+
+        if errors:
+            return [
+                (
+                    'Invalid Total',
+                    'Invalid %s reviewer total %s: %s'
+                    % (content_type, total_id, '; '.join(errors)),
+                )
+            ]
+        return [('Valid', total_id)]
 
     @staticmethod
     def _make_check_missing_total_fn(
@@ -1778,9 +2344,10 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                         List[suggestion_models.GeneralSuggestionModel],
                     ],
                 ],
-            ]
+            ],
+            Set[str],
         ],
-        result.Result[Union[tuple, str]],
+        Optional[result.Result[Union[tuple, str]]],
     ]:
         """Generic function that returns a check function for finding missing
         total contribution stats models.
@@ -1794,10 +2361,12 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                 A label for suggestion models.
 
         Returns:
-            callable. A function that takes a 2-tuple (key, group) and returns
-            a result.Ok with the same 2-tuple if the group contains at least
-            one total model, or a result.Err with a string containing error
-            logs if the group contains no total model.
+            callable. A function that takes a 2-tuple (key, group) and the set
+            of existing topic IDs, and returns a result.Ok with the same
+            2-tuple if the group contains at least one total model, a
+            result.Err with a string containing error logs if the group
+            contains no total model although it should have one, or None if
+            the group does not need to be checked.
         """
 
         def _check_missing_total_fn(
@@ -1816,6 +2385,7 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                     ],
                 ],
             ],
+            valid_topic_ids: Set[str],
         ) -> Optional[result.Result[Union[tuple, str]]]:
             """Check for missing total contribution stats models.
 
@@ -1825,12 +2395,15 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
                     group is a dictionary containing a list of total
                     contribution stats models, list of contribution stats model
                     and list of suggestions.
+                valid_topic_ids: set(str). The IDs of the topics that exist.
 
             Returns:
-                result.Result[tuple | str].
+                result.Result[tuple | str] | None.
                 A result.Ok with the same 2-tuple if the group contains at least
-                one total model, or a result.Err with a string containing error
-                logs if the group contains no total model.
+                one total model, a result.Err with a string containing error
+                logs if the group contains no total model although it has
+                contribution stats for a topic that exists, or None if the
+                group does not need to be checked.
             """
             key, group = kv
             if key[0][:4] == 'pid_' or key[:4] == 'pid_':
@@ -1862,6 +2435,14 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
 
             if len(totals) > 0:
                 return result.Ok(kv)
+
+            # GenerateContributorAdminStatsJob only generates a total
+            # contribution stats model for contribution stats with a topic
+            # that exists, so having no total model is correct otherwise.
+            if not any(
+                contrib.topic_id in valid_topic_ids for contrib in contribs
+            ):
+                return None
 
             # Generate Logs.
             contrib_ids = [str(getattr(c, 'id', None)) for c in contribs]
@@ -2012,14 +2593,13 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
 
         # Validate overall accuracy.
         if total.submitted_translations_count:
-            accuracy = (
-                total.accepted_translations_count
-                / (total.submitted_translations_count)
-            ) * 100
-            if round(accuracy, 2) != total.overall_accuracy:
+            accuracy = suggestion_services.get_overall_accuracy(
+                total.accepted_translations_count,
+                total.submitted_translations_count,
+            )
+            if accuracy != total.overall_accuracy:
                 error_logs += (
-                    f'-> accuracy {round(accuracy, 2)} != '
-                    f'{total.overall_accuracy}\n'
+                    f'-> accuracy {accuracy} != {total.overall_accuracy}\n'
                 )
 
         if not error_logs:
@@ -2159,14 +2739,12 @@ class ValidateTotalContributionStatsJob(base_jobs.JobBase):
 
         # Validate overall accuracy.
         if total.submitted_questions_count:
-            accuracy = (
-                total.accepted_questions_count
-                / (total.submitted_questions_count)
-            ) * 100
-            if round(accuracy, 2) != total.overall_accuracy:
+            accuracy = suggestion_services.get_overall_accuracy(
+                total.accepted_questions_count, total.submitted_questions_count
+            )
+            if accuracy != total.overall_accuracy:
                 error_logs += (
-                    f'-> accuracy {round(accuracy, 2)} != '
-                    f'{total.overall_accuracy}\n'
+                    f'-> accuracy {accuracy} != {total.overall_accuracy}\n'
                 )
 
         if not error_logs:
