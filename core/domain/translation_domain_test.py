@@ -28,7 +28,7 @@ from core.domain import (
 )
 from core.tests import test_utils
 
-from typing import Any
+from typing import Any, List
 
 
 class DummyTranslatableObjectWithTwoParams(
@@ -427,6 +427,136 @@ class BaseTranslatableObjectUnitTest(test_utils.GenericTestBase):
         ):
             translatable_object.validate_translatable_contents(2)
 
+    def test_is_content_empty_for_html_unicode_and_set_formats(self) -> None:
+        empty_html_values = [
+            '',
+            '   ',
+            '<p></p>',
+            '<p>&nbsp;</p>',
+            '<p><br></p>',
+            '<p><br/></p>',
+            '<p><br /></p>',
+            '<p>  &nbsp; <br> </p>',
+            '<p>\u200b</p>',
+            '<b><i><span></span></i></b>',
+        ]
+        for html_val in empty_html_values:
+            content = translation_domain.TranslatableContent(
+                'content_0',
+                translation_domain.ContentType.CONTENT,
+                translation_domain.TranslatableContentFormat.HTML,
+                html_val,
+            )
+            self.assertTrue(
+                content.is_content_empty(),
+                msg='Expected HTML %r to be treated as empty.' % html_val,
+            )
+
+        non_empty_html_values = [
+            '<p>Hello</p>',
+            '<p>10000</p>',
+            (
+                '<p><oppia-noninteractive-image '
+                'filepath-with-value="&quot;img.png&quot;">'
+                '</oppia-noninteractive-image></p>'
+            ),
+            (
+                '<p><oppia-noninteractive-math '
+                'math_content-with-value="{}">'
+                '</oppia-noninteractive-math></p>'
+            ),
+        ]
+        for html_val in non_empty_html_values:
+            content = translation_domain.TranslatableContent(
+                'content_1',
+                translation_domain.ContentType.CONTENT,
+                translation_domain.TranslatableContentFormat.HTML,
+                html_val,
+            )
+            self.assertFalse(
+                content.is_content_empty(),
+                msg='Expected HTML %r to be treated as non-empty.' % html_val,
+            )
+
+        for unicode_val in ['', '   ', '\u200b']:
+            content = translation_domain.TranslatableContent(
+                'ca_0',
+                translation_domain.ContentType.CUSTOMIZATION_ARG,
+                translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                unicode_val,
+            )
+            self.assertTrue(content.is_content_empty())
+
+        for unicode_val in ['Continue', '<p></p>']:
+            content = translation_domain.TranslatableContent(
+                'ca_1',
+                translation_domain.ContentType.CUSTOMIZATION_ARG,
+                translation_domain.TranslatableContentFormat.UNICODE_STRING,
+                unicode_val,
+            )
+            self.assertFalse(content.is_content_empty())
+
+        list_values: List[List[str]] = [[], ['', '   ', '\u200b'], ['answer']]
+        for list_val in list_values:
+            content = translation_domain.TranslatableContent(
+                'rule_input_0',
+                translation_domain.ContentType.RULE,
+                (
+                    translation_domain.TranslatableContentFormat.SET_OF_NORMALIZED_STRING
+                ),
+                list_val,
+            )
+            self.assertFalse(content.is_content_empty())
+
+        non_empty_set_content = translation_domain.TranslatableContent(
+            'rule_input_1',
+            translation_domain.ContentType.RULE,
+            translation_domain.TranslatableContentFormat.SET_OF_UNICODE_STRING,
+            ['answer'],
+        )
+        self.assertFalse(non_empty_set_content.is_content_empty())
+
+    def test_get_all_contents_which_need_translations_excludes_empty_html(
+        self,
+    ) -> None:
+        translatable_object = DummyTranslatableObjectWithFourParams(
+            '<p>&nbsp;<br></p>',
+            '   ',
+            'Valid text',
+            '<p></p>',
+        )
+        contents = (
+            translatable_object.get_all_contents_which_need_translations()
+        )
+        # content_id_1 is HTML with only whitespace/tags (excluded),
+        # content_id_2 is whitespace-only unicode (excluded),
+        # content_id_3 is non-empty unicode (included), and
+        # content_id_4 is literal '<p></p>' in unicode format (included).
+        self.assertEqual(
+            list(contents.keys()), ['content_id_3', 'content_id_4']
+        )
+        self.assertEqual(translatable_object.get_content_count(), 2)
+
+    def test_get_all_contents_which_need_translations_keeps_rte_only_html(
+        self,
+    ) -> None:
+        rte_html = (
+            '<p><oppia-noninteractive-image '
+            'filepath-with-value="&quot;img.png&quot;">'
+            '</oppia-noninteractive-image></p>'
+        )
+        translatable_object = DummyTranslatableObjectWithFourParams(
+            rte_html,
+            '',
+            '',
+            '',
+        )
+        contents = (
+            translatable_object.get_all_contents_which_need_translations()
+        )
+        self.assertEqual(list(contents.keys()), ['content_id_1'])
+        self.assertEqual(translatable_object.get_content_count(), 1)
+
 
 class EntityTranslationsUnitTests(test_utils.GenericTestBase):
     """Test class for EntityTranslation."""
@@ -458,6 +588,63 @@ class EntityTranslationsUnitTests(test_utils.GenericTestBase):
         self.assertEqual(
             entity_translations.translations['content_id_1'].needs_update, False
         )
+
+    def test_add_translation_adds_translated_content(self) -> None:
+        entity_translations = translation_domain.EntityTranslation.create_empty(
+            feconf.TranslatableEntityType.EXPLORATION, 'exp_id', 'en'
+        )
+
+        entity_translations.add_translation(
+            'content_id_1',
+            'My name is Nikhil.',
+            translation_domain.TranslatableContentFormat.HTML,
+            False,
+        )
+
+        translated_content = entity_translations.translations['content_id_1']
+        self.assertEqual(translated_content.content_value, 'My name is Nikhil.')
+        self.assertFalse(translated_content.needs_update)
+
+    def test_remove_translations_ignores_content_ids_without_translation(
+        self,
+    ) -> None:
+        entity_translations = translation_domain.EntityTranslation.create_empty(
+            feconf.TranslatableEntityType.EXPLORATION, 'exp_id', 'en'
+        )
+        entity_translations.add_translation(
+            'content_id_1',
+            'My name is Nikhil.',
+            translation_domain.TranslatableContentFormat.HTML,
+            False,
+        )
+
+        entity_translations.remove_translations(
+            ['content_id_1', 'unknown_content_id']
+        )
+
+        self.assertEqual(entity_translations.translations, {})
+
+    def test_mark_translations_needs_update_ignores_content_ids_without_translation(
+        self,
+    ) -> None:
+        entity_translations = translation_domain.EntityTranslation.create_empty(
+            feconf.TranslatableEntityType.EXPLORATION, 'exp_id', 'en'
+        )
+        entity_translations.add_translation(
+            'content_id_1',
+            'My name is Nikhil.',
+            translation_domain.TranslatableContentFormat.HTML,
+            False,
+        )
+
+        entity_translations.mark_translations_needs_update(
+            ['content_id_1', 'unknown_content_id']
+        )
+
+        self.assertTrue(
+            entity_translations.translations['content_id_1'].needs_update
+        )
+        self.assertNotIn('unknown_content_id', entity_translations.translations)
 
     def test_validate_entity_type(self) -> None:
         translation_dict = {
@@ -874,6 +1061,19 @@ class WrittenTranslationsDomainUnitTests(test_utils.GenericTestBase):
             written_translations.add_content_id_for_translation(
                 existing_content_id
             )
+
+    def test_add_content_id_for_translation_adds_empty_translations(
+        self,
+    ) -> None:
+        written_translations = translation_domain.WrittenTranslations.from_dict(
+            {'translations_mapping': {}}
+        )
+
+        written_translations.add_content_id_for_translation('feedback_1')
+
+        self.assertEqual(
+            written_translations.translations_mapping, {'feedback_1': {}}
+        )
 
     def test_delete_content_id_for_translations_deletes_content_id(
         self,
