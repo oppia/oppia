@@ -33,17 +33,17 @@ import {PracticeQuestionSubmitter} from '../../utilities/user/practice-question-
 import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 
 const ROLES = testConstants.Roles;
+const QUESTION_REVIEWER_DETAIL_KEYS = [
+  'Date Joined',
+  'Reviewed Questions',
+  'Accepted Questions',
+  'Rejected Questions',
+  'Active Topics',
+];
 
 test.describe.configure({mode: 'serial'});
 
 test.describe('Practice Question Coordinator', function () {
-  // TODO(#28167): Remove this skip once the contributor admin dashboard
-  // stops re-creating the stats table in a loop on mobile viewport.
-  test.skip(
-    () => process.env.MOBILE === 'true',
-    'Test skipped in mobile viewport'
-  );
-
   let questionCoordinator: QuestionCoordinator &
     ContributorAdmin &
     LoggedInUser;
@@ -111,7 +111,13 @@ test.describe('Practice Question Coordinator', function () {
     );
 
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
+    await questionCoordinator.expectInvalidUsernameErrorOnAddRights(
+      'nonExistentUser123'
+    );
     await questionCoordinator.addUsernameInUsernameInputModal(
+      questionReviewer.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleEditorModalToBeOpenForUser(
       questionReviewer.username ?? ''
     );
 
@@ -126,6 +132,9 @@ test.describe('Practice Question Coordinator', function () {
   test('should be able to add question submitter rights for a user', async function () {
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
     await questionCoordinator.addUsernameInUsernameInputModal(
+      questionSubmitter.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleEditorModalToBeOpenForUser(
       questionSubmitter.username ?? ''
     );
     await questionCoordinator.expectScreenshotToMatch('addQuestionRightsModal');
@@ -157,12 +166,22 @@ test.describe('Practice Question Coordinator', function () {
     );
     await questionCoordinator.setLastActivityDateFilterToYesterday();
     await questionCoordinator.expectNumberOfStatsRowsToBe(1);
+    await questionCoordinator.expandContributorStatsRow(
+      questionReviewer.username ?? '',
+      QUESTION_REVIEWER_DETAIL_KEYS
+    );
   });
 
   test('should be able to remove question submitter rights for a user', async function () {
     await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
     await questionCoordinator.addUsernameInUsernameInputModal(
       questionSubmitter.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleEditorModalToBeOpenForUser(
+      questionSubmitter.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleCheckboxToBeChecked(
+      'Submitter'
     );
     await questionCoordinator.expectScreenshotToMatch(
       'editQuestionRightsModalWithSubmitterChecked'
@@ -173,13 +192,26 @@ test.describe('Practice Question Coordinator', function () {
       'remove'
     );
     await questionCoordinator.saveAndCloseQuestionRoleEditorModal();
+
+    await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
+    await questionCoordinator.addUsernameInUsernameInputModal(
+      questionSubmitter.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleEditorModalToBeOpenForUser(
+      questionSubmitter.username ?? ''
+    );
+    await questionCoordinator.expectQuestionRoleCheckboxToBeChecked(
+      'Submitter',
+      false
+    );
+    await questionCoordinator.closeQuestionRoleEditorModalWithoutSaving();
   });
 
   test('should be able to remove question review rights for a user', async function () {
-    await questionCoordinator.clickOnAddReviewerOrSubmitterButton();
-    await questionCoordinator.addUsernameInUsernameInputModal(
+    await questionCoordinator.openRoleEditorFromTableRow(
       questionReviewer.username ?? ''
     );
+    await questionCoordinator.expectQuestionRoleCheckboxToBeChecked('Reviewer');
     await questionCoordinator.expectScreenshotToMatch(
       'editQuestionRightsModalWithReviewerChecked'
     );

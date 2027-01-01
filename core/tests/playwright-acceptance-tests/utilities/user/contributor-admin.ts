@@ -16,7 +16,7 @@
  * @fileoverview Utility file for tasks shared by all contributor admin users.
  */
 
-import {expect, Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 
 const activeTabInContributorAdminPageSelector = '.dashboard-tabs-active';
@@ -24,14 +24,39 @@ const addContributorButtonSelector = '.e2e-test-add-contributor-button';
 const commonModalTitleSelector = '.e2e-test-modal-header';
 const commonModalContainerSelector = '.e2e-test-modal-container';
 const addRightsButtonSelector = '.e2e-test-add-rights-button';
+const invalidUsernameAlertSelector = `${commonModalContainerSelector} .alert.alert-danger`;
 const lastDatePickerInputSelector = '.e2e-test-last-date-picker-input';
 const mobileLastDatePickerInputSelector =
   '.e2e-test-mobile-last-date-picker-input';
 const statsListItemSelector = '.e2e-test-stats-list-item';
+const statsRowUsernameCellSelector = '.user-value';
+const expandedRowSelector = '.e2e-test-expanded-row';
+const expandedRowAttributeKeySelector = '.attribute-key';
 const statsTableSelector = '.e2e-test-stats-table';
 const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
+const questionRoleEditorModalSelector =
+  '.e2e-test-question-role-editor-container';
+const questionRoleEditorTitleSelector = `${questionRoleEditorModalSelector} .title-container`;
+
+const escapeRegExp = (value: string): string =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 export class ContributorAdmin extends BaseUser {
+  /**
+   * Returns the stats table row matching the exact username.
+   * @param {string} username - The exact username in the stats table row.
+   */
+  private getStatsRowByUsername(username: string): Locator {
+    const exactUsernamePattern = new RegExp(
+      `^\\s*${escapeRegExp(username)}\\s*$`
+    );
+    return this.page.locator(statsListItemSelector).filter({
+      has: this.page
+        .locator(`${statsRowUsernameCellSelector} b`)
+        .filter({hasText: exactUsernamePattern}),
+    });
+  }
+
   /**
    * Switches to the tab in the contributor dashboard admin page.
    * @param {string} tabName - The name of the tab to switch to.
@@ -79,12 +104,34 @@ export class ContributorAdmin extends BaseUser {
   }
 
   /**
+   * Verifies that entering an invalid username shows an error banner,
+   * clears the input, and keeps the modal open.
+   * @param {string} username - The invalid username to test.
+   */
+  async expectInvalidUsernameErrorOnAddRights(username: string): Promise<void> {
+    await this.expectElementToBeVisible(commonModalContainerSelector);
+    const usernameInputSelector = `${commonModalContainerSelector} input`;
+    await this.clearAllTextFrom(usernameInputSelector);
+    await this.typeInInputField(usernameInputSelector, username);
+    await this.clickOnElementWithSelector(addRightsButtonSelector);
+
+    await this.expectElementToBeVisible(invalidUsernameAlertSelector);
+    await this.expectTextContentToContain(
+      invalidUsernameAlertSelector,
+      'Username not found. Please enter a valid username.'
+    );
+    await this.expectElementValueToBe(usernameInputSelector, '');
+    await this.expectElementToBeVisible(commonModalContainerSelector);
+  }
+
+  /**
    * Adds a username in the username input modal and clicks on the add rights button.
    * @param {string} username - The username to add.
    */
   async addUsernameInUsernameInputModal(username: string): Promise<void> {
     await this.expectElementToBeVisible(commonModalContainerSelector);
     const usernameInputSelector = `${commonModalContainerSelector} input`;
+    await this.clearAllTextFrom(usernameInputSelector);
     await this.typeInInputField(usernameInputSelector, username);
 
     await this.clickOnElementWithSelector(addRightsButtonSelector);
@@ -123,6 +170,53 @@ export class ContributorAdmin extends BaseUser {
    */
   async expectStatsTableToBeVisible(): Promise<void> {
     await this.expectElementToBeVisible(statsTableSelector);
+  }
+
+  /**
+   * Opens the role editor modal by clicking the Edit button on a user's row.
+   * @param {string} username - The exact username in the stats table row.
+   */
+  async openRoleEditorFromTableRow(username: string): Promise<void> {
+    const row = this.getStatsRowByUsername(username);
+    await expect(row).toHaveCount(1);
+    const editButton = row.locator('button');
+    await expect(editButton).toBeVisible();
+    await editButton.click();
+    await this.expectElementToBeVisible(questionRoleEditorModalSelector);
+    await this.expectTextContentToContain(
+      questionRoleEditorTitleSelector,
+      `Edit roles for user ${username}`
+    );
+  }
+
+  /**
+   * Expands a contributor's stats row and verifies the expected detail fields.
+   * @param {string} username - The exact username in the stats table row.
+   * @param {string[]} expectedDetailKeys - The attribute keys expected in the expanded row.
+   */
+  async expandContributorStatsRow(
+    username: string,
+    expectedDetailKeys: string[]
+  ): Promise<void> {
+    const row = this.getStatsRowByUsername(username);
+    await expect(row).toHaveCount(1);
+    await row.locator(statsRowUsernameCellSelector).click();
+    await expect(row).toHaveClass(/example-expanded-row/);
+
+    const expandedDetail = row
+      .locator('xpath=following-sibling::tr[1]')
+      .locator(expandedRowSelector);
+    await expect(expandedDetail).toBeVisible();
+
+    const attributeKeys = expandedDetail.locator(
+      expandedRowAttributeKeySelector
+    );
+    for (const key of expectedDetailKeys) {
+      const exactKeyPattern = new RegExp(`^\\s*${escapeRegExp(key)}\\s*$`);
+      await expect(
+        attributeKeys.filter({hasText: exactKeyPattern})
+      ).toHaveCount(1);
+    }
   }
 }
 
