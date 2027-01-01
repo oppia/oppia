@@ -38,6 +38,13 @@ const createExplorationButtonSelector =
 const saveContentButton = 'button.e2e-test-save-state-content';
 const addInteractionButton = 'button.e2e-test-open-add-interaction-modal';
 const customizeInteractionBodySelector = '.e2e-test-customize-interaction-body';
+const feedbackSubjectSelector = '.e2e-test-exploration-feedback-subject';
+const feedbackSelector = '.e2e-test-exploration-feedback';
+const responseTextareaSelector = '.e2e-test-feedback-response-textarea';
+const sendButtonSelector = '.e2e-test-oppia-feedback-response-send-btn';
+const explorationFeedbackCardActiveSelector =
+  '.e2e-test-exploration-feedback-card-active';
+const feedbackStatusMenu = '.e2e-test-oppia-feedback-status-menu';
 const MAX_NODE_LABEL_LENGTH = 15;
 const languageUpdateDropdown =
   'mat-select.e2e-test-exploration-language-select';
@@ -4549,59 +4556,74 @@ export class ExplorationEditor extends BaseUser {
   }
 
   /**
-   * Creates and publishes a minimal exploration with a Set Input interaction
-   * (which is unsupported on mobile).
-   * @returns {Promise<string>} The exploration ID.
+   * Checks the number of suggestions in the exploration editor.
+   * @param {number} expectedNumber - The expected number of suggestions.
    */
-  async createSimpleUnsupportedExploration(): Promise<string> {
-    await this.expectElementToBeVisible(stateEditSelector);
+  async expectNoOfSuggestionsToBe(expectedNumber: number): Promise<void> {
+    await this.page.waitForSelector(feedbackSubjectSelector);
+    const count = await this.page.locator(feedbackSubjectSelector).count();
 
-    await this.createMinimalExploration(
-      'This is a test Math Exploration',
-      INTERACTION_TYPES.SET_INPUT
-    );
-
-    const lastInteraction = 'Last Card';
-    await this.waitForElementToBeClickable(destinationCardSelector);
-    await this.select(destinationCardSelector, '/');
-    await this.expectElementToBeVisible(addStateInput);
-    await this.typeInInputField(addStateInput, lastInteraction);
-    await this.clickOnElementWithSelector(addNewResponseButton);
-    await this.expectElementToBeVisible(correctAnswerInTheGroupSelector);
-    await this.clickOnElementWithSelector(correctAnswerInTheGroupSelector);
-
-    await this.editDefaultResponseFeedbackInExplorationEditorPage(
-      'Wrong Answer. Please try again'
-    );
-    await this.navigateToCard(lastInteraction);
-    await this.createMinimalExploration(
-      'This is last card',
-      INTERACTION_TYPES.END_EXPLORATION
-    );
-
-    await this.saveExplorationDraft();
-    const explorationId = await this.publishExplorationWithMetadata(
-      'Simple Math Exploration',
-      'This is goal here',
-      'Mathematics'
-    );
-
-    const publishButton = await this.page.$(saveChangesButton);
-    const isDisabled = await this.page.evaluate(
-      el => (el as HTMLButtonElement).disabled,
-      publishButton
-    );
-
-    if (isDisabled) {
-      showMessage('Publish Button is disabled, as expected');
+    if (count === expectedNumber) {
+      showMessage('Number of suggestions matches the expected number.');
     } else {
-      showMessage(
-        'Publish Button is enabled and clickable, expected to be disabled'
+      throw new Error(
+        `Number of suggestions does not match the expected number. Expected: ${expectedNumber}, Found: ${count}`
       );
-      throw new Error('Publish Button is enabled and clickable');
+    }
+  }
+
+  /**
+   * Views a feedback thread.
+   * @param {number} expectedThread - The 1-indexed position of the expected thread.
+   */
+  async viewFeedbackThreadByIndex(expectedThread: number): Promise<void> {
+    // Reloading to make sure the feedback threads are updated.
+    await this.reloadPage();
+    await this.page.waitForSelector(feedbackSubjectSelector);
+    const feedbackSubjects = this.page.locator(feedbackSubjectSelector);
+    const count = await feedbackSubjects.count();
+
+    if (expectedThread > 0 && expectedThread <= count) {
+      await feedbackSubjects.nth(expectedThread - 1).click();
+
+      await this.page.waitForSelector(explorationFeedbackCardActiveSelector, {
+        state: 'visible',
+      });
+    } else {
+      throw new Error(`Expected thread not found: ${expectedThread}`);
+    }
+  }
+
+  /**
+   * Checks if a suggestion is anonymous.
+   * @param {string} suggestion - The expected suggestion.
+   * @param {boolean} anonymouslySubmitted - Indicates whether the suggestion is expected to be anonymous.
+   */
+  async expectSuggestionToBeAnonymous(
+    suggestion: string,
+    anonymouslySubmitted: boolean
+  ): Promise<void> {
+    await this.waitForPageToFullyLoad();
+    await this.page.waitForSelector(feedbackSelector);
+    const actualSuggestion = await this.page.$eval(feedbackSelector, el =>
+      el.textContent?.trim()
+    );
+
+    if (actualSuggestion !== suggestion) {
+      throw new Error(
+        `Suggestion does not match the expected value. Expected: ${suggestion}, Found: ${actualSuggestion}`
+      );
     }
 
-    return explorationId;
+    const isAnonymouslySubmitted = await this.isTextPresentOnPage(
+      '(anonymously submitted)'
+    );
+
+    if (isAnonymouslySubmitted !== anonymouslySubmitted) {
+      throw new Error(
+        `Anonymity does not match the expected value. Expected: ${anonymouslySubmitted ? 'Anonymous' : 'Not anonymous'}, Found: ${isAnonymouslySubmitted ? 'Anonymous' : 'Not anonymous'}`
+      );
+    }
   }
 
   /**
@@ -4787,6 +4809,75 @@ export class ExplorationEditor extends BaseUser {
     ]);
     await this.waitForPageToFullyLoad();
     await this.expectElementToBeVisible(confirmDiscardButton, false);
+  }
+
+  /**
+   * Replies to a suggestion.
+   * @param {string} reply - The reply to the suggestion.
+   */
+  async replyToSuggestion(reply: string): Promise<void> {
+    await this.page.waitForSelector(responseTextareaSelector, {
+      state: 'visible',
+    });
+    await this.typeInInputField(responseTextareaSelector, reply);
+    await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.url().includes('/threadhandler/') &&
+          response.request().method() === 'POST' &&
+          response.ok()
+      ),
+      this.clickOnElementWithSelector(sendButtonSelector),
+    ]);
+    await this.expectFeedbackMessageToBePresent(reply);
+  }
+
+  /**
+   * Changes the status of the current feedback thread.
+   * @param {string} statusValue - The new status value to set for the feedback.
+   */
+  async changeFeedbackStatus(statusValue: string): Promise<void> {
+    await this.page.waitForSelector(responseTextareaSelector, {
+      state: 'visible',
+    });
+    if (statusValue === 'ignored' || statusValue === 'not_actionable') {
+      await this.typeInInputField(responseTextareaSelector, statusValue);
+    }
+    await this.select(feedbackStatusMenu, statusValue);
+  }
+
+  /**
+   * Updates the feedback status and clicks on the send button.
+   * @param {string} statusValue - The new status value to set for the feedback.
+   */
+  async updateFeedbackStatus(statusValue: string): Promise<void> {
+    await this.changeFeedbackStatus(statusValue);
+    await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.url().includes('/threadhandler/') &&
+          response.request().method() === 'POST' &&
+          response.ok()
+      ),
+      this.clickOnElementWithSelector(sendButtonSelector),
+    ]);
+    await this.expectFeedbackStatusToBe(statusValue);
+  }
+
+  /**
+   * Checks if the current feedback status matches the expected value.
+   * @param {string} statusValue - The expected status value of the feedback.
+   */
+  async expectFeedbackStatusToBe(statusValue: string): Promise<void> {
+    const currentStatus = await this.page.$eval(
+      feedbackStatusMenu,
+      el => (el as HTMLSelectElement).value
+    );
+    if (currentStatus !== statusValue) {
+      throw new Error(
+        `Expected feedback status to be ${statusValue}, but found ${currentStatus}`
+      );
+    }
   }
 
   /**
