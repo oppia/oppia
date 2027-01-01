@@ -10,6 +10,11 @@ declare namespace google {
     function arrayToDataTable(data: any): any;
   }
   namespace charts {
+    function load(
+      version: string | number,
+      packages: {packages: string[]},
+      mapsApiKey?: string
+    ): Promise<void>;
     function setOnLoadCallback(callback: Function): void;
   }
 }
@@ -17,6 +22,10 @@ declare namespace google {
 interface Window {
   MathJax: any;
   CKEDITOR_BASEPATH: string;
+  google?: {
+    charts?: Partial<typeof google.charts>;
+    visualization?: Partial<typeof google.visualization>;
+  };
 }
 
 declare namespace CKEDITOR {
