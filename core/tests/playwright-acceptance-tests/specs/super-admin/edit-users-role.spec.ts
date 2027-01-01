@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,61 +19,58 @@
  * SA.CR Edit user’s role.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
-import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {SuperAdmin} from '../../utilities/user/super-admin';
 
-describe('Super Admin', function () {
-  let superAdmin: SuperAdmin;
-  let testRoleUser: LoggedInUser;
+const ROLES = testConstants.Roles;
+const testRoleUsername = 'testRoleChange';
 
-  beforeAll(async function () {
-    superAdmin = await UserFactory.createNewSuperAdmin('superAdm');
-    testRoleUser = await UserFactory.createNewUser(
-      'testRoleChange',
-      'test_role_change@example.com'
+test.describe.configure({mode: 'serial'});
+
+test.describe('Super Admin', function () {
+  let superAdmin: SuperAdmin;
+
+  test.beforeAll(async function ({browser}) {
+    superAdmin = await UserFactory.createNewSuperAdmin(browser);
+    await UserFactory.createNewUser(
+      testRoleUsername,
+      'test_role_change@example.com',
+      browser
     );
   });
 
-  it("should be able to change a user's role", async function () {
+  test("should be able to change a user's role", async function () {
     await superAdmin.navigateToAdminPageRolesTab();
     await superAdmin.expectUserRolesVisualizerToBeVisible();
 
     // Assign a role to the user.
-    await superAdmin.assignRoleToUser(
-      testRoleUser.username ?? 'testRoleChange',
-      testConstants.Roles.CURRICULUM_ADMIN
-    );
+    await superAdmin.assignRoleToUser(testRoleUsername, ROLES.CURRICULUM_ADMIN);
     await superAdmin.expectUserToHaveRole(
-      testRoleUser.username ?? 'testRoleChange',
-      testConstants.Roles.CURRICULUM_ADMIN
+      testRoleUsername,
+      ROLES.CURRICULUM_ADMIN
     );
 
     // Check user role visualizer works properly.
-    await superAdmin.selectRole(testConstants.Roles.CURRICULUM_ADMIN);
+    await superAdmin.selectRole(ROLES.CURRICULUM_ADMIN);
     await superAdmin.expectRoleToHaveAllocatedActions([
       'Accept any suggestion',
     ]);
-    await superAdmin.expectRoleToHaveAssignedUsers([
-      testRoleUser.username ?? 'testRoleChange',
-    ]);
+    await superAdmin.expectRoleToHaveAssignedUsers([testRoleUsername]);
   });
 
-  it("should be able to remove a user's role", async function () {
+  test("should be able to remove a user's role", async function () {
     await superAdmin.unassignRoleFromUser(
-      testRoleUser.username ?? 'testRoleChange',
-      testConstants.Roles.CURRICULUM_ADMIN
+      testRoleUsername,
+      ROLES.CURRICULUM_ADMIN
     );
-    await superAdmin.page.reload();
-    await superAdmin.selectRole(testConstants.Roles.CURRICULUM_ADMIN);
-    await superAdmin.expectRoleToHaveAssignedUsers(
-      [testRoleUser.username ?? 'testRoleChange'],
-      false
-    );
+    await superAdmin.reloadPage();
+    await superAdmin.selectRole(ROLES.CURRICULUM_ADMIN);
+    await superAdmin.expectRoleToHaveAssignedUsers([testRoleUsername], false);
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
