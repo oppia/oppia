@@ -96,6 +96,7 @@ class QuestionChange(change_domain.BaseChange):
         skill_id)
         - 'migrate_state_schema_to_latest_version' (with from_version
         and to_version)
+        - 'AUTO_revert_version_number' (with version_number)
     """
 
     # The allowed list of question properties which can be used in
@@ -140,6 +141,14 @@ class QuestionChange(change_domain.BaseChange):
         {
             'name': CMD_MIGRATE_STATE_SCHEMA_TO_LATEST_VERSION,
             'required_attribute_names': ['from_version', 'to_version'],
+            'optional_attribute_names': [],
+            'user_id_attribute_names': [],
+            'allowed_values': {},
+            'deprecated_values': {},
+        },
+        {
+            'name': feconf.CMD_REVERT_COMMIT,
+            'required_attribute_names': ['version_number'],
             'optional_attribute_names': [],
             'user_id_attribute_names': [],
             'allowed_values': {},

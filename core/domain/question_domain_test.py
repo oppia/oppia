@@ -190,6 +190,21 @@ class QuestionChangeTest(test_utils.GenericTestBase):
         self.assertEqual(0, observed_object.from_version)
         self.assertEqual(10, observed_object.to_version)
 
+    def test_revert_version_number(self) -> None:
+        """Test to verify __init__ method of the Question Change object
+        when cmd is AUTO_revert_version_number.
+        """
+        change_dict: Dict[str, Union[str, int]] = {
+            'cmd': feconf.CMD_REVERT_COMMIT,
+            'version_number': 1,
+        }
+        observed_object = question_domain.QuestionChange(
+            change_dict=change_dict,
+        )
+
+        self.assertEqual(feconf.CMD_REVERT_COMMIT, observed_object.cmd)
+        self.assertEqual(1, observed_object.version_number)
+
 
 class QuestionSuggestionChangeTest(test_utils.GenericTestBase):
     """Test for QuestionSuggestionChange object."""
@@ -2688,7 +2703,10 @@ class QuestionSnapshotMetadataTests(test_utils.GenericTestBase):
                     }
                 ],
             ),
-            (feconf.COMMIT_TYPE_REVERT, []),
+            (
+                feconf.COMMIT_TYPE_REVERT,
+                [{'cmd': feconf.CMD_REVERT_COMMIT, 'version_number': 1}],
+            ),
             (
                 feconf.COMMIT_TYPE_DELETE,
                 [{'cmd': feconf.CMD_DELETE_COMMIT}],
@@ -2739,6 +2757,17 @@ class QuestionSnapshotMetadataTests(test_utils.GenericTestBase):
                 'Commit command {\'cmd\': \'%s\'} is not valid: '
                 'Command %s is not allowed' % (cmd, cmd)
             )
+
+    def test_validate_with_revert_commit_cmd_without_version_number(
+        self,
+    ) -> None:
+        self.snapshot_metadata.commit_type = feconf.COMMIT_TYPE_REVERT
+        self.snapshot_metadata.commit_cmds = [{'cmd': feconf.CMD_REVERT_COMMIT}]
+        self._assert_snapshot_metadata_validation_error(
+            'Commit command {\'cmd\': \'AUTO_revert_version_number\'} is not '
+            'valid: The following required attributes are missing: '
+            'version_number'
+        )
 
     def test_validate_skips_empty_commit_cmds(self) -> None:
         self.snapshot_metadata.commit_cmds = [{}]

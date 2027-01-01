@@ -455,6 +455,51 @@ class QuestionFetchersUnitTests(test_utils.GenericTestBase):
         self.assertEqual(snapshot_metadata.commit_cmds, [change_dict])
         snapshot_metadata.validate()
 
+    def test_get_question_snapshot_metadata_from_model_after_revert(
+        self,
+    ) -> None:
+        question_services.update_question(
+            self.editor_id,
+            self.question_id,
+            [
+                question_domain.QuestionChange(
+                    {
+                        'cmd': question_domain.CMD_UPDATE_QUESTION_PROPERTY,
+                        'property_name': (
+                            question_domain.QUESTION_PROPERTY_LANGUAGE_CODE
+                        ),
+                        'new_value': 'bn',
+                        'old_value': 'en',
+                    }
+                )
+            ],
+            'Updated language code',
+        )
+        question_models.QuestionModel.revert(
+            question_models.QuestionModel.get(self.question_id),
+            self.editor_id,
+            'Reverted to version 1',
+            1,
+        )
+
+        snapshot_metadata = (
+            question_fetchers.get_question_snapshot_metadata_from_model(
+                question_models.QuestionSnapshotMetadataModel.get(
+                    '%s-3' % self.question_id
+                )
+            )
+        )
+
+        self.assertEqual(snapshot_metadata.version, 3)
+        self.assertEqual(
+            snapshot_metadata.commit_type, feconf.COMMIT_TYPE_REVERT
+        )
+        self.assertEqual(
+            snapshot_metadata.commit_cmds,
+            [{'cmd': feconf.CMD_REVERT_COMMIT, 'version_number': 1}],
+        )
+        snapshot_metadata.validate()
+
     def test_get_question_snapshot_metadata_from_model_after_deletion(
         self,
     ) -> None:
