@@ -65,7 +65,7 @@
           <div *ngIf="showEditOptions(skill.id)"
                class="skill-edit-options"
                (keydown.escape)="closeEditOptions()"
-               (mouseleave)="changeEditOptions(null)">
+               (mouseleave)="closeEditOptionsOnMouseLeave($event)">
             <button type="button"
                     class="assign-skill-box skills-list-action-button e2e-test-assign-skill-to-topic-button"
                     *ngIf="editableTopicSummaries.length > 0"
@@ -123,7 +123,7 @@
               <div *ngIf="showEditOptions(skill.id)"
                    class="skill-edit-options"
                    (keydown.escape)="closeEditOptions()"
-                   (mouseleave)="changeEditOptions(null)">
+                   (mouseleave)="closeEditOptionsOnMouseLeave($event)">
                 <button type="button"
                         class="assign-skill-box skills-list-action-button"
                         *ngIf="editableTopicSummaries.length > 0"

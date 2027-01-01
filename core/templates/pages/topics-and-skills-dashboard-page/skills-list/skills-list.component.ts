@@ -384,6 +384,16 @@ export class SkillsListComponent {
     (visibleTrigger || fallback)?.focus();
   }
 
+  closeEditOptionsOnMouseLeave(event: Event): void {
+    const menuEl = event.currentTarget as HTMLElement | null;
+    const activeEl = document.activeElement;
+    if (menuEl && activeEl && menuEl.contains(activeEl)) {
+      this.closeEditOptions();
+      return;
+    }
+    this.changeEditOptions(null);
+  }
+
   closeEditOptions(): void {
     const itemId = this.selectedIndex;
     const trigger = this.activeEditOptionsTrigger;

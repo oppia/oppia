@@ -627,19 +627,60 @@ describe('Skills List Component', () => {
     const switchedItems = switchedMenu.querySelectorAll('button');
     expect(switchedItems.length).toEqual(4);
     switchedItems[0].focus();
-    switchedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    expect(document.activeElement).toBe(switchedItems[0]);
+    switchedItems[0].dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+    );
     fixture.detectChanges();
     expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
     expect(secondDesktopFocusSpy).toHaveBeenCalled();
+    expect(document.activeElement).toBe(desktopTriggers[1]);
 
     desktopTriggers[0].click();
     fixture.detectChanges();
     const desktopMenu = fixture.nativeElement.querySelector(
       '.e2e-test-skill-edit-box .skill-edit-options'
     );
-    desktopMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    const desktopFirstAction = desktopMenu.querySelector(
+      'button'
+    ) as HTMLButtonElement;
+    desktopFirstAction.focus();
+    expect(document.activeElement).toBe(desktopFirstAction);
+    desktopFirstAction.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+    );
     fixture.detectChanges();
     expect(desktopFocusSpy).toHaveBeenCalled();
+    expect(document.activeElement).toBe(desktopTriggers[0]);
+
+    // Mouseleave restores focus when an action inside the menu has focus.
+    desktopTriggers[0].click();
+    fixture.detectChanges();
+    const menuForHover = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box .skill-edit-options'
+    ) as HTMLElement;
+    const hoverAction = menuForHover.querySelector(
+      'button'
+    ) as HTMLButtonElement;
+    hoverAction.focus();
+    expect(document.activeElement).toBe(hoverAction);
+    menuForHover.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(document.activeElement).toBe(desktopTriggers[0]);
+
+    // Mouseleave does not steal focus when focus is already outside the menu.
+    desktopTriggers[0].click();
+    fixture.detectChanges();
+    const menuForOutsideHover = fixture.nativeElement.querySelector(
+      '.e2e-test-skill-edit-box .skill-edit-options'
+    ) as HTMLElement;
+    unassignedBtn.focus();
+    expect(document.activeElement).toBe(unassignedBtn);
+    menuForOutsideHover.dispatchEvent(new MouseEvent('mouseleave'));
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(document.activeElement).toBe(unassignedBtn);
 
     desktopTable.style.display = 'none';
     mobileList.style.display = 'block';
@@ -653,10 +694,14 @@ describe('Skills List Component', () => {
     const mobileItems = mobileMenu.querySelectorAll('button');
     expect(mobileItems.length).toEqual(4);
     mobileItems[3].focus();
-    mobileMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    expect(document.activeElement).toBe(mobileItems[3]);
+    mobileItems[3].dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'Escape', bubbles: true})
+    );
     fixture.detectChanges();
     expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('false');
     expect(mobileFocusSpy).toHaveBeenCalled();
+    expect(document.activeElement).toBe(mobileTriggers[1]);
   });
 
   it('should restore focus to visible trigger when Delete Skill modal is dismissed', fakeAsync(() => {
