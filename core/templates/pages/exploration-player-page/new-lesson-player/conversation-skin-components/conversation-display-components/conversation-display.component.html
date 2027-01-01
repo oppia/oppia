@@ -112,7 +112,8 @@
         This can lead to two conflicting copies of the interaction for
         non-inline interactions. -->
       <div *ngIf="isInteractionInline() && displayedCard.getInteractionHtml() && !displayedCard.isCompleted() && !conceptCardIsBeingShown">
-        <oppia-interaction-display [htmlData]="displayedCard.getInteractionHtml()">
+        <oppia-interaction-display [htmlData]="displayedCard.getInteractionHtml()"
+                                   [interactionMayTakeFocus]="!isCardContentTakingFocus()">
         </oppia-interaction-display>
       </div>
     </div>

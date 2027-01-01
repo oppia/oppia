@@ -99,7 +99,8 @@
           non-inline interactions. -->
         <div *ngIf="isInteractionInline() && displayedCard.getInteractionHtml() && !displayedCard.isCompleted() && !conceptCardIsBeingShown">
           <oppia-interaction-display classStr="e2e-test-conversation-input"
-                                     [htmlData]="displayedCard.getInteractionHtml()">
+                                     [htmlData]="displayedCard.getInteractionHtml()"
+                                     [interactionMayTakeFocus]="!isCardContentTakingFocus()">
           </oppia-interaction-display>
         </div>
       </div>

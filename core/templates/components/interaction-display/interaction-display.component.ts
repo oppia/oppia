@@ -56,6 +56,9 @@ export class InteractionDisplayComponent {
   // parent container of the created interaction.
   @Input() classStr!: string;
   @Input() parentScope?: Object;
+  // Some interactions focus their own input as soon as they are created. This
+  // can be set to false when something else on the page should be focused.
+  @Input() interactionMayTakeFocus: boolean = true;
 
   @ViewChild('interactionContainer', {
     read: ViewContainerRef,
@@ -98,6 +101,13 @@ export class InteractionDisplayComponent {
         let attributes = firstChild.attributes;
 
         Array.from(attributes).forEach(attribute => {
+          if (
+            attribute.name === 'label-for-focus-target' &&
+            !this.interactionMayTakeFocus
+          ) {
+            return;
+          }
+
           let attributeNameInCamelCase = camelCaseFromHyphen(attribute.name);
 
           let attributeValue: ScopedValue = attribute.value;
@@ -135,8 +145,10 @@ export class InteractionDisplayComponent {
     }
   }
 
-  ngOnChanges(changes: {htmlData: SimpleChange}): void {
+  // Rebuilding for other input changes would clear the learner's answer.
+  ngOnChanges(changes: {htmlData?: SimpleChange}): void {
     if (
+      changes.htmlData &&
       changes.htmlData.currentValue !== changes.htmlData.previousValue &&
       this.viewContainerRef
     ) {

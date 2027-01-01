@@ -1153,4 +1153,12 @@ describe('Conversation display component', () => {
       fixture.nativeElement.querySelector('oppia-content-language-selector')
     ).toBeNull();
   });
+
+  it('should return whether card content is taking focus', () => {
+    conversationFlowService.cardContentTakesFocus = true;
+    expect(componentInstance.isCardContentTakingFocus()).toBeTrue();
+
+    conversationFlowService.cardContentTakesFocus = false;
+    expect(componentInstance.isCardContentTakingFocus()).toBeFalse();
+  });
 });
