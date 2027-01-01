@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+from unittest import mock
 from core import feconf, utils
 from core.domain import topic_domain, translation_fetchers
 from core.jobs import job_test_utils
@@ -124,12 +125,12 @@ class MigrateTopicJobTests(job_test_utils.JobTestBase):
         ) -> None:
             versioned_story_references['schema_version'] = current_version + 1
 
-        self.story_reference_schema_version_swap = self.swap(
+        self.story_reference_schema_version_swap = mock.patch.object(
             feconf,
             'CURRENT_STORY_REFERENCE_SCHEMA_VERSION',
             mock_story_reference_schema_version,
         )
-        self.update_story_reference_swap = self.swap(
+        self.update_story_reference_swap = mock.patch.object(
             topic_domain.Topic,
             'update_story_references_from_model',
             classmethod(mock_update_story_references_from_model),
@@ -479,12 +480,12 @@ class AuditTopicMigrateJobTests(job_test_utils.JobTestBase):
         ) -> None:
             versioned_story_references['schema_version'] = current_version + 1
 
-        self.story_reference_schema_version_swap = self.swap(
+        self.story_reference_schema_version_swap = mock.patch.object(
             feconf,
             'CURRENT_STORY_REFERENCE_SCHEMA_VERSION',
             mock_story_reference_schema_version,
         )
-        self.update_story_reference_swap = self.swap(
+        self.update_story_reference_swap = mock.patch.object(
             topic_domain.Topic,
             'update_story_references_from_model',
             classmethod(mock_update_story_references_from_model),
