@@ -67,16 +67,16 @@
         <div class="oppia-topic-nav-item"
              tabindex="0"
              role="button"
-             [attr.aria-expanded]="expandedTopics.has(topic.topicName)"
+             [attr.aria-expanded]="expandedTopics.has(topic.topicName) || isSearchMode"
              [class.oppia-nav-last-clicked]="lastClickedNavKey === getTopicNavKey(topic.topicName)"
              (click)="onTopicClick(topic)"
              (keydown.enter)="onTopicClick(topic)"
              (keydown.space)="$event.preventDefault(); onTopicClick(topic)">
-          <i *ngIf="expandedTopics.has(topic.topicName)"
+          <i *ngIf="expandedTopics.has(topic.topicName) || isSearchMode"
              class="fas fa-chevron-down oppia-chevron"
              aria-hidden="true">
           </i>
-          <i *ngIf="!expandedTopics.has(topic.topicName)"
+          <i *ngIf="!expandedTopics.has(topic.topicName) && !isSearchMode"
              class="fas fa-chevron-right oppia-chevron oppia-collapsed-chevron"
              aria-hidden="true">
           </i>
@@ -160,7 +160,7 @@
                 <span class="oppia-mat-radio-button-label">{{ result.description }}</span>
               </mat-radio-button>
               <div class="oppia-search-result-subtext" *ngIf="result.paths.length > 0">
-                Found in {{ result.paths[0].topicName }} &gt; {{ result.paths[0].subtopicDisplayName }}
+                Found in {{ formatPath(result.paths[0]) }}
                 <button *ngIf="result.paths.length > 1"
                         type="button"
                         class="oppia-more-paths-btn"

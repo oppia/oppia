@@ -335,16 +335,18 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     );
     if (
       this.activeSubtopic &&
-      this.activeSubtopic.topicName !== UNTRIAGED_TOPIC_KEY &&
-      !visibleTopicNames.has(this.activeSubtopic.topicName)
+      (this.activeSubtopic.topicName === UNTRIAGED_TOPIC_KEY
+        ? Boolean(this.selectedClassroomId)
+        : !visibleTopicNames.has(this.activeSubtopic.topicName))
     ) {
       this.activeSubtopic = null;
       this.userExplicitlySelectedSubtopic = false;
     }
     if (
       this.searchSubtopicFilter &&
-      this.searchSubtopicFilter.topicName !== UNTRIAGED_TOPIC_KEY &&
-      !visibleTopicNames.has(this.searchSubtopicFilter.topicName)
+      (this.searchSubtopicFilter.topicName === UNTRIAGED_TOPIC_KEY
+        ? Boolean(this.selectedClassroomId)
+        : !visibleTopicNames.has(this.searchSubtopicFilter.topicName))
     ) {
       this.searchSubtopicFilter = null;
     }
@@ -365,7 +367,9 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     }
     const result: TopicNavItem[] = [];
 
-    for (const topicName of Object.keys(source)) {
+    for (const topicName of Object.keys(source).sort((a, b) =>
+      a.localeCompare(b)
+    )) {
       const topicId = this.topicNameToId.get(topicName) || null;
       if (
         this.isRestrictedToActiveTopic &&
@@ -409,7 +413,10 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
         }
       }
 
-      // Place "Other Skills" at the bottom of the topic tree.
+      // Sort regular subtopics alphabetically and place "Other Skills" last.
+      regularSubtopics.sort((a, b) =>
+        a.displayName.localeCompare(b.displayName)
+      );
       if (otherSubtopic) {
         regularSubtopics.push(otherSubtopic);
       }
@@ -438,7 +445,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
   }
 
   private computeVisibleUntriagedSkills(): SkillSummary[] {
-    if (!this.untriagedSkillSummaries) {
+    if (!this.untriagedSkillSummaries || this.selectedClassroomId) {
       return [];
     }
     return this.searchInUntriagedSkillSummaries(
@@ -706,7 +713,7 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
           paths: [
             {
               topicName: UNTRIAGED_LABEL,
-              subtopicDisplayName: OTHER_SKILLS_LABEL,
+              subtopicDisplayName: '',
               subtopicRawName: UNTRIAGED_TOPIC_KEY,
             },
           ],
@@ -748,10 +755,16 @@ export class SkillSelectorComponent implements OnInit, OnChanges {
     return results.sort((a, b) => a.priority - b.priority);
   }
 
+  formatPath(path: SkillPathInfo): string {
+    return path.subtopicDisplayName
+      ? `${path.topicName} > ${path.subtopicDisplayName}`
+      : path.topicName;
+  }
+
   getAdditionalPathsTooltip(result: SearchSkillResult): string {
     return result.paths
       .slice(1)
-      .map(p => `${p.topicName} > ${p.subtopicDisplayName}`)
+      .map(p => this.formatPath(p))
       .join(', ');
   }
 

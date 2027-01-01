@@ -277,7 +277,11 @@ describe('SkillSelectorComponent', () => {
 
     // Start searching from Browse mode with active subtopic auto-creates filter chip.
     const quadTopic = component.browseTopicNavItems[1];
-    component.onSubtopicClick('Quadratics', quadTopic.subtopics[0]);
+    expect(quadTopic.subtopics.map(s => s.displayName)).toEqual([
+      'Factoring',
+      'Parabolas',
+    ]);
+    component.onSubtopicClick('Quadratics', quadTopic.subtopics[1]);
     component.skillFilterText = 'intercept';
     component.onSearchTextChange();
     expect(component.searchSubtopicFilter?.subtopicDisplayName).toBe(
@@ -648,9 +652,15 @@ describe('SkillSelectorComponent', () => {
       expect(component.selectedClassroomId).toBe('c_math');
 
       // Switch to All Classrooms and verify derived classroom still
-      // ranks same-classroom skills ahead of other classrooms.
+      // ranks same-classroom skills ahead of other classrooms, while
+      // topics are sorted alphabetically in Browse mode.
       component.selectedClassroomId = '';
       component.onClassroomChange();
+      expect(component.browseTopicNavItems.map(t => t.topicName)).toEqual([
+        'Decimals',
+        'Fractions',
+        'Physics',
+      ]);
       component.skillFilterText = 'Common skill';
       component.onSearchTextChange();
       expect(component.searchResults.map(r => r.id)).toEqual([
@@ -658,6 +668,40 @@ describe('SkillSelectorComponent', () => {
         's_dec',
         's_sci',
       ]);
+
+      // Untriaged skills are hidden when a classroom is selected and format
+      // without "> Other Skills" under All Classrooms.
+      component.untriagedSkillSummaries = [
+        SkillSummary.createFromBackendDict({
+          id: 'u_1',
+          description: 'Common skill U',
+          language_code: 'en',
+          version: 1,
+          misconception_count: 0,
+          skill_model_created_on: 1,
+          skill_model_last_updated: 1,
+        }),
+      ];
+      component.activeSubtopic = {
+        topicName: component.untriagedTopicKey,
+        subtopicRawName: component.untriagedTopicKey,
+        subtopicDisplayName: 'Untriaged Skills',
+      };
+      component.searchSubtopicFilter = {...component.activeSubtopic};
+      component.onClassroomChange();
+      expect(component.visibleUntriagedSkills.length).toBe(1);
+      expect(
+        component.formatPath({
+          topicName: 'Untriaged Skills',
+          subtopicDisplayName: '',
+          subtopicRawName: component.untriagedTopicKey,
+        })
+      ).toBe('Untriaged Skills');
+      component.selectedClassroomId = 'c_math';
+      component.onClassroomChange();
+      expect(component.visibleUntriagedSkills).toEqual([]);
+      expect(component.activeSubtopic).toBeNull();
+      expect(component.searchSubtopicFilter).toBeNull();
 
       // When activeTopicId has no matching classroom, it stays empty.
       component.activeTopicId = 't_4';
