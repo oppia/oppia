@@ -123,6 +123,21 @@ export class QuestionValidationService {
 
   // Returns 'null' when the message is valid.
   getValidationErrorMessage(question: Question): string | null {
+    const error = this.getQuestionValidationErrorMessage(question);
+    if (error !== null) {
+      return error;
+    }
+    const interaction = question.getStateData().interaction;
+    if (
+      !this.responsesService.shouldHideDefaultAnswerGroup() &&
+      interaction.defaultOutcome?.feedback._html.length === 0
+    ) {
+      return "Please enter feedback for the '[All other answers]' outcome.";
+    }
+    return null;
+  }
+
+  getQuestionValidationErrorMessage(question: Question): string | null {
     const interaction = question.getStateData().interaction;
     const interactionId = interaction.id as InteractionSpecsKey;
     const questionContent = question.getStateData().content._html;
@@ -136,15 +151,6 @@ export class QuestionValidationService {
       this.getInteractionValidationErrorMessage(question);
     if (interactionValidationErrorMessage !== null) {
       return interactionValidationErrorMessage;
-    }
-    // Check if interaction answer choices have same number of answer groups.
-    // for multiple choice and item selection. item selection logic seems
-    // complicated. How to not duplicate?
-    if (
-      !this.responsesService.shouldHideDefaultAnswerGroup() &&
-      interaction.defaultOutcome?.feedback._html.length === 0
-    ) {
-      return "Please enter feedback for the '[All other answers]' outcome.";
     }
     if (interaction.hints.length === 0) {
       return 'At least 1 hint should be specified';

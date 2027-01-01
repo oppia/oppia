@@ -29,6 +29,7 @@ import {State} from 'domain/state/state.model';
 import {ThreadMessage} from 'domain/feedback_message/ThreadMessage.model';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';
 import {QuestionSuggestionEditorModalComponent} from './question-suggestion-editor-modal.component';
+import {QuestionValidationService} from 'services/question-validation.service';
 import {PageContextService} from 'services/page-context.service';
 import {ContributionOpportunitiesService} from 'pages/contributor-dashboard-page/services/contribution-opportunities.service';
 import {ParamDict} from 'services/suggestion-modal.service';
@@ -140,6 +141,7 @@ export class QuestionSuggestionReviewModalComponent
   isLastItem: boolean = true;
 
   constructor(
+    private questionValidationService: QuestionValidationService,
     private pageContextService: PageContextService,
     private contributionOpportunitiesService: ContributionOpportunitiesService,
     private ngbActiveModal: NgbActiveModal,
@@ -229,6 +231,14 @@ export class QuestionSuggestionReviewModalComponent
   }
 
   accept(): void {
+    this.validationError =
+      this.questionValidationService.getQuestionValidationErrorMessage(
+        this.question
+      );
+    if (this.validationError !== null) {
+      return;
+    }
+
     this.contributionOpportunitiesService.removeOpportunitiesEventEmitter.emit([
       this.currentSuggestionId,
     ]);
@@ -346,6 +356,7 @@ export class QuestionSuggestionReviewModalComponent
   }
 
   refreshContributionState(): void {
+    this.validationError = null;
     this.suggestion =
       this.allContributions[this.currentSuggestionId].suggestion;
     this.question = Question.createFromBackendDict(

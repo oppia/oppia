@@ -47,6 +47,9 @@
   </div>
   <section [hidden]="!reviewable"
            class="oppia-reviewer-actions">
+    <div *ngIf="validationError" class="alert alert-danger" role="alert">
+      {{validationError}}
+    </div>
     <div class="oppia-suggestion-review-message">
       <label for="question-review-message">Review message (required if rejecting):</label>
       <textarea class="e2e-test-suggestion-review-message w-100"
@@ -87,6 +90,7 @@
     <div tooltip-placement="bottom">
       <button class="btn btn-success oppia-review-button e2e-test-question-suggestion-review-accept-button"
               *ngIf="reviewable"
+              [disabled]="!showQuestion"
               (click)="accept()">
         Accept
       </button>

@@ -598,6 +598,33 @@ describe('Question Suggestion Review Modal component', () => {
       expect(component.validationError).toBeNull();
     });
 
+    it('should keep a question without hints open for review', () => {
+      spyOn(suggestionModalService, 'acceptSuggestion');
+      spyOn(
+        siteAnalyticsService,
+        'registerContributorDashboardAcceptSuggestion'
+      );
+      component.question.getStateData().interaction.hints = [];
+
+      component.accept();
+
+      expect(component.validationError).toBe(
+        'At least 1 hint should be specified'
+      );
+      expect(suggestionModalService.acceptSuggestion).not.toHaveBeenCalled();
+      expect(
+        siteAnalyticsService.registerContributorDashboardAcceptSuggestion
+      ).not.toHaveBeenCalled();
+    });
+
+    it('should clear the validation error when loading another question', () => {
+      component.validationError = 'At least 1 hint should be specified';
+
+      component.refreshContributionState();
+
+      expect(component.validationError).toBeNull();
+    });
+
     it(
       'should accept suggestion in suggestion modal when clicking accept' +
         ' suggestion',
