@@ -20,7 +20,7 @@
 import {Component, Input, OnInit} from '@angular/core';
 import {NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
-import {State} from 'domain/state/state.model';
+import {States} from 'domain/exploration/states.model';
 import {StateDiffModalComponent} from 'pages/exploration-editor-page/modal-templates/state-diff-modal.component';
 import {StateLink} from 'pages/exploration-editor-page/services/exploration-diff.service';
 import {GraphLink} from 'services/compute-graph.service';
@@ -42,8 +42,8 @@ interface LegendGraph {
 
 export interface DiffNodeData {
   nodes: NodesData;
-  v2States: Record<string, State>;
-  v1States: Record<string, State>;
+  v2States: States;
+  v1States: States;
   finalStateIds: string[];
   v2InitStateId: number;
   links: StateLink[];
@@ -86,9 +86,9 @@ export class VersionDiffVisualizationComponent implements OnInit {
   // - v2InitStateId: the id of the initial state in the later version
   // - finalStateIds: whether a state is terminal in either the earlier or
   //     later version
-  // - v1States: the states dict for the earlier version of the
-  // exploration
-  // - v2States: the states dict for the later version of the exploration.
+  // - v1States: the States object for the earlier version of the
+  // exploration.
+  // - v2States: the States object for the later version of the exploration.
   // This property is initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
@@ -194,18 +194,18 @@ export class VersionDiffVisualizationComponent implements OnInit {
     let newState = null;
     if (
       stateProperty !== this.STATE_PROPERTY_DELETED &&
-      this.diffData.v2States.hasOwnProperty(newStateName)
+      this.diffData.v2States.hasState(newStateName)
     ) {
-      newState = this.diffData.v2States[newStateName];
+      newState = this.diffData.v2States.getState(newStateName);
     }
 
     let oldState = null;
     let stateNameToRetrieve = oldStateName || newStateName;
     if (
       stateProperty !== this.STATE_PROPERTY_ADDED &&
-      this.diffData.v1States.hasOwnProperty(stateNameToRetrieve)
+      this.diffData.v1States.hasState(stateNameToRetrieve)
     ) {
-      oldState = this.diffData.v1States[stateNameToRetrieve];
+      oldState = this.diffData.v1States.getState(stateNameToRetrieve);
     }
 
     modalRef.componentInstance.newState = newState;

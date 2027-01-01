@@ -22,6 +22,7 @@ import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {VersionDiffVisualizationComponent} from './version-diff-visualization.component';
 import {State} from 'domain/state/state.model';
+import {States} from 'domain/exploration/states.model';
 
 class MockNgbModal {
   open() {
@@ -96,14 +97,14 @@ describe('Version Diff Visualization Component', () => {
           originalStateName: 'F',
         },
       },
-      v2States: {
+      v2States: new States({
         C: {} as State,
         D: {} as State,
-      },
-      v1States: {
+      }),
+      v1States: new States({
         A: {} as State,
         B: {} as State,
-      },
+      }),
     };
   });
 
@@ -203,8 +204,8 @@ describe('Version Diff Visualization Component', () => {
           originalStateName: 'A',
         },
       },
-      v2States: {},
-      v1States: {},
+      v2States: new States({}),
+      v1States: new States({}),
       finalStateIds: [],
       v2InitStateId: 0,
       links: [],
@@ -257,14 +258,14 @@ describe('Version Diff Visualization Component', () => {
             originalStateName: 'B',
           },
         },
-        v2States: {
+        v2States: new States({
           A: {} as State,
           B: {} as State,
-        },
-        v1States: {
+        }),
+        v1States: new States({
           A: {} as State,
           B: {} as State,
-        },
+        }),
         finalStateIds: [],
         v2InitStateId: 0,
         links: [],

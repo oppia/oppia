@@ -442,7 +442,7 @@ describe('States', () => {
 
       expect(newStates.hasState('new state')).toBe(true);
       expect(newStates.getStateNames()).toEqual(['first state', 'new state']);
-      expect(Object.keys(newStates.getStateObjects()).length).toBe(2);
+      expect(newStates.getStates().length).toBe(2);
 
       newStates.setState(
         'new state',

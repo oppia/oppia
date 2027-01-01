@@ -221,10 +221,9 @@ export class ContentTranslationManagerService {
       return;
     }
     const skillIds: string[] = [];
-    const stateObjects =
-      this.audioPreloaderService.exploration.states.getStateObjects();
-    for (const stateName in stateObjects) {
-      const linkedSkillId = stateObjects[stateName].linkedSkillId;
+    const states = this.audioPreloaderService.exploration.states.getStates();
+    for (const state of states) {
+      const linkedSkillId = state.linkedSkillId;
       if (linkedSkillId && !skillIds.includes(linkedSkillId)) {
         skillIds.push(linkedSkillId);
       }
