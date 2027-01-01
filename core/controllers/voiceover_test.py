@@ -1260,6 +1260,9 @@ class AutomaticVoiceoverRegenerationIntegrationTests(
     def test_regenerate_voiceovers_on_translation_suggestion_acceptance(
         self,
     ) -> None:
+        user_services.allow_user_to_submit_translation_in_language(
+            self.voiceover_admin_id, 'hi'
+        )
         self.login(self.VOICEOVER_ADMIN_EMAIL)
 
         entity_voiceovers_list = (
@@ -1384,6 +1387,9 @@ class AutomaticVoiceoverRegenerationIntegrationTests(
     def test_should_not_regenerate_voiceovers_on_translation_suggestion_rejection(
         self,
     ) -> None:
+        user_services.allow_user_to_submit_translation_in_language(
+            self.voiceover_admin_id, 'hi'
+        )
         self.login(self.VOICEOVER_ADMIN_EMAIL)
 
         entity_voiceovers = (
