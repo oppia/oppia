@@ -29,7 +29,10 @@ const autoTranslateWarningSelector = '.oppia-auto-translate-warning-box';
 const translateTextModalHeaderContainerSelector =
   '.e2e-test-translate-text-header-container';
 
-const textToTranslateContainerSelector = '.oppia-text-to-translate-container';
+const translationIndexAttribute = 'data-translation-index';
+// Submitted translations share the same CSS class as the source, but only
+// the source container carries the queue index.
+const textToTranslateContainerSelector = `.oppia-text-to-translate-container[${translationIndexAttribute}]`;
 
 const skipTranslationButtonSelector = '.e2e-test-skip-translation-button';
 
@@ -102,14 +105,26 @@ export class TranslationSubmitter extends BaseUser {
 
     await textToTranslate.waitFor({state: 'visible'});
 
-    const previousContent = await textToTranslate.textContent();
+    // Consecutive items can have identical source text.
+    const currentIndexAttr = await textToTranslate.getAttribute(
+      translationIndexAttribute
+    );
+    if (currentIndexAttr === null || !/^\d+$/.test(currentIndexAttr)) {
+      throw new Error(
+        `Expected a numeric translation index, got "${currentIndexAttr}".`
+      );
+    }
+    const currentIndex = Number(currentIndexAttr);
 
     const skipButton = this.page.locator(skipTranslationButtonSelector);
 
     await skipButton.waitFor({state: 'visible'});
     await skipButton.click();
 
-    await expect(textToTranslate).not.toHaveText(previousContent ?? '');
+    await expect(textToTranslate).toHaveAttribute(
+      translationIndexAttribute,
+      String(currentIndex + 1)
+    );
   }
   /** Clicks the Auto-translate button in the translation modal. */
   async clickOnAutoTranslateButton(): Promise<void> {

@@ -48,6 +48,7 @@
       </a>
     </div>
     <div *ngIf="!loadingData && !uploadingTranslation" class="oppia-text-to-translate-container"
+         [attr.data-translation-index]="activeTranslationIndex"
          [class.oppia-container-expanded]="isContentExpanded" [class.oppia-container-contracted]="!isContentExpanded" #contentContainer>
       <!-- textToTranslate contains the html content of an exploration state -->
       <oppia-rte-output-display *ngIf="activeDataFormat === 'html' || activeDataFormat === 'unicode'"
