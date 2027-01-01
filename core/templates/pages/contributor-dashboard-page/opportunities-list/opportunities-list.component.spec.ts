@@ -743,13 +743,44 @@ describe('Opportunities List Component', () => {
       expect(component.fetchAndLoadOpportunities).toHaveBeenCalled();
     }));
 
-    it('should initialize totalPages to 1 if loadOpportunitiesCount is undefined', fakeAsync(() => {
-      component.loadOpportunitiesCount = undefined;
-      component.init();
-      component.ngOnInit();
+    it('should let contributors revisit pages without a total count', fakeAsync(() => {
+      component.OPPORTUNITIES_PAGE_SIZE = explorationOpportunitiesLoad1.length;
+      fixture.detectChanges();
       tick();
-      expect(component.totalPages).toBe(1);
+      fixture.detectChanges();
+
+      const list: HTMLElement = fixture.nativeElement;
+      const buttons =
+        list.querySelectorAll<HTMLButtonElement>('.oppia-page-number');
+      expect(buttons.length).toBe(2);
+      expect(buttons[0].getAttribute('aria-current')).toBe('page');
+      buttons[1].click();
+      tick();
+      fixture.detectChanges();
+      expect(component.activePageNumber).toBe(2);
+      expect(component.visibleOpportunities).toEqual(
+        explorationOpportunitiesLoad2
+      );
+      expect(buttons[1].getAttribute('aria-current')).toBe('page');
+      expect(component.userIsOnLastPage).toBeTrue();
+
+      buttons[0].click();
+      tick();
+      fixture.detectChanges();
+      expect(component.visibleOpportunities).toEqual(
+        explorationOpportunitiesLoad1
+      );
+      expect(buttons[0].getAttribute('aria-current')).toBe('page');
     }));
+
+    it('should keep the current page in view for long lists', () => {
+      component.totalPages = 10;
+      expect(component.pageNumbers).toEqual([1, 2, 3, 4, 5]);
+      component.activePageNumber = 6;
+      expect(component.pageNumbers).toEqual([4, 5, 6, 7, 8]);
+      component.activePageNumber = 10;
+      expect(component.pageNumbers).toEqual([6, 7, 8, 9, 10]);
+    });
 
     it('should not call loadOpportunitiesCount when searchQuery is set', fakeAsync(() => {
       const loadOpportunitiesCountSpy = jasmine
@@ -868,9 +899,10 @@ describe('Opportunities List Component', () => {
       expect(component.activePageNumber).toBe(2); // Clamped from 3 to 2.
     }));
 
-    it('should return correct page numbers', () => {
-      component.totalPages = 5;
-      expect(component.pageNumbers).toEqual([1, 2, 3, 4, 5]);
+    it('should show all options when the total count is available', () => {
+      component.loadOpportunitiesCount = () => Promise.resolve(60);
+      component.totalPages = 6;
+      expect(component.pageNumbers).toEqual([1, 2, 3, 4, 5, 6]);
     });
 
     it('should clamp activePageNumber when self-correcting totalPages in fetchAndLoadOpportunities', fakeAsync(() => {

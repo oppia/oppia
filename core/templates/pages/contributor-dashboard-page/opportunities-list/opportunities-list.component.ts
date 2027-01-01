@@ -86,7 +86,15 @@ export class OpportunitiesListComponent {
   private activeLoadOpportunitiesCountPromise?: Promise<number>;
 
   get pageNumbers(): number[] {
-    return Array.from({length: this.totalPages}, (_, i) => i + 1);
+    if (this.loadOpportunitiesCount) {
+      return Array.from({length: this.totalPages}, (_, i) => i + 1);
+    }
+    const length = Math.min(5, this.totalPages);
+    const firstPage = Math.max(
+      1,
+      Math.min(this.activePageNumber - 2, this.totalPages - length + 1)
+    );
+    return Array.from({length}, (_, i) => firstPage + i);
   }
 
   constructor(
@@ -412,7 +420,7 @@ export class OpportunitiesListComponent {
 
   private _clampDropdownPages(pageNumber: number): number {
     if (this.dropdownPaginationEnabled) {
-      if (this.searchQuery) {
+      if (this.searchQuery || !this.loadOpportunitiesCount) {
         const loadedPages = Math.ceil(
           this.opportunities.length / this.OPPORTUNITIES_PAGE_SIZE
         );

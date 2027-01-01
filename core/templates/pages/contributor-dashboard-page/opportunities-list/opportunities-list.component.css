@@ -85,6 +85,15 @@
   justify-content: center;
   min-width: 40px;
 }
+.oppia-page-number {
+  border-radius: 5px;
+  color: #00645c;
+  min-width: 40px;
+}
+.oppia-page-number[aria-current="page"] {
+  background-color: #00645c;
+  color: #fff;
+}
 .oppia-pagination-button:hover {
   border: 2px solid #009688;
   border-radius: 5px;

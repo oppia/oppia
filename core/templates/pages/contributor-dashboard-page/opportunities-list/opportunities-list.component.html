@@ -36,19 +36,31 @@
           <span class="material-icons">navigate_before</span>
         </button>
 
-        <span class="oppia-page-selector-label"
-              [translate]="'I18N_CONTRIBUTOR_DASHBOARD_PAGINATION_PAGE'">
-        </span>
-        <select class="oppia-page-selector e2e-test-page-selector"
-                [ngModel]="activePageNumber"
-                (ngModelChange)="gotoPage($event)"
-                [disabled]="loadingOpportunityData">
-          <option *ngFor="let page of pageNumbers" [ngValue]="page">{{ page }}</option>
-        </select>
-        <span class="oppia-page-selector-label"
-              [translate]="'I18N_CONTRIBUTOR_DASHBOARD_PAGINATION_OF_TOTAL_PAGES'"
-              [translateParams]="{totalPages: totalPages}">
-        </span>
+        <ng-container *ngIf="loadOpportunitiesCount; else numberedPages">
+          <span class="oppia-page-selector-label"
+                [translate]="'I18N_CONTRIBUTOR_DASHBOARD_PAGINATION_PAGE'">
+          </span>
+          <select class="oppia-page-selector e2e-test-page-selector"
+                  [ngModel]="activePageNumber"
+                  (ngModelChange)="gotoPage($event)"
+                  [disabled]="loadingOpportunityData">
+            <option *ngFor="let page of pageNumbers" [ngValue]="page">{{ page }}</option>
+          </select>
+          <span class="oppia-page-selector-label"
+                [translate]="'I18N_CONTRIBUTOR_DASHBOARD_PAGINATION_OF_TOTAL_PAGES'"
+                [translateParams]="{totalPages: totalPages}">
+          </span>
+        </ng-container>
+        <ng-template #numberedPages>
+          <button *ngFor="let page of pageNumbers"
+                  type="button"
+                  class="oppia-pagination-button oppia-page-number"
+                  [attr.aria-current]="page === activePageNumber ? 'page' : null"
+                  [disabled]="loadingOpportunityData"
+                  (click)="gotoPage(page)">
+            {{ page }}
+          </button>
+        </ng-template>
 
         <button type="button"
                 class="oppia-pagination-button oppia-pagination-button-icon-only e2e-test-pagination-button-next"
