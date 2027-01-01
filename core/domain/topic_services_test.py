@@ -5213,9 +5213,6 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
             page_before.page_contents.to_dict(),
         )
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
     def test_update_study_guide_sections_heading_leaves_guide_as_is(
         self,
     ) -> None:
@@ -5314,9 +5311,6 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(topic_after.version, topic_before.version + 1)
         self.assertEqual(topic_after.name, topic_before.name)
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
     def test_update_subtopic_title_with_restructured_study_guides(
         self,
     ) -> None:
