@@ -578,7 +578,7 @@ class AnswerSubmittedEventHandler(
                 },
                 'default_value': {},
             },
-            'session_id': {'schema': {'type': 'basestring'}},
+            'session_id': {'schema': {'type': 'basestring', 'validators': [{'id': 'is_nonempty'}]}},
             'old_state_name': {
                 'schema': {
                     'type': 'basestring',

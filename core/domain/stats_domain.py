@@ -2399,7 +2399,7 @@ class CompleteExplorationEventLogEntryDict(TypedDict):
     state_name: str
     session_id: str
     client_time_spent_in_secs: float
-    params: Dict[str, str]
+    params: Dict[str, Any]
     play_type: str
     event_schema_version: int
 
@@ -2415,7 +2415,7 @@ class CompleteExplorationEventLogEntry:
         state_name: str,
         session_id: str,
         client_time_spent_in_secs: float,
-        params: Dict[str, str],
+        params: Dict[str, Any],
         play_type: str,
         event_schema_version: int,
     ) -> None:
