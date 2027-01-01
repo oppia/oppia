@@ -1632,7 +1632,7 @@ describe('Contribution and review service', () => {
 
     it('should append suggestions for states not in the exploration flow at the end instead of dropping them', () => {
       const states = States.createFromBackendDict(statesBackendDict);
-      const suggestionsWithStaleState = [
+      const suggestionsWithStaleState: SuggestionBackendDict[] = [
         {
           suggestion_type: 'suggestion',
           suggestion_id: 'id_stale_feedback',
@@ -1643,6 +1643,7 @@ describe('Contribution and review service', () => {
           change_cmd: {
             state_name: 'Renamed Or Removed State',
             content_id: 'feedback_5',
+            skill_id: 'skill_id_1',
             new_value: {
               html: 'new_val',
             },
@@ -1662,6 +1663,7 @@ describe('Contribution and review service', () => {
           change_cmd: {
             state_name: 'Renamed Or Removed State',
             content_id: 'content_4',
+            skill_id: 'skill_id_1',
             new_value: {
               html: 'new_val',
             },
@@ -1672,7 +1674,7 @@ describe('Contribution and review service', () => {
           last_updated_msecs: 0,
         },
         ...translationSuggestions,
-      ] as unknown as SuggestionBackendDict[];
+      ];
 
       const sortedTranslationCards = cars.sortTranslationSuggestionsByState(
         suggestionsWithStaleState,
