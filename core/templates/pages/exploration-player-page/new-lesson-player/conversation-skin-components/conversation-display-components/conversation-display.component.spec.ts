@@ -16,7 +16,7 @@
  * @fileoverview Unit tests for the Conversation display Component.
  */
 
-import {SimpleChanges} from '@angular/core';
+import {Component, Input, SimpleChanges} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
@@ -61,6 +61,20 @@ import {VoiceoverPlayerService} from '../../../services/voiceover-player.service
 import {ConversationFlowService} from '../../../services/conversation-flow.service';
 import {ChapterProgressService} from '../../../services/chapter-progress.service';
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
+
+import {By} from '@angular/platform-browser';
+import {FocusOnDirective} from 'directives/focus-on.directive';
+import {FocusManagerService} from 'services/stateful/focus-manager.service';
+
+@Component({
+  selector: 'oppia-interaction-display',
+  template: '',
+})
+class MockInteractionDisplayComponent {
+  @Input() htmlData: string = '';
+  @Input() classStr: string = '';
+  @Input() interactionMayTakeFocus: boolean = true;
+}
 
 class MockWindowRef {
   nativeWindow = {
@@ -140,7 +154,12 @@ describe('Conversation display component', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule, NoopAnimationsModule],
-      declarations: [ConversationDisplayComponent, MockTranslatePipe],
+      declarations: [
+        ConversationDisplayComponent,
+        MockTranslatePipe,
+        FocusOnDirective,
+        MockInteractionDisplayComponent,
+      ],
       providers: [
         AudioBarStatusService,
         AudioPlayerService,
@@ -1161,4 +1180,55 @@ describe('Conversation display component', () => {
     conversationFlowService.cardContentTakesFocus = false;
     expect(componentInstance.isCardContentTakingFocus()).toBeFalse();
   });
+  it('should focus the rendered card heading and disable interaction autofocus', fakeAsync(() => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.displayedCard = mockDisplayedCard;
+    componentInstance.checkMarkHidden = true;
+    spyOn(componentInstance, 'isOnTerminalCard').and.returnValue(false);
+    spyOn(componentInstance, 'isInteractionInline').and.returnValue(true);
+    spyOn(componentInstance, 'isCurrentCardAtEndOfTranscript').and.returnValue(
+      true
+    );
+    spyOn(mockDisplayedCard, 'getInteractionHtml').and.returnValue(
+      '<p>Interaction</p>'
+    );
+    spyOn(mockDisplayedCard, 'isCompleted').and.returnValue(false);
+    const displayedIndex = spyOn(
+      playerPositionService,
+      'getDisplayedCardIndex'
+    ).and.returnValue(2);
+    spyOn(componentInstance, 'shouldInteractionBeDisplayed').and.returnValue(
+      true
+    );
+    conversationFlowService.cardContentTakesFocus = true;
+    fixture.detectChanges();
+    const heading = fixture.nativeElement.querySelector('[role="heading"]');
+    const interaction = fixture.debugElement.query(
+      By.directive(MockInteractionDisplayComponent)
+    ).componentInstance as MockInteractionDisplayComponent;
+    expect(interaction.interactionMayTakeFocus).toBeFalse();
+
+    const focusManagerService = TestBed.inject(FocusManagerService);
+    focusManagerService.setFocus(
+      NewLessonPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 2
+    );
+    tick();
+    expect(document.activeElement).toBe(heading);
+
+    displayedIndex.and.returnValue(3);
+    conversationFlowService.cardContentTakesFocus = false;
+    fixture.detectChanges();
+    expect(interaction.interactionMayTakeFocus).toBeTrue();
+    heading.blur();
+    focusManagerService.setFocus(
+      NewLessonPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 2
+    );
+    tick();
+    expect(document.activeElement).not.toBe(heading);
+    focusManagerService.setFocus(
+      NewLessonPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 3
+    );
+    tick();
+    expect(document.activeElement).toBe(heading);
+  }));
 });
