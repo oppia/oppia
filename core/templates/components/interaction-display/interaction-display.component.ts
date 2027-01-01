@@ -56,6 +56,9 @@ export class InteractionDisplayComponent {
   // parent container of the created interaction.
   @Input() classStr!: string;
   @Input() parentScope?: Object;
+  // Some interactions focus their own input as soon as they are created. This
+  // can be set to false when something else on the page should be focused.
+  @Input() interactionMayTakeFocus: boolean = true;
 
   @ViewChild('interactionContainer', {
     read: ViewContainerRef,
@@ -98,6 +101,14 @@ export class InteractionDisplayComponent {
         let attributes = firstChild.attributes;
 
         Array.from(attributes).forEach(attribute => {
+          // An interaction without this label has nothing to focus.
+          if (
+            attribute.name === 'label-for-focus-target' &&
+            !this.interactionMayTakeFocus
+          ) {
+            return;
+          }
+
           let attributeNameInCamelCase = camelCaseFromHyphen(attribute.name);
 
           let attributeValue: ScopedValue = attribute.value;

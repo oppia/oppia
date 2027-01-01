@@ -18,6 +18,7 @@
 
 import {SimpleChanges} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
+import {FormsModule} from '@angular/forms';
 import {NO_ERRORS_SCHEMA, EventEmitter} from '@angular/core';
 import {
   ComponentFixture,
@@ -30,8 +31,13 @@ import {
 import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {TranslateService} from '@ngx-translate/core';
 import {AppConstants} from '../../../../app.constants';
+import {ApplyValidationDirective} from '../../../../components/forms/custom-forms-directives/apply-validation.directive';
+import {SchemaBasedEditorComponent} from '../../../../components/forms/schema-based-editors/schema-based-editor.component';
+import {SchemaBasedFloatEditorComponent} from '../../../../components/forms/schema-based-editors/schema-based-float-editor.component';
+import {InteractionDisplayComponent} from '../../../../components/interaction-display/interaction-display.component';
 import {FocusOnDirective} from '../../../../directives/focus-on.directive';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
+import {SubtitledUnicode} from '../../../../domain/exploration/subtitled-unicode.model';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
 import {UrlInterpolationService} from '../../../../domain/utilities/url-interpolation.service';
 import {AudioBarStatusService} from '../../../../services/audio-bar-status.service';
@@ -42,10 +48,11 @@ import {DeviceInfoService} from '../../../../services/contextual/device-info.ser
 import {UrlService} from '../../../../services/contextual/url.service';
 import {WindowDimensionsService} from '../../../../services/contextual/window-dimensions.service';
 import {WindowRef} from '../../../../services/contextual/window-ref.service';
-import {FocusManagerService} from '../../../../services/stateful/focus-manager.service';
+import {ExplorationHtmlFormatterService} from '../../../../services/exploration-html-formatter.service';
 import {UserService} from '../../../../services/user.service';
 import {MockTranslatePipe} from '../../../../tests/unit-test-utils';
 import {ExplorationPlayerConstants} from '../exploration-player-page.constants';
+import {InteractionSpecsKey} from '../../../interaction-specs.constants';
 import {AudioPreloaderService} from '../../services/audio-preloader.service';
 import {CurrentInteractionService} from '../../services/current-interaction.service';
 import {ExplorationModeService} from '../../services/exploration-mode.service';
@@ -56,9 +63,17 @@ import {I18nLanguageCodeService} from '../../../../services/i18n-language-code.s
 import {EndChapterCheckMarkComponent} from './end-chapter-check-mark.component';
 import {EndChapterConfettiComponent} from './end-chapter-confetti.component';
 import {InteractionCustomizationArgs} from '../../../../../../extensions/interactions/customization-args-defs';
+import {InteractiveFractionInputComponent} from '../../../../../../extensions/interactions/FractionInput/directives/oppia-interactive-fraction-input.component';
+import {InteractiveNumberWithUnitsComponent} from '../../../../../../extensions/interactions/NumberWithUnits/directives/oppia-interactive-number-with-units.component';
+import {InteractiveNumericInput} from '../../../../../../extensions/interactions/NumericInput/directives/oppia-interactive-numeric-input.component';
+import {InteractiveRatioExpressionInputComponent} from '../../../../../../extensions/interactions/RatioExpressionInput/directives/oppia-interactive-ratio-expression-input.component';
 import {UserInfo} from '../../../../domain/user/user-info.model';
 import {VoiceoverPlayerService} from '../../services/voiceover-player.service';
 import {ConversationFlowService} from '../../services/conversation-flow.service';
+import {CardAnimationService} from '../../services/card-animation.service';
+import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
+import {CurrentEngineService} from '../../services/current-engine.service';
+import {ExplorationEngineService} from '../../services/exploration-engine.service';
 import {ChapterProgressService} from '../../services/chapter-progress.service';
 import {of} from 'rxjs';
 
@@ -924,21 +939,60 @@ describe('Tutor card component', () => {
 });
 
 describe('Tutor card component focus', () => {
+  // These interactions focus their own input as soon as they are created.
+  const INTERACTIONS_WITH_AUTOFOCUS: {
+    id: InteractionSpecsKey;
+    customizationArgs: InteractionCustomizationArgs;
+  }[] = [
+    {
+      id: 'NumericInput',
+      customizationArgs: {requireNonnegativeInput: {value: false}},
+    },
+    {
+      id: 'FractionInput',
+      customizationArgs: {
+        requireSimplestForm: {value: false},
+        allowImproperFraction: {value: true},
+        allowNonzeroIntegerPart: {value: true},
+        customPlaceholder: {value: new SubtitledUnicode('', 'placeholder')},
+      },
+    },
+    {
+      id: 'RatioExpressionInput',
+      customizationArgs: {
+        placeholder: {value: new SubtitledUnicode('', 'placeholder')},
+        numberOfTerms: {value: 0},
+      },
+    },
+    {id: 'NumberWithUnits', customizationArgs: {}},
+  ];
+
   let fixture: ComponentFixture<TutorCardComponent>;
-  let focusManagerService: FocusManagerService;
+  let conversationFlowService: ConversationFlowService;
+  let deviceInfoService: DeviceInfoService;
+  let explorationEngineService: ExplorationEngineService;
+  let explorationHtmlFormatterService: ExplorationHtmlFormatterService;
   let playerPositionService: PlayerPositionService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, NoopAnimationsModule],
-      // The real directive is declared so that these tests fail if the
-      // card content stops listening for its focus label.
-      declarations: [TutorCardComponent, FocusOnDirective, MockTranslatePipe],
+      imports: [HttpClientTestingModule, FormsModule, NoopAnimationsModule],
+      // The real directive and interactions are declared, so that these tests
+      // check which element ends up with the focus.
+      declarations: [
+        TutorCardComponent,
+        ApplyValidationDirective,
+        FocusOnDirective,
+        InteractionDisplayComponent,
+        InteractiveFractionInputComponent,
+        InteractiveNumberWithUnitsComponent,
+        InteractiveNumericInput,
+        InteractiveRatioExpressionInputComponent,
+        MockTranslatePipe,
+        SchemaBasedEditorComponent,
+        SchemaBasedFloatEditorComponent,
+      ],
       providers: [
-        {
-          provide: WindowRef,
-          useClass: MockWindowRef,
-        },
         {
           provide: TranslateService,
           useClass: MockTranslateService,
@@ -950,59 +1004,185 @@ describe('Tutor card component focus', () => {
 
   beforeEach(() => {
     fixture = TestBed.createComponent(TutorCardComponent);
-    focusManagerService = TestBed.inject(FocusManagerService);
+    conversationFlowService = TestBed.inject(ConversationFlowService);
+    deviceInfoService = TestBed.inject(DeviceInfoService);
+    explorationEngineService = TestBed.inject(ExplorationEngineService);
+    explorationHtmlFormatterService = TestBed.inject(
+      ExplorationHtmlFormatterService
+    );
     playerPositionService = TestBed.inject(PlayerPositionService);
     spyOn(fixture.componentInstance, 'getUserInfoAsync').and.resolveTo();
     spyOn(fixture.componentInstance, 'showAudioBar').and.returnValue(false);
-    fixture.componentInstance.displayedCard = new StateCard(
-      'State1',
-      '<p>Card content</p>',
-      '',
-      new Interaction(
-        [],
-        [],
-        {} as InteractionCustomizationArgs,
-        null,
-        [],
-        'Continue',
-        null
-      ),
-      [],
-      'content_0'
+
+    // The preview mode of the editor does not record any progress.
+    spyOn(
+      TestBed.inject(PageContextService),
+      'isInExplorationEditorPage'
+    ).and.returnValue(true);
+    spyOn(
+      TestBed.inject(CurrentEngineService),
+      'getCurrentEngineService'
+    ).and.returnValue(explorationEngineService);
+    spyOn(
+      TestBed.inject(ContentTranslationLanguageService),
+      'getCurrentContentLanguageCode'
+    ).and.returnValue('en');
+    spyOn(explorationEngineService, 'getLanguageCode').and.returnValue('en');
+    spyOn(explorationEngineService, 'recordNewCardAdded');
+    spyOn(explorationEngineService, 'getRandomSuffix').and.returnValue(' ');
+    spyOn(TestBed.inject(CardAnimationService), 'scrollToBottom');
+    TestBed.inject(ExplorationModeService).setExplorationMode();
+    playerPositionService.init(() =>
+      conversationFlowService.navigateToDisplayedCard()
     );
   });
 
-  it('should move focus to the content of the displayed card', fakeAsync(() => {
-    const displayedCardIndexSpy = spyOn(
-      playerPositionService,
-      'getDisplayedCardIndex'
-    ).and.returnValue(0);
+  const createCard = (
+    stateName: string,
+    interactionId: InteractionSpecsKey,
+    customizationArgs: InteractionCustomizationArgs
+  ): StateCard =>
+    new StateCard(
+      stateName,
+      '<p>Card content</p>',
+      explorationHtmlFormatterService.getInteractionHtml(
+        interactionId,
+        customizationArgs,
+        false,
+        'interactionLabel',
+        null
+      ),
+      new Interaction([], [], customizationArgs, null, [], interactionId, null),
+      [],
+      'content_0'
+    );
+
+  const createContinueCard = (): StateCard =>
+    createCard('First', 'Continue', {
+      buttonText: {value: new SubtitledUnicode('Continue', 'button')},
+    });
+
+  // Shows the current card in the same way as the conversation skin, and waits
+  // for every focus request that is made while the card is rendered.
+  const renderDisplayedCard = (): void => {
+    fixture.componentInstance.displayedCard =
+      conversationFlowService.getDisplayedCard();
     fixture.detectChanges();
-    const contentElement: HTMLElement = fixture.nativeElement.querySelector(
+    tick(200);
+  };
+
+  const showFirstCard = (card: StateCard): void => {
+    conversationFlowService.initializeDirectiveComponents(
+      card,
+      'interactionLabel'
+    );
+    playerPositionService.setDisplayedCardIndex(0);
+    renderDisplayedCard();
+  };
+
+  const submitAnswer = (nextCard: StateCard, answerIsCorrect: boolean) => {
+    spyOn(explorationEngineService, 'submitAnswer').and.callFake(
+      (_answer, _rulesService, successCallback) => {
+        successCallback(
+          nextCard,
+          true,
+          'feedback',
+          '',
+          '',
+          !answerIsCorrect,
+          '',
+          false,
+          false,
+          false,
+          null,
+          ''
+        );
+        return true;
+      }
+    );
+    conversationFlowService.submitAnswer('', {});
+    tick(ExplorationPlayerConstants.MIN_CARD_LOADING_DELAY_MSEC);
+    renderDisplayedCard();
+  };
+
+  const goBackAndThenForward = (): void => {
+    conversationFlowService.moveBackByOneCard();
+    renderDisplayedCard();
+    conversationFlowService.moveForwardByOneCard();
+    renderDisplayedCard();
+  };
+
+  const getContentElement = (): HTMLElement =>
+    fixture.nativeElement.querySelector(
       '.oppia-learner-view-card-top-content [tabindex="0"]'
     );
 
-    focusManagerService.setFocus(
-      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
-    );
-    tick();
-    expect(document.activeElement).toBe(contentElement);
+  const getInputElement = (): HTMLInputElement =>
+    fixture.nativeElement.querySelector('oppia-interaction-display input');
 
-    // After moving to the next card, only the new card's label should move
-    // focus to the content.
-    contentElement.blur();
-    displayedCardIndexSpy.and.returnValue(1);
-    fixture.detectChanges();
-    focusManagerService.setFocus(
-      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 0
-    );
-    tick();
-    expect(document.activeElement).not.toBe(contentElement);
+  INTERACTIONS_WITH_AUTOFOCUS.forEach(({id, customizationArgs}) => {
+    it(
+      'should focus the content of a first card with ' + id,
+      fakeAsync(() => {
+        showFirstCard(createCard('First', id, customizationArgs));
 
-    focusManagerService.setFocus(
-      ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + 1
+        expect(getInputElement()).not.toBeNull();
+        expect(document.activeElement).toBe(getContentElement());
+        flush();
+      })
     );
-    tick();
-    expect(document.activeElement).toBe(contentElement);
+
+    it(
+      'should focus the content after going back and forward to ' + id,
+      fakeAsync(() => {
+        const lastCard = createCard('Last', id, customizationArgs);
+        showFirstCard(createContinueCard());
+        // The feedback moves focus to the button that opens the next card.
+        submitAnswer(lastCard, true);
+        conversationFlowService.showPendingCard();
+        tick(1000);
+        renderDisplayedCard();
+        playerPositionService.setDisplayedCardIndex(1);
+        renderDisplayedCard();
+        getContentElement().blur();
+
+        goBackAndThenForward();
+
+        expect(getInputElement()).not.toBeNull();
+        expect(document.activeElement).toBe(getContentElement());
+        flush();
+      })
+    );
+
+    it(
+      'should only focus the input after a wrong answer, until the card changes, for ' +
+        id,
+      fakeAsync(() => {
+        const lastCard = createCard('Last', id, customizationArgs);
+        showFirstCard(createContinueCard());
+        conversationFlowService.setNextStateCard(lastCard);
+        conversationFlowService.showPendingCard();
+        tick(1000);
+        playerPositionService.setDisplayedCardIndex(1);
+        renderDisplayedCard();
+
+        submitAnswer(lastCard, false);
+        expect(document.activeElement).toBe(getInputElement());
+
+        goBackAndThenForward();
+        expect(document.activeElement).toBe(getContentElement());
+        flush();
+      })
+    );
+  });
+
+  it('should let the interaction take focus on mobile devices', fakeAsync(() => {
+    const {id, customizationArgs} = INTERACTIONS_WITH_AUTOFOCUS[0];
+    spyOn(deviceInfoService, 'isMobileDevice').and.returnValue(true);
+
+    showFirstCard(createCard('First', id, customizationArgs));
+
+    expect(document.activeElement).toBe(getInputElement());
+    flush();
   }));
 });

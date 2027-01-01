@@ -36,6 +36,16 @@ describe('Interaction display', () => {
   let componentInstance: InteractionDisplayComponent;
   let componentFactoryResolver: ComponentFactoryResolver;
 
+  const htmlDataWithFocusLabel =
+    '<oppia-interactive-numeric-input ' +
+    'require-nonnegative-input-with-value="false" ' +
+    'label-for-focus-target="label"></oppia-interactive-numeric-input>';
+
+  const getInteractionElement = (): HTMLElement =>
+    fixture.nativeElement.querySelector(
+      '[require-nonnegative-input-with-value]'
+    );
+
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [InteractionDisplayComponent],
@@ -133,6 +143,28 @@ describe('Interaction display', () => {
       mockComponentRef.instance.placeholderWithValue.length
     ).toBeGreaterThan(0);
     expect(mockComponentRef.instance.lastAnswer).toEqual(lastAnswer);
+  });
+
+  it('should pass on the focus label if the interaction may take focus', () => {
+    componentInstance.htmlData = htmlDataWithFocusLabel;
+    componentInstance.interactionMayTakeFocus = true;
+
+    fixture.detectChanges();
+
+    expect(
+      getInteractionElement().hasAttribute('label-for-focus-target')
+    ).toBeTrue();
+  });
+
+  it('should not pass on the focus label if the interaction may not take focus', () => {
+    componentInstance.htmlData = htmlDataWithFocusLabel;
+    componentInstance.interactionMayTakeFocus = false;
+
+    fixture.detectChanges();
+
+    expect(
+      getInteractionElement().hasAttribute('label-for-focus-target')
+    ).toBeFalse();
   });
 
   it('should invoke interactioni after view is initialized', () => {

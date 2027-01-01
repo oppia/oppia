@@ -481,6 +481,15 @@ export class TutorCardComponent {
     );
   }
 
+  // The card content is only focused on desktop, so interactions on mobile
+  // devices can always focus their own input.
+  interactionMayTakeFocus(): boolean {
+    return (
+      this.deviceInfoService.isMobileDevice() ||
+      !this.conversationFlowService.doesCardContentTakeFocus()
+    );
+  }
+
   getMilestoneMessageIsToBeDisplayed(): boolean {
     return this.chapterProgressService.getChapterCompletedForTheFirstTime();
   }
