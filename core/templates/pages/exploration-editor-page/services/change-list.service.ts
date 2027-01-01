@@ -372,6 +372,19 @@ export class ChangeListService {
     );
   }
 
+  /**
+   * Says whether the content has unsaved voiceover changes, including the
+   * ones made offline that are not in the change list yet.
+   */
+  hasUnsavedVoiceoverChanges(contentId: string): boolean {
+    return this.explorationChangeList
+      .concat(this.temporaryListOfChanges)
+      .some(
+        change =>
+          change.cmd === 'update_voiceovers' && change.content_id === contentId
+      );
+  }
+
   isExplorationLockedForEditing(): boolean {
     return this.explorationChangeList.length > 0;
   }

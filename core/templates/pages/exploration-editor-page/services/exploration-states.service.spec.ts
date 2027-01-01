@@ -25,6 +25,7 @@ import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
+import {InternetConnectivityService} from 'services/internet-connectivity.service';
 import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
@@ -255,6 +256,27 @@ describe('ExplorationStatesService', () => {
           duration_secs: 1,
         },
       });
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if a voiceover was added offline', () => {
+      spyOn(
+        TestBed.inject(InternetConnectivityService),
+        'isOnline'
+      ).and.returnValue(false);
+      changeListService.editVoiceovers('content', 'en-US', {
+        manual: {
+          filename: 'offline.mp3',
+          file_size_bytes: 1000,
+          needs_update: false,
+          duration_secs: 1,
+        },
+      });
+      expect(changeListService.getVoiceoverChangeList()).toEqual([]);
 
       editContent('<p>Edited</p>');
 

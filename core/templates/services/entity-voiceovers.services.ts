@@ -44,6 +44,9 @@ export class EntityVoiceoversService {
   public allLanguagesEntityVoiceovers: EntityVoiceovers[] = [];
   public allLanguagesVoiceoversAreLoaded: boolean = false;
   private _allLanguagesFetchCount: number = 0;
+  // Updates made to allLanguagesEntityVoiceovers while it is being fetched.
+  // They are made again on the fetched voiceovers, which don't include them.
+  private _updatesDuringAllLanguagesFetch: (() => void)[] = [];
   private _voiceoversLoadedEventEmitter = new EventEmitter<void>();
   public languageAccentCodeChangeEventEmitter = new EventEmitter<void>();
 
@@ -111,6 +114,7 @@ export class EntityVoiceoversService {
   async fetchVoiceoversInAllLanguagesAsync(): Promise<void> {
     const fetchNumber = ++this._allLanguagesFetchCount;
     this.allLanguagesVoiceoversAreLoaded = false;
+    this._updatesDuringAllLanguagesFetch = [];
     try {
       const adminData =
         await this.voiceoverBackendApiService.fetchVoiceoverAdminDataAsync();
@@ -131,11 +135,48 @@ export class EntityVoiceoversService {
       this.allLanguagesEntityVoiceovers = ([] as EntityVoiceovers[]).concat(
         ...entityVoiceoversLists
       );
+      this._updatesDuringAllLanguagesFetch.forEach(update => update());
+      this._updatesDuringAllLanguagesFetch = [];
       this.allLanguagesVoiceoversAreLoaded = true;
     } catch {
       // Leave allLanguagesVoiceoversAreLoaded as false, so that callers keep
       // treating the voiceovers as unknown.
     }
+  }
+
+  private _updateAllLanguagesVoiceovers(update: () => void): void {
+    update();
+    if (!this.allLanguagesVoiceoversAreLoaded) {
+      this._updatesDuringAllLanguagesFetch.push(update);
+    }
+  }
+
+  // Updates the automatic voiceover of the content after it is regenerated.
+  updateAutomaticVoiceoverInAllLanguages(
+    languageAccentCode: string,
+    contentId: string,
+    automaticVoiceover: Voiceover
+  ): void {
+    this._updateAllLanguagesVoiceovers(() => {
+      let entityVoiceovers = this.allLanguagesEntityVoiceovers.find(
+        voiceovers => voiceovers.languageAccentCode === languageAccentCode
+      );
+      if (!entityVoiceovers) {
+        entityVoiceovers = new EntityVoiceovers(
+          this.entityId,
+          this.entityType,
+          this.entityVersion,
+          languageAccentCode,
+          {},
+          {}
+        );
+        this.allLanguagesEntityVoiceovers.push(entityVoiceovers);
+      }
+      entityVoiceovers.voiceoversMapping[contentId] = {
+        ...entityVoiceovers.voiceoversMapping[contentId],
+        auto: automaticVoiceover,
+      };
+    });
   }
 
   getManualAndAutomaticVoiceoversInAllLanguages(contentId: string): {
@@ -250,22 +291,27 @@ export class EntityVoiceoversService {
   // Marks the manual and automatic voiceovers of the content as needing an
   // update, as the backend does when the change is saved.
   markAllVoiceoversAsNeedingUpdate(contentId: string): void {
-    let allEntityVoiceovers = Object.values(
-      this.languageAccentCodeToEntityVoiceovers
-    ).concat(this.allLanguagesEntityVoiceovers);
-    for (let entityVoiceovers of allEntityVoiceovers) {
+    const markAsNeedingUpdate = (entityVoiceovers: EntityVoiceovers) => {
       entityVoiceovers.getManualVoiceover(contentId)?.markAsNeedingUpdate();
       entityVoiceovers.getAutomaticVoiceover(contentId)?.markAsNeedingUpdate();
-    }
+    };
+    Object.values(this.languageAccentCodeToEntityVoiceovers).forEach(
+      markAsNeedingUpdate
+    );
+    this._updateAllLanguagesVoiceovers(() =>
+      this.allLanguagesEntityVoiceovers.forEach(markAsNeedingUpdate)
+    );
   }
 
   removeAllVoiceoversForContent(contentId: string): void {
-    let allEntityVoiceovers = Object.values(
-      this.languageAccentCodeToEntityVoiceovers
-    ).concat(this.allLanguagesEntityVoiceovers);
-    for (let entityVoiceovers of allEntityVoiceovers) {
-      entityVoiceovers.removeVoiceover(contentId);
-    }
+    Object.values(this.languageAccentCodeToEntityVoiceovers).forEach(
+      entityVoiceovers => entityVoiceovers.removeVoiceover(contentId)
+    );
+    this._updateAllLanguagesVoiceovers(() =>
+      this.allLanguagesEntityVoiceovers.forEach(entityVoiceovers =>
+        entityVoiceovers.removeVoiceover(contentId)
+      )
+    );
   }
 
   toggleManualVoiceoverByLanguageAccent(

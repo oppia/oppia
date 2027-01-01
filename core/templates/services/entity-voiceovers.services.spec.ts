@@ -343,6 +343,83 @@ describe('Entity voiceovers service', () => {
       ).toBeFalse();
     }));
 
+    it('should keep the updates made while the voiceovers are loading', fakeAsync(() => {
+      const fetchedVoiceovers = makeEntityVoiceovers('hi-IN', {
+        content0: {manual: {...manualVoiceover}},
+        content1: {manual: {...manualVoiceover}},
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.returnValue(
+        Promise.resolve({
+          ...adminData,
+          languageCodesMapping: {hi: {'hi-IN': true}},
+        })
+      );
+      (
+        voiceoverBackendApiService.fetchEntityVoiceoversByLanguageCodeAsync as jasmine.Spy
+      ).and.returnValue(Promise.resolve([fetchedVoiceovers]));
+      const automaticVoiceover =
+        Voiceover.createFromBackendDict(manualVoiceover);
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      entityVoiceoversService.removeAllVoiceoversForContent('content0');
+      entityVoiceoversService.markAllVoiceoversAsNeedingUpdate('content1');
+      entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages(
+        'hi-IN',
+        'content2',
+        automaticVoiceover
+      );
+      flushMicrotasks();
+
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      const getVoiceovers = (contentId: string) =>
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          contentId
+        );
+      expect(getVoiceovers('content0')).toEqual({manual: [], automatic: []});
+      expect(getVoiceovers('content1').manual[0].needsUpdate).toBeTrue();
+      expect(getVoiceovers('content2')).toEqual({
+        manual: [],
+        automatic: [automaticVoiceover],
+      });
+    }));
+
+    it('should update a regenerated automatic voiceover', () => {
+      const staleVoiceover = {...manualVoiceover, needs_update: true};
+      entityVoiceoversService.allLanguagesVoiceoversAreLoaded = true;
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [
+        makeEntityVoiceovers('hi-IN', {
+          content0: {manual: staleVoiceover, auto: staleVoiceover},
+        }),
+      ];
+      const regeneratedVoiceover = Voiceover.createFromBackendDict({
+        ...manualVoiceover,
+        filename: 'regenerated.mp3',
+      });
+
+      // One language accent that has voiceovers, and one that has none yet.
+      for (const languageAccentCode of ['hi-IN', 'en-US']) {
+        entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages(
+          languageAccentCode,
+          'content0',
+          regeneratedVoiceover
+        );
+      }
+
+      expect(
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          'content0'
+        )
+      ).toEqual({
+        manual: [Voiceover.createFromBackendDict(staleVoiceover)],
+        automatic: [regeneratedVoiceover, regeneratedVoiceover],
+      });
+    });
+
     it('should list the manual and automatic voiceovers of a content', () => {
       const automaticVoiceover = {...manualVoiceover, filename: 'b.mp3'};
       entityVoiceoversService.allLanguagesEntityVoiceovers = [

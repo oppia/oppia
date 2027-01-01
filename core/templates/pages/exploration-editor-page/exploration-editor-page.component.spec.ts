@@ -49,6 +49,7 @@ import {StateTopAnswersStatsBackendApiService} from 'services/state-top-answers-
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {LostChangesModalComponent} from './modal-templates/lost-changes-modal.component';
 import {AutosaveInfoModalsService} from './services/autosave-info-modals.service';
+import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {ChangeListService} from './services/change-list.service';
 import {ExplorationDataService} from './services/exploration-data.service';
 import {UserInfo} from 'domain/user/user-info.model';
@@ -1259,6 +1260,42 @@ describe('Exploration editor page component', () => {
       ).not.toHaveBeenCalled();
 
       explorationData.exploration_is_linked_to_story = true;
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should keep a translation edited while the bulk translations are loading', fakeAsync(() => {
+      explorationData.version = 1;
+      explorationData.draft_changes = null;
+      let resolveRequest: (
+        value: LanguageCodeToEntityTranslations
+      ) => void = () => {};
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.returnValue(
+        new Promise<LanguageCodeToEntityTranslations>(resolve => {
+          resolveRequest = resolve;
+        })
+      );
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      // The change list ignores changes while the loading screen is shown.
+      cls.loadingMessage = '';
+      cls.editTranslation(
+        'content_edited',
+        'hi',
+        new TranslatedContent('<p>edited</p>', 'html', false)
+      );
+      resolveRequest(lastPublishedTranslations);
+      tick();
+
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.hi.getWrittenTranslation(
+          'content_edited'
+        )?.translation
+      ).toEqual('<p>edited</p>');
+
       flush();
       discardPeriodicTasks();
     }));

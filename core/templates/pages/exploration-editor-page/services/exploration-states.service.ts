@@ -311,12 +311,7 @@ export class ExplorationStatesService {
     }
     // Unsaved voiceover changes are not in the loaded voiceovers (for
     // example, after a reload with a draft), so they can't be judged here.
-    const hasUnsavedVoiceoverChanges = this.changeListService
-      .getVoiceoverChangeList()
-      .some(
-        change => 'content_id' in change && change.content_id === contentId
-      );
-    if (hasUnsavedVoiceoverChanges) {
+    if (this.changeListService.hasUnsavedVoiceoverChanges(contentId)) {
       return 'UNKNOWN';
     }
     const translations =

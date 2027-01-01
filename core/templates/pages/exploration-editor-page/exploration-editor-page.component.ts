@@ -416,10 +416,10 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
                 translations: languageTranslations,
               });
             }
-            // Populate the entity translations with draft changes
-            // if they exist.
+            // Apply the unsaved changes again: the draft changes, if they
+            // exist, and any changes made while the request was pending.
             this.populateEntityTranslationsWithDraftChanges(
-              explorationData.draft_changes,
+              this.changeListService.getChangeList(),
               version
             );
             this.entityTranslationsService.allLatestTranslationsAreLoaded =
