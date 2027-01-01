@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import utils
 from core.jobs import job_options, job_utils
 from core.platform import models
@@ -55,8 +57,8 @@ class CoreModel(base_models.BaseModel):
 
 class ResolveProjectIdTests(test_utils.TestBase):
     def test_pipeline_with_valid_options_returns_project_id(self) -> None:
-        with self.swap_to_always_return(
-            app_identity_services, 'get_application_id', 'LOL'
+        with mock.patch.object(
+            app_identity_services, 'get_application_id', return_value='LOL'
         ):
             pipeline = beam.Pipeline(options=job_options.JobOptions())
             self.assertEqual(job_utils.resolve_project_id(pipeline), 'LOL')
