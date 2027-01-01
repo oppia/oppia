@@ -52,6 +52,17 @@ jobs:
         uses: ./.github/actions/merge-develop-and-set-up-dependencies
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+      - name: Check lossless compression of changed images
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+        run: |
+          if ! git diff --quiet --diff-filter=ACMRT "$BASE_SHA" HEAD -- \
+              ':(icase)*.png' ':(icase)*.jpg' ':(icase)*.jpeg'; then
+            sudo apt-get update
+            sudo apt-get install -y optipng libjpeg-turbo-progs
+            python -m scripts.check_image_compression "$BASE_SHA"
+          fi
       - name: Third Party Size Check
         if: startsWith(github.head_ref, 'update-changelog-for-release') == false
         run: python -m scripts.third_party_size_check
