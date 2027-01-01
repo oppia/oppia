@@ -60,6 +60,12 @@ This class must implement the following methods:
   This method should return a function that takes a model instance and
   validates its corresponding domain object. It should yield
   `JobRunResult` objects for any validation errors found in the domain object.
+
+The functions above get one model at a time and must not read the datastore,
+because there is no datastore context while the pipeline runs. A check that
+needs other models (for example, that a referenced model exists) should
+override `get_reference_validation_results(self)` instead, load the models it
+needs with `ndb_io.GetModels`, and join them in the pipeline.
 """
 
 
@@ -87,6 +93,12 @@ class BaseValidationJob(base_jobs.JobBase):
         results = all_models | 'Apply Validations' >> beam.ParDo(
             ApplyAllValidations(all_validation_fns)
         )
+        reference_results = self.get_reference_validation_results()
+        if reference_results:
+            results = (
+                results,
+                *reference_results,
+            ) | 'Merge Reference Validation Results' >> beam.Flatten()
 
         # Group errors by type and truncate number of messages.
         # This is important for the following reasons:
@@ -130,6 +142,21 @@ class BaseValidationJob(base_jobs.JobBase):
         raise NotImplementedError(
             'Missing implementation for get_validation_fns in derived class.'
         )
+
+    def get_reference_validation_results(
+        self,
+    ) -> List[beam.PCollection[job_run_result.JobRunResult]]:
+        """Provides the results of checks that need models other than the
+        one being validated, such as checks that a referenced model exists.
+        Can be overridden in the inherited classes. Such checks must load the
+        models they need with ndb_io.GetModels and join them in the pipeline,
+        since the datastore cannot be read from inside a pipeline step.
+
+        Returns:
+            list(PCollection). The validation errors found by each check.
+            Empty if the job has no checks of this kind.
+        """
+        return []
 
     def validate_created_on_less_than_last_updated(
         self, model: base_models.BaseModel

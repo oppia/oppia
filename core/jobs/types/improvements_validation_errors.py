@@ -40,3 +40,21 @@ class InvalidCompositeEntityError(base_validation_errors.BaseValidationError):
             model.composite_entity_id
         )
         super().__init__(message, model)
+
+
+class EntityVersionTooHighError(base_validation_errors.BaseValidationError):
+    """Error class for task entries that refer to an exploration version
+    newer than the exploration's current version.
+    """
+
+    def __init__(
+        self,
+        model: improvements_models.ExplorationStatsTaskEntryModel,
+        exploration_version: int,
+    ) -> None:
+        message = (
+            'entity_version=%d is greater than the current version %d of '
+            'exploration %s'
+            % (model.entity_version, exploration_version, model.entity_id)
+        )
+        super().__init__(message, model)
