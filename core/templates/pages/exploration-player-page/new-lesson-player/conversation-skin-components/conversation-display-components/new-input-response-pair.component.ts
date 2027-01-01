@@ -19,6 +19,7 @@
 import {Component, EventEmitter, Input, Output, ViewChild} from '@angular/core';
 import {NgbPopover} from '@ng-bootstrap/ng-bootstrap';
 import {AppConstants} from 'app.constants';
+import {Direction} from '@angular/cdk/bidi';
 import {InputResponsePair} from 'domain/state_card/state-card.model';
 import {
   InteractionSpecsConstants,
@@ -91,6 +92,8 @@ export class NewInputResponsePairComponent {
   @Input() bottomSection!: boolean;
   @Input() isLastPair!: boolean;
   @Input() feedbackIsEnabled!: boolean;
+  // When unset, the site direction is used for RTL checks.
+  @Input() contentDir?: Direction;
   @Output() dataChange: EventEmitter<InputResponsePair> = new EventEmitter();
   @ViewChild('popover') popover!: NgbPopover;
 
@@ -169,6 +172,10 @@ export class NewInputResponsePairComponent {
 
   isLanguageRTL(): boolean {
     return this.i18nLanguageCodeService.isCurrentLanguageRTL();
+  }
+
+  isEffectiveRTL(): boolean {
+    return this.contentDir ? this.contentDir === 'rtl' : this.isLanguageRTL();
   }
   // Returns a HTML string representing a short summary of the answer
   // , or null if the answer does not have to be summarized.

@@ -510,4 +510,51 @@ describe('InputResponsePairComponent', () => {
     );
     expect(popoverContent).toBeTruthy();
   });
+  it('should keep the answer container on the lesson direction and dir auto only on the answer text', () => {
+    spyOn(explorationHtmlFormatter, 'getAnswerHtml').and.returnValue(
+      '<p> London </p>'
+    );
+    spyOn(playerTranscriptService, 'getCard').and.returnValue(
+      new StateCard(
+        'State 1',
+        '<p>Content</p>',
+        '<interaction></interaction>',
+        Interaction.createFromBackendDict({
+          id: 'TextInput',
+          answer_groups: [],
+          confirmed_unclassified_answers: [],
+          customization_args: {
+            rows: {value: 1},
+            placeholder: {value: {content_id: null, unicode_str: ''}},
+            catchMisspellings: {value: false},
+          },
+          default_outcome: null,
+          hints: [],
+          solution: null,
+        }),
+        [],
+        'contentId'
+      )
+    );
+    component.data = {
+      learnerInput: 'London',
+      oppiaResponse: '',
+      isHint: false,
+    };
+
+    fixture.detectChanges();
+
+    const answerContainer = fixture.nativeElement.querySelector(
+      '.conversation-skin-learner-answer-container'
+    ) as HTMLElement;
+    expect(answerContainer.hasAttribute('dir')).toBe(false);
+
+    const answerWrapper = answerContainer.querySelector('div');
+    expect(answerWrapper?.hasAttribute('dir')).toBe(false);
+
+    const answerDisplay = fixture.nativeElement.querySelector(
+      '.conversation-skin-learner-answer-container oppia-interaction-display'
+    ) as HTMLElement;
+    expect(answerDisplay.getAttribute('dir')).toBe('auto');
+  });
 });

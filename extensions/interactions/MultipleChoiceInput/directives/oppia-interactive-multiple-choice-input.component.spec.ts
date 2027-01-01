@@ -413,4 +413,44 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
     expect(component.submitAnswer).not.toHaveBeenCalled();
     outsideButton.remove();
   });
+  it('should keep option containers on the card direction and dir auto only on the choice text', () => {
+    component.choicesWithValue =
+      '[' +
+      '{"html": "<p>خيار</p>", "contentId": "ca_choices_ar"},' +
+      '{"html": "<p>English choice</p>", "contentId": "ca_choices_en"}' +
+      ']';
+
+    fixture.detectChanges();
+
+    const containers = fixture.nativeElement.querySelectorAll(
+      '.multiple-choice-option-container'
+    );
+    containers.forEach((container: Element) => {
+      expect(container.hasAttribute('dir')).toBeFalse();
+    });
+    const choiceTexts = fixture.nativeElement.querySelectorAll(
+      '.multiple-choice-content-container span[dir="auto"]'
+    );
+    expect(choiceTexts.length).toBe(2);
+
+    // The option buttons inherit the card direction: they must compute
+    // to ltr under an ltr parent and rtl under an rtl parent.
+    const options = fixture.nativeElement.querySelectorAll(
+      '.multiple-choice-option'
+    );
+    expect(options.length).toBe(2);
+    const host = fixture.nativeElement as HTMLElement;
+    host.setAttribute('dir', 'ltr');
+    fixture.detectChanges();
+    options.forEach((option: Element) => {
+      expect(getComputedStyle(option).direction).toBe('ltr');
+    });
+
+    host.setAttribute('dir', 'rtl');
+    fixture.detectChanges();
+    options.forEach((option: Element) => {
+      expect(getComputedStyle(option).direction).toBe('rtl');
+    });
+    host.removeAttribute('dir');
+  });
 });

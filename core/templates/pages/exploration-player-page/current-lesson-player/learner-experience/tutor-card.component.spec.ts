@@ -28,6 +28,7 @@ import {
   flush,
 } from '@angular/core/testing';
 import {TranslateService} from '@ngx-translate/core';
+import {NoopAnimationsModule} from '@angular/platform-browser/animations';
 import {AppConstants} from '../../../../app.constants';
 import {Interaction} from '../../../../domain/exploration/interaction.model';
 import {StateCard} from '../../../../domain/state_card/state-card.model';
@@ -128,7 +129,7 @@ describe('Tutor card component', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule],
+      imports: [HttpClientTestingModule, NoopAnimationsModule],
       declarations: [TutorCardComponent, MockTranslatePipe],
       providers: [
         AudioBarStatusService,
@@ -909,5 +910,21 @@ describe('Tutor card component', () => {
     expect(componentInstance.getInputResponsePairId(1)).toEqual(
       'input-response-pair-1'
     );
+  });
+
+  it('should apply contentDir to the lesson content wrapper only', () => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.displayedCard = mockDisplayedCard;
+    componentInstance.contentDir = 'rtl';
+    fixture.detectChanges();
+
+    const topContent = fixture.nativeElement.querySelector(
+      '.oppia-learner-view-card-top-content'
+    );
+    expect(topContent?.getAttribute('dir')).toBe('rtl');
+    const learnerViewCard = fixture.nativeElement.querySelector(
+      '.oppia-learner-view-card'
+    );
+    expect(learnerViewCard?.hasAttribute('dir')).toBe(false);
   });
 });

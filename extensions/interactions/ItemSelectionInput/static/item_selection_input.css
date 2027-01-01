@@ -33,10 +33,9 @@
   background: none;
   border: none;
   color: #0d48a1;
-  direction: ltr;
   margin: 0;
   padding-left: 0;
-  text-align: left;
+  text-align: start;
   /* This is needed so that images stay bounded by the container in Firefox. */
   width: 100%;
 }
@@ -61,8 +60,7 @@
   background: none;
   border: none;
   color: #0d48a1;
-  direction: ltr;
-  text-align: left;
+  text-align: start;
 }
 
 .multiple-choice-radio-button-container {

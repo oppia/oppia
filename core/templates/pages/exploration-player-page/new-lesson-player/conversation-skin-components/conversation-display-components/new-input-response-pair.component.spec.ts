@@ -431,4 +431,58 @@ describe('NewInputResponsePairComponent', () => {
     );
     expect(popoverContent).not.toBeNull();
   });
+  it('should flip the answer and feedback curves based on the effective content direction', () => {
+    component.data = {
+      learnerInput: '',
+      oppiaResponse: '',
+      isHint: false,
+    };
+    component.oppiaAvatarImageUrl = '';
+    component.profilePicturePngDataUrl = '';
+    component.profilePictureWebpDataUrl = '';
+    component.inputResponsePairId = 'pair0';
+    component.bottomSection = false;
+    component.isLastPair = true;
+    component.feedbackIsEnabled = true;
+
+    const rightCurve = () =>
+      fixture.nativeElement.querySelector(
+        '.answer-wrapper .right-side-curve'
+      ) as HTMLElement;
+    const leftCurve = () =>
+      fixture.nativeElement.querySelector(
+        '.feedback-wrapper .left-side-curve'
+      ) as HTMLElement;
+
+    // RTL content with an LTR UI: contentDir wins over the site direction.
+    const rtlSpy = i18nLanguageCodeService.isCurrentLanguageRTL as jasmine.Spy;
+    rtlSpy.and.returnValue(false);
+    component.contentDir = 'rtl';
+    fixture.detectChanges();
+    expect(component.isEffectiveRTL()).toBe(true);
+    expect(rightCurve().style.transform).toBe('scaleX(1)');
+    expect(leftCurve().style.transform).toBe('scaleX(-1)');
+
+    // LTR content with an RTL UI: explicit LTR contentDir wins.
+    rtlSpy.and.returnValue(true);
+    component.contentDir = 'ltr';
+    fixture.detectChanges();
+    expect(component.isEffectiveRTL()).toBe(false);
+    expect(rightCurve().style.transform).toBe('');
+    expect(leftCurve().style.transform).toBe('');
+
+    // Unset contentDir falls back to the site direction.
+    component.contentDir = undefined;
+    fixture.detectChanges();
+    expect(component.isEffectiveRTL()).toBe(true);
+    expect(rightCurve().style.transform).toBe('scaleX(1)');
+    expect(leftCurve().style.transform).toBe('scaleX(-1)');
+
+    rtlSpy.and.returnValue(false);
+    component.contentDir = undefined;
+    fixture.detectChanges();
+    expect(component.isEffectiveRTL()).toBe(false);
+    expect(rightCurve().style.transform).toBe('');
+    expect(leftCurve().style.transform).toBe('');
+  });
 });

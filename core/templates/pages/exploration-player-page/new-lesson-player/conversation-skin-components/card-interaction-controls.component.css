@@ -35,7 +35,7 @@
   letter-spacing: 0;
   line-height: 22px;
   padding: 10px;
-  text-align: left;
+  text-align: start;
 }
 
 .card-interaction-controls .oppia-learner-submit-answer-button {

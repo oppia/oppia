@@ -1842,7 +1842,7 @@ pre.oppia-pre-wrapped-text {
   display: inline-block;
   max-width: 100%;
   position: relative;
-  text-align: left;
+  text-align: start;
 }
 
 .oppia-rte-keyboard-accessibility-text {

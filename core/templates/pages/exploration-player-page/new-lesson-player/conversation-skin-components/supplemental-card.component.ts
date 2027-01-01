@@ -27,6 +27,7 @@ import {
   SimpleChanges,
 } from '@angular/core';
 import {AppConstants} from 'app.constants';
+import {Direction} from '@angular/cdk/bidi';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {Subscription} from 'rxjs';
@@ -50,6 +51,9 @@ export class SupplementalCardComponent implements OnInit, OnDestroy {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() isLearnAgainButton!: boolean;
   @Input() displayedCard!: StateCard;
+  // When unset, no dir attribute is rendered and the content inherits the
+  // page direction (used by consumers like the skill editor preview).
+  @Input() contentDir?: Direction;
   @ViewChild('helpCard') helpCard!: ElementRef;
   @ViewChild('interactionContainer') interactionContainer!: ElementRef;
   currentDisplayedCard!: StateCard;

@@ -219,3 +219,9 @@ oppia-card-navigation-control {
     opacity: 0.8;
   }
 }
+
+@media (min-width: 1024px) {
+  .new-conversation-skin-tutor-card-container.new-conversation-skin-tutor-card-avatar-clearance {
+    margin-inline-end: 100px;
+  }
+}

@@ -17,6 +17,7 @@
  */
 
 import {Subscription} from 'rxjs';
+import {Direction} from '@angular/cdk/bidi';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {ChangeDetectorRef, Component, Input} from '@angular/core';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -27,6 +28,8 @@ import {
   OnSubmitFn,
 } from '../../services/current-interaction.service';
 import {ExplorationRecommendationsService} from '../../services/exploration-recommendations.service';
+import {ContentTranslationLanguageService} from '../../services/content-translation-language.service';
+import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {HintsAndSolutionManagerService} from '../../services/hints-and-solution-manager.service';
 import {
   I18nLanguageCodeService,
@@ -112,6 +115,8 @@ export class ConversationSkinComponent {
     private hintsAndSolutionManagerService: HintsAndSolutionManagerService,
     private conceptCardManagerService: ConceptCardManagerService,
     private i18nLanguageCodeService: I18nLanguageCodeService,
+    private contentTranslationLanguageService: ContentTranslationLanguageService,
+    private languageUtilService: LanguageUtilService,
     private imagePreloaderService: ImagePreloaderService,
     private learnerAnswerInfoService: LearnerAnswerInfoService,
     private learnerParamsService: LearnerParamsService,
@@ -409,6 +414,44 @@ export class ConversationSkinComponent {
       this.submitButtonIsDisabled = submitButtonIsDisabled;
       this.changeDetectorRef.detectChanges();
     }
+  }
+
+  get contentDir(): Direction | undefined {
+    // The diagnostic test and question players reuse this component but never
+    // initialize ContentTranslationLanguageService, so a stale content
+    // language left over from a previously viewed exploration could
+    // incorrectly flip them to RTL. Only apply the content language direction
+    // on pages that actually load exploration content; on other pages leave
+    // dir unset so they inherit the site direction.
+    if (
+      !this.pageContextService.isInExplorationPlayerPage() &&
+      !this.pageContextService.isInExplorationEditorPage()
+    ) {
+      return undefined;
+    }
+    const contentLanguageCode =
+      this.contentTranslationLanguageService.getCurrentContentLanguageCode();
+    if (!contentLanguageCode) {
+      return 'ltr';
+    }
+    const languageDirection =
+      this.languageUtilService.SUPPORTED_CONTENT_LANGUAGES.find(
+        language => language.code === contentLanguageCode
+      )?.direction;
+    return languageDirection === 'rtl' ? 'rtl' : 'ltr';
+  }
+
+  // In the two-card layout the cards follow the site direction while the
+  // tutor card's Oppia avatar follows the content direction. When they
+  // differ, the avatar would overlap the supplemental card, so space is
+  // reserved on the side facing it.
+  get shouldReserveAvatarClearanceSpace(): boolean {
+    return (
+      this.canWindowShowTwoCards() &&
+      this.isCurrentSupplementalCardNonempty() &&
+      this.contentDir !== undefined &&
+      this.contentDir !== (this.isLanguageRTL() ? 'rtl' : 'ltr')
+    );
   }
 
   ngOnDestroy(): void {

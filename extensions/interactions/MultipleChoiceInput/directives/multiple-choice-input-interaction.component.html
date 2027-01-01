@@ -1,6 +1,6 @@
 <form>
   <div *ngFor="let choice of choices"
-       dir="auto" class="multiple-choice-option-container e2e-test-multiple-choice-option-container">
+       class="multiple-choice-option-container e2e-test-multiple-choice-option-container">
     <button class="multiple-choice-option"
             [class.selected]="isSelectedChoice(choice)"
             (click)="selectAnswer($event, choice.originalIndex)">
@@ -10,7 +10,7 @@
         </span>
       </div>
       <div class="multiple-choice-content-container">
-        <span>
+        <span dir="auto">
           <oppia-rte-output-display class="e2e-test-multiple-choice-option"
                                     [rteString]="choice.choice.html">
           </oppia-rte-output-display>

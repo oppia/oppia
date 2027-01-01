@@ -6,8 +6,11 @@
          [ngClass]="{'conversation-skin-animate-tutor-card-on-narrow':
                       !canWindowShowTwoCards() && isCurrentSupplementalCardNonempty(),
                     'conversation-skin-tutor-card-alone':
-                      !canWindowShowTwoCards() && !isCurrentSupplementalCardNonempty()}">
+                      !canWindowShowTwoCards() && !isCurrentSupplementalCardNonempty(),
+                    'conversation-skin-tutor-card-avatar-clearance':
+                      shouldReserveAvatarClearanceSpace}">
       <oppia-tutor-card [displayedCard]="getDisplayedCard()"
+                        [contentDir]="contentDir"
                         [displayedCardWasCompletedInPrevSession]="isDisplayedCardCompletedInPrevSession()"
                         [avatarImageIsShown]="true"
                         [shouldHideInteraction]="continueToReviseStateButtonIsVisible || !showInteraction"
@@ -20,7 +23,8 @@
       </oppia-tutor-card>
       <div *ngIf="isCurrentSupplementalCardNonempty() && !canWindowShowTwoCards()">
         <oppia-supplemental-card [displayedCard]="getDisplayedCard()"
-                                 [isLearnAgainButton]="isLearnAgainButton()">
+                                 [isLearnAgainButton]="isLearnAgainButton()"
+                                 [contentDir]="contentDir">
         </oppia-supplemental-card>
       </div>
       <div *ngIf="getCanAskLearnerForAnswerInfo()">
@@ -61,7 +65,8 @@
          class="conversation-skin-supplemental-card-container">
       <div class="supplemental-card-parent-container">
         <oppia-supplemental-card [displayedCard]="getDisplayedCard()"
-                                 [isLearnAgainButton]="isLearnAgainButton()">
+                                 [isLearnAgainButton]="isLearnAgainButton()"
+                                 [contentDir]="contentDir">
         </oppia-supplemental-card>
         <div class="conversation-skin-supplemental-nav" *ngIf="isSupplementalNavShown() && !getCanAskLearnerForAnswerInfo()">
           <button mat-button
