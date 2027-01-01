@@ -126,7 +126,7 @@ export class TranslationSubmitter extends BaseUser {
     await expect(sourceText).toBeVisible();
     await expect(instruction).toBeVisible();
 
-    const previousSourceText = (await sourceText.innerText()).trim();
+    const previousSourceText = (await sourceText.innerText())?.trim();
     const previousInstruction = (await instruction.innerText()).trim();
 
     const saveAction = this.page.locator(
@@ -306,8 +306,8 @@ export class TranslationSubmitter extends BaseUser {
     await expect(instruction).toBeVisible();
     await expect(sourceText).toBeVisible();
 
-    const previousInstruction = (await instruction.innerText()).trim();
-    const previousSourceText = (await sourceText.innerText()).trim();
+    const previousInstruction = (await instruction.innerText())?.trim();
+    const previousSourceText = (await sourceText.innerText())?.trim();
 
     const skipButton = this.page.locator(skipTranslationButtonSelector);
     await expect(skipButton).toBeVisible();
