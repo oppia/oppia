@@ -37,6 +37,8 @@ import {ExternalSaveService} from 'services/external-save.service';
 import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {StateContentService} from 'components/state-editor/state-editor-properties-services/state-content.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
+import {ChangeListService} from 'pages/exploration-editor-page/services/change-list.service';
+import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Subscription} from 'rxjs';
@@ -50,6 +52,11 @@ interface HTMLSchema {
   };
 }
 
+export interface StateContentSaveEvent {
+  content: SubtitledHtml;
+  checkTranslations?: boolean;
+}
+
 @Component({
   selector: 'oppia-state-content-editor',
   templateUrl: './state-content-editor.component.html',
@@ -59,7 +66,7 @@ export class StateContentEditorComponent
   implements OnInit, AfterViewChecked, OnDestroy
 {
   @Output() intialize: EventEmitter<void> = new EventEmitter();
-  @Output() saveStateContent = new EventEmitter<SubtitledHtml>();
+  @Output() saveStateContent = new EventEmitter<StateContentSaveEvent>();
 
   @Input() stateContentPlaceholder!: string;
   @Input() stateContentSaveButtonPlaceholder!: string;
@@ -74,6 +81,9 @@ export class StateContentEditorComponent
   cardHeightLimitReached = false;
 
   private contentEditSession: {
+    stateName: string;
+    initialChangeListLength: number;
+    autosaveCount: number;
     originalContent: SubtitledHtml;
     displayedContent: SubtitledHtml;
   } | null = null;
@@ -85,7 +95,10 @@ export class StateContentEditorComponent
       this.stateContentService.hasChanged() &&
       !this.isCardContentLengthLimitReached()
     ) {
-      this.saveDisplayedContent();
+      this.saveDisplayedContent(false);
+      if (this.contentEditSession) {
+        this.contentEditSession.autosaveCount++;
+      }
     }
   }, 500);
 
@@ -98,7 +111,9 @@ export class StateContentEditorComponent
     private externalRteSaveService: ExternalRteSaveService,
     public stateContentService: StateContentService,
     private stateEditorService: StateEditorService,
-    private editabilityService: EditabilityService
+    private editabilityService: EditabilityService,
+    private changeListService: ChangeListService,
+    private explorationStatesService: ExplorationStatesService
   ) {}
 
   ngOnInit(): void {
@@ -154,15 +169,18 @@ export class StateContentEditorComponent
     this.cardHeightLimitWarningIsShown = false;
   }
 
-  private saveDisplayedContent(): void {
+  private saveDisplayedContent(checkTranslations?: boolean): void {
     this.stateContentService.saveDisplayedValue();
-    this.saveStateContent.emit(this.stateContentService.displayed);
+    this.saveStateContent.emit({
+      content: this.stateContentService.displayed,
+      checkTranslations,
+    });
   }
 
   saveContent(): void {
     this.autosaveContent.cancel();
     this.contentEditSession = null;
-    this.saveDisplayedContent();
+    this.saveDisplayedContent(true);
     this.contentEditorIsOpen = false;
     this.intialize.emit();
   }
@@ -174,6 +192,9 @@ export class StateContentEditorComponent
       this.pageContextService.isInExplorationEditorPage()
     ) {
       this.contentEditSession = {
+        stateName: this.stateContentService.stateName,
+        initialChangeListLength: this.changeListService.getChangeList().length,
+        autosaveCount: 0,
         originalContent: cloneDeep(this.stateContentService.displayed),
         displayedContent: this.stateContentService.displayed,
       };
@@ -206,8 +227,21 @@ export class StateContentEditorComponent
       editSession.displayedContent === this.stateContentService.displayed
     ) {
       this.stateContentService.displayed = editSession.originalContent;
-      if (this.stateContentService.hasChanged()) {
-        this.saveDisplayedContent();
+      if (
+        this.changeListService.discardStateContentChanges(
+          editSession.stateName,
+          editSession.initialChangeListLength,
+          editSession.autosaveCount
+        )
+      ) {
+        const state = this.explorationStatesService.getState(
+          editSession.stateName
+        );
+        state.content = editSession.originalContent;
+        this.stateContentService.saveDisplayedValue();
+        this.explorationStatesService.setState(editSession.stateName, state);
+      } else if (this.stateContentService.hasChanged()) {
+        this.saveDisplayedContent(false);
       }
     } else {
       this.stateContentService.restoreFromMemento();

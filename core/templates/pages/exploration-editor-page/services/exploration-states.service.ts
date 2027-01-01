@@ -416,7 +416,8 @@ export class ExplorationStatesService {
   saveStateProperty(
     stateName: string,
     backendName: 'content',
-    newValue: SubtitledHtml
+    newValue: SubtitledHtml,
+    checkTranslations?: boolean
   ): void;
   saveStateProperty(
     stateName: string,
@@ -481,24 +482,33 @@ export class ExplorationStatesService {
   saveStateProperty(
     stateName: string,
     backendName: StatePropertyNames,
-    newValue: StatePropertyValues
+    newValue: StatePropertyValues,
+    checkTranslations?: boolean
   ): void {
     let oldValue = this.getStatePropertyMemento(stateName, backendName);
     let newBackendValue = this._getBackendValue(backendName, newValue);
     let oldBackendValue = this._getBackendValue(backendName, oldValue);
-    if (!isEqual(oldValue, newValue)) {
+    const valueChanged = !isEqual(oldValue, newValue);
+    if (valueChanged) {
       this.changeListService.editStateProperty(
         stateName,
         backendName,
         newBackendValue,
         oldBackendValue
       );
+    }
 
+    // A confirmed save can follow an autosave of the same text.
+    if (
+      this.contentChangesCanAffectTranslations &&
+      (checkTranslations ?? valueChanged)
+    ) {
+      this._verifyChangesInitialContents(backendName, newValue);
+    }
+
+    if (valueChanged) {
       let newStateData = this._getStates().getState(stateName);
       let accessorList = this.PROPERTY_REF_DATA[backendName];
-      if (this.contentChangesCanAffectTranslations) {
-        this._verifyChangesInitialContents(backendName, newValue);
-      }
 
       set(newStateData, accessorList, cloneDeep(newValue));
 
@@ -671,8 +681,12 @@ export class ExplorationStatesService {
     return this.getStatePropertyMemento(stateName, 'content');
   }
 
-  saveStateContent(stateName: string, newContent: SubtitledHtml): void {
-    this.saveStateProperty(stateName, 'content', newContent);
+  saveStateContent(
+    stateName: string,
+    newContent: SubtitledHtml,
+    checkTranslations?: boolean
+  ): void {
+    this.saveStateProperty(stateName, 'content', newContent, checkTranslations);
   }
 
   getStateParamChangesMemento(stateName: string): ParamChange[] {

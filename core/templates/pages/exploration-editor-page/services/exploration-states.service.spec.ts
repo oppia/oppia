@@ -22,6 +22,7 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationStatesService} from './exploration-states.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
+import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
 
@@ -152,6 +153,23 @@ describe('ExplorationStatesService', () => {
         },
       },
       false
+    );
+  });
+
+  it('should check translations only for changed content when the flag is omitted', () => {
+    explorationStatesService.contentChangesCanAffectTranslations = true;
+    spyOn(changeListService, 'editStateProperty');
+    spyOn(ngbModal, 'open').and.callThrough();
+    const original = explorationStatesService.getStateContentMemento('Hola');
+
+    explorationStatesService.saveStateContent('Hola', original);
+    expect(ngbModal.open).not.toHaveBeenCalled();
+
+    const edited = new SubtitledHtml('Edited content', 'content');
+    explorationStatesService.saveStateContent('Hola', edited);
+    expect(ngbModal.open).toHaveBeenCalledTimes(1);
+    expect(explorationStatesService.initalContentsMapping.content).toEqual(
+      edited
     );
   });
 

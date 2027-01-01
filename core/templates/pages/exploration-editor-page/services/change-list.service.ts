@@ -109,6 +109,9 @@ export class ChangeListService {
   // Temporary list of the changes made to the exploration when offline.
   temporaryListOfChanges: ExplorationChange[] = [];
 
+  private draftRequestsInProgress = 0;
+  private cancelDraftSavePending = false;
+
   @Output() autosaveInProgressEventEmitter: EventEmitter<boolean> =
     new EventEmitter<boolean>();
 
@@ -179,6 +182,7 @@ export class ChangeListService {
   private autosaveChangeListOnChange(
     explorationChangeList: ExplorationChange[] | LostChange[]
   ) {
+    this.draftRequestsInProgress++;
     // Asynchronously send an autosave request, and check for errors in the
     // response:
     // If error is present -> Check for the type of error occurred
@@ -196,7 +200,7 @@ export class ChangeListService {
             );
           }
         }
-        this.autosaveInProgressEventEmitter.emit(false);
+        this.finishDraftRequest();
         if (
           !response.is_version_of_draft_valid &&
           response.changes_are_mergeable
@@ -212,9 +216,20 @@ export class ChangeListService {
         if (!this.autosaveInfoModalsService.isModalOpen()) {
           this.autosaveInfoModalsService.showNonStrictValidationFailModal();
         }
-        this.autosaveInProgressEventEmitter.emit(false);
+        this.finishDraftRequest();
       }
     );
+  }
+
+  private finishDraftRequest(): void {
+    this.draftRequestsInProgress--;
+    if (!this.cancelDraftSavePending) {
+      this.autosaveInProgressEventEmitter.emit(false);
+    } else if (this.draftRequestsInProgress === 0) {
+      this.cancelDraftSavePending = false;
+      clearTimeout(this.changeListAddedTimeoutId);
+      this.autosaveChangeListOnChange(this.explorationChangeList);
+    }
   }
 
   private addChange(changeDict: ExplorationChange) {
@@ -270,6 +285,7 @@ export class ChangeListService {
   }
 
   discardAllChanges(): Promise<void> {
+    this.cancelDraftSavePending = false;
     this.explorationChangeList = [];
     this.undoneChangeStack = [];
     return this.explorationDataService.discardDraftAsync();
@@ -335,6 +351,38 @@ export class ChangeListService {
 
   getChangeList(): ExplorationChange[] {
     return cloneDeep(this.explorationChangeList);
+  }
+
+  discardStateContentChanges(
+    stateName: string,
+    fromIndex: number,
+    autosaveCount: number
+  ): boolean {
+    const sessionChanges = this.explorationChangeList.slice(fromIndex);
+    if (
+      sessionChanges.length === 0 ||
+      this.temporaryListOfChanges.length > 0 ||
+      sessionChanges.some(
+        change =>
+          change.cmd !== 'edit_state_property' ||
+          change.property_name !== 'content' ||
+          change.state_name !== stateName
+      ) ||
+      sessionChanges.length !== autosaveCount
+    ) {
+      return false;
+    }
+
+    this.explorationChangeList = this.explorationChangeList.slice(0, fromIndex);
+    clearTimeout(this.changeListAddedTimeoutId);
+    this.autosaveInProgressEventEmitter.emit(true);
+    // A draft still being written may contain the edits that Cancel removed.
+    if (this.draftRequestsInProgress > 0) {
+      this.cancelDraftSavePending = true;
+    } else {
+      this.autosaveChangeListOnChange(this.explorationChangeList);
+    }
+    return true;
   }
 
   isOnlyVoiceoverChangeListPresent(): boolean {

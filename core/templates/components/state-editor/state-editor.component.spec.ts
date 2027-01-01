@@ -119,9 +119,8 @@ describe('State Editor Component', () => {
       customizationArgs: {},
     };
     component.sendOnSaveInteractionData(interactionData);
-    component.sendOnSaveStateContent(
-      new SubtitledHtml('<p> Previous HTML string </p>', 'Id')
-    );
+    const content = new SubtitledHtml('<p> Previous HTML string </p>', 'Id');
+    component.sendOnSaveStateContent(content);
 
     expect(component.recomputeGraph.emit).toHaveBeenCalled();
     expect(component.onSaveLinkedSkillId.emit).toHaveBeenCalled();
@@ -137,7 +136,22 @@ describe('State Editor Component', () => {
     expect(component.onSaveSolution.emit).toHaveBeenCalled();
     expect(component.onSaveNextContentIdIndex.emit).toHaveBeenCalled();
     expect(component.onSaveInteractionData.emit).toHaveBeenCalled();
-    expect(component.onSaveStateContent.emit).toHaveBeenCalled();
+    expect(component.onSaveStateContent.emit).toHaveBeenCalledOnceWith({
+      content,
+      checkTranslations: undefined,
+    });
+  });
+
+  it('should forward the translation check flag with state content', () => {
+    spyOn(component.onSaveStateContent, 'emit');
+    const content = new SubtitledHtml('<p>Autosaved content</p>', 'content');
+
+    component.sendOnSaveStateContent(content, false);
+
+    expect(component.onSaveStateContent.emit).toHaveBeenCalledOnceWith({
+      content,
+      checkTranslations: false,
+    });
   });
 
   it('should emit a single answer group as an array', () => {

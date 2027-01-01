@@ -47,6 +47,7 @@ import {InteractionData} from 'interactions/customization-args-defs';
 import {Hint} from 'domain/exploration/hint-object.model';
 import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
+import {StateContentSaveEvent} from './state-content-editor/state-content-editor.component';
 
 @Component({
   selector: 'oppia-state-editor',
@@ -68,7 +69,7 @@ export class StateEditorComponent implements OnInit, OnDestroy {
   @Output() onSaveNextContentIdIndex = new EventEmitter<number>();
   @Output() onSaveSolicitAnswerDetails = new EventEmitter<boolean>();
   @Output() onSaveSolution = new EventEmitter<Solution>();
-  @Output() onSaveStateContent = new EventEmitter<SubtitledHtml>();
+  @Output() onSaveStateContent = new EventEmitter<StateContentSaveEvent>();
   @Output() recomputeGraph = new EventEmitter<void>();
   @Output() refreshWarnings = new EventEmitter<void>();
   @Output() navigateToState = new EventEmitter<string>();
@@ -163,8 +164,11 @@ export class StateEditorComponent implements OnInit, OnDestroy {
     this.onSaveInteractionData.emit($event);
   }
 
-  sendOnSaveStateContent($event: SubtitledHtml): void {
-    this.onSaveStateContent.emit($event);
+  sendOnSaveStateContent(
+    content: SubtitledHtml,
+    checkTranslations?: boolean
+  ): void {
+    this.onSaveStateContent.emit({content, checkTranslations});
   }
 
   updateInteractionVisibility(
