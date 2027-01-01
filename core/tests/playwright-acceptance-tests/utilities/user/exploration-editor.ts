@@ -2064,8 +2064,24 @@ export class ExplorationEditor extends BaseUser {
   async selectFirstCard(cardName: string): Promise<void> {
     await this.expectElementToBeVisible(settingsFirstCardSelect);
     await this.clickOnElementWithSelector(settingsFirstCardSelect);
+    // The draft is autosaved shortly after the change, so the network can
+    // still be idle at this point. Wait for the autosave itself, since
+    // reloading the page before it finishes opens the lost changes modal.
+    const autosaveResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/createhandler/autosave_draft/') &&
+        response.request().method() === 'PUT'
+    );
     await this.selectMatOption(cardName, true);
     await this.expectSelectedFirstCardToBe(cardName);
+    const autosaveResponse = await autosaveResponsePromise;
+    if (!autosaveResponse.ok()) {
+      throw new Error(
+        `Autosaving the first card failed with status ${autosaveResponse.status()}.`
+      );
+    }
+    // The editor clears its local copy of the draft after the response.
+    await this.waitForAutosaveToComplete();
     await this.waitForNetworkIdle();
   }
 
