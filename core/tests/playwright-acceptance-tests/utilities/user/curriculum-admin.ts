@@ -98,9 +98,6 @@ const mobileSkillNavToggle =
   'div.e2e-test-mobile-toggle-skill-nav-dropdown-icon';
 // Skill creation and review material selectors.
 const createNewSkillButton = '.e2e-test-create-skill-button';
-const createSkillMobileSecondaryButton =
-  '.e2e-test-mobile-create-skill-button-secondary';
-const createSkillCircleButton = '.e2e-test-create-skill-button-circle';
 const editConceptCard = '.e2e-test-edit-concept-card';
 const richTextAreaField = 'div.e2e-test-rte';
 // CKEditor adds the widget name to the class of the widget's wrapper.
