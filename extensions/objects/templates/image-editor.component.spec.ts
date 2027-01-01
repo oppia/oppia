@@ -2838,9 +2838,15 @@ describe('ImageEditor', () => {
 
   it('should let the user retry if a gif fails after it is cropped', fakeAsync(() => {
     spyOn(alertsService, 'addWarning');
+    spyOn(component, 'saveImage');
     spyOn(component, 'validateProcessedFilesize').and.stub();
+    spyOn(gifshot, 'createGIF').and.callFake(
+      (obj: object, func: (response: object) => void) => {
+        func({image: dataGif.uploadedImageData, error: false});
+      }
+    );
     let rejectFrames!: (error: Error) => void;
-    spyOn(gifFrames, 'getFrames').and.returnValue(
+    const getFramesSpy = spyOn(gifFrames, 'getFrames').and.returnValue(
       new Promise((resolve, reject) => {
         rejectFrames = reject;
       })
@@ -2863,6 +2869,17 @@ describe('ImageEditor', () => {
     expect(document.body.style.cursor).toBe('default');
     expect(alertsService.addWarning).toHaveBeenCalledOnceWith(
       'Could not process the GIF. Please check your connection and try again.'
+    );
+    expect(component.saveImage).not.toHaveBeenCalled();
+
+    getFramesSpy.and.resolveTo([]);
+    component.saveUploadedFile();
+    tick(200);
+
+    expect(component.saveImage).toHaveBeenCalledOnceWith(
+      {width: 100, height: 100},
+      jasmine.anything(),
+      'gif'
     );
   }));
 
