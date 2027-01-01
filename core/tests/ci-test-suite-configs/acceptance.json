@@ -322,8 +322,8 @@
     },
     {
       "name": "super-admin/load-dummy-data-in-dev-mode",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/load-dummy-data-in-dev-mode.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/load-dummy-data-in-dev-mode.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/create-and-delete-questions-in-skill-editor",

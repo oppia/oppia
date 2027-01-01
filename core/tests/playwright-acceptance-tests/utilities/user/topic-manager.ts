@@ -2401,6 +2401,42 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Checks that a topic is listed in the Topics and Skills Dashboard.
+   * @param {string} topicName - The name of the topic.
+   */
+  async expectTopicInTopicsAndSkillsDashboard(
+    topicName: string
+  ): Promise<void> {
+    await this.navigateToTopicAndSkillsDashboardPage();
+    await this.clickOnElementWithSelector(topicsTab);
+    const topicSelector = this.isViewportAtMobileWidth()
+      ? mobileTopicSelector
+      : desktopTopicSelector;
+    await expect(
+      this.page.locator(topicSelector).filter({hasText: topicName}).first()
+    ).toBeVisible();
+    showMessage(`Topic "${topicName}" is in the Topics and Skills Dashboard.`);
+  }
+
+  /**
+   * Checks that a skill is listed in the Topics and Skills Dashboard.
+   * @param {string} skillName - The description of the skill.
+   */
+  async expectSkillInTopicsAndSkillsDashboard(
+    skillName: string
+  ): Promise<void> {
+    await this.navigateToTopicAndSkillsDashboardPage();
+    await this.navigateToSkillsTab();
+    const skillSelector = this.isViewportAtMobileWidth()
+      ? mobileSkillSelector
+      : desktopSkillSelector;
+    await expect(
+      this.page.locator(skillSelector).filter({hasText: skillName}).first()
+    ).toBeVisible();
+    showMessage(`Skill "${skillName}" is in the Topics and Skills Dashboard.`);
+  }
+
+  /**
    * Checks if the topic name field is disabled as a topic manager cannot edit
    * the topic name of unassigned topics.
    */
