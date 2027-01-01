@@ -792,6 +792,19 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
+   * Navigates directly to the exploration URL and checks that the page
+   * displays an 'Error 404' message. This is used to verify that explorations
+   * of chapters which are not yet available to learners (e.g. "Coming soon"
+   * chapters) cannot be opened by knowing their ID.
+   * @param {string} explorationId - The ID of the exploration to open.
+   */
+  async expectExplorationLinkReturns404(explorationId: string): Promise<void> {
+    await this.goto(`${baseUrl}/explore/${explorationId}`, false);
+    await this.expectErrorPage(404);
+    showMessage('The exploration link returns 404 as expected.');
+  }
+
+  /**
    * Navigates to the exploration page and starts playing the exploration.
    * @param {string} explorationId - The ID of the exploration to play.
    */
@@ -3254,6 +3267,47 @@ export class LoggedInUser extends BaseUser {
     }
 
     throw new Error(`Lesson card with title "${lessonTitle}" not found.`);
+  }
+
+  /**
+   * Verifies that none of the given "next chapter" controls are shown on the
+   * end card of the chapter that was just completed. This is used to check
+   * that chapters marked as "Coming soon" cannot be reached from the end card.
+   * @param {string[]} selectors - Selectors of the next chapter controls.
+   */
+  async expectNextChapterNotAccessibleFromEndCard(
+    selectors: string[]
+  ): Promise<void> {
+    await this.page.waitForSelector(
+      '.post-chapter-recommendations-container, ' +
+        '.new-post-chapter-recommendation-cards-container',
+      {visible: true}
+    );
+    await this.waitForNetworkIdle();
+    for (const selector of selectors) {
+      await this.expectElementToBeVisible(selector, false);
+    }
+    showMessage('Next chapter is not accessible from the end card.');
+  }
+
+  /**
+   * Clicks the next chapter control on the end card and verifies that the
+   * chapter's exploration loads (i.e. does not show an error page).
+   * @param {string[]} selectors - Selectors of the next chapter controls.
+   */
+  async clickNextChapterOnEndCardAndExpectItToLoad(
+    selectors: string[]
+  ): Promise<void> {
+    const selector = selectors.join(',');
+    await this.page.waitForSelector(selector, {visible: true});
+    await Promise.all([
+      this.page.waitForNavigation({waitUntil: 'networkidle0'}),
+      this.clickOnElementWithSelector(selector),
+    ]);
+    await this.expectElementToBeVisible(errorContainerSelector, false);
+    await this.expectElementToBeVisible(
+      '.e2e-test-conversation-skin-cards-container'
+    );
   }
 
   /**
