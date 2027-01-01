@@ -84,7 +84,6 @@ const routes: Route[] = [
       import(
         'pages/exploration-editor-page/exploration-editor-page.module'
       ).then(m => m.ExplorationEditorPageModule),
-    canActivate: [IsLoggedInGuard],
   },
   {
     path: AppConstants.PAGES_REGISTERED_WITH_FRONTEND.STORY_EDITOR.ROUTE,
