@@ -608,7 +608,14 @@ describe('Change List Service when changes are mergable', () => {
     }) => void)[] = [];
     const errors: (() => void)[] = [];
     spyOn(mockExplorationDataService, 'autosaveChangeListAsync').and.callFake(
-      (changeList, successCallback, errorCallback) => {
+      (
+        changeList: string[],
+        successCallback: (response: {
+          changes_are_mergeable: boolean;
+          is_version_of_draft_valid: boolean;
+        }) => void,
+        errorCallback: () => void
+      ) => {
         savedChangeLists.push(
           [...(changeList as unknown as ExplorationChange[])].map(change => ({
             ...change,
@@ -633,18 +640,18 @@ describe('Change List Service when changes are mergable', () => {
   };
 
   it('should keep the draft when the edit session is not only content autosaves', fakeAsync(() => {
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 0)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 0)).toBe(
+      false
+    );
 
     changeListService.editStateProperty('Card', 'content', 'edited', 'start');
     tick(delayForAutosave());
     spyOn(internetConnectivityService, 'isOnline').and.returnValue(false);
     changeListService.editStateProperty('Card', 'content', 'offline', 'edited');
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 1)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
     expect(changeListService.getChangeList().length).toBe(1);
 
     clearChanges();
@@ -652,9 +659,9 @@ describe('Change List Service when changes are mergable', () => {
     changeListService.addState('New card', 'content_1', 'default_outcome_1');
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 1)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
 
     clearChanges();
     changeListService.editStateProperty(
@@ -665,25 +672,25 @@ describe('Change List Service when changes are mergable', () => {
     );
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 1)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
 
     clearChanges();
     changeListService.editStateProperty('Other', 'content', 'edited', 'start');
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 1)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
 
     clearChanges();
     changeListService.editStateProperty('Card', 'content', 'edited', 'start');
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 2)
-    ).toBeFalse();
+    expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
+      false
+    );
     expect(changeListService.getChangeList().length).toBe(1);
   }));
 
@@ -696,9 +703,9 @@ describe('Change List Service when changes are mergable', () => {
     tick(100);
 
     expect(drafts.savedChangeLists.length).toBe(1);
-    expect(
-      changeListService.discardStateContentChanges('Card', 1, 1)
-    ).toBeTrue();
+    expect(changeListService.discardStateContentChanges('Card', 1, 1)).toBe(
+      true
+    );
     expect(changeListService.getChangeList()).toEqual([
       jasmine.objectContaining({
         cmd: 'edit_exploration_property',
@@ -719,9 +726,9 @@ describe('Change List Service when changes are mergable', () => {
     changeListService.editStateProperty('Card', 'content', 'edited', 'start');
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 1)
-    ).toBeTrue();
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      true
+    );
     expect(changeListService.getChangeList()).toEqual([]);
     expect(drafts.savedChangeLists.length).toBe(1);
 
@@ -737,9 +744,9 @@ describe('Change List Service when changes are mergable', () => {
     changeListService.editStateProperty('Card', 'content', 'second', 'first');
     tick(delayForAutosave());
 
-    expect(
-      changeListService.discardStateContentChanges('Card', 0, 2)
-    ).toBeTrue();
+    expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
+      true
+    );
     drafts.succeed(1);
 
     expect(drafts.savedChangeLists.length).toBe(2);
