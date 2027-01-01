@@ -471,6 +471,23 @@ export class ConversationDisplayComponent {
     return NewLessonPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + index;
   }
 
+  // The conversation flow service sends focus to this label when a card is
+  // shown, so that screen readers start by reading the card content.
+  getDisplayedCardContentFocusLabel(): string {
+    return this.getContentFocusLabel(
+      this.playerPositionService.getDisplayedCardIndex()
+    );
+  }
+
+  // The card content is only focused on desktop, so interactions on mobile
+  // devices can always focus their own input.
+  interactionMayTakeFocus(): boolean {
+    return (
+      this.deviceInfoService.isMobileDevice() ||
+      !this.conversationFlowService.doesCardContentTakeFocus()
+    );
+  }
+
   getMilestoneMessageIsToBeDisplayed(): boolean {
     return this.chapterProgressService.getChapterCompletedForTheFirstTime();
   }

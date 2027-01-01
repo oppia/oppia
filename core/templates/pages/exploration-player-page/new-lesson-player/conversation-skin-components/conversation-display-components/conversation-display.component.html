@@ -14,7 +14,8 @@
           *ngIf="avatarImageIsShown">
     <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
           [ngClass]="getContentAudioHighlightClass()">
-      <div>
+      <div tabindex="0"
+           [oppiaFocusOn]="getDisplayedCardContentFocusLabel()">
         <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()">
         </oppia-rte-output-display>
       </div>
@@ -105,7 +106,8 @@
         This can lead to two conflicting copies of the interaction for
         non-inline interactions. -->
       <div *ngIf="isInteractionInline() && displayedCard.getInteractionHtml() && !displayedCard.isCompleted() && !conceptCardIsBeingShown">
-        <oppia-interaction-display [htmlData]="displayedCard.getInteractionHtml()">
+        <oppia-interaction-display [htmlData]="displayedCard.getInteractionHtml()"
+                                   [interactionMayTakeFocus]="interactionMayTakeFocus()">
         </oppia-interaction-display>
       </div>
     </div>

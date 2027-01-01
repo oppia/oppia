@@ -29,7 +29,6 @@ import {
 } from 'pages/interaction-specs.constants';
 import {Subscription} from 'rxjs';
 import {UrlService} from 'services/contextual/url.service';
-import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {NewLessonPlayerConstants} from '../lesson-player-page.constants';
 import {ExplorationModeService} from '../../services/exploration-mode.service';
 import {SchemaFormSubmittedService} from 'services/schema-form-submitted.service';
@@ -99,7 +98,6 @@ export class CardInteractionControlsComponent {
 
   constructor(
     private explorationModeService: ExplorationModeService,
-    private focusManagerService: FocusManagerService,
     private playerPositionService: PlayerPositionService,
     private urlService: UrlService,
     private pageContextService: PageContextService,
@@ -157,15 +155,11 @@ export class CardInteractionControlsComponent {
       this.interactionIsInline = this.displayedCard.isInteractionInline();
       this.interactionCustomizationArgs =
         this.displayedCard.getInteractionCustomizationArgs();
+      // The Continue button is not focused here. The conversation flow
+      // service focuses the card content when a card is shown, so that
+      // screen readers read the card first. The Continue button comes next
+      // in the tab order.
       this.interactionId = this.displayedCard.getInteractionId();
-
-      if (this.interactionId === 'Continue') {
-        // To ensure that focus is added after all functions
-        // in main thread are completely executed.
-        setTimeout(() => {
-          this.focusManagerService.setFocusWithoutScroll('continue-btn');
-        }, 0);
-      }
     }
     this.helpCardHasContinueButton = false;
   }

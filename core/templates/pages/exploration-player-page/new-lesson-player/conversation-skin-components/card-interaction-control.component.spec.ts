@@ -240,24 +240,7 @@ describe('Card interaction controls component', () => {
       mockDisplayedCard.getInteractionCustomizationArgs()
     );
     expect(componentInstance.interactionId).toEqual('Continue');
-    expect(focusManagerService.setFocusWithoutScroll).toHaveBeenCalledWith(
-      'continue-btn'
-    );
-  }));
-
-  it('should not set focus when interaction is not Continue', fakeAsync(() => {
-    spyOn(
-      explorationModeService,
-      'isPresentingIsolatedQuestions'
-    ).and.returnValue(true);
-    spyOn(focusManagerService, 'setFocusWithoutScroll');
-    componentInstance.displayedCard = mockDisplayedCard;
-    spyOn(mockDisplayedCard, 'getStateName').and.returnValue(null);
-    spyOn(mockDisplayedCard, 'getInteractionId').and.returnValue('TextInput');
-
-    componentInstance.updateDisplayedCardInfo();
-    tick();
-
+    // The card content is focused instead of the Continue button.
     expect(focusManagerService.setFocusWithoutScroll).not.toHaveBeenCalled();
   }));
 
