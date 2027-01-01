@@ -50,14 +50,18 @@ const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
-  readonly page: Page;
+  private _page: Page;
   userHasAcceptedCookies: boolean = false;
   username: string | null = null;
   email: string | null = null;
   static instances: BaseUser[] = [];
 
+  get page(): Page {
+    return this._page;
+  }
+
   constructor(page: Page) {
-    this.page = page;
+    this._page = page;
     BaseUser.instances.push(this);
     if (!pagesWithDialogHandler.has(page)) {
       this.installPageDialogHandler();
@@ -102,7 +106,7 @@ export class BaseUser {
    * Installs a dialog handler on the page that automatically accepts known
    * browser alerts and throws on unexpected ones.
    */
-  private installPageDialogHandler(): void {
+  private installPageDialogHandler(targetPage: Page = this.page): void {
     const acceptedBrowserAlerts = [
       '',
       'Changes that you made may not be saved.',
@@ -111,7 +115,7 @@ export class BaseUser {
       'This action is irreversible. If you insist to proceed, please enter the commit message for the update',
     ];
 
-    this.page.on('dialog', async dialog => {
+    targetPage.on('dialog', async dialog => {
       const alertText = dialog.message();
       if (acceptedBrowserAlerts.includes(alertText)) {
         await dialog.accept();
@@ -119,6 +123,20 @@ export class BaseUser {
         throw new Error(`Unexpected alert: ${alertText}`);
       }
     });
+  }
+
+  /**
+   * Creates a new tab in the current browser context and switches to it.
+   */
+  async createAndSwitchToNewTab(): Promise<Page> {
+    const newPage = await this.page.context().newPage();
+    if (!pagesWithDialogHandler.has(newPage)) {
+      this.installPageDialogHandler(newPage);
+      pagesWithDialogHandler.add(newPage);
+    }
+    await newPage.bringToFront();
+    this._page = newPage;
+    return newPage;
   }
 
   /**
@@ -285,7 +303,7 @@ export class BaseUser {
     if (!isTargetSamePage) {
       showMessage('Anchor target is not the same as the current page.');
       const newTabPromise = context.context().waitForEvent('page');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       const newTabPage = await newTabPromise;
       await newTabPage.waitForLoadState();
       expect(newTabPage).toBeDefined();
@@ -295,7 +313,7 @@ export class BaseUser {
       await newTabPage.close();
     } else {
       showMessage('Anchor target is the same as the current page.');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       await this.expectPageURLToContain(targetPageUrl, context);
       await context.goBack();
     }
@@ -1228,21 +1246,22 @@ export class BaseUser {
    * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to wait for.
    */
   async waitForElementToBeClickable(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element>,
+    targetPage: Page = this.page
   ): Promise<void> {
     const elementDesc = await this.getElementDescription(selector);
     showMessage(`Checking if element ${elementDesc} is clickable...`);
     const element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector)
+        ? await targetPage.waitForSelector(selector)
         : selector;
     try {
-      await this.page.waitForFunction(isElementClickable, element, {
+      await targetPage.waitForFunction(isElementClickable, element, {
         timeout: 10000,
       });
     } catch (error) {
       if (error instanceof Error) {
-        const clickabilityDiagnostics = await this.page.evaluate(
+        const clickabilityDiagnostics = await targetPage.evaluate(
           (targetElement: Element) => {
             const describeElement = (el: Element | null): string => {
               if (!el) {
@@ -1607,10 +1626,11 @@ export class BaseUser {
    */
   async clickOnElement(
     element: ElementHandle<Element>,
-    options: Parameters<ElementHandle['click']>[0] = {}
+    options: Parameters<ElementHandle['click']>[0] = {},
+    targetPage: Page = this.page
   ): Promise<void> {
-    await this.waitForElementToStabilize(element);
-    await this.waitForElementToBeClickable(element);
+    await this.waitForElementToStabilize(element, 5000, targetPage);
+    await this.waitForElementToBeClickable(element, targetPage);
     try {
       await element.click({timeout: 10000, ...options});
     } catch {
@@ -1682,11 +1702,12 @@ export class BaseUser {
    */
   async waitForElementToStabilize(
     selector: string | ElementHandle<Element> | Locator,
-    timeout: number = 5000
+    timeout: number = 5000,
+    targetPage: Page = this.page
   ): Promise<void> {
     let element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector, {state: 'visible'})
+        ? await targetPage.waitForSelector(selector, {state: 'visible'})
         : selector;
 
     if (!element) {
@@ -1698,11 +1719,11 @@ export class BaseUser {
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeout) {
-      await this.page.waitForTimeout(100);
+      await targetPage.waitForTimeout(100);
 
       // If a selector is given, get the latest attached element.
       if (typeof selector === 'string') {
-        element = (await this.page.$(selector)) ?? element;
+        element = (await targetPage.$(selector)) ?? element;
       }
 
       const currentBox = await element.boundingBox();

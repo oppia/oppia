@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -17,6 +17,7 @@
  *  previewing the chapter card, adding acquired and prerequisite skills, and saving the changes.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import testConstants from '../../utilities/common/test-constants';
 import {TopicManager} from '../../utilities/user/topic-manager';
@@ -26,17 +27,22 @@ import {ExplorationEditor} from '../../utilities/user/exploration-editor';
 const DEFAULT_SPEC_TIMEOUT_MSECS = testConstants.DEFAULT_SPEC_TIMEOUT_MSECS;
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor & TopicManager;
   let topicManager: TopicManager;
   let explorationId1: string | null;
   let explorationId2: string | null;
   let unsupportedExplorationId: string | null;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    // Setup takes longer than the default timeout of 300000 ms.
+    test.setTimeout(380000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdmin1@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -57,12 +63,12 @@ describe('Topic Manager', function () {
     await curriculumAdmin.navigateToCreatorDashboardPage();
     await curriculumAdmin.navigateToExplorationEditorFromCreatorDashboard();
 
-    // Create an exlporation unsupported by mobile.
+    // Create an exploration unsupported by mobile.
     unsupportedExplorationId =
       await curriculumAdmin.createSimpleUnsupportedExploration();
 
     // Create Topics and add skills.
-    await curriculumAdmin.createTopic('Algebra II', 'algebra-ii');
+    await curriculumAdmin.createTopic('Algebra II', 'algebra-ii', true);
     await curriculumAdmin.createSkillForTopic(
       'Quadratic Equations',
       'Algebra II',
@@ -91,56 +97,53 @@ describe('Topic Manager', function () {
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topicManager1@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Algebra II'
     );
-    // Setup is taking longer than the Default timeout of 300000 ms.
-  }, 380000);
+  });
 
-  it(
-    'should be able to modify chapter details, preview the chapter card, add skills, and save the changes.',
-    async function () {
-      // Navigate to topics page.
-      await topicManager.navigateToTopicAndSkillsDashboardPage();
-      await topicManager.openChapterEditor(
-        'Quadratic Equations Basics',
-        'Journey into Quadratic Equations',
-        'Algebra II'
-      );
+  test('should be able to modify chapter details, preview the chapter card, add skills, and save the changes.', async function () {
+    test.setTimeout(DEFAULT_SPEC_TIMEOUT_MSECS);
+    // Navigate to topics page.
+    await topicManager.openChapterEditor(
+      'Quadratic Equations Basics',
+      'Journey into Quadratic Equations',
+      'Algebra II'
+    );
 
-      // Update story with mobile supported exploration.
-      await topicManager.editChapterDetails(
-        'Intro to Quadratic Equations',
-        'Introductory chapter on Quadratic Equations',
-        explorationId2 as string,
-        testConstants.data.curriculumAdminThumbnailImage
-      );
-      await topicManager.saveStoryDraft();
+    // Update story with mobile supported exploration.
+    await topicManager.editChapterDetails(
+      'Intro to Quadratic Equations',
+      'Introductory chapter on Quadratic Equations',
+      explorationId2 as string,
+      testConstants.data.curriculumAdminThumbnailImage
+    );
+    await topicManager.saveStoryDraft();
+    await topicManager.expectChapterExplorationIdToBe(explorationId2 as string);
 
-      // Check preview card and expect updated values.
-      await topicManager.previewChapterCard();
-      await topicManager.expectChapterPreviewToHave(
-        'Intro to Quadratic Equations',
-        'Introductory chapter on Quadratic Equations'
-      );
+    // Check preview card and expect updated values.
+    await topicManager.previewChapterCard();
+    await topicManager.expectChapterPreviewToHave(
+      'Intro to Quadratic Equations',
+      'Introductory chapter on Quadratic Equations'
+    );
 
-      // Add exploration with interaction unsupported on mobile and expect topic can't be updated.
-      await topicManager.createAndSwitchToNewTab();
-      await topicManager.addChapterWithoutSaving(
-        'Math Exploration',
-        unsupportedExplorationId as string,
-        'Journey into Quadratic Equations',
-        'Algebra II'
-      );
-      await topicManager.clickOnSaveNewChapterButton();
-      await topicManager.expectNewChapterErrorSpan(
-        'The states [Introduction] contain restricted interaction types.'
-      );
-    },
-    DEFAULT_SPEC_TIMEOUT_MSECS
-  );
+    // Add exploration with interaction unsupported on mobile and expect topic can't be updated.
+    await topicManager.createAndSwitchToNewTab();
+    await topicManager.addChapterWithoutSaving(
+      'Math Exploration',
+      unsupportedExplorationId as string,
+      'Journey into Quadratic Equations',
+      'Algebra II'
+    );
+    await topicManager.clickOnSaveNewChapterButton();
+    await topicManager.expectNewChapterErrorSpan(
+      'The states [Introduction] contain restricted interaction types.'
+    );
+  });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
