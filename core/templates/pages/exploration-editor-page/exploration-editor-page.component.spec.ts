@@ -74,6 +74,8 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
+import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
+import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-translations-backend-api.service';
 import {LanguageCodeToEntityTranslations} from '../../services/entity-translations.services';
@@ -1241,6 +1243,73 @@ describe('Exploration editor page component', () => {
       expect(
         entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync
       ).toHaveBeenCalled();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should apply a restored draft to the voiceovers in every language', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      const voiceoverBackendApiService = TestBed.inject(
+        VoiceoverBackendApiService
+      );
+      const voiceover = {
+        filename: 'audio.mp3',
+        file_size_bytes: 1000,
+        needs_update: false,
+        duration_secs: 1,
+      };
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.resolveTo({
+        languageAccentMasterList: {},
+        languageCodesMapping: {en: {'en-US': false}},
+        autoGeneratableLanguageAccentCodes: [],
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchEntityVoiceoversByLanguageCodeAsync'
+      ).and.callFake(() =>
+        Promise.resolve([
+          EntityVoiceovers.createFromBackendDict({
+            entity_id: explorationId,
+            entity_type: 'exploration',
+            entity_version: 1,
+            language_accent_code: 'en-US',
+            voiceovers_mapping: {
+              marked: {manual: {...voiceover}},
+              removed: {manual: {...voiceover}},
+              unchanged: {manual: {...voiceover}},
+            } as never,
+            automated_voiceovers_audio_offsets_msecs: {},
+          }),
+        ])
+      );
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = true;
+      explorationData.draft_changes = [
+        {
+          cmd: 'mark_voiceovers_needs_update',
+          content_id: 'marked',
+          language_code: 'en',
+        },
+        {cmd: 'remove_voiceovers', content_id: 'removed', language_code: 'en'},
+      ];
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      const getManualVoiceovers = (contentId: string) =>
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          contentId
+        ).manual;
+      expect(getManualVoiceovers('marked')[0].needsUpdate).toBeTrue();
+      expect(getManualVoiceovers('removed')).toEqual([]);
+      expect(getManualVoiceovers('unchanged')[0].needsUpdate).toBeFalse();
 
       flush();
       discardPeriodicTasks();

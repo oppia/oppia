@@ -281,6 +281,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
         // Only then can a content edit affect translations and voiceovers,
         // and the editor needs to know about those in every language.
         this.entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+        this.applyDraftChangesToVoiceovers(explorationData.draft_changes);
       }
 
       this.explorationTitleService.init(explorationData.title);
@@ -502,6 +503,25 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     }
     return this.platformFeatureService.status
       .ShowVoiceoverTabForNonCuratedExplorations.isEnabled;
+  }
+
+  // Applies the "mark as stale" and "remove" changes of a restored draft to the
+  // voiceovers in every language. The voiceovers are still loading at this
+  // point, so the service applies these changes again once they have loaded.
+  applyDraftChangesToVoiceovers(
+    draftChanges: ExplorationChange[] | null
+  ): void {
+    for (const change of draftChanges || []) {
+      if (change.cmd === 'mark_voiceovers_needs_update') {
+        this.entityVoiceoversService.markAllVoiceoversAsNeedingUpdate(
+          change.content_id
+        );
+      } else if (change.cmd === 'remove_voiceovers') {
+        this.entityVoiceoversService.removeAllVoiceoversForContent(
+          change.content_id
+        );
+      }
+    }
   }
 
   populateEntityTranslationsWithDraftChanges(

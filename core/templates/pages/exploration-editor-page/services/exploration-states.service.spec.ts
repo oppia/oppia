@@ -29,6 +29,8 @@ import {InternetConnectivityService} from 'services/internet-connectivity.servic
 import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
+import {Voiceover} from 'domain/exploration/voiceover.model';
+import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 
 class MockNgbModalRef {
@@ -349,6 +351,55 @@ describe('ExplorationStatesService', () => {
       expect(openSpy).toHaveBeenCalledTimes(1);
       expect(componentInstance.translationsAreAlreadyStale).toBeTrue();
     });
+
+    it('should show every option after a stale automatic voiceover is regenerated', () => {
+      setVoiceovers({auto: true});
+      entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages(
+        'en-US',
+        'content',
+        new Voiceover('regenerated.mp3', 1000, false, 1)
+      );
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should not ask anything if the voiceovers were removed while they were loading', fakeAsync(() => {
+      const voiceoverBackendApiService = TestBed.inject(
+        VoiceoverBackendApiService
+      );
+      setVoiceovers({manual: false});
+      const fetchedVoiceovers =
+        entityVoiceoversService.allLanguagesEntityVoiceovers;
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [];
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.resolveTo({
+        languageAccentMasterList: {},
+        languageCodesMapping: {en: {'en-US': false}},
+        autoGeneratableLanguageAccentCodes: [],
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchEntityVoiceoversByLanguageCodeAsync'
+      ).and.resolveTo(fetchedVoiceovers);
+      spyOn(changeListService, 'removeTranslations');
+      spyOn(changeListService, 'removeVoiceovers');
+      spyOn(changeListService, 'editStateProperty');
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      explorationStatesService.removeTranslationAndVoiceover('content');
+      flushMicrotasks();
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).not.toHaveBeenCalled();
+    }));
 
     it('should know the translations are stale after "Mark as stale"', () => {
       setTranslation(false);
