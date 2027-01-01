@@ -39,7 +39,10 @@ import {
   SkillSummary,
   SkillSummaryBackendDict,
 } from 'domain/skill/skill-summary.model';
-import {MisconceptionSkillMap} from 'domain/skill/misconception.model';
+import {
+  Misconception,
+  MisconceptionSkillMap,
+} from 'domain/skill/misconception.model';
 import {Question} from 'domain/question/question.model';
 import {State} from 'domain/state/state.model';
 import {Rubric} from 'domain/skill/rubric.model';
@@ -253,12 +256,14 @@ export class QuestionsListComponent implements OnInit, OnDestroy {
       .fetchQuestionAsync(questionSummaryForOneSkill.getQuestionId())
       .then(
         response => {
-          if (response.associatedSkills) {
-            response.associatedSkills.forEach(skill => {
-              this.misconceptionsBySkill[skill.getId()] =
-                skill.getMisconceptions();
+          if (response.associated_skill_dicts) {
+            response.associated_skill_dicts.forEach(skillDict => {
+              this.misconceptionsBySkill[skillDict.id] =
+                skillDict.misconceptions.map(misconception => {
+                  return Misconception.createFromBackendDict(misconception);
+                });
               this.associatedSkillSummaries.push(
-                ShortSkillSummary.create(skill.getId(), skill.getDescription())
+                ShortSkillSummary.create(skillDict.id, skillDict.description)
               );
             });
           }

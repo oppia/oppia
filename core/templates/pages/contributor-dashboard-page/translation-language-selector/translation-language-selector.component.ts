@@ -32,7 +32,6 @@ import {
   // eslint-disable-next-line max-len
 } from 'pages/contributor-dashboard-page/services/contribution-opportunities-backend-api.service';
 import {FeaturedTranslationLanguage} from 'domain/opportunity/featured-translation-language.model';
-import {UserService} from 'services/user.service';
 import {LanguageUtilService} from 'domain/utilities/language-util.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 
@@ -55,7 +54,7 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   @ViewChild('dropdown', {static: false}) dropdownRef!: ElementRef;
   @ViewChild('filterDiv') filterDivRef!: ElementRef;
 
-  options: Options[] = [];
+  options!: Options[];
   filteredOptions: Options[] = [];
   optionsFilter: string = '';
   languageSelection!: string;
@@ -70,7 +69,6 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   constructor(
     private contributionOpportunitiesBackendApiService: ContributionOpportunitiesBackendApiService,
     private languageUtilService: LanguageUtilService,
-    private userService: UserService,
     private readonly translationLanguageService: TranslationLanguageService
   ) {}
 
@@ -81,34 +79,32 @@ export class TranslationLanguageSelectorComponent implements OnInit {
           this.translationLanguageService.getActiveLanguageCode()
         ];
     });
-    this.languageSelection = 'Language';
-    Promise.all([
-      this.userService.getUserContributionRightsDataAsync(),
-      this.contributionOpportunitiesBackendApiService.fetchFeaturedTranslationLanguagesAsync(),
-      this.contributionOpportunitiesBackendApiService.getPreferredTranslationLanguageAsync(),
-    ]).then(([rights, featuredLanguages, preferredLanguageCode]) => {
-      const permittedCodes =
-        rights?.can_submit_translation_for_language_codes || [];
-      this.filteredOptions = this.options = this.languageUtilService
-        .getAllVoiceoverLanguageCodes()
-        .filter(code => permittedCodes.includes(code))
-        .map(code => {
-          const description =
-            this.languageUtilService.getAudioLanguageDescription(code);
-          this.languageIdToDescription[code] = description;
-          return {id: code, description};
-        });
-      this.featuredLanguages = featuredLanguages.filter(language =>
-        this.options.some(option => option.id === language.languageCode)
-      );
-      const selectedCode = [
-        preferredLanguageCode,
-        this.activeLanguageCode,
-      ].find(code => this.options.some(option => option.id === code));
-      if (selectedCode) {
-        this.populateLanguageSelection(selectedCode);
-      }
-    });
+    this.filteredOptions = this.options = this.languageUtilService
+      .getAllVoiceoverLanguageCodes()
+      .map(languageCode => {
+        const description =
+          this.languageUtilService.getAudioLanguageDescription(languageCode);
+        this.languageIdToDescription[languageCode] = description;
+        return {id: languageCode, description};
+      });
+
+    this.contributionOpportunitiesBackendApiService
+      .fetchFeaturedTranslationLanguagesAsync()
+      .then((featuredLanguages: FeaturedTranslationLanguage[]) => {
+        this.featuredLanguages = featuredLanguages;
+      });
+
+    this.languageSelection = this.activeLanguageCode
+      ? this.languageIdToDescription[this.activeLanguageCode]
+      : 'Language';
+
+    this.contributionOpportunitiesBackendApiService
+      .getPreferredTranslationLanguageAsync()
+      .then((preferredLanguageCode: string | null) => {
+        if (preferredLanguageCode) {
+          this.populateLanguageSelection(preferredLanguageCode);
+        }
+      });
   }
 
   toggleDropdown(): void {
@@ -128,9 +124,6 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   }
 
   selectOption(activeLanguageCode: string): void {
-    if (!this.options.some(option => option.id === activeLanguageCode)) {
-      return;
-    }
     this.populateLanguageSelection(activeLanguageCode);
     this.dropdownShown = false;
     this.contributionOpportunitiesBackendApiService.savePreferredTranslationLanguageAsync(

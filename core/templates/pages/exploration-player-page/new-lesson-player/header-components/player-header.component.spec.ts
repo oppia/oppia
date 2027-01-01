@@ -84,14 +84,11 @@ class MockRouter {
 }
 
 class MockUserService {
-  loggedIn = false;
+  isLoggedIn = false;
   username: string | null = null;
-  isLoggedIn(): boolean {
-    return this.loggedIn;
-  }
   getUserInfoAsync = jasmine.createSpy('getUserInfoAsync').and.callFake(() =>
     Promise.resolve({
-      isLoggedIn: () => this.loggedIn,
+      isLoggedIn: () => this.isLoggedIn,
       getUsername: () => this.username,
     })
   );
@@ -691,7 +688,7 @@ describe('Lesson player header component', () => {
     });
 
     it('should open the exit modal for a logged-in learner', fakeAsync(() => {
-      userService.loggedIn = true;
+      userService.isLoggedIn = true;
 
       componentInstance.closePlayer();
       tick();
@@ -703,7 +700,7 @@ describe('Lesson player header component', () => {
     }));
 
     it('should open the exit modal for a logged-out learner', fakeAsync(() => {
-      userService.loggedIn = false;
+      userService.isLoggedIn = false;
 
       componentInstance.closePlayer();
       tick();
@@ -720,7 +717,7 @@ describe('Lesson player header component', () => {
     }));
 
     it("should remember 'don't show again' for a logged-in learner", fakeAsync(() => {
-      userService.loggedIn = true;
+      userService.isLoggedIn = true;
       userService.username = 'learner';
       modalResult = Promise.resolve({action: 'exit', dontShowAgain: true});
 
@@ -732,7 +729,7 @@ describe('Lesson player header component', () => {
     }));
 
     it('should use an empty username when the user has none', fakeAsync(() => {
-      userService.loggedIn = true;
+      userService.isLoggedIn = true;
       userService.username = null;
       modalResult = Promise.resolve({action: 'exit', dontShowAgain: true});
 
@@ -743,7 +740,7 @@ describe('Lesson player header component', () => {
     }));
 
     it('should skip the modal for a logged-in learner who opted out', fakeAsync(() => {
-      userService.loggedIn = true;
+      userService.isLoggedIn = true;
       userService.username = 'learner';
       lessonExitService.isExitModalHidden.and.returnValue(true);
 
@@ -758,7 +755,7 @@ describe('Lesson player header component', () => {
     }));
 
     it('should never skip the modal for a logged-out learner', fakeAsync(() => {
-      userService.loggedIn = false;
+      userService.isLoggedIn = false;
       lessonExitService.isExitModalHidden.and.returnValue(true);
 
       componentInstance.closePlayer();
@@ -937,7 +934,7 @@ describe('Lesson player header component', () => {
       });
 
       it('should open the exit bottom sheet instead of the modal', fakeAsync(() => {
-        userService.loggedIn = true;
+        userService.isLoggedIn = true;
 
         componentInstance.closePlayer();
         tick();

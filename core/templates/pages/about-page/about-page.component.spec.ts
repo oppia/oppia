@@ -25,7 +25,11 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
 import {MatIconModule} from '@angular/material/icon';
-import {NgbModal, NgbModule} from '@ng-bootstrap/ng-bootstrap';
+import {
+  NgbAccordionModule,
+  NgbModal,
+  NgbModule,
+} from '@ng-bootstrap/ng-bootstrap';
 import {FullExpandAccordionComponent} from './accordion/full-expand-accordion.component';
 import {PrimaryButtonComponent} from '../../components/button-directives/primary-button.component';
 import {BarChartComponent} from './charts/bar-chart.component';
@@ -68,7 +72,12 @@ describe('About Page', () => {
   beforeEach(async () => {
     windowRef = new MockWindowRef();
     TestBed.configureTestingModule({
-      imports: [NgbModule, MatIconModule, HttpClientTestingModule],
+      imports: [
+        NgbAccordionModule,
+        NgbModule,
+        MatIconModule,
+        HttpClientTestingModule,
+      ],
       declarations: [
         AboutPageComponent,
         MockTranslatePipe,

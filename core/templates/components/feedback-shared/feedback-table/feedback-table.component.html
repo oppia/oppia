@@ -1,7 +1,6 @@
 <div *ngIf="feedbackSummaries.length > 0" class="oppia-feedback-table-container e2e-test-feedback-table">
 
-  <div class="oppia-feedback-table-scroll"
-       [class.oppia-feedback-table-container-narrow]="windowIsNarrow">
+  <div class="oppia-feedback-table-scroll">
     <table class="w-100">
       <thead>
         <tr>
@@ -13,12 +12,11 @@
             Description
           </th>
 
-          <th *ngIf="!windowIsNarrow"
-              class="oppia-feedback-table-th oppia-feedback-table-col-source">
+          <th class="oppia-feedback-table-th oppia-feedback-table-col-source">
             Source
           </th>
 
-          <th *ngIf="!windowIsNarrow && feedbackCardConfig.showLesson"
+          <th *ngIf="feedbackCardConfig.showLesson"
               class="oppia-feedback-table-th oppia-feedback-table-col-lesson-title">
             Lesson
           </th>
@@ -54,12 +52,11 @@
             </span>
           </td>
 
-          <td class="oppia-feedback-table-td oppia-feedback-table-col-source e2e-test-my-suggestions-source"
-              *ngIf="!windowIsNarrow">
+          <td class="oppia-feedback-table-td oppia-feedback-table-col-source e2e-test-my-suggestions-source">
             {{ getSourceLabel(feedback.source) }}
           </td>
 
-          <td *ngIf="!windowIsNarrow && feedbackCardConfig.showLesson"
+          <td *ngIf="feedbackCardConfig.showLesson"
               class="oppia-feedback-table-td oppia-feedback-table-col-lesson-title e2e-test-my-suggestions-lesson-title">
             {{ getLessonTitle(feedback) }}
           </td>

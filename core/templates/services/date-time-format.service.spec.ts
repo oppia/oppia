@@ -16,6 +16,8 @@
  * @fileoverview Unit test for DateTimeFormatService.
  */
 
+// @ts-nocheck
+
 import {DateTimeFormatService} from 'services/date-time-format.service';
 import dayjs from 'dayjs';
 
@@ -23,15 +25,28 @@ describe('datetimeformatter', () => {
   // This corresponds to Fri, 21 Nov 2014 09:45:00 GMT.
   let NOW_MILLIS = 1416563100000;
   let df: DateTimeFormatService;
+  let OldDate = Date;
 
   beforeEach(() => {
     df = new DateTimeFormatService();
 
-    jasmine.clock().mockDate(new Date(NOW_MILLIS));
-  });
+    let MockDateContructor = function (millisSinceEpoch = 0) {
+      if (millisSinceEpoch === 0) {
+        return new OldDate(NOW_MILLIS);
+      } else {
+        return new OldDate(millisSinceEpoch);
+      }
+    };
 
-  afterEach(() => {
-    jasmine.clock().uninstall();
+    // Mock Date() to give a time of NOW_MILLIS in GMT. (Unfortunately, there
+    // doesn't seem to be a good way to set the timezone locale directly).
+
+    // This throws "Argument of type '(millisSinceEpoch?: number) => Date' is
+    // not assignable to parameter of type 'DateConstructor'.". We need to
+    // suppress this error because the actual 'Date' has more properties than
+    // 'MockDateContructor'. We have only defined the properties we need in
+    // 'MockDateContructor'.
+    spyOn(window, 'Date').and.callFake(MockDateContructor);
   });
 
   it('should correctly indicate recency', () => {

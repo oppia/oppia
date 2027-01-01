@@ -135,8 +135,3 @@
 .oppia-feedback-empty-state {
   width: 100%;
 }
-
-.oppia-feedback-table-container-narrow
-.oppia-feedback-table-col-status {
-  max-width: 110px;
-}

@@ -69,14 +69,6 @@ test.describe('Translation Reviewer', function () {
       undefined,
       [ContributorFactory, TranslationSubmitterFactory]
     );
-    const translationAdmin = await UserFactory.createNewSuperAdmin(browser);
-    await translationAdmin.navigateToContributorDashboardAdminPageAsTranslationAdmin();
-    for (const languageCode of ['hi', 'ak']) {
-      await translationAdmin.addTranslationSubmitRights(
-        'translatorSubmitter',
-        languageCode
-      );
-    }
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculumAdm@example.com',

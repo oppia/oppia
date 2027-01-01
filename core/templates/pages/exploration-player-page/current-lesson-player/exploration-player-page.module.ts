@@ -23,7 +23,6 @@ import {ExplorationPlayerViewerCommonModule} from './exploration-player-viewer-c
 import {SharedComponentsModule} from 'components/shared-component.module';
 import {InteractionExtensionsModule} from 'interactions/interactions.module';
 import {MatButtonModule} from '@angular/material/button';
-import {MatBottomSheetModule} from '@angular/material/bottom-sheet';
 import {LearnerLocalNavComponent} from './layout-directives/learner-local-nav.component';
 import {FlagExplorationModalComponent} from './modals/flag-exploration-modal.component';
 import {ExplorationSuccessfullyFlaggedModalComponent} from './modals/exploration-successfully-flagged-modal.component';
@@ -49,7 +48,6 @@ import {ExplorationPlayerPageAuthGuard} from './exploration-player-page-auth.gua
     CommonModule,
     InteractionExtensionsModule,
     MatButtonModule,
-    MatBottomSheetModule,
     NgbModalModule,
     MaterialModule,
     NgbPopoverModule,

@@ -35,7 +35,6 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
   @Input() assignedLanguageIds: string[] = [];
   @Input() languageIdToName!: {[languageId: string]: string};
   @Input() username!: string;
-  @Input() isTranslationSubmitter: boolean = false;
   // Set to null when there is no language left in the list of languages to be
   // updated. If this value is null, it also means that the 'Add' button
   // should be disabled.
@@ -63,12 +62,9 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
     this.assignedLanguageIds.push(this.selectedLanguageId);
     this.languageIdInUpdate = this.selectedLanguageId;
     this.selectedLanguageId = null;
-    const category = this.isTranslationSubmitter
-      ? constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION
-      : constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION;
     this.contributorDashboardAdminBackendApiService
       .addContributionReviewerAsync(
-        category,
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
         this.username,
         this.languageIdInUpdate
       )
@@ -94,12 +90,9 @@ export class CdAdminTranslationRoleEditorModal implements OnInit {
   removeLanguageId(languageIdToRemove: string): void {
     let languageIdIndex = this.assignedLanguageIds.indexOf(languageIdToRemove);
     this.languageIdInUpdate = languageIdToRemove;
-    const category = this.isTranslationSubmitter
-      ? constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION
-      : constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION;
     this.contributorDashboardAdminBackendApiService
       .removeContributionReviewerAsync(
-        category,
+        constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
         this.username,
         languageIdToRemove
       )

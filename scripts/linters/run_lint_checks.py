@@ -491,12 +491,7 @@ def _get_all_filepaths(
             for pattern in general_purpose_linter.EXCLUDED_PATHS
         )
     ]
-    # The linters' own exclusion rules use paths relative to the repository
-    # root, so absolute paths would never match them.
-    return [
-        os.path.relpath(filename, start=os.getcwd())
-        for filename in all_matching_filepaths
-    ]
+    return all_matching_filepaths
 
 
 def read_files(

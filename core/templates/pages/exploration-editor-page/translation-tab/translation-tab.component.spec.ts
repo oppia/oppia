@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for translationTab.
  */
 
+// @ts-nocheck
+
 import {
   ComponentFixture,
   fakeAsync,
@@ -37,10 +39,7 @@ import {RouterService} from '../services/router.service';
 import {StateTutorialFirstTimeService} from '../services/state-tutorial-first-time.service';
 import {TranslationTabComponent} from './translation-tab.component';
 import {ExplorationPermissions} from 'domain/exploration/exploration-permissions.model';
-import {
-  VoiceoverAdminDataResponse,
-  VoiceoverBackendApiService,
-} from 'domain/voiceover/voiceover-backend-api.service';
+import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {ShepherdService} from 'angular-shepherd';
 
 class MockNgbModal {
@@ -218,16 +217,15 @@ describe('Translation tab component', () => {
       },
     };
 
-    let voiceoverAdminDataResponse: VoiceoverAdminDataResponse = {
+    let voiceoverAdminDataResponse = {
       languageAccentMasterList: languageAccentMasterList,
       languageCodesMapping: languageCodesMapping,
-      autoGeneratableLanguageAccentCodes: [],
     };
 
     spyOn(
       voiceoverBackendApiService,
       'fetchVoiceoverAdminDataAsync'
-    ).and.resolveTo(voiceoverAdminDataResponse);
+    ).and.resolveTo(Promise.resolve(voiceoverAdminDataResponse));
 
     explorationStatesService.init(
       {

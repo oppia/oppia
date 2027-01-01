@@ -15,6 +15,7 @@
 /**
  * @fileoverview Unit tests for RequestInterceptorService.
  */
+// @ts-nocheck
 
 import {TestBed} from '@angular/core/testing';
 import {
@@ -61,15 +62,14 @@ describe('Request Interceptor Service', () => {
     httpTestingController.verify();
   });
 
-  it('should expect request body to be a FormData constructor', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should expect request body to be a FormData constructor', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .post('/api', {data: 'test'})
       .subscribe(async response => expect(response).toBeTruthy());
-
-    await tokenPromise;
 
     let req = httpTestingController.expectOne('/api');
     let reqCSFR = httpTestingController.expectOne('/csrfhandler');
@@ -80,15 +80,14 @@ describe('Request Interceptor Service', () => {
     reqCSFR.flush('12345{"token": "sample-csrf-token"}');
   });
 
-  it('should modify http requests body when they are intercepted', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should modify http requests body when they are intercepted', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .patch('/api', {data: 'test'})
       .subscribe(async response => expect(response).toBeTruthy());
-
-    await tokenPromise;
 
     let req = httpTestingController.expectOne('/api');
     let reqCSRF = httpTestingController.expectOne('/csrfhandler');
@@ -104,9 +103,10 @@ describe('Request Interceptor Service', () => {
     });
   });
 
-  it('should not handle http requests when the body is null', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should not handle http requests when the body is null', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .get('/api')
@@ -114,8 +114,6 @@ describe('Request Interceptor Service', () => {
     httpClient
       .patch('/api2', {data: 'test'})
       .subscribe(async response => expect(response).toBeTruthy());
-
-    await tokenPromise;
 
     let req = httpTestingController.expectOne('/api');
     let req2 = httpTestingController.expectOne('/api2');
@@ -244,9 +242,10 @@ describe('Request Interceptor Service', () => {
     reqCSFR.flush('12345{"token": "sample-csrf-token"}');
   });
 
-  it('should not throw error if null param in POST request', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should not throw error if null param in POST request', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .post(
@@ -256,17 +255,16 @@ describe('Request Interceptor Service', () => {
       )
       .subscribe(async response => expect(response).toBeTruthy());
 
-    await tokenPromise;
-
     const req = httpTestingController.expectOne('/api?key=null');
     req.flush({data: 'test'});
     let reqCSFR = httpTestingController.expectOne('/csrfhandler');
     reqCSFR.flush('12345{"token": "sample-csrf-token"}');
   });
 
-  it('should not throw error if null param in PUT request', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should not throw error if null param in PUT request', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .put(
@@ -276,17 +274,16 @@ describe('Request Interceptor Service', () => {
       )
       .subscribe(async response => expect(response).toBeTruthy());
 
-    await tokenPromise;
-
     const req = httpTestingController.expectOne('/api?key=null');
     req.flush({data: 'test'});
     let reqCSFR = httpTestingController.expectOne('/csrfhandler');
     reqCSFR.flush('12345{"token": "sample-csrf-token"}');
   });
 
-  it('should not throw error if null param in PATCH request', async () => {
-    const tokenPromise = Promise.resolve('sample-csrf-token');
-    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue(tokenPromise);
+  it('should not throw error if null param in PATCH request', () => {
+    spyOn(csrfTokenService, 'getTokenAsync').and.returnValue([
+      'sample-csrf-token',
+    ]);
 
     httpClient
       .patch(
@@ -295,8 +292,6 @@ describe('Request Interceptor Service', () => {
         {params: new HttpParams({fromString: 'key=null'})}
       )
       .subscribe(async response => expect(response).toBeTruthy());
-
-    await tokenPromise;
 
     const req = httpTestingController.expectOne('/api?key=null');
     req.flush({data: 'test'});

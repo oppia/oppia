@@ -5583,14 +5583,10 @@ export class LoggedInUser extends BaseUser {
     await this.expectElementToBeVisible(feedbackTableDiv, true);
     await this.expectElementToBeVisible(feedbackTableStatus, true);
     await this.expectElementToBeVisible(feedbackTableDescription, true);
-    if (!this.isViewportAtMobileWidth()) {
-      await this.expectElementToBeVisible(
-        feedbackTableMySuggestionsSource,
-        true
-      );
-      for (const selector of additionalSelectors) {
-        await this.expectElementToBeVisible(selector, true);
-      }
+    await this.expectElementToBeVisible(feedbackTableMySuggestionsSource, true);
+
+    for (const selector of additionalSelectors) {
+      await this.expectElementToBeVisible(selector, true);
     }
   }
 
@@ -5662,22 +5658,21 @@ export class LoggedInUser extends BaseUser {
       );
       expect(status).toBe(expected.status);
     }
-    if (!this.isViewportAtMobileWidth()) {
-      if (expected.lessonTitle !== undefined) {
-        const lessonTitle = await row.$eval(
-          feedbackTableMySuggestionsLessonTitle,
-          el => el.textContent?.trim() || ''
-        );
-        expect(lessonTitle).toBe(expected.lessonTitle);
-      }
 
-      if (expected.categoryChip !== undefined) {
-        const categoryChip = await row.$eval(
-          feedbackTableCategoryChip,
-          el => el.textContent?.trim() || ''
-        );
-        expect(categoryChip).toBe(expected.categoryChip);
-      }
+    if (expected.lessonTitle !== undefined) {
+      const lessonTitle = await row.$eval(
+        feedbackTableMySuggestionsLessonTitle,
+        el => el.textContent?.trim() || ''
+      );
+      expect(lessonTitle).toBe(expected.lessonTitle);
+    }
+
+    if (expected.categoryChip !== undefined) {
+      const categoryChip = await row.$eval(
+        feedbackTableCategoryChip,
+        el => el.textContent?.trim() || ''
+      );
+      expect(categoryChip).toBe(expected.categoryChip);
     }
 
     if (expected.notificationNo !== undefined) {

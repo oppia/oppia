@@ -39,7 +39,6 @@ import {LoaderService} from 'services/loader.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {MY_SUGGESTIONS_FILTER_CONFIG} from '../../domain/feedback/feedback.model';
 import {AddAFollowUpNoteModalComponent} from './add-a-follow-up-note-modal/add-a-follow-up-note-modal.component';
-import {Subscription} from 'rxjs';
 
 interface LearnerFeedbackStatusDetails {
   label: string;
@@ -96,8 +95,6 @@ export class MySuggestionsTabComponent implements OnInit {
       cursorHistory: [null],
       moreAvailable: false,
     };
-  windowIsNarrow: boolean = false;
-  resizeSubscription!: Subscription;
 
   constructor(
     private loaderService: LoaderService,
@@ -114,12 +111,6 @@ export class MySuggestionsTabComponent implements OnInit {
   async ngOnInit(): Promise<void> {
     const urlParams = this.urlService.getUrlParams();
     const feedbackId = urlParams.feedback_id;
-    this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
-    this.resizeSubscription = this.windowDimensionsService
-      .getResizeEvent()
-      .subscribe(event => {
-        this.windowIsNarrow = this.windowDimensionsService.isWindowNarrow();
-      });
     try {
       if (feedbackId) {
         await this.openFeedbackDetail(feedbackId);
@@ -317,7 +308,7 @@ export class MySuggestionsTabComponent implements OnInit {
   }
 
   openFollowUpModal(): void {
-    if (this.windowIsNarrow) {
+    if (this.windowDimensionsService.isWindowNarrow()) {
       this.bottomSheet.open(AddAFollowUpNoteModalComponent, {
         data: {detailFeedback: this.selectedFeedback},
       });
@@ -377,11 +368,5 @@ export class MySuggestionsTabComponent implements OnInit {
       '/learner-dashboard'
     );
     this.fetchLearnerFeedbackPage();
-  }
-
-  ngOnDestroy(): void {
-    if (this.resizeSubscription) {
-      this.resizeSubscription.unsubscribe();
-    }
   }
 }

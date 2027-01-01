@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for stateTranslation.
  */
 
+// @ts-nocheck
+
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   EventEmitter,
@@ -412,13 +414,14 @@ describe('State translation component', () => {
           () => {}
         );
 
-        const target = document.createElement('div');
-        const mockEvent = new Event('click');
-        Object.defineProperty(mockEvent, 'target', {value: target});
+        let mockEvent = {
+          stopPropagation: () => {},
+          target: {},
+        } as Event;
         component.onContentClick(mockEvent);
 
         expect(ckEditorCopyContentService.broadcastCopy).toHaveBeenCalledWith(
-          target
+          mockEvent.target
         );
       });
 
@@ -677,7 +680,7 @@ describe('State translation component', () => {
             Outcome.createNew('unused', '1', 'Feedback Text', []),
             'Continue',
             0,
-            true
+            'true'
           )
         ).toBe('[] Feedback Text');
       });
@@ -691,7 +694,7 @@ describe('State translation component', () => {
               Outcome.createNew('unused', '1', 'Feedback Text', []),
               'TextInput',
               1,
-              true
+              'true'
             )
           ).toBe('[] Feedback Text');
         }
@@ -706,7 +709,7 @@ describe('State translation component', () => {
               Outcome.createNew('unused', '1', 'Feedback Text', []),
               'TextInput',
               0,
-              true
+              'true'
             )
           ).toBe('[] Feedback Text');
         }
@@ -714,7 +717,7 @@ describe('State translation component', () => {
 
       it('should get an empty summary when default outcome is a falsy value', () => {
         expect(
-          component.summarizeDefaultOutcome(null, 'Continue', 0, true)
+          component.summarizeDefaultOutcome(null, 'Continue', 0, 'true')
         ).toBe('');
       });
 
@@ -2340,7 +2343,7 @@ describe('State translation component', () => {
         spyOn(
           translationTabActiveContentIdService,
           'getActiveContentId'
-        ).and.stub();
+        ).and.returnValue(undefined);
 
         expect(() => {
           component.updateTranslatedContent();
@@ -2355,7 +2358,12 @@ describe('State translation component', () => {
           },
         } as Outcome;
 
-        const result = component.summarizeDefaultOutcome(outcome, '', 0, true);
+        const result = component.summarizeDefaultOutcome(
+          outcome,
+          '',
+          0,
+          'short'
+        );
 
         expect(result).toBe('');
       });

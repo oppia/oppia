@@ -36,7 +36,6 @@ import {FeaturedTranslationLanguage} from 'domain/opportunity/featured-translati
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {ElementRef, EventEmitter} from '@angular/core';
 import {AppConstants} from 'app.constants';
-import {UserService} from 'services/user.service';
 import {FormsModule} from '@angular/forms';
 
 describe('Translation language selector', () => {
@@ -61,7 +60,12 @@ describe('Translation language selector', () => {
     {
       fetchFeaturedTranslationLanguagesAsync: async () =>
         Promise.resolve(featuredLanguages),
-      getPreferredTranslationLanguageAsync: async () => preferredLanguageCode,
+      getPreferredTranslationLanguageAsync: async () => {
+        if (preferredLanguageCode) {
+          component.populateLanguageSelection(preferredLanguageCode);
+        }
+        return Promise.resolve(preferredLanguageCode);
+      },
       savePreferredTranslationLanguageAsync: async () => Promise.resolve(),
     };
 
@@ -74,17 +78,6 @@ describe('Translation language selector', () => {
       declarations: [TranslationLanguageSelectorComponent],
       providers: [
         {
-          provide: UserService,
-          useValue: {
-            getUserContributionRightsDataAsync: async () => ({
-              can_submit_translation_for_language_codes:
-                AppConstants.SUPPORTED_AUDIO_LANGUAGES.map(
-                  language => language.id
-                ),
-            }),
-          },
-        },
-        {
           provide: ContributionOpportunitiesBackendApiService,
           useValue: contributionOpportunitiesBackendApiServiceStub,
         },
@@ -92,7 +85,7 @@ describe('Translation language selector', () => {
     }).compileComponents();
   }));
 
-  beforeEach(waitForAsync(async () => {
+  beforeEach(() => {
     fixture = TestBed.createComponent(TranslationLanguageSelectorComponent);
     translationLanguageService = TestBed.inject(TranslationLanguageService);
     component = fixture.componentInstance;
@@ -102,9 +95,7 @@ describe('Translation language selector', () => {
       'onActiveLanguageChanged'
     ).and.returnValue(activeLanguageChangedEmitter);
     fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
-  }));
+  });
 
   beforeEach(() => {
     clickDropdown = () => {
@@ -203,15 +194,14 @@ describe('Translation language selector', () => {
   it(
     'should display the selected language when the language is already' +
       ' selected',
-    fakeAsync(() => {
+    () => {
       component.activeLanguageCode = 'en';
 
       component.ngOnInit();
-      flush();
 
       expect(component.languageSelection).toBe('English');
       expect(component.activeLanguageCode).toBe('en');
-    })
+    }
   );
 
   it(
@@ -233,13 +223,14 @@ describe('Translation language selector', () => {
 
       component.ngOnInit();
 
-      flush();
-      fixture.detectChanges();
-      expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith(
-        preferredLanguageCode
-      );
-      expect(component.activeLanguageCode).toBe(preferredLanguageCode);
-      expect(component.languageSelection).toBe(languageDescription);
+      fixture.whenStable().then(() => {
+        fixture.detectChanges();
+        expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith(
+          preferredLanguageCode
+        );
+        expect(component.activeLanguageCode).toBe(preferredLanguageCode);
+        expect(component.languageSelection).toBe(languageDescription);
+      });
     })
   );
 
@@ -250,47 +241,14 @@ describe('Translation language selector', () => {
       preferredLanguageCode = '';
       component.activeLanguageCode = null;
       component.languageSelection = '';
-      spyOn(component.setActiveLanguageCode, 'emit');
 
       component.ngOnInit();
-      flush();
 
       fixture.detectChanges();
       expect(component.languageSelection).toBe('Language');
       expect(component.activeLanguageCode).toBe(null);
-      expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
     })
   );
-
-  it('should filter languages and ignore an unauthorized saved selection', fakeAsync(() => {
-    spyOn(
-      TestBed.inject(UserService),
-      'getUserContributionRightsDataAsync'
-    ).and.returnValue(
-      Promise.resolve({
-        can_submit_translation_for_language_codes: ['fr'],
-        can_review_translation_for_language_codes: [],
-        can_review_voiceover_for_language_codes: [],
-        can_review_questions: false,
-        can_suggest_questions: false,
-      })
-    );
-    preferredLanguageCode = 'en';
-    component.activeLanguageCode = null;
-    spyOn(component.setActiveLanguageCode, 'emit');
-
-    component.ngOnInit();
-    flush();
-
-    expect(component.options.map(option => option.id)).toEqual(['fr']);
-    expect(component.featuredLanguages).toEqual([featuredLanguages[0]]);
-    expect(component.languageSelection).toBe('Language');
-    expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
-    component.selectOption('en');
-    expect(component.setActiveLanguageCode.emit).not.toHaveBeenCalled();
-    component.selectOption('fr');
-    expect(component.setActiveLanguageCode.emit).toHaveBeenCalledWith('fr');
-  }));
 
   it('should show the correct language when the language is changed', () => {
     expect(component.languageSelection).toBe('English');

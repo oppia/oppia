@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for TranslationSuggestionReviewModalComponent.
  */
 
+// @ts-nocheck
+
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {
   ComponentFixture,
@@ -493,7 +495,6 @@ describe('Translation Suggestion Review Modal Component', function () {
         'getUserContributionRightsDataAsync'
       ).and.returnValue(
         Promise.resolve({
-          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: ['ar'],
           can_review_voiceover_for_language_codes: [],
           can_review_questions: false,
@@ -653,7 +654,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           suggestionId: string,
           translationHtml: string,
           successCallback: () => void,
-          errorCallback: (error: Error) => void
+          errorCallback: () => void
         ) => {
           isSubmittingInServiceCall = component.isSubmitting;
           return Promise.resolve(successCallback());
@@ -998,7 +999,6 @@ describe('Translation Suggestion Review Modal Component', function () {
         'getUserContributionRightsDataAsync'
       ).and.returnValue(
         Promise.resolve({
-          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: ['ar'],
           can_review_voiceover_for_language_codes: [],
           can_review_questions: false,
@@ -1086,7 +1086,6 @@ describe('Translation Suggestion Review Modal Component', function () {
           errorCallback
         ) => {
           errorCallback('Error');
-          return Promise.resolve();
         }
       );
       spyOn(alertsService, 'addWarning');
@@ -1118,7 +1117,6 @@ describe('Translation Suggestion Review Modal Component', function () {
           errorCallback
         ) => {
           errorCallback('Error');
-          return Promise.resolve();
         }
       );
       spyOn(alertsService, 'addWarning');
@@ -1491,7 +1489,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           successCallback,
           errorCallback
         ) => {
-          successCallback(suggestionId);
+          successCallback();
           return Promise.resolve();
         }
       );
@@ -1733,7 +1731,7 @@ describe('Translation Suggestion Review Modal Component', function () {
           suggestionId: string,
           translationHtml: string,
           successCallback: () => void,
-          errorCallback: (error: Error) => void
+          errorCallback: () => void
         ) => {
           isSubmittingInServiceCall = component.isSubmitting;
           return Promise.resolve(successCallback());

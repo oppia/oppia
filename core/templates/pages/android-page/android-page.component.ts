@@ -82,13 +82,6 @@ export class AndroidPageComponent implements OnInit, OnDestroy {
 
   @ViewChild('feature4') featureRef4!: ElementRef<Element>;
 
-  readonly FEATURE_TEXT_KEYS: readonly string[] = [
-    'I18N_ANDROID_PAGE_FEATURE_TEXT_1',
-    'I18N_ANDROID_PAGE_FEATURE_TEXT_2',
-    'I18N_ANDROID_PAGE_FEATURE_TEXT_3',
-    'I18N_ANDROID_PAGE_FEATURE_TEXT_4',
-  ];
-
   featuresShown = 0;
   androidUpdatesSectionIsSeen = false;
   featuresMainTextIsSeen = false;

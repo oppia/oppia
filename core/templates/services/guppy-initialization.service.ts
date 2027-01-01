@@ -142,15 +142,12 @@ export class GuppyInitializationService {
     document.addEventListener(
       'keydown',
       (event: KeyboardEvent) => {
-        // Ignore shortcuts like Ctrl+Tab that switch browser tabs, and guard
-        // against Guppy being undefined (for example, in unit tests where
-        // another spec removes window.Guppy).
+        // Ignore shortcuts like Ctrl+Tab that switch browser tabs.
         if (
           event.key !== 'Tab' ||
           event.ctrlKey ||
           event.altKey ||
           event.metaKey ||
-          typeof Guppy === 'undefined' ||
           !Guppy.active_guppy
         ) {
           return;

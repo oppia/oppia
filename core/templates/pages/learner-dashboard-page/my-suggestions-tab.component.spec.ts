@@ -22,7 +22,6 @@ import {
   TestBed,
   fakeAsync,
   flushMicrotasks,
-  tick,
   waitForAsync,
 } from '@angular/core/testing';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
@@ -41,8 +40,6 @@ import {RouterTestingModule} from '@angular/router/testing';
 import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {BaseModule} from '../../base-components/base.module';
 import {FeedbackSharedModule} from 'components/feedback-shared/feedback-shared.module';
-import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
-import {Subject, of} from 'rxjs';
 import {
   CreatorFeedbackType,
   FeedbackStatus,
@@ -84,26 +81,7 @@ class MockNgbModal {
   open() {
     return {
       result: Promise.resolve(),
-      componentInstance: {
-        detailFeedback: mockLessonFeedbackDetailResponse,
-      },
-    };
-  }
-}
-
-class MockWindowDimensionsService {
-  isWindowNarrow(): boolean {
-    return false;
-  }
-
-  getResizeEvent() {
-    return {
-      subscribe: (callb: () => void) => {
-        callb();
-        return {
-          unsubscribe() {},
-        };
-      },
+      componentInstance: {},
     };
   }
 }
@@ -112,7 +90,6 @@ describe('My Suggestions Tab Component', () => {
   let component: MySuggestionsTabComponent;
   let fixture: ComponentFixture<MySuggestionsTabComponent>;
   let feedbackBackendApiService: FeedbackBackendApiService;
-  let windowDimensionsService: MockWindowDimensionsService;
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -135,10 +112,6 @@ describe('My Suggestions Tab Component', () => {
           provide: NgbModal,
           useClass: MockNgbModal,
         },
-        {
-          provide: WindowDimensionsService,
-          useClass: MockWindowDimensionsService,
-        },
       ],
     }).compileComponents();
   }));
@@ -147,39 +120,10 @@ describe('My Suggestions Tab Component', () => {
     fixture = TestBed.createComponent(MySuggestionsTabComponent);
     component = fixture.componentInstance;
     feedbackBackendApiService = TestBed.inject(FeedbackBackendApiService);
-    windowDimensionsService = TestBed.inject(WindowDimensionsService);
   });
 
   it('should create', () => {
     expect(component).toBeDefined();
-  });
-
-  it('should set windowIsNarrow to true when window is narrow on initialization', fakeAsync(() => {
-    spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(true);
-    const windowResizeSpy = spyOn(
-      windowDimensionsService,
-      'getResizeEvent'
-    ).and.returnValue(of(new Event('resize')));
-
-    component.ngOnInit();
-    tick();
-    fixture.detectChanges();
-    expect(windowResizeSpy).toHaveBeenCalled();
-    expect(component.windowIsNarrow).toBe(true);
-  }));
-
-  it('should remove all subscriptions when calling ngOnDestroy', () => {
-    const resizeSubject = new Subject<Event>();
-
-    component.resizeSubscription = resizeSubject.subscribe();
-
-    expect(component.resizeSubscription.closed).toBeFalse();
-
-    component.ngOnDestroy();
-
-    expect(component.resizeSubscription.closed).toBeTrue();
-
-    resizeSubject.complete();
   });
 
   it('should get displayed learner feedback summaries', () => {
@@ -270,6 +214,8 @@ describe('My Suggestions Tab Component', () => {
   }));
 
   it('should open the follow-up note modal on wide screens', () => {
+    const windowDimensionsService = TestBed.inject(WindowDimensionsService);
+    spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(false);
     const bottomSheet = TestBed.inject(MatBottomSheet);
     const bottomSheetSpy = spyOn(bottomSheet, 'open');
     const ngbModal = TestBed.inject(NgbModal);
@@ -282,12 +228,13 @@ describe('My Suggestions Tab Component', () => {
   });
 
   it('should open the follow-up note bottom sheet on narrow screens', () => {
+    const windowDimensionsService = TestBed.inject(WindowDimensionsService);
+    spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(true);
     const bottomSheet = TestBed.inject(MatBottomSheet);
     const bottomSheetSpy = spyOn(bottomSheet, 'open');
     const ngbModal = TestBed.inject(NgbModal);
     const ngbModalSpy = spyOn(ngbModal, 'open');
 
-    component.windowIsNarrow = true;
     component.openFollowUpModal();
 
     expect(bottomSheetSpy).toHaveBeenCalledWith(

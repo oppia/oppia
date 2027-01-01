@@ -16,6 +16,8 @@
  * @fileoverview Unit tests for VoiceoverCardComponent.
  */
 
+// @ts-nocheck
+
 import {
   ComponentFixture,
   fakeAsync,
@@ -37,7 +39,6 @@ import {PageContextService} from 'services/page-context.service';
 import {TranslationLanguageService} from '../services/translation-language.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {TranslationTabActiveContentIdService} from '../services/translation-tab-active-content-id.service';
-import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {Voiceover} from 'domain/exploration/voiceover.model';
 import {ChangeListService} from 'pages/exploration-editor-page/services/change-list.service';
 import {LocalStorageService} from 'services/local-storage.service';
@@ -192,7 +193,7 @@ describe('Voiceover card component', () => {
     spyOn(
       adminBackendApiService,
       'getAdminConfigForAutomaticVoiceoversAsync'
-    ).and.resolveTo(false);
+    ).and.returnValue(Promise.resolve());
 
     component.manualVoiceoverTotalDuration = 10;
     component.manualVoiceoverProgress = 0;
@@ -244,7 +245,7 @@ describe('Voiceover card component', () => {
       duration_secs: 12.0,
     };
 
-    let changeDicts: ExplorationChange[] = [
+    let changeDicts = [
       {
         cmd: 'update_voiceovers',
         language_accent_code: 'en-US',

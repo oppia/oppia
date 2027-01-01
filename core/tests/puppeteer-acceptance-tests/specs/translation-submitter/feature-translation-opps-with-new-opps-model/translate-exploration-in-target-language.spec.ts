@@ -58,9 +58,7 @@ describe('Translation Submitter V2', function () {
     // Create users.
     translationSubmitter = await UserFactory.createNewUser(
       'translator',
-      'translator@example.com',
-      [ROLES.TRANSLATION_SUBMITTER],
-      ['pt', 'ar', 'pcm', 'es', 'sw', 'hi', 'ha', 'ig', 'yo']
+      'translator@example.com'
     );
     curriculumAdm = await UserFactory.createNewUser(
       'curriculumAdm',

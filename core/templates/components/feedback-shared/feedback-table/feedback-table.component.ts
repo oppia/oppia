@@ -51,7 +51,6 @@ export class FeedbackTableComponent {
   @Input() currentPage = 1;
   @Input() feedbackCardConfig!: FeedbackCardConfig;
   @Input() moreFeedbackAvailable = false;
-  @Input() windowIsNarrow = false;
   @Output() rowClick = new EventEmitter<string>();
   @Output() nextPage = new EventEmitter<void>();
   @Output() previousPage = new EventEmitter<void>();

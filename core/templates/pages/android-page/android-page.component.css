@@ -57,7 +57,6 @@
 }
 
 .oppia-android-updates-checkbox-label {
-  cursor: pointer;
   display: block;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 18px;
@@ -84,7 +83,6 @@
 }
 
 .oppia-android-updates-input-label {
-  display: block;
   font-family: 'Capriola', 'Roboto', Arial, sans-serif;
   font-size: 18px;
   font-weight: 400;
@@ -226,7 +224,7 @@
 }
 
 .oppia-android-text-color {
-  color: #00645c;
+  color: rgb(0, 156, 138);
 }
 
 .oppia-android-main-text {
@@ -253,7 +251,7 @@
 }
 
 .oppia-android-support-text {
-  color: #00645c;
+  color: #009c8a;
   font-family: 'Roboto', Arial, sans-serif;
   font-size: 11px;
 }
@@ -305,13 +303,9 @@
   border: none;
 }
 
-.oppia-android-carousel-button:active {
+.oppia-android-carousel-button:active,
+.oppia-android-carousel-button:focus {
   outline: none;
-}
-
-.oppia-android-carousel-button:focus-visible {
-  outline: 2px solid #00645c;
-  outline-offset: 2px;
 }
 
 .oppia-android-carousel-item-container {

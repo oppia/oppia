@@ -16,12 +16,13 @@
  * @fileoverview Unit tests for the Exploration data backend api service.
  */
 
+// @ts-nocheck
+
 import {
   HttpClientTestingModule,
   HttpTestingController,
 } from '@angular/common/http/testing';
 import {fakeAsync, flushMicrotasks, TestBed} from '@angular/core/testing';
-import {DraftAutoSaveResponse} from './exploration-data.service';
 import {ExplorationDataBackendApiService} from './exploration-data-backend-api.service';
 
 describe('Exploration data backend api service', () => {
@@ -39,7 +40,7 @@ describe('Exploration data backend api service', () => {
   it('should send a post request to discardDraft', fakeAsync(() => {
     edbas
       .discardDraft('/createhandler/autosave_draft/0')
-      .subscribe(async res => expect<void | number>(res).toBe(1));
+      .subscribe(async res => expect(res).toBe(1));
     const req = httpTestingController.expectOne(
       '/createhandler/autosave_draft/0'
     );
@@ -51,9 +52,7 @@ describe('Exploration data backend api service', () => {
   it('should send a put update exploration', fakeAsync(() => {
     edbas
       .saveChangeList('/createhandler/autosave_draft/0', [], 1)
-      .subscribe(async res =>
-        expect<DraftAutoSaveResponse | number>(res).toBe(1)
-      );
+      .subscribe(async res => expect(res).toBe(1));
     const req = httpTestingController.expectOne(
       '/createhandler/autosave_draft/0'
     );

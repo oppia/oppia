@@ -28,20 +28,14 @@
 }
 
 .oppia-partnerships-h3 {
-  color: #03655f;
+  color: #047c74;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.6em;
-  font-weight: bold;
-  line-height: 1.1;
-  margin: 18px 0;
 }
 
 .oppia-partnerships-h4 {
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.3em;
-  font-weight: 500;
-  line-height: 1.2;
-  margin: 0 0 0.5rem;
 }
 
 .oppia-partnerships-list {
@@ -49,7 +43,7 @@
 }
 
 .oppia-partnerships-emphasized {
-  color: #03655f;
+  color: #047c74;
   font-weight: bold;
 }
 
@@ -293,8 +287,8 @@
   justify-content: center;
 }
 
-.partner-container h3 {
-  color: #03655f;
+.partner-container h4 {
+  color: #047c74;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.3em;
 }
@@ -330,7 +324,7 @@
 }
 
 .partner-container a {
-  color: #03655f;
+  color: #047c74;
   font-family: "Roboto", Arial, sans-serif;
   font-size: 1.1em;
   font-weight: bold;
@@ -458,7 +452,7 @@
   max-width: 800px;
 }
 
-.learner-content h3 {
+.learner-content h4 {
   color: #000;
   font-family: "Capriola", "Roboto", Arial, sans-serif;
   font-size: 1.3em;
@@ -482,7 +476,7 @@
     width: 100%;
   }
 
-  .learner-content h3 {
+  .learner-content h4 {
     font-size: 1em;
   }
 
@@ -507,7 +501,7 @@
     padding: 0;
   }
 
-  .learner-content h3,
+  .learner-content h4,
   .learner-content p {
     text-align: center;
   }
@@ -562,7 +556,7 @@
   text-align: center;
 }
 
-.oppia-partnerships-faqs h2 {
+.oppia-partnerships-faqs h3 {
   margin-bottom: 2.5em;
 }
 
@@ -579,7 +573,7 @@
 }
 
 .oppia-partnerships-faq-card mat-divider {
-  background-color: #03655f;
+  background-color: #047c74;
   height: 2px;
 }
 
@@ -588,7 +582,7 @@
 }
 
 .oppia-partnerships-faq-card mat-panel-title {
-  color: #03655f;
+  color: #047c74;
   font-family: "Roboto", Arial, sans-serif;
   font-size: 1.3em;
 }

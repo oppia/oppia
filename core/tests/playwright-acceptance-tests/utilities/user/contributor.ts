@@ -136,36 +136,6 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
-   * Filters content by topic.
-   * @param {string} topicName - The name of the topic to filter by.
-   */
-  async filterContentByTopic(topicName: string): Promise<void> {
-    await this.clickOnElementWithSelector(topicSelector);
-
-    await this.expectElementToBeVisible(topicOptionSelector);
-    const optionElements = await this.page.$$(topicOptionSelector);
-    let optionElement: ElementHandle<Element> | null = null;
-
-    for (const option of optionElements) {
-      const optionText = await option.evaluate(el =>
-        el.querySelector('.e2e-test-topic-name')?.textContent?.trim()
-      );
-      if (optionText === topicName) {
-        optionElement = option;
-        break;
-      }
-    }
-
-    if (!optionElement) {
-      throw new Error(`Option ${topicName} not found.`);
-    }
-
-    await optionElement.click();
-
-    await this.expectTextContentToBe(selectedTopicSelector, topicName);
-  }
-
-  /**
    * Selects the given language from the language filter.
    *
    * @param {string} language - The language to select.
@@ -203,10 +173,48 @@ export class Contributor extends ExplorationEditor {
     // timeout, we still check the list below.
     await this.isElementVisible(opportunityItemSelector);
 
-    const opportunityItems = await this.page.$$(opportunityItemSelector);
+    // Sometimes, the opportunities refresh after they have been loaded.
+    // This causes the older nodes to get detached from the DOM. So, we
+    // ensure that the opportunity list hasn't changed for 200 ms.
+    let previousElementIds: string[] = [];
+    let opportunityItemListChanged = true;
+
+    // TODO(#23395): Currently, the opportunity list is refreshed after the
+    // page is loaded. This causes the test to fail. We are using a workaround
+    // for now, by waiting for the opportunity list to be loaded.
+    // Once the issue is fixed, remove the following do-while loop.
+    do {
+      await this.page.waitForTimeout(200);
+
+      let currentElementIds: string[];
+      try {
+        currentElementIds = await this.page.evaluate((selector: string) => {
+          const elements = document.querySelectorAll(selector);
+          return Array.from(elements).map((el, index) => {
+            return el.textContent?.trim() || `element-${index}`;
+          });
+        }, opportunityItemSelector);
+      } catch (error) {
+        // The page may still be navigating (e.g. after using the navbar to
+        // open the contributor dashboard), which destroys the execution
+        // context. In that case, we check the list again in the next
+        // iteration.
+        showMessage(`Opportunity list is not ready yet: ${error}`);
+        previousElementIds = [];
+        continue;
+      }
+
+      opportunityItemListChanged =
+        previousElementIds.length !== currentElementIds.length ||
+        !previousElementIds.every(
+          (id, index) => id === currentElementIds[index]
+        );
+
+      previousElementIds = currentElementIds;
+    } while (opportunityItemListChanged);
 
     // Handle the case where no opportunity is present.
-    if (opportunityItems.length === 0) {
+    if (previousElementIds.length === 0) {
       if (visible) {
         throw new Error(
           `Opportunity for ${heading} in ${subheading} not found.`
@@ -219,6 +227,7 @@ export class Contributor extends ExplorationEditor {
     }
 
     // Get the opportunity item element.
+    const opportunityItems = await this.page.$$(opportunityItemSelector);
     for (const opportunityItemElement of opportunityItems) {
       const opportunityItemHeading = await opportunityItemElement.evaluate(
         (el: Element, sel: string) =>
@@ -251,41 +260,6 @@ export class Contributor extends ExplorationEditor {
       `Success: Opportunity for ${heading} in ${subheading} not found.`
     );
     return null;
-  }
-
-  /**
-   * Verifies, with automatic retries, whether an opportunity card is shown.
-   *
-   * Unlike expectOpportunityToBePresent, this keeps retrying until the list
-   * re-renders after a filter change, so it is safe right after filtering.
-   *
-   * @param {string} heading - The heading of the opportunity.
-   * @param {string} subheading - The subheading of the opportunity.
-   * @param {boolean} visible - Whether the opportunity should be shown.
-   */
-  async expectOpportunityCardToBeVisible(
-    heading: string,
-    subheading: string,
-    visible: boolean = true
-  ): Promise<void> {
-    const opportunityCards = this.page
-      .locator(opportunityItemSelector)
-      .filter({
-        has: this.page
-          .locator(opportunityItemHeadingSelector)
-          .filter({hasText: heading}),
-      })
-      .filter({
-        has: this.page
-          .locator(opportunitySubHeadingSelector)
-          .filter({hasText: subheading}),
-      });
-
-    if (visible) {
-      await expect(opportunityCards.first()).toBeVisible();
-    } else {
-      await expect(opportunityCards).toHaveCount(0);
-    }
   }
 
   /**

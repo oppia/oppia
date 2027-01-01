@@ -1302,10 +1302,7 @@ def can_manage_contributors_role(
                 self.user.actions
             ):
                 return handler(self, category, **kwargs)
-        elif category in [
-            constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION,
-            constants.CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION,
-        ]:
+        elif category == (constants.CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION):
             if role_services.ACTION_MANAGE_TRANSLATION_CONTRIBUTOR_ROLES in (
                 self.user.actions
             ):
@@ -4917,10 +4914,9 @@ def can_update_suggestion(
                 self.user_id, language_code=suggestion.change_cmd.language_code
             ):
                 return handler(self, suggestion_id, **kwargs)
-        else:
-            assert suggestion.suggestion_type == (
-                feconf.SUGGESTION_TYPE_ADD_QUESTION
-            )
+        elif suggestion.suggestion_type == (
+            feconf.SUGGESTION_TYPE_ADD_QUESTION
+        ):
             if user_services.can_review_question_suggestions(self.user_id):
                 return handler(self, suggestion_id, **kwargs)
 
