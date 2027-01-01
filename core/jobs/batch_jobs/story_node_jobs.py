@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 
 from core import utils
+from core.domain import topic_fetchers
 from core.jobs import base_jobs
 from core.jobs.io import ndb_io
 from core.jobs.transforms import job_result_transforms, results_transforms
@@ -93,12 +94,9 @@ class PopulateStoryNodeJob(base_jobs.JobBase):
                         current_topic_version = topic_model.version
                         story_published_on = None
                         for version in range(current_topic_version, 0, -1):
-                            snapshot_id = topic_model.get_snapshot_id(
-                                topic_model.id, version
-                            )
                             topic_metadata = (
-                                topic_models.TopicSnapshotMetadataModel.get(
-                                    snapshot_id
+                                topic_fetchers.get_topic_snapshot_metadata(
+                                    topic_model.id, version
                                 )
                             )
                             for cmd in topic_metadata.commit_cmds:

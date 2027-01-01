@@ -487,6 +487,55 @@ def get_topic_rights_from_model(
     )
 
 
+def get_topic_snapshot_metadata_from_model(
+    snapshot_metadata_model: topic_models.TopicSnapshotMetadataModel,
+) -> topic_domain.TopicSnapshotMetadata:
+    """Constructs a TopicSnapshotMetadata domain object from the given
+    snapshot metadata model.
+
+    Args:
+        snapshot_metadata_model: TopicSnapshotMetadataModel. The snapshot
+            metadata model loaded from the datastore.
+
+    Returns:
+        TopicSnapshotMetadata. The corresponding domain object.
+    """
+    return topic_domain.TopicSnapshotMetadata(
+        snapshot_metadata_model.get_unversioned_instance_id(),
+        int(snapshot_metadata_model.get_version_string()),
+        snapshot_metadata_model.committer_id,
+        snapshot_metadata_model.commit_type,
+        snapshot_metadata_model.commit_message,
+        snapshot_metadata_model.commit_cmds,
+        snapshot_metadata_model.commit_cmds_user_ids,
+        snapshot_metadata_model.content_user_ids,
+        snapshot_metadata_model.created_on,
+        snapshot_metadata_model.last_updated,
+        snapshot_metadata_model.deleted,
+    )
+
+
+def get_topic_snapshot_metadata(
+    topic_id: str, version: int
+) -> topic_domain.TopicSnapshotMetadata:
+    """Returns the metadata of the given version of a topic.
+
+    Args:
+        topic_id: str. The id of the topic.
+        version: int. The version of the topic.
+
+    Returns:
+        TopicSnapshotMetadata. The metadata of that version of the topic.
+
+    Raises:
+        EntityNotFoundError. No snapshot metadata exists for that version.
+    """
+    snapshot_metadata_model = topic_models.TopicSnapshotMetadataModel.get(
+        topic_models.TopicModel.get_snapshot_id(topic_id, version)
+    )
+    return get_topic_snapshot_metadata_from_model(snapshot_metadata_model)
+
+
 def get_all_topic_summaries() -> List[topic_domain.TopicSummary]:
     """Returns the summaries of all topics present in the datastore.
 
