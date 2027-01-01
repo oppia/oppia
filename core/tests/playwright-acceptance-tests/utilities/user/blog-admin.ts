@@ -16,15 +16,22 @@
  * @fileoverview Blog Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
-import testConstants, {BlogRoles} from '../common/test-constants';
+import testConstants, {BLOG_RIGHTS, BlogRoles} from '../common/test-constants';
+import {showMessage} from '../common/show-message';
 
 const blogAdminUrl = testConstants.URLs.BlogAdmin;
 
 const roleSelectDropdown = 'select#label-target-update-form-role-select';
 const roleUpdateUsernameInput = 'input#label-target-update-form-name';
 const updateRoleButtonSelector = 'button.oppia-blog-admin-update-role-button';
+const blogEditorUsernameInput = 'input#label-target-form-reviewer-username';
+const maximumTagLimitInput = 'input#float-input';
+const removeRoleButtonSelector =
+  'button.oppia-blog-admin-remove-blog-editor-button';
+
+const LABEL_FOR_SAVE_BUTTON = 'Save';
 
 export class BlogAdmin extends BaseUser {
   /**
@@ -46,6 +53,54 @@ export class BlogAdmin extends BaseUser {
     await this.clickOnElementWithSelector(updateRoleButtonSelector);
 
     await this.expectElementToBeClickable(updateRoleButtonSelector, false);
+  }
+
+  /**
+   * Checks whether a role option is present in the role selection dropdown
+   * on the blog admin page.
+   */
+  async expectRoleOptionPresenceInBlogAdminDropdown(
+    role: BlogRoles,
+    expectedToBePresent: boolean
+  ): Promise<void> {
+    await this.expectElementToBeVisible(roleSelectDropdown);
+    // The options are loaded from the server, and the blog post editor option
+    // is always there, so wait for it before checking the other options.
+    await expect(
+      this.page.locator(
+        `${roleSelectDropdown} option[value="${BLOG_RIGHTS.BLOG_POST_EDITOR}"]`
+      )
+    ).toHaveCount(1);
+    await expect(
+      this.page.locator(`${roleSelectDropdown} option[value="${role}"]`)
+    ).toHaveCount(expectedToBePresent ? 1 : 0);
+  }
+
+  /**
+   * This function removes blog editor role from the users.
+   */
+  async removeBlogEditorRoleFromUsername(username: string): Promise<void> {
+    await this.goto(blogAdminUrl);
+    await this.typeInInputField(blogEditorUsernameInput, username);
+    await this.clickOnElementWithSelector(removeRoleButtonSelector);
+
+    await this.expectElementToBeClickable(removeRoleButtonSelector, false);
+  }
+
+  /**
+   * This function changes the blog tags limit.
+   */
+  async setMaximumTagLimitTo(limit: number): Promise<void> {
+    // These steps are for deleting the existing value in the input field.
+    await this.expectElementToBeVisible(maximumTagLimitInput);
+    await this.clearAllTextFrom(maximumTagLimitInput);
+
+    await this.typeInInputField(maximumTagLimitInput, limit.toString());
+    await this.clickOnElementWithText(LABEL_FOR_SAVE_BUTTON);
+
+    await this.expectAnyToastMessage('Saving...');
+    await this.expectAnyToastMessage('Data saved successfully.');
+    showMessage(`Successfully updated the tag limit to ${limit}!`);
   }
 }
 
