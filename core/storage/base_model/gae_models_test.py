@@ -1527,8 +1527,12 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
         feedback_models, _, _ = TestBaseFeedbackModel.fetch_page(
             page_size=10,
             order_by_last_updated=True,
-            date_from=now - datetime.timedelta(days=3),
-            date_to=now + datetime.timedelta(days=1),
+            date_from_msecs=utils.get_time_in_millisecs(
+                now - datetime.timedelta(days=3)
+            ),
+            date_to_msecs=utils.get_time_in_millisecs(
+                now + datetime.timedelta(days=1)
+            ),
         )
 
         # Datastore requires ordering by the range-filtered property
@@ -1562,14 +1566,58 @@ class BaseFeedbackModelTests(test_utils.GenericTestBase):
                 feconf.STATUS_CHOICES_FIXED,
             ],
             order_by_last_updated=True,
-            date_from=now - datetime.timedelta(days=3),
-            date_to=now + datetime.timedelta(days=1),
+            date_from_msecs=utils.get_time_in_millisecs(
+                now - datetime.timedelta(days=3)
+            ),
+            date_to_msecs=utils.get_time_in_millisecs(
+                now + datetime.timedelta(days=1)
+            ),
         )
 
         self.assertEqual(
             [feedback_model.id for feedback_model in feedback_models],
             ['feedback_2', 'feedback_1'],
         )
+
+    def test_fetch_page_with_millisecond_date_boundaries(self) -> None:
+        epoch = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+
+        timestamps = (
+            ('before_epoch', -1000),
+            ('at_epoch', 0),
+            ('after_epoch', 125),
+        )
+
+        for model_id, microseconds in timestamps:
+            self._create_feedback_model(model_id)
+            model = TestBaseFeedbackModel.get_by_id(model_id)
+            assert model is not None
+
+            model.created_on = epoch + datetime.timedelta(
+                microseconds=microseconds
+            )
+            model.update_timestamps()
+            model.put()
+
+        cases = (
+            (None, None, {'before_epoch', 'at_epoch', 'after_epoch'}),
+            (0, None, {'at_epoch', 'after_epoch'}),
+            (None, 0, {'before_epoch', 'at_epoch'}),
+            (0, 0, {'at_epoch'}),
+            (0.125, 0.125, {'after_epoch'}),
+        )
+
+        for date_from, date_to, expected_ids in cases:
+            with self.subTest(date_from=date_from, date_to=date_to):
+                feedback_models, _, _ = TestBaseFeedbackModel.fetch_page(
+                    page_size=10,
+                    date_from_msecs=date_from,
+                    date_to_msecs=date_to,
+                )
+                self.assertEqual(
+                    {model.id for model in feedback_models},
+                    expected_ids,
+                )
 
 
 class BaseFeatureFlagConfigModelUnitTests(test_utils.GenericTestBase):

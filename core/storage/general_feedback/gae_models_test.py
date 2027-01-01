@@ -251,8 +251,8 @@ class LessonFeedbackModelTests(test_utils.GenericTestBase):
                 page_size=10,
                 author_id=self.USER_ID,
                 exploration_id='exp_001',
-                date_from=datetime.datetime(2026, 1, 1),
-                date_to=datetime.datetime(2026, 1, 31),
+                date_from_msecs=1767225600000,
+                date_to_msecs=1769817600000,
             )
         )
 

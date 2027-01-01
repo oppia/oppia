@@ -187,8 +187,10 @@ class GeneralFeedbackServicesTests(test_utils.GenericTestBase):
             mock_fetch_page.call_args.kwargs['status_filter'],
             [feconf.STATUS_CHOICES_OPEN],
         )
-        self.assertIsNotNone(mock_fetch_page.call_args.kwargs['date_from'])
-        self.assertIsNotNone(mock_fetch_page.call_args.kwargs['date_to'])
+        self.assertEqual(mock_fetch_page.call_args.kwargs['date_from_msecs'], 0)
+        self.assertEqual(
+            mock_fetch_page.call_args.kwargs['date_to_msecs'], 9999999999999
+        )
 
     def test_get_learner_feedback_rejects_feedback_owned_by_other_user(
         self,

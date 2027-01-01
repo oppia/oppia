@@ -1854,27 +1854,43 @@ def get_exploration_snapshots_metadata(
     )
 
 
-def get_last_updated_by_human_ms(exp_id: str) -> float:
-    """Return the last time, in milliseconds, when the given exploration was
-    updated by a human.
+def get_last_updated_by_human(
+    exp_id: str,
+) -> datetime.datetime:
+    """Returns the time when the exploration was last updated by a human.
 
     Args:
-        exp_id: str. The id of the exploration.
+        exp_id: str. The ID of the exploration.
 
     Returns:
-        float. The last time in milliseconds when a given exploration was
-        updated by a human.
+        datetime.datetime. The last human update in UTC, or the Unix epoch
+        if there are no non-migration-bot snapshots.
     """
-    # Iterate backwards through the exploration history metadata until we find
-    # the most recent snapshot that was committed by a human.
-    last_human_update_ms: float = 0
-    snapshots_metadata = get_exploration_snapshots_metadata(exp_id)
-    for snapshot_metadata in reversed(snapshots_metadata):
-        if snapshot_metadata['committer_id'] != feconf.MIGRATION_BOT_USER_ID:
-            last_human_update_ms = snapshot_metadata['created_on_ms']
-            break
+    exploration = exp_fetchers.get_exploration_by_id(exp_id)
+    version_numbers = list(range(1, exploration.version + 1))
+    snapshot_models = exp_models.ExplorationModel.get_snapshot_metadata_models(
+        exp_id, version_numbers
+    )
 
-    return last_human_update_ms
+    for snapshot_model in reversed(snapshot_models):
+        if snapshot_model.committer_id != feconf.MIGRATION_BOT_USER_ID:
+            timestamp = snapshot_model.created_on
+            assert isinstance(timestamp, datetime.datetime)
+            return timestamp
+
+    return datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+
+
+def get_last_updated_by_human_ms(exp_id: str) -> float:
+    """Returns the last human update time in milliseconds since the epoch.
+
+    Args:
+        exp_id: str. The ID of the exploration.
+
+    Returns:
+        float. The last human update time in milliseconds.
+    """
+    return utils.get_time_in_millisecs(get_last_updated_by_human(exp_id))
 
 
 def publish_exploration_and_update_user_profiles(
@@ -2476,10 +2492,8 @@ def update_exploration_summary(
         # TODO(#15895): Revisit this after we have validations for the model to
         # see whether exploration_model_last_updated and
         # ExplorationModel.last_updated are in sync or not.
-        exploration_model_last_updated = (
-            utils.convert_millisecs_time_to_datetime_object(
-                get_last_updated_by_human_ms(exploration.id)
-            )
+        exploration_model_last_updated = get_last_updated_by_human(
+            exploration.id
         )
 
     contributor_ids = list(exp_summary.contributors_summary.keys())
@@ -2534,11 +2548,7 @@ def generate_new_exploration_summary(
     """
     ratings = feconf.get_empty_ratings()
     scaled_average_rating = get_scaled_average_rating(ratings)
-    exploration_model_last_updated = (
-        utils.convert_millisecs_time_to_datetime_object(
-            get_last_updated_by_human_ms(exploration.id)
-        )
-    )
+    exploration_model_last_updated = get_last_updated_by_human(exploration.id)
 
     if exploration.created_on is None:
         raise Exception(

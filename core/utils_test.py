@@ -840,11 +840,9 @@ class UtilsTests(test_utils.GenericTestBase):
         utils.require_valid_image_filename(filename)
 
     def test_get_time_in_millisecs(self) -> None:
-        dt = datetime.datetime(2020, 6, 15, tzinfo=datetime.timezone.utc)
+        dt = datetime.datetime(2020, 6, 15)
         msecs = utils.get_time_in_millisecs(dt)
-        self.assertEqual(
-            dt, utils.convert_millisecs_time_to_datetime_object(msecs)
-        )
+        self.assertEqual(msecs, 1592179200000.0)
 
     def test_get_time_in_millisecs_with_complicated_time(self) -> None:
         dt = datetime.datetime(
@@ -858,35 +856,20 @@ class UtilsTests(test_utils.GenericTestBase):
             tzinfo=datetime.timezone.utc,
         )
         msecs = utils.get_time_in_millisecs(dt)
-        self.assertEqual(
-            dt, utils.convert_millisecs_time_to_datetime_object(msecs)
-        )
+        self.assertEqual(msecs, 1592198303123.456)
 
     def test_get_time_in_millisecs_with_utc_aware_datetime(self) -> None:
         dt = datetime.datetime(2020, 6, 15, tzinfo=datetime.timezone.utc)
         msecs = utils.get_time_in_millisecs(dt)
-        self.assertEqual(
-            dt, utils.convert_millisecs_time_to_datetime_object(msecs)
-        )
+        self.assertEqual(msecs, 1592179200000.0)
 
     def test_get_time_in_millisecs_with_non_utc_aware_datetime(self) -> None:
         # A non-UTC aware datetime should be normalized to UTC correctly,
         # not have tzinfo blindly stripped, which would corrupt the time.
         ist = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
         dt_ist = datetime.datetime(2020, 6, 15, 5, 30, 0, tzinfo=ist)
-        dt_utc = datetime.datetime(
-            2020, 6, 15, 0, 0, 0, tzinfo=datetime.timezone.utc
-        )
         msecs = utils.get_time_in_millisecs(dt_ist)
-        self.assertEqual(
-            dt_utc, utils.convert_millisecs_time_to_datetime_object(msecs)
-        )
-
-    def test_convert_millisecs_time_to_datetime_object(self) -> None:
-        msecs = 1690761600000
-        dt = utils.convert_millisecs_time_to_datetime_object(msecs)
-        dt2 = datetime.datetime(2023, 7, 31, 0, 0, tzinfo=datetime.timezone.utc)
-        self.assertEqual(dt, dt2)
+        self.assertEqual(msecs, 1592179200000.0)
 
     def test_grouper(self) -> None:
         self.assertEqual(
