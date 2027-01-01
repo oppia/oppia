@@ -31,7 +31,7 @@ class MockActiveModal {
   }
 }
 
-describe('Delete Exploration Modal Component', function () {
+describe('SyllabusAdditionSuccessModalComponent', function () {
   let component: SyllabusAdditionSuccessModalComponent;
   let fixture: ComponentFixture<SyllabusAdditionSuccessModalComponent>;
 

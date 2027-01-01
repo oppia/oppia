@@ -33,7 +33,7 @@ import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {ResponsesService} from '../../../../exploration-editor-page/editor-tab/services/responses.service';
 import {ShortAnswerResponse} from '../../../../../domain/exploration/solution.model';
 
-describe('Display Solution Modal', () => {
+describe('DisplayNewSolutionModalComponent', () => {
   let fixture: ComponentFixture<DisplayNewSolutionModalComponent>;
   let componentInstance: DisplayNewSolutionModalComponent;
   let playerTranscriptService: PlayerTranscriptService;

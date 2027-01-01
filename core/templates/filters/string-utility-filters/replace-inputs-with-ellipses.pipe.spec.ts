@@ -18,7 +18,7 @@
 
 import {ReplaceInputsWithEllipsesPipe} from 'filters/string-utility-filters/replace-inputs-with-ellipses.pipe';
 
-describe('Testing filters', function () {
+describe('ReplaceInputsWithEllipsesPipe', function () {
   let pipe: ReplaceInputsWithEllipsesPipe;
   beforeEach(() => {
     pipe = new ReplaceInputsWithEllipsesPipe();

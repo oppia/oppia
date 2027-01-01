@@ -66,7 +66,7 @@ class MockWindowDimensionsService {
   }
 }
 
-describe('Blog home page component', () => {
+describe('BlogPostPageComponent', () => {
   let windowDimensionsService: WindowDimensionsService;
   let urlService: UrlService;
   let loaderService: LoaderService;

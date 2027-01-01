@@ -18,7 +18,7 @@
 
 import {TruncateAndCapitalizePipe} from 'filters/string-utility-filters/truncate-and-capitalize.pipe';
 
-describe('Testing filters', function () {
+describe('TruncateAndCapitalizePipe', function () {
   let truncateAndCapitalizePipe: TruncateAndCapitalizePipe;
   beforeEach(() => {
     truncateAndCapitalizePipe = new TruncateAndCapitalizePipe();

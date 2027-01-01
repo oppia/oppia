@@ -19,7 +19,7 @@
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {ResponseMathEquationInput} from './oppia-response-math-equation-input.component';
 
-describe('ResponseNumericExpressionInput', function () {
+describe('ResponseMathEquationInput', function () {
   let component: ResponseMathEquationInput;
   let fixture: ComponentFixture<ResponseMathEquationInput>;
 

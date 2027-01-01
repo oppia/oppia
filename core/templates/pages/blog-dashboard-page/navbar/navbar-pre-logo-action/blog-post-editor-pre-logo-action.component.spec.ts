@@ -28,7 +28,7 @@ import {BlogPostEditorNavbarPreLogoActionComponent} from 'pages/blog-dashboard-p
 import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-dashboard-page.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
-describe('Blog Dashboard Page Component', () => {
+describe('BlogPostEditorNavbarPreLogoActionComponent', () => {
   let blogDashboardPageService: BlogDashboardPageService;
   let component: BlogPostEditorNavbarPreLogoActionComponent;
   let fixture: ComponentFixture<BlogPostEditorNavbarPreLogoActionComponent>;

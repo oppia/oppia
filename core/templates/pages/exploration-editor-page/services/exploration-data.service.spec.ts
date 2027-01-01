@@ -426,7 +426,7 @@ describe('Exploration data service', function () {
   }));
 });
 
-describe('Exploration data service', function () {
+describe('Exploration data service with an invalid pathname', function () {
   var eds: ExplorationDataService;
   var ls = null;
   var logErrorSpy: jasmine.Spy;

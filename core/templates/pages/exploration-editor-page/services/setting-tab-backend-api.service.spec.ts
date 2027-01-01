@@ -28,7 +28,7 @@ import {
 } from '@angular/core/testing';
 import {SettingTabBackendApiService} from './setting-tab-backend-api.service';
 
-describe('History Tab Backend Api Service', () => {
+describe('SettingTabBackendApiService', () => {
   let service: SettingTabBackendApiService;
   let httpTestingController: HttpTestingController;
   let successHandler = jasmine.createSpy('success');

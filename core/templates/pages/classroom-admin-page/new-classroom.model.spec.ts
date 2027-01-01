@@ -19,7 +19,7 @@
 import {TestBed} from '@angular/core/testing';
 import {NewClassroomData} from './new-classroom.model';
 
-describe('Classroom admin model', () => {
+describe('NewClassroomData', () => {
   let classroomData: NewClassroomData;
   beforeEach(() => {
     TestBed.configureTestingModule({

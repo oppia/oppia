@@ -23,7 +23,7 @@ import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {ExplorationParamSpecsService} from 'pages/exploration-editor-page/services/exploration-param-specs.service';
 import {ParamSpecs} from '../../../core/templates/domain/exploration/param-specs.model';
 
-describe('StateHintsEditorComponent', () => {
+describe('ParameterNameEditorComponent', () => {
   let component: ParameterNameEditorComponent;
   let fixture: ComponentFixture<ParameterNameEditorComponent>;
   let explorationParamSpecsService: ExplorationParamSpecsService;

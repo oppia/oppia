@@ -24,7 +24,7 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {BlogDashboardPageService} from './blog-dashboard-page.service';
 import {BlogPostData} from 'domain/blog/blog-post.model';
 
-describe('Blog Post Page service', () => {
+describe('BlogDashboardPageService', () => {
   let alertsService: AlertsService;
   let blogDashboardPageService: BlogDashboardPageService;
   let blogPostEditorBackendApiService: BlogPostEditorBackendApiService;

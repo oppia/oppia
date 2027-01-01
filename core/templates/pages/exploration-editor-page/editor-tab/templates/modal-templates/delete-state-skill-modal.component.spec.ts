@@ -23,7 +23,7 @@ import {ResponsesService} from '../../services/responses.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 
-describe('Delete Topic Modal Component', () => {
+describe('DeleteStateSkillModalComponent', () => {
   let fixture: ComponentFixture<DeleteStateSkillModalComponent>;
   let componentInstance: DeleteStateSkillModalComponent;
   let responsesService: ResponsesService;

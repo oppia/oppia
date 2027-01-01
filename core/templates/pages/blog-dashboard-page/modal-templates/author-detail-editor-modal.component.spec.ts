@@ -23,7 +23,7 @@ import {NgbActiveModal, NgbModalModule} from '@ng-bootstrap/ng-bootstrap';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {BlogAuthorDetailsEditorComponent} from './author-detail-editor-modal.component';
 
-describe('Upload Blog Post Thumbnail Modal Component', () => {
+describe('BlogAuthorDetailsEditorComponent', () => {
   let fixture: ComponentFixture<BlogAuthorDetailsEditorComponent>;
   let component: BlogAuthorDetailsEditorComponent;
   let ngbActiveModal: NgbActiveModal;

@@ -51,7 +51,7 @@ import {
 } from '../../../domain/contributor_dashboard/contributor-dashboard-admin-summary.model';
 import {AppConstants} from 'app.constants';
 
-describe('Contributor stats component', () => {
+describe('ContributorAdminStatsTable', () => {
   const createQuestionReviewerStats = function createQuestionReviewerStats(
     numStats: number
   ): QuestionReviewerStats[] {

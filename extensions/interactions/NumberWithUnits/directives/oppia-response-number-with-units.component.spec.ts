@@ -21,7 +21,7 @@ import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {ResponseNumberWithUnitsComponent} from './oppia-response-number-with-units.component';
 
-describe('ShortResponseRatioExpressionInput', () => {
+describe('ResponseNumberWithUnitsComponent', () => {
   let component: ResponseNumberWithUnitsComponent;
   let fixture: ComponentFixture<ResponseNumberWithUnitsComponent>;
 

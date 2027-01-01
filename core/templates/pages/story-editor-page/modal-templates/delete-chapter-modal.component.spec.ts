@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DeleteChapterModalComponent} from './delete-chapter-modal.component';
 
-describe('Delete Topic Modal Component', () => {
+describe('DeleteChapterModalComponent', () => {
   let fixture: ComponentFixture<DeleteChapterModalComponent>;
   let componentInstance: DeleteChapterModalComponent;
 

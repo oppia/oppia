@@ -18,7 +18,7 @@
 
 import {UnderscoresToCamelCasePipe} from 'filters/string-utility-filters/underscores-to-camel-case.pipe';
 
-describe('Testing filters', function () {
+describe('UnderscoresToCamelCasePipe', function () {
   let underscoresToCamelCase: UnderscoresToCamelCasePipe;
   beforeEach(() => {
     underscoresToCamelCase = new UnderscoresToCamelCasePipe();

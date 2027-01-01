@@ -18,7 +18,7 @@
 
 import {GetAbbreviatedTextPipe} from 'filters/string-utility-filters/get-abbreviated-text.pipe';
 
-describe('Testing filters', function () {
+describe('GetAbbreviatedTextPipe', function () {
   let pipe: GetAbbreviatedTextPipe;
   beforeEach(() => {
     pipe = new GetAbbreviatedTextPipe();

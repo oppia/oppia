@@ -58,7 +58,7 @@ class MockWindowRef {
   };
 }
 
-describe('End chapter check mark component', function () {
+describe('PostChapterRecommendationsComponent', function () {
   let component: PostChapterRecommendationsComponent;
   let fixture: ComponentFixture<PostChapterRecommendationsComponent>;
   let mockPlatformFeatureService: MockPlatformFeatureService;

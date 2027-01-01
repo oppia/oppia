@@ -25,7 +25,7 @@ import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {ClassroomsPageRootComponent} from './classrooms-page-root.component';
 
-describe('CreateLearnerGroupPageRootComponent', () => {
+describe('ClassroomsPageRootComponent', () => {
   let fixture: ComponentFixture<ClassroomsPageRootComponent>;
   let component: ClassroomsPageRootComponent;
 

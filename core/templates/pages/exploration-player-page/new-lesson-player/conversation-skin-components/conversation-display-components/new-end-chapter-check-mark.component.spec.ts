@@ -20,7 +20,7 @@
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NewEndChapterCheckMarkComponent} from './new-end-chapter-check-mark.component';
 
-describe('End chapter check mark component', function () {
+describe('NewEndChapterCheckMarkComponent', function () {
   let component: NewEndChapterCheckMarkComponent;
   let fixture: ComponentFixture<NewEndChapterCheckMarkComponent>;
 

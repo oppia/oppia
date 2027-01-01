@@ -31,7 +31,7 @@ class MockActiveModal {
   }
 }
 
-describe('Delete Exploration Modal Component', function () {
+describe('DeleteAudioTranslationModalComponent', function () {
   let component: DeleteAudioTranslationModalComponent;
   let fixture: ComponentFixture<DeleteAudioTranslationModalComponent>;
 

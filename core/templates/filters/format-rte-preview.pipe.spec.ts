@@ -19,7 +19,7 @@
 import {TestBed} from '@angular/core/testing';
 import {FormatRtePreviewPipe} from 'filters/format-rte-preview.pipe';
 
-describe('Testing CamelCaseToHyphensPipe', () => {
+describe('FormatRtePreviewPipe', () => {
   let pipe: FormatRtePreviewPipe;
 
   beforeEach(() => {

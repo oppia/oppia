@@ -42,7 +42,7 @@ let component: StoryViewerNavbarPreLogoActionComponent;
 let fixture: ComponentFixture<StoryViewerNavbarPreLogoActionComponent>;
 let urlService: UrlService;
 
-describe('Subtopic viewer navbar breadcrumb component', () => {
+describe('StoryViewerNavbarPreLogoActionComponent', () => {
   beforeEach(fakeAsync(() => {
     TestBed.configureTestingModule({
       declarations: [StoryViewerNavbarPreLogoActionComponent],

@@ -31,7 +31,7 @@ const dummyBannerData = {
   size_in_bytes: 1000,
 };
 
-describe('Classroom admin model', () => {
+describe('ExistingClassroomData', () => {
   let existingClassroomData: ExistingClassroomData;
   beforeEach(() => {
     TestBed.configureTestingModule({

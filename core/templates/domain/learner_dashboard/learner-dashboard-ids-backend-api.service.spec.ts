@@ -25,7 +25,7 @@ import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {LearnerDashboardIdsBackendApiService} from 'domain/learner_dashboard/learner-dashboard-ids-backend-api.service';
 import {LearnerDashboardActivityIds} from 'domain/learner_dashboard/learner-dashboard-activity-ids.model';
 
-describe('Learner Dashboard Backend API Service', () => {
+describe('LearnerDashboardIdsBackendApiService', () => {
   var learnerDashboardIdsBackendApiService: LearnerDashboardIdsBackendApiService;
   let httpTestingController: HttpTestingController;
 

@@ -29,7 +29,7 @@ import {BlogDashboardPageService} from 'pages/blog-dashboard-page/services/blog-
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {EventEmitter} from '@angular/core';
 
-describe('Blog Dashboard Page Component', () => {
+describe('BlogDashboardNavbarBreadcrumbComponent', () => {
   let blogDashboardPageService: BlogDashboardPageService;
   let component: BlogDashboardNavbarBreadcrumbComponent;
   let fixture: ComponentFixture<BlogDashboardNavbarBreadcrumbComponent>;

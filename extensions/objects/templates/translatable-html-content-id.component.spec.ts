@@ -20,7 +20,7 @@ import {ChangeDetectorRef, NO_ERRORS_SCHEMA} from '@angular/core';
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {TranslatableHtmlContentIdEditorComponent} from './translatable-html-content-id.component';
 
-describe('TranslatableSetOfUnicodeStringEditor', () => {
+describe('TranslatableHtmlContentIdEditorComponent', () => {
   let component: TranslatableHtmlContentIdEditorComponent;
   let fixture: ComponentFixture<TranslatableHtmlContentIdEditorComponent>;
   let choices = [{val: 'random val', id: 'random id'}];

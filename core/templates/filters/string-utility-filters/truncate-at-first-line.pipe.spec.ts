@@ -18,7 +18,7 @@
 
 import {TruncateAtFirstLinePipe} from 'filters/string-utility-filters/truncate-at-first-line.pipe';
 
-describe('Testing filters', function () {
+describe('TruncateAtFirstLinePipe', function () {
   let truncateAtFirstLinePipe: TruncateAtFirstLinePipe;
   beforeEach(() => {
     truncateAtFirstLinePipe = new TruncateAtFirstLinePipe();

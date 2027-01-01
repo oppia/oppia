@@ -23,7 +23,7 @@ import {ExternalSaveService} from 'services/external-save.service';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {TrainingDataEditorPanelService} from './training-data-editor-panel.service';
 
-describe('Training Modal Service', () => {
+describe('TrainingDataEditorPanelService', () => {
   let trainingDataEditorPanelService: TrainingDataEditorPanelService;
   let alertsService: AlertsService;
   let ngbModal: NgbModal;

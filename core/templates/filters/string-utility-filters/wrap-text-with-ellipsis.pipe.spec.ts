@@ -21,7 +21,7 @@ import {TestBed} from '@angular/core/testing';
 import {NormalizeWhitespacePipe} from 'filters/string-utility-filters/normalize-whitespace.pipe';
 import {WrapTextWithEllipsisPipe} from 'filters/string-utility-filters/wrap-text-with-ellipsis.pipe';
 
-describe('Testing filters', function () {
+describe('WrapTextWithEllipsisPipe', function () {
   let wrapTextWithEllipsis: WrapTextWithEllipsisPipe;
   beforeEach(() => {
     TestBed.configureTestingModule({

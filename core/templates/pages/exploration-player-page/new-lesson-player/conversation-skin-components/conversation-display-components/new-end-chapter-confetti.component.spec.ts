@@ -21,7 +21,7 @@ import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {NewEndChapterConfettiComponent} from './new-end-chapter-confetti.component';
 import {UrlInterpolationService} from '../../../../../domain/utilities/url-interpolation.service';
 
-describe('End chapter confetti component', function () {
+describe('NewEndChapterConfettiComponent', function () {
   let component: NewEndChapterConfettiComponent;
   let fixture: ComponentFixture<NewEndChapterConfettiComponent>;
 

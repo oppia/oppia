@@ -22,7 +22,7 @@ import CodeMirror from 'codemirror';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {CodemirrorMergeviewComponent} from './codemirror-mergeview.component';
 
-describe('Oppia CodeMirror Component', () => {
+describe('CodemirrorMergeviewComponent', () => {
   let component: CodemirrorMergeviewComponent;
   let fixture: ComponentFixture<CodemirrorMergeviewComponent>;
   let windowRef: WindowRef;

@@ -32,7 +32,7 @@ class MockActiveModal {
   }
 }
 
-describe('Delete Misconception Modal Component', () => {
+describe('ImageWithRegionsResetConfirmationModalComponent', () => {
   let component: ImageWithRegionsResetConfirmationModalComponent;
   let fixture: ComponentFixture<ImageWithRegionsResetConfirmationModalComponent>;
   let ngbActiveModal: NgbActiveModal;

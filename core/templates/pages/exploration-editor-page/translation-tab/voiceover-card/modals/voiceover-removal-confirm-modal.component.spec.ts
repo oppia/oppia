@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {VoiceoverRemovalConfirmModalComponent} from './voiceover-removal-confirm-modal.component';
 
-describe('Language Accent Removal Confirmation Modal', () => {
+describe('VoiceoverRemovalConfirmModalComponent', () => {
   let fixture: ComponentFixture<VoiceoverRemovalConfirmModalComponent>;
   let componentInstance: VoiceoverRemovalConfirmModalComponent;
   let closeSpy: jasmine.Spy;

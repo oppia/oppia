@@ -22,7 +22,7 @@ import {MatBottomSheetRef} from '@angular/material/bottom-sheet';
 import {DisplayNewSolutionInterstititalModalComponent} from './display-new-solution-interstitial-modal.component';
 import {MockTranslatePipe} from '../../../../../tests/unit-test-utils';
 
-describe('Display Interstitial Solution Modal', () => {
+describe('DisplayNewSolutionInterstititalModalComponent', () => {
   let fixture: ComponentFixture<DisplayNewSolutionInterstititalModalComponent>;
   let componentInstance: DisplayNewSolutionInterstititalModalComponent;
   let ngbActiveModal: jasmine.SpyObj<NgbActiveModal>;

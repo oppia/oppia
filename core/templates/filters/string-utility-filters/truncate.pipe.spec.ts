@@ -19,7 +19,7 @@
 import {TruncatePipe} from 'filters/string-utility-filters/truncate.pipe';
 import {ConvertToPlainTextPipe} from 'filters/string-utility-filters/convert-to-plain-text.pipe';
 
-describe('Testing filters', function () {
+describe('TruncatePipe', function () {
   let truncatePipe: TruncatePipe;
   beforeEach(() => {
     truncatePipe = new TruncatePipe(new ConvertToPlainTextPipe());

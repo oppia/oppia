@@ -20,7 +20,7 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {DeleteSolutionModalComponent} from './delete-solution-modal.component';
 
-describe('Delete Hint Modal Component', () => {
+describe('DeleteSolutionModalComponent', () => {
   let fixture: ComponentFixture<DeleteSolutionModalComponent>;
   let componentInstance: DeleteSolutionModalComponent;
 

@@ -31,7 +31,7 @@ class MockActiveModal {
   }
 }
 
-describe('Delete Exploration Modal Component', () => {
+describe('MarkAudioAsNeedingUpdateModalComponent', () => {
   let component: MarkAudioAsNeedingUpdateModalComponent;
   let fixture: ComponentFixture<MarkAudioAsNeedingUpdateModalComponent>;
 

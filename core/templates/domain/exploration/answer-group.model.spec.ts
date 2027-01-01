@@ -19,7 +19,7 @@
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {Outcome} from 'domain/exploration/outcome.model';
 
-describe('Outcome object factory', () => {
+describe('AnswerGroup', () => {
   it('should be able to get contentId to html of an answer group', () => {
     const testAnswerGroup = AnswerGroup.createNew(
       [],

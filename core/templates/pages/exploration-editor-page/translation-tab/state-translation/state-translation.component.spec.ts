@@ -105,7 +105,7 @@ class MockConvertToPlainTextPipe implements PipeTransform {
   }
 }
 
-describe('State translation component', () => {
+describe('State translation component in voiceover mode', () => {
   let component: StateTranslationComponent;
   let fixture: ComponentFixture<StateTranslationComponent>;
   let ckEditorCopyContentService: CkEditorCopyContentService;
@@ -737,7 +737,7 @@ describe('State translation component', () => {
   );
 });
 
-describe('State translation component', () => {
+describe('State translation component while busy', () => {
   let component: StateTranslationComponent;
   let fixture: ComponentFixture<StateTranslationComponent>;
   let ckEditorCopyContentService: CkEditorCopyContentService;
@@ -1152,7 +1152,7 @@ describe('State translation component', () => {
   );
 });
 
-describe('State translation component', () => {
+describe('State translation component content updates', () => {
   let component: StateTranslationComponent;
   let fixture: ComponentFixture<StateTranslationComponent>;
   let ckEditorCopyContentService: CkEditorCopyContentService;
@@ -1868,7 +1868,7 @@ describe('State translation component', () => {
   });
 });
 
-describe('State translation component', () => {
+describe('State translation component with multiple choice', () => {
   let component: StateTranslationComponent;
   let fixture: ComponentFixture<StateTranslationComponent>;
   let ckEditorCopyContentService: CkEditorCopyContentService;

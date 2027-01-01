@@ -18,7 +18,7 @@
 
 import {CapitalizePipe} from 'filters/string-utility-filters/capitalize.pipe';
 
-describe('Testing filters', () => {
+describe('CapitalizePipe', () => {
   let pipe: CapitalizePipe;
   beforeEach(() => {
     pipe = new CapitalizePipe();

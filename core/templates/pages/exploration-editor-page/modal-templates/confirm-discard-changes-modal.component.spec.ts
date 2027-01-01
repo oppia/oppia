@@ -21,7 +21,7 @@ import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmDiscardChangesModalComponent} from './confirm-discard-changes-modal.component';
 
-describe('Collection editor save modal component', () => {
+describe('ConfirmDiscardChangesModalComponent', () => {
   let fixture: ComponentFixture<ConfirmDiscardChangesModalComponent>;
   let componentInstance: ConfirmDiscardChangesModalComponent;
 

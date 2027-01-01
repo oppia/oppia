@@ -21,7 +21,7 @@ import {ExplorationParamChangesService} from './exploration-param-changes.servic
 import {ExplorationPropertyService} from './exploration-property.service';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 
-describe('Exploration Param Specs Service', () => {
+describe('ExplorationParamChangesService', () => {
   let epcs: ExplorationParamChangesService;
 
   beforeEach(() => {

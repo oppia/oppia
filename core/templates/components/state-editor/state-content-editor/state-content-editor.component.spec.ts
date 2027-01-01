@@ -32,7 +32,7 @@ import {StateContentService} from 'components/state-editor/state-editor-properti
 import {MathFormulaDetectionService} from 'services/math-formula-detection.service';
 import cloneDeep from 'lodash/cloneDeep';
 
-describe('StateHintsEditorComponent', () => {
+describe('StateContentEditorComponent', () => {
   let component: StateContentEditorComponent;
   let fixture: ComponentFixture<StateContentEditorComponent>;
   let changeListService: ChangeListService;

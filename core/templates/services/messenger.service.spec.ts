@@ -25,7 +25,7 @@ import {WindowRef} from 'services/contextual/window-ref.service';
 import {LoggerService} from './contextual/logger.service';
 import {ServicesConstants} from './services.constants';
 
-describe('BannerComponent', () => {
+describe('MessengerService', () => {
   let messengerService: MessengerService;
   let mockWindowRef: MockWindowRef;
   let loggerService: LoggerService;

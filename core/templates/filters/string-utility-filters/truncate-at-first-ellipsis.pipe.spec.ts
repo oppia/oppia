@@ -18,7 +18,7 @@
 
 import {TruncateAtFirstEllipsisPipe} from 'filters/string-utility-filters/truncate-at-first-ellipsis.pipe';
 
-describe('Testing filters', function () {
+describe('TruncateAtFirstEllipsisPipe', function () {
   let truncateAtFirstEllipsisPipe: TruncateAtFirstEllipsisPipe;
   beforeEach(() => {
     truncateAtFirstEllipsisPipe = new TruncateAtFirstEllipsisPipe();

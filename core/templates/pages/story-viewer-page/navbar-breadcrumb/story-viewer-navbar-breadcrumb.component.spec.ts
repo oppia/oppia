@@ -51,7 +51,7 @@ let topicViewerBackendApiService: TopicViewerBackendApiService;
 let i18nLanguageCodeService: I18nLanguageCodeService;
 let urlService: UrlService;
 
-describe('Subtopic viewer navbar breadcrumb component', () => {
+describe('StoryViewerNavbarBreadcrumbComponent', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [StoryViewerNavbarBreadcrumbComponent, MockTranslatePipe],

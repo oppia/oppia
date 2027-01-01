@@ -93,6 +93,20 @@ const context = require.context(
 );
 context.keys().forEach(context);
 
+describe('Frontend test suite names', () => {
+  it('should use unique top-level suite names', () => {
+    const names = new Set<string>();
+    const duplicates = new Set<string>();
+    for (const suite of jasmine.getEnv().topSuite().children) {
+      if (names.has(suite.description)) {
+        duplicates.add(suite.description);
+      }
+      names.add(suite.description);
+    }
+    expect(Array.from(duplicates).sort()).toEqual([]);
+  });
+});
+
 jasmine.getEnv().addReporter({
   specDone: function (result) {
     // Specs that are being excluded when using fit or fdescribe will not

@@ -20,7 +20,7 @@
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
 import {ShortResponseMathEquationInput} from './oppia-short-response-math-equation-input.component';
 
-describe('ResponseNumericExpressionInput', function () {
+describe('ShortResponseMathEquationInput', function () {
   let component: ShortResponseMathEquationInput;
   let fixture: ComponentFixture<ShortResponseMathEquationInput>;
 

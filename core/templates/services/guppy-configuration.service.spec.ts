@@ -139,7 +139,7 @@ describe('GuppyConfigurationService', () => {
   });
 });
 
-describe('GuppyConfigurationService', () => {
+describe('Components using GuppyConfigurationService', () => {
   describe('Components calling the service', () => {
     let component: MockComponentB;
     let fixture: ComponentFixture<MockComponentB>;

@@ -23,7 +23,7 @@ import {
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {SignupPageBackendApiService} from './signup-page-backend-api.service';
 
-describe('Admin backend api service', () => {
+describe('SignupPageBackendApiService', () => {
   let spbas: SignupPageBackendApiService;
   let httpTestingController: HttpTestingController;
 

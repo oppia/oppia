@@ -23,7 +23,7 @@ import {MockTranslatePipe} from '../../../../../tests/unit-test-utils';
 import {NewProgressReminderModalComponent} from './new-progress-reminder-modal.component';
 import {I18nLanguageCodeService} from '../../../../../services/i18n-language-code.service';
 
-describe('Progress reminder modal component', () => {
+describe('NewProgressReminderModalComponent', () => {
   let fixture: ComponentFixture<NewProgressReminderModalComponent>;
   let component: NewProgressReminderModalComponent;
   let i18nLanguageCodeService: I18nLanguageCodeService;

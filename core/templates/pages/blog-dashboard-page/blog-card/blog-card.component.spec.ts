@@ -31,7 +31,7 @@ import {PageContextService} from 'services/page-context.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {UserService} from 'services/user.service';
 
-describe('Blog Dashboard Tile Component', () => {
+describe('BlogCardComponent', () => {
   let component: BlogCardComponent;
   let fixture: ComponentFixture<BlogCardComponent>;
   let urlInterpolationService: UrlInterpolationService;

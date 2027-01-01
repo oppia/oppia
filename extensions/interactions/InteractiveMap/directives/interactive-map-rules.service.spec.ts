@@ -18,7 +18,7 @@
 
 import {InteractiveMapRulesService} from 'interactions/InteractiveMap/directives/interactive-map-rules.service';
 
-describe('Numeric Input service', () => {
+describe('InteractiveMapRulesService', () => {
   let imrs: InteractiveMapRulesService;
   beforeEach(() => {
     imrs = new InteractiveMapRulesService();
