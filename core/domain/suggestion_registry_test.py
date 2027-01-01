@@ -35,6 +35,7 @@ from core.domain import (
     question_services,
     skill_services,
     state_domain,
+    suggestion_domain_errors,
     suggestion_registry,
     suggestion_services,
     topic_fetchers,
@@ -4621,6 +4622,85 @@ class TranslationReviewStatsUnitTests(test_utils.GenericTestBase):
     FIRST_CONTRIBUTION_DATE: Final = datetime.date.fromtimestamp(1616173836)
     LAST_CONTRIBUTION_DATE: Final = datetime.date.fromtimestamp(1616173836)
 
+    def create_stats(self) -> suggestion_registry.TranslationReviewStats:
+        """Returns a valid translation review summary."""
+        return suggestion_registry.TranslationReviewStats(
+            self.LANGUAGE_CODE,
+            self.CONTRIBUTOR_USER_ID,
+            self.TOPIC_ID,
+            self.REVIEWED_TRANSLATIONS_COUNT,
+            self.REVIEWED_TRANSLATION_WORD_COUNT,
+            self.ACCEPTED_TRANSLATIONS_COUNT,
+            self.ACCEPTED_TRANSLATION_WORD_COUNT,
+            self.ACCEPTED_TRANSLATIONS_WITH_REVIEWER_EDITS_COUNT,
+            self.FIRST_CONTRIBUTION_DATE,
+            self.LAST_CONTRIBUTION_DATE,
+        )
+
+    def test_all_reviews_can_be_edited_and_accepted_on_one_day(self) -> None:
+        stats = self.create_stats()
+        stats.accepted_translations_count = stats.reviewed_translations_count
+        stats.accepted_translation_word_count = (
+            stats.reviewed_translation_word_count
+        )
+        stats.accepted_translations_with_reviewer_edits_count = (
+            stats.accepted_translations_count
+        )
+        stats.validate()
+
+    def test_negative_counts_are_invalid(self) -> None:
+        for field in (
+            'reviewed_translations_count',
+            'reviewed_translation_word_count',
+            'accepted_translations_count',
+            'accepted_translation_word_count',
+            'accepted_translations_with_reviewer_edits_count',
+        ):
+            with self.subTest(field=field):
+                stats = self.create_stats()
+                setattr(stats, field, -1)
+                with self.assertRaisesRegex(
+                    suggestion_domain_errors.NegativeReviewCountError,
+                    'Translation review counts cannot be negative',
+                ):
+                    stats.validate()
+
+    def test_acceptances_cannot_exceed_reviews(self) -> None:
+        stats = self.create_stats()
+        stats.accepted_translations_count = 3
+        with self.assertRaisesRegex(
+            suggestion_domain_errors.ExcessAcceptedTranslationsError,
+            'Accepted translations cannot exceed reviewed translations',
+        ):
+            stats.validate()
+
+    def test_accepted_words_cannot_exceed_reviewed_words(self) -> None:
+        stats = self.create_stats()
+        stats.accepted_translation_word_count = 101
+        with self.assertRaisesRegex(
+            suggestion_domain_errors.ExcessAcceptedWordsError,
+            'Accepted words cannot exceed reviewed words',
+        ):
+            stats.validate()
+
+    def test_edited_acceptances_cannot_exceed_acceptances(self) -> None:
+        stats = self.create_stats()
+        stats.accepted_translations_with_reviewer_edits_count = 2
+        with self.assertRaisesRegex(
+            suggestion_domain_errors.ExcessEditedTranslationsError,
+            'Accepted translations with edits cannot exceed acceptances',
+        ):
+            stats.validate()
+
+    def test_first_review_cannot_follow_last_review(self) -> None:
+        stats = self.create_stats()
+        stats.first_contribution_date += datetime.timedelta(days=1)
+        with self.assertRaisesRegex(
+            suggestion_domain_errors.InvalidReviewDatesError,
+            'The first review cannot be later than the last review',
+        ):
+            stats.validate()
+
     def test_create_translation_review_stats(self) -> None:
         expected_stats_dict = {
             'language_code': self.LANGUAGE_CODE,
@@ -4641,18 +4721,7 @@ class TranslationReviewStatsUnitTests(test_utils.GenericTestBase):
             'last_contribution_date': self.LAST_CONTRIBUTION_DATE,
         }
 
-        actual_stats = suggestion_registry.TranslationReviewStats(
-            self.LANGUAGE_CODE,
-            self.CONTRIBUTOR_USER_ID,
-            self.TOPIC_ID,
-            self.REVIEWED_TRANSLATIONS_COUNT,
-            self.REVIEWED_TRANSLATION_WORD_COUNT,
-            self.ACCEPTED_TRANSLATIONS_COUNT,
-            self.ACCEPTED_TRANSLATION_WORD_COUNT,
-            self.ACCEPTED_TRANSLATIONS_WITH_REVIEWER_EDITS_COUNT,
-            self.FIRST_CONTRIBUTION_DATE,
-            self.LAST_CONTRIBUTION_DATE,
-        )
+        actual_stats = self.create_stats()
 
         self.assertDictEqual(actual_stats.to_dict(), expected_stats_dict)
 

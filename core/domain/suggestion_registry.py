@@ -38,6 +38,7 @@ from core.domain import (
     skill_domain,
     skill_fetchers,
     state_domain,
+    suggestion_domain_errors,
     topic_fetchers,
     translation_domain,
     translation_services,
@@ -1816,6 +1817,52 @@ class TranslationReviewStats:
         )
         self.first_contribution_date = first_contribution_date
         self.last_contribution_date = last_contribution_date
+
+    def validate(self) -> None:
+        """Checks the counts and contribution dates for a reviewer.
+
+        Raises:
+            TranslationReviewStatsError. A count or date is inconsistent.
+        """
+        if (
+            min(
+                self.reviewed_translations_count,
+                self.reviewed_translation_word_count,
+                self.accepted_translations_count,
+                self.accepted_translation_word_count,
+                self.accepted_translations_with_reviewer_edits_count,
+            )
+            < 0
+        ):
+            raise suggestion_domain_errors.NegativeReviewCountError(
+                'Translation review counts cannot be negative.'
+            )
+        if self.accepted_translations_count > self.reviewed_translations_count:
+            raise suggestion_domain_errors.ExcessAcceptedTranslationsError(
+                'Accepted translations cannot exceed reviewed translations.'
+            )
+        if (
+            self.accepted_translation_word_count
+            > self.reviewed_translation_word_count
+        ):
+            raise suggestion_domain_errors.ExcessAcceptedWordsError(
+                'Accepted words cannot exceed reviewed words.'
+            )
+        if (
+            self.accepted_translations_with_reviewer_edits_count
+            > self.accepted_translations_count
+        ):
+            raise suggestion_domain_errors.ExcessEditedTranslationsError(
+                'Accepted translations with edits cannot exceed acceptances.'
+            )
+        if (
+            self.first_contribution_date is not None
+            and self.last_contribution_date is not None
+            and self.first_contribution_date > self.last_contribution_date
+        ):
+            raise suggestion_domain_errors.InvalidReviewDatesError(
+                'The first review cannot be later than the last review.'
+            )
 
     def to_dict(self) -> TranslationReviewStatsDict:
         """Returns a dict representation of a TranslationReviewStats

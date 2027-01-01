@@ -2792,7 +2792,7 @@ def update_question_suggestion(
     return suggestion
 
 
-def _create_translation_review_stats_from_model(
+def create_translation_review_stats_from_model(
     translation_review_stats_model: (
         suggestion_models.TranslationReviewStatsModel
     ),
@@ -2899,7 +2899,7 @@ def get_all_translation_review_stats(
         )
     )
     return [
-        _create_translation_review_stats_from_model(model)
+        create_translation_review_stats_from_model(model)
         for model in translation_review_stats_models
     ]
 
@@ -3902,7 +3902,7 @@ def update_translation_review_stats(
             last_contribution_date=suggestion.last_updated.date(),
         )
     else:
-        translation_review_stat = _create_translation_review_stats_from_model(
+        translation_review_stat = create_translation_review_stats_from_model(
             translation_review_stat_model
         )
 
