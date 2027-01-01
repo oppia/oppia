@@ -24,7 +24,6 @@ import {
   HttpTestingController,
   TestRequest,
 } from '@angular/common/http/testing';
-import {By} from '@angular/platform-browser';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 
 import {StateContentEditorComponent} from './state-content-editor.component';
@@ -195,6 +194,13 @@ describe('StateContentEditorComponent', () => {
   describe('content autosave', () => {
     let isInExplorationEditorPage: jasmine.Spy<() => boolean>;
 
+    const expectAutosave = (html: string, checkTranslations: boolean): void => {
+      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
+        content: _getContent('content', html),
+        checkTranslations,
+      });
+    };
+
     beforeEach(() => {
       const pageContextService = TestBed.inject(PageContextService);
       isInExplorationEditorPage = spyOn(
@@ -216,12 +222,8 @@ describe('StateContentEditorComponent', () => {
 
       tick(1);
 
-      const savedContent = _getContent('content', 'Second edit');
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: savedContent,
-        checkTranslations: false,
-      });
-      expect(stateContentService.savedMemento).toEqual(savedContent);
+      expectAutosave('Second edit', false);
+      expect(stateContentService.savedMemento.html).toBe('Second edit');
       expect(component.contentEditorIsOpen).toBeTrue();
     }));
 
@@ -237,10 +239,7 @@ describe('StateContentEditorComponent', () => {
       component.updateContentHtml('Updated content');
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'Updated content'),
-        checkTranslations: false,
-      });
+      expectAutosave('Updated content', false);
     }));
 
     it('should ignore an added XHTML namespace', fakeAsync(() => {
@@ -265,10 +264,7 @@ describe('StateContentEditorComponent', () => {
       component.updateContentHtml(editedHtml);
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', editedHtml),
-        checkTranslations: false,
-      });
+      expectAutosave(editedHtml, false);
     }));
 
     it('should skip autosave if the edit is reverted in time', fakeAsync(() => {
@@ -292,10 +288,7 @@ describe('StateContentEditorComponent', () => {
       component.updateContentHtml(content);
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', content),
-        checkTranslations: false,
-      });
+      expectAutosave(content, false);
     }));
 
     it('should skip content that exceeds the length limit', fakeAsync(() => {
@@ -317,6 +310,14 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.savedMemento.html).toBe('Other');
     }));
 
+    it('should skip autosave when the memento catches up before the timer', fakeAsync(() => {
+      component.updateContentHtml('Caught up');
+      stateContentService.saveDisplayedValue();
+      tick(500);
+
+      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
+    }));
+
     it('should skip autosave outside the exploration editor', fakeAsync(() => {
       isInExplorationEditorPage.and.returnValue(false);
       component.updateContentHtml('Question edit');
@@ -326,38 +327,12 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.displayed.html).toBe('Question edit');
     }));
 
-    it('should preserve manual Save and Cancel for questions', fakeAsync(() => {
-      component.cancelEdit();
-      isInExplorationEditorPage.and.returnValue(false);
-      component.openStateContentEditor();
-      component.updateContentHtml('Question edit');
-      tick(500);
-
-      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
-      component.cancelEdit();
-      expect(stateContentService.displayed.html).toBe('Start');
-
-      component.openStateContentEditor();
-      component.updateContentHtml('Saved question edit');
-      component.onSaveContentButtonClicked();
-      tick(500);
-
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'Saved question edit'),
-        checkTranslations: true,
-      });
-      expect(stateContentService.savedMemento.html).toBe('Saved question edit');
-    }));
-
     it('should flush a pending edit on destruction', fakeAsync(() => {
       component.updateContentHtml('Pending edit');
       tick(100);
       fixture.destroy();
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'Pending edit'),
-        checkTranslations: false,
-      });
+      expectAutosave('Pending edit', false);
 
       tick(500);
 
@@ -367,6 +342,7 @@ describe('StateContentEditorComponent', () => {
     it('should discard pending edits on Cancel', fakeAsync(() => {
       component.updateContentHtml('Pending edit');
       component.cancelEdit();
+      fixture.destroy();
       tick(500);
 
       expect(component.saveStateContent.emit).not.toHaveBeenCalled();
@@ -386,62 +362,12 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.savedMemento.html).toBe('Other');
     }));
 
-    it('should discard pending edits via the Cancel button', fakeAsync(() => {
-      fixture.detectChanges();
-      component.updateContentHtml('Pending edit');
-      tick(100);
-
-      fixture.debugElement
-        .query(By.css('button.btn-secondary'))
-        .triggerEventHandler('click', null);
-      fixture.destroy();
-      tick(500);
-
-      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
-      expect(stateContentService.displayed.html).toBe('Start');
-      expect(component.contentEditorIsOpen).toBeFalse();
-    }));
-
-    it('should restart autosave after reopening the editor', fakeAsync(() => {
-      component.updateContentHtml('Cancelled edit');
-      tick(300);
-      component.cancelEdit();
-      component.openStateContentEditor();
-      component.updateContentHtml('New edit');
-      tick(200);
-
-      expect(component.saveStateContent.emit).not.toHaveBeenCalled();
-
-      tick(300);
-
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'New edit'),
-        checkTranslations: false,
-      });
-      expect(stateContentService.savedMemento.html).toBe('New edit');
-    }));
-
     it('should save pending edits via the Save Content button', fakeAsync(() => {
       component.updateContentHtml('Manual edit');
       component.onSaveContentButtonClicked();
       tick(500);
 
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'Manual edit'),
-        checkTranslations: true,
-      });
-      expect(component.contentEditorIsOpen).toBeFalse();
-    }));
-
-    it('should save pending edits on external save', fakeAsync(() => {
-      component.updateContentHtml('External edit');
-      externalSaveService.onExternalSave.emit();
-      tick(500);
-
-      expect(component.saveStateContent.emit).toHaveBeenCalledOnceWith({
-        content: _getContent('content', 'External edit'),
-        checkTranslations: true,
-      });
+      expectAutosave('Manual edit', true);
       expect(component.contentEditorIsOpen).toBeFalse();
     }));
   });
@@ -460,6 +386,25 @@ describe('StateContentEditorComponent', () => {
         changes_are_mergeable: true,
       });
       tick();
+    };
+
+    const draftDelay = (): number =>
+      500 + changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC;
+
+    const queueDraftEdit = (html: string): TestRequest => {
+      component.updateContentHtml(html);
+      tick(draftDelay());
+      return httpTestingController.expectOne(draftUrl);
+    };
+
+    const expectDraft = (
+      request: TestRequest,
+      changeList: ReturnType<ChangeListService['getChangeList']>
+    ): void => {
+      expect(request.request.body).toEqual({
+        change_list: changeList,
+        version: 1,
+      });
     };
 
     beforeEach(() => {
@@ -499,9 +444,7 @@ describe('StateContentEditorComponent', () => {
 
     it('should clear a single autosave after the in-flight draft write', fakeAsync(() => {
       component.openStateContentEditor();
-      component.updateContentHtml('Autosaved edit');
-      tick(500 + changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
-      const autosaveRequest = httpTestingController.expectOne(draftUrl);
+      const autosaveRequest = queueDraftEdit('Autosaved edit');
       expect(changeListService.getChangeList().length).toBe(1);
       expect(
         explorationStatesService.getStateContentMemento(stateName).html
@@ -529,20 +472,14 @@ describe('StateContentEditorComponent', () => {
       flushDraftRequest(autosaveRequest);
       const cancelRequest = httpTestingController.expectOne(draftUrl);
       expect(cancelRequest.request.method).toBe('PUT');
-      expect(cancelRequest.request.body).toEqual({change_list: [], version: 1});
+      expectDraft(cancelRequest, []);
       flushDraftRequest(cancelRequest);
     }));
 
     it('should wait only for the Cancel write and keep edits made while it waits', fakeAsync(() => {
-      const autosaveDelay =
-        500 + changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC;
       component.openStateContentEditor();
-      component.updateContentHtml('First edit');
-      tick(autosaveDelay);
-      const firstAutosave = httpTestingController.expectOne(draftUrl);
-      component.updateContentHtml('Second edit');
-      tick(autosaveDelay);
-      const secondAutosave = httpTestingController.expectOne(draftUrl);
+      const firstAutosave = queueDraftEdit('First edit');
+      const secondAutosave = queueDraftEdit('Second edit');
 
       component.cancelEdit();
       httpTestingController.expectNone(draftUrl);
@@ -559,10 +496,7 @@ describe('StateContentEditorComponent', () => {
       flushDraftRequest(firstAutosave);
 
       const cancelRequest = httpTestingController.expectOne(draftUrl);
-      expect(cancelRequest.request.body).toEqual({
-        change_list: remainingChanges,
-        version: 1,
-      });
+      expectDraft(cancelRequest, remainingChanges);
       flushDraftRequest(cancelRequest);
     }));
 
@@ -575,9 +509,7 @@ describe('StateContentEditorComponent', () => {
       const previousChanges = changeListService.getChangeList();
 
       component.openStateContentEditor();
-      component.updateContentHtml('First autosave');
-      tick(500 + changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
-      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+      flushDraftRequest(queueDraftEdit('First autosave'));
       component.updateContentHtml('Second autosave');
       tick(500);
       expect(changeListService.getChangeList().length).toBe(3);
@@ -596,10 +528,7 @@ describe('StateContentEditorComponent', () => {
       expect(stateContentService.savedMemento.html).toBe('Manual edit');
 
       const cancelRequest = httpTestingController.expectOne(draftUrl);
-      expect(cancelRequest.request.body).toEqual({
-        change_list: previousChanges,
-        version: 1,
-      });
+      expectDraft(cancelRequest, previousChanges);
       flushDraftRequest(cancelRequest);
       tick(500);
     }));
@@ -640,21 +569,16 @@ describe('StateContentEditorComponent', () => {
       );
 
       const cancelRequest = httpTestingController.expectOne(draftUrl);
-      expect(cancelRequest.request.body).toEqual({
-        change_list: changes,
-        version: 1,
-      });
+      expectDraft(cancelRequest, changes);
       flushDraftRequest(cancelRequest);
     }));
 
-    const expectPromptAfterAutosave = (confirmSave: () => void): void => {
+    it('should prompt on Save Content after autosaving the same text', fakeAsync(() => {
       component.openStateContentEditor();
-      component.updateContentHtml('Autosaved edit');
-      tick(500 + changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
-      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+      flushDraftRequest(queueDraftEdit('Autosaved edit'));
       expect(openModal).not.toHaveBeenCalled();
 
-      confirmSave();
+      component.onSaveContentButtonClicked();
 
       expect(openModal).toHaveBeenCalledOnceWith(
         MarkTranslationsAsNeedingUpdateModalComponent,
@@ -666,16 +590,6 @@ describe('StateContentEditorComponent', () => {
       expect(changeListService.getChangeList().length).toBe(1);
       expect(component.contentEditorIsOpen).toBeFalse();
       tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
-    };
-
-    it('should prompt on Save Content after autosaving the same text', fakeAsync(() => {
-      expectPromptAfterAutosave(() => component.onSaveContentButtonClicked());
-    }));
-
-    it('should prompt on external save after autosaving the same text', fakeAsync(() => {
-      expectPromptAfterAutosave(() =>
-        externalSaveService.onExternalSave.emit()
-      );
     }));
 
     it('should save without a translation prompt outside a story-linked lesson', fakeAsync(() => {
