@@ -404,6 +404,29 @@ class BaseSubtopicViewerControllerTests(test_utils.GenericTestBase):
 
 class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
     def test_get_renders_legacy_page_without_study_guide(self) -> None:
+        legacy_html = '<p>Legacy lesson with unique content.</p>'
+        page = subtopic_page_services.get_subtopic_page_by_id(
+            self.topic_id_2, 1
+        )
+        page.update_page_contents_html(
+            state_domain.SubtitledHtml('content', legacy_html)
+        )
+        subtopic_page_services.save_subtopic_page(
+            self.admin_id,
+            page,
+            'Update legacy content',
+            [
+                subtopic_page_domain.SubtopicPageChange(
+                    {
+                        'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                        'subtopic_id': 1,
+                        'property_name': 'page_contents_html',
+                        'old_value': '',
+                        'new_value': legacy_html,
+                    }
+                )
+            ],
+        )
         study_guide_services.delete_study_guide(
             self.admin_id, self.topic_id_2, 1
         )
@@ -415,8 +438,57 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
             response['sections'][0]['heading']['unicode_str'], 'Subtopic Title'
         )
         self.assertEqual(
-            response['sections'][0]['content']['html'],
+            response['sections'][0]['content']['html'], legacy_html
+        )
+        self.assertEqual(
+            response['page_contents']['subtitled_html']['html'], legacy_html
+        )
+
+    def test_get_renders_guide_only_headings_and_bodies_in_order(self) -> None:
+        sections = [
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_0',
+                'First & <heading>',
+                'section_content_1',
+                '<p>First body</p>',
+            ),
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_2',
+                'Second heading',
+                'section_content_3',
+                '<p>Second body</p>',
+            ),
+        ]
+        guide = study_guide_services.get_study_guide_by_id(self.topic_id_2, 2)
+        old_sections = [section.to_dict() for section in guide.sections]
+        guide.update_sections(sections[:1])
+        guide.add_section('Second heading', '<p>Second body</p>')
+        study_guide_services.save_study_guide(
+            self.admin_id,
+            guide,
+            'Update sections',
+            [
+                study_guide_domain.StudyGuideChange(
+                    {
+                        'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                        'subtopic_id': 2,
+                        'property_name': 'sections',
+                        'old_value': old_sections,
+                        'new_value': [
+                            section.to_dict() for section in guide.sections
+                        ],
+                    }
+                )
+            ],
+        )
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-twoo')
+        )
+        self.assertEqual(
             response['page_contents']['subtitled_html']['html'],
+            '<h3>First &amp; &lt;heading&gt;</h3><p>First body</p>'
+            '<h3>Second heading</h3><p>Second body</p>',
         )
 
     def test_get_renders_legacy_html_for_guide_only_subtopic(self) -> None:
@@ -426,7 +498,11 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         )
         self.assertEqual(
             response['page_contents']['subtitled_html']['html'],
-            response['sections'][0]['content']['html'],
+            '<h3>%s</h3>%s'
+            % (
+                response['sections'][0]['heading']['unicode_str'],
+                response['sections'][0]['content']['html'],
+            ),
         )
         self.assertTrue(response['page_contents']['subtitled_html']['html'])
 

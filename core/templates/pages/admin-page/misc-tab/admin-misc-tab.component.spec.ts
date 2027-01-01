@@ -776,6 +776,19 @@ describe('Admin misc tab component ', () => {
         'verifyStudyGuideModelsAsync'
       );
     });
+    it('should report issues in later topics', fakeAsync(() => {
+      studyGuideModelSpy.and.returnValue(
+        Promise.resolve({issues: [[], ['Missing study guides: topic-1']]})
+      );
+
+      component.verifyStudyGuideModels();
+      tick();
+
+      expect(statusMessageSpy).toHaveBeenCalledWith(
+        'Issues found: Missing study guides: topic-1'
+      );
+    }));
+
     it(
       'should verify all study guide models successfully ' +
         'and return issues if they exist',

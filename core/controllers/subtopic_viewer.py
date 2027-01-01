@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import html
+
 from core import feconf
 from core.constants import constants
 from core.controllers import acl_decorators, base
@@ -153,7 +155,12 @@ class SubtopicPageDataHandler(
             # Guide-only subtopics still need readable HTML for older clients.
             contents = subtopic_page_domain.SubtopicPageContents.create_default_subtopic_page_contents()
             contents.subtitled_html.html = ''.join(
-                section.content.html for section in study_guide_sections
+                '<h3>%s</h3>%s'
+                % (
+                    html.escape(section.heading.unicode_str),
+                    section.content.html,
+                )
+                for section in study_guide_sections
             )
             subtopic_page_contents_dict = contents.to_dict()
 
