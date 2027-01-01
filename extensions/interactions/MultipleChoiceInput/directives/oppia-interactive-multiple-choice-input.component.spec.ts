@@ -413,4 +413,24 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
     expect(component.submitAnswer).not.toHaveBeenCalled();
     outsideButton.remove();
   });
+  it('should keep option containers on the card direction and dir auto only on the choice text', () => {
+    component.choicesWithValue =
+      '[' +
+      '{"html": "<p>خيار</p>", "contentId": "ca_choices_ar"},' +
+      '{"html": "<p>English choice</p>", "contentId": "ca_choices_en"}' +
+      ']';
+
+    fixture.detectChanges();
+
+    const containers = fixture.nativeElement.querySelectorAll(
+      '.multiple-choice-option-container'
+    );
+    containers.forEach((container: Element) => {
+      expect(container.hasAttribute('dir')).toBeFalse();
+    });
+    const choiceTexts = fixture.nativeElement.querySelectorAll(
+      '.multiple-choice-content-container span[dir="auto"]'
+    );
+    expect(choiceTexts.length).toBe(2);
+  });
 });

@@ -72,6 +72,10 @@ otherwise they will interfere with the iframed conversation skin directive. */
   z-index: 3;
 }
 
+.conversation-skin-tutor-card-container.conversation-skin-tutor-card-avatar-clearance {
+  margin-inline-end: 90px;
+}
+
 /* Some mobile devices have CSS width below 360px, use a responsive min-width
     when under 360px to prevent pushing things offscreen. */
 @media(max-width: 360px) {

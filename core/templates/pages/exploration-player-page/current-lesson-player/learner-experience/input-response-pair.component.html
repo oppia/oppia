@@ -16,15 +16,15 @@
          alt="User profile picture">
   </picture>
   <div *ngIf="!data.isHint">
-    <div [attr.dir]="'auto'" *ngIf="getShortAnswerHtml()">
-      <oppia-interaction-display [ngbPopover]="popContent" triggers="manual" (click)="togglePopover()"
+    <div *ngIf="getShortAnswerHtml()">
+      <oppia-interaction-display [attr.dir]="'auto'" [ngbPopover]="popContent" triggers="manual" (click)="togglePopover()"
                                  class="oppia-popover" #popover="ngbPopover" [autoClose]="false"
                                  classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
                                  [htmlData]="getShortAnswerHtml()">
       </oppia-interaction-display>
     </div>
-    <div [attr.dir]="'auto'" *ngIf="!getShortAnswerHtml()">
-      <oppia-interaction-display classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
+    <div *ngIf="!getShortAnswerHtml()">
+      <oppia-interaction-display [attr.dir]="'auto'" classStr="oppia-rte-viewer conversation-skin-learner-answer-content"
                                  [htmlData]="getAnswerHtml()">
       </oppia-interaction-display>
     </div>

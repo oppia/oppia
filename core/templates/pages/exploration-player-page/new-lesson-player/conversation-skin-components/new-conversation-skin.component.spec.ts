@@ -2800,6 +2800,32 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.contentDir).toBeUndefined();
   });
 
+  it('should return rtl for contentDir in the exploration editor preview with RTL content', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      false
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      true
+    );
+
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+
+    expect(componentInstance.contentDir).toBe('rtl');
+  });
+
+  it('should fall back to ltr for contentDir when the content language is unrecognized', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
+
+    contentTranslationLanguageService.setCurrentContentLanguageCode('xx');
+
+    expect(componentInstance.contentDir).toBe('ltr');
+  });
+
   it('should return true if window can show two cards', () => {
     const widthSpy = spyOn(windowDimensionsService, 'getWidth').and.returnValue(
       2000

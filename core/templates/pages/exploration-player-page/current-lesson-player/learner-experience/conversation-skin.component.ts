@@ -441,6 +441,19 @@ export class ConversationSkinComponent {
     return languageDirection === 'rtl' ? 'rtl' : 'ltr';
   }
 
+  // In the two-card layout the cards follow the site direction while the
+  // tutor card's Oppia avatar follows the content direction. When they
+  // differ, the avatar would overlap the supplemental card, so space is
+  // reserved on the side facing it.
+  get shouldReserveAvatarClearanceSpace(): boolean {
+    return (
+      this.canWindowShowTwoCards() &&
+      this.isCurrentSupplementalCardNonempty() &&
+      this.contentDir !== undefined &&
+      this.contentDir !== (this.isLanguageRTL() ? 'rtl' : 'ltr')
+    );
+  }
+
   ngOnDestroy(): void {
     this.directiveSubscriptions.unsubscribe();
     this.preventPageUnloadEventService.removeListener();

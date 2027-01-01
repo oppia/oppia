@@ -2241,6 +2241,43 @@ describe('Conversation skin component', () => {
     expect(tutorCardElement.contentDir).toBe('ltr');
   });
 
+  it('should reserve avatar clearance space only for mixed directions in the two-card layout', () => {
+    const twoCardsSpy = spyOn(
+      componentInstance,
+      'canWindowShowTwoCards'
+    ).and.returnValue(true);
+    spyOn(
+      componentInstance,
+      'isCurrentSupplementalCardNonempty'
+    ).and.returnValue(true);
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
+    const rtlSpy = spyOn(
+      i18nLanguageCodeService,
+      'isCurrentLanguageRTL'
+    ).and.returnValue(false);
+
+    // LTR content with an LTR UI: no clearance needed.
+    contentTranslationLanguageService.setCurrentContentLanguageCode('en');
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+
+    // RTL content with an LTR UI: avatar would overlap the supplemental card.
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(true);
+
+    // RTL content with an RTL UI: directions match, no clearance needed.
+    rtlSpy.and.returnValue(true);
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+
+    // Single-card layout never reserves space.
+    twoCardsSpy.and.returnValue(false);
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+  });
+
   it('should return undefined for contentDir on pages that do not load exploration content', () => {
     spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
       false
@@ -2256,6 +2293,32 @@ describe('Conversation skin component', () => {
     // and question player must not set a content direction and should
     // inherit the site direction instead.
     expect(componentInstance.contentDir).toBeUndefined();
+  });
+
+  it('should return rtl for contentDir in the exploration editor preview with RTL content', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      false
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      true
+    );
+
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+
+    expect(componentInstance.contentDir).toBe('rtl');
+  });
+
+  it('should fall back to ltr for contentDir when the content language is unrecognized', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
+
+    contentTranslationLanguageService.setCurrentContentLanguageCode('xx');
+
+    expect(componentInstance.contentDir).toBe('ltr');
   });
 
   it('should return true if window can show two cards', () => {

@@ -6,7 +6,9 @@
          [ngClass]="{'conversation-skin-animate-tutor-card-on-narrow':
                       !canWindowShowTwoCards() && isCurrentSupplementalCardNonempty(),
                     'conversation-skin-tutor-card-alone':
-                      !canWindowShowTwoCards() && !isCurrentSupplementalCardNonempty()}">
+                      !canWindowShowTwoCards() && !isCurrentSupplementalCardNonempty(),
+                    'conversation-skin-tutor-card-avatar-clearance':
+                      shouldReserveAvatarClearanceSpace}">
       <oppia-tutor-card [displayedCard]="getDisplayedCard()"
                         [contentDir]="contentDir"
                         [displayedCardWasCompletedInPrevSession]="isDisplayedCardCompletedInPrevSession()"

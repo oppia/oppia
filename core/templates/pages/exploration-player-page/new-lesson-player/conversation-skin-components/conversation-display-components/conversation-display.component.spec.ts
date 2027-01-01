@@ -1164,4 +1164,40 @@ describe('Conversation display component', () => {
     );
     expect(learnerViewCard?.hasAttribute('dir')).toBe(false);
   });
+  it('should flip the top-card curve based on the effective content direction', () => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.displayedCard = mockDisplayedCard;
+
+    const curve = () =>
+      fixture.nativeElement.querySelector(
+        '.oppia-learner-view-card-top-section .left-side-curve'
+      ) as HTMLElement;
+
+    // RTL content with an LTR UI: contentDir wins over the site direction.
+    const rtlSpy = i18nLanguageCodeService.isCurrentLanguageRTL as jasmine.Spy;
+    rtlSpy.and.returnValue(false);
+    componentInstance.contentDir = 'rtl';
+    fixture.detectChanges();
+    expect(componentInstance.isEffectiveRTL()).toBe(true);
+    expect(curve().style.transform).toBe('scaleX(-1)');
+
+    // LTR content with an RTL UI: explicit LTR contentDir wins.
+    rtlSpy.and.returnValue(true);
+    componentInstance.contentDir = 'ltr';
+    fixture.detectChanges();
+    expect(componentInstance.isEffectiveRTL()).toBe(false);
+    expect(curve().style.transform).toBe('');
+
+    // Unset contentDir falls back to the site direction.
+    componentInstance.contentDir = undefined;
+    fixture.detectChanges();
+    expect(componentInstance.isEffectiveRTL()).toBe(true);
+    expect(curve().style.transform).toBe('scaleX(-1)');
+
+    rtlSpy.and.returnValue(false);
+    componentInstance.contentDir = undefined;
+    fixture.detectChanges();
+    expect(componentInstance.isEffectiveRTL()).toBe(false);
+    expect(curve().style.transform).toBe('');
+  });
 });
