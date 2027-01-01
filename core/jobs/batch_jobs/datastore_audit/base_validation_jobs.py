@@ -68,6 +68,10 @@ This class must implement the following methods:
 class BaseValidationJob(base_jobs.JobBase):
     """Base class for all validation jobs."""
 
+    def get_model_query(self) -> datastore_services.Query:
+        """Returns the datastore query for the models being audited."""
+        return datastore_services.query_everything()
+
     def run(self) -> beam.PCollection[Dict[str, List[str]]]:
         """Runs the validation job.
 
@@ -76,7 +80,7 @@ class BaseValidationJob(base_jobs.JobBase):
             types and values are lists of truncated model IDs.
         """
         all_models = self.pipeline | 'Get all models' >> (
-            ndb_io.GetModels(datastore_services.query_everything())
+            ndb_io.GetModels(self.get_model_query())
         )
 
         default_validation_fns = [
@@ -108,9 +112,9 @@ class BaseValidationJob(base_jobs.JobBase):
             | 'Extract Error Messages'
             >> beam.Map(
                 lambda group: {
-                    group[0]: sorted([error.stderr for error in group[1]])[
-                        :ERROR_TRUNCATION_LIMIT
-                    ]
+                    group[0]: sorted(
+                        [result.stderr or result.stdout for result in group[1]]
+                    )[:ERROR_TRUNCATION_LIMIT]
                 }
             )
         )

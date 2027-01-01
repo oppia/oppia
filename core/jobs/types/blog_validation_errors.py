@@ -137,3 +137,15 @@ class DuplicateBlogAuthorModelError(base_validation_errors.BaseValidationError):
     def __init__(self, model: blog_models.BlogAuthorDetailsModel) -> None:
         message = 'author id=%s is not unique' % utils.quoted(model.author_id)
         super().__init__(message, model)
+
+
+class MissingReadingTimePostError(base_validation_errors.BaseValidationError):
+    """A reading-time summary has no corresponding blog post."""
+
+    pass
+
+
+class DeletedReadingTimePostError(base_validation_errors.BaseValidationError):
+    """A reading-time summary refers to a soft-deleted blog post."""
+
+    pass
