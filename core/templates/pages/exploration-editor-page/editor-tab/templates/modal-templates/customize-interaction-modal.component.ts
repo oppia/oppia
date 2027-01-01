@@ -245,9 +245,13 @@ export class CustomizeInteractionModalComponent
     }
 
     this.stateCustomizationArgsService.onSchemaBasedFormsShown.emit();
-    setTimeout(() => {
-      this.customizeInteractionHeader.nativeElement.focus();
-    });
+    // An interaction without customization args is saved right away, which
+    // closes the modal, so there is no header to focus.
+    if (this.hasCustomizationArgs) {
+      setTimeout(() => {
+        this.customizeInteractionHeader.nativeElement.focus();
+      });
+    }
   }
 
   returnToInteractionSelector(): void {
