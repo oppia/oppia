@@ -41,6 +41,7 @@ const agDummyFeatureIndicator = '.e2e-test-angular-dummy-handler-indicator';
 // Selectors for user groups.
 const addUserGroupContainerSelector = '.e2e-test-add-user-group-container';
 const userGroupItemSelector = '.e2e-test-user-group-item';
+const userGroupNameSelector = '.e2e-test-user-group-name';
 const userGroupCreateErrorSelector = '.e2e-test-user-group-save-error';
 const removeUserGroupButtonSelector = '.e2e-test-remove-user-group-button';
 
@@ -267,9 +268,12 @@ export class ReleaseCoordinator extends BaseUser {
    */
   private getUserGroupLocator(groupName: string): Locator {
     const escapedName = groupName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const matchingName = this.page.locator(userGroupNameSelector, {
+      hasText: new RegExp(`^\\s*${escapedName}\\s*$`),
+    });
     return this.page
       .locator(userGroupItemSelector)
-      .filter({hasText: new RegExp(`^\\s*${escapedName}\\s*$`)})
+      .filter({has: matchingName})
       .first();
   }
 
