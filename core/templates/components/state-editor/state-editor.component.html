@@ -19,8 +19,25 @@
   </p>
 </div>
 
-<mat-card class="oppia-editor-card-with-avatar">
-  <div class="state-content-header-container" (click)="toggleConceptCard()">
+<mat-card class="oppia-editor-card-with-avatar"
+          [class.oppia-sticky-state-content]="stateContentShouldStayVisibleOnScroll">
+  <div *ngIf="stateContentShouldStayVisibleOnScroll"
+       class="oppia-review-question-header"
+       [class.oppia-review-question-header-expanded]="reviewQuestionIsExpanded">
+    <div class="oppia-review-question-preview" *ngIf="!reviewQuestionIsExpanded">
+      {{ reviewQuestionPreview }}
+    </div>
+    <span *ngIf="reviewQuestionIsExpanded">Question</span>
+    <button type="button"
+            class="oppia-review-question-toggle e2e-test-review-question-toggle"
+            [attr.aria-expanded]="reviewQuestionIsExpanded"
+            aria-controls="editorTabTourContentEditorTab"
+            [attr.aria-label]="reviewQuestionIsExpanded ? 'Collapse question' : 'Expand question'"
+            (click)="reviewQuestionIsExpanded = !reviewQuestionIsExpanded">
+      {{ reviewQuestionIsExpanded ? 'Collapse' : 'Expand' }}
+    </button>
+  </div>
+  <div class="state-content-header-container" *ngIf="!stateContentShouldStayVisibleOnScroll" (click)="toggleConceptCard()">
     <div class="state-content-header oppia-mobile-collapsible-card-header">
       <h3 class="oppia-exp-content-card-header">Content</h3>
       <i class="fa fa-caret-down"
@@ -33,7 +50,10 @@
       </i>
     </div>
   </div>
-  <div class="oppia-mobile-collapsible-card-content" *ngIf="conceptCardIsShown" id="editorTabTourContentEditorTab">
+  <div class="oppia-mobile-collapsible-card-content"
+       *ngIf="conceptCardIsShown"
+       [hidden]="stateContentShouldStayVisibleOnScroll && !reviewQuestionIsExpanded"
+       id="editorTabTourContentEditorTab">
     <div class="oppia-editor-card-body oppia-editor-concept-container">
       <img *ngIf="!windowIsNarrow" [src]="oppiaBlackImgUrl" alt="" class="oppia-editor-card-avatar">
       <div id="tutorialStateContent" class="oppia-editor-card-section state-content-editor-parent-container">

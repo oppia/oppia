@@ -1,3 +1,79 @@
+.oppia-sticky-state-content {
+  background-color: #fff;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--oppia-review-question-max-height, 40vh);
+  overflow: visible;
+  padding: 0;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.oppia-review-question-header {
+  align-items: center;
+  background-color: #fff;
+  border-radius: 4px 4px 0 0;
+  display: flex;
+  flex-shrink: 0;
+  gap: 8px;
+  padding: 8px 16px;
+}
+
+.oppia-review-question-header-expanded {
+  background-color: #f5f5f5;
+  border-bottom: 1px solid #ddd;
+}
+
+.oppia-sticky-state-content .oppia-editor-concept-container {
+  position: relative;
+}
+
+.oppia-sticky-state-content .oppia-editor-card-avatar {
+  left: 0;
+  top: 16px;
+}
+
+.oppia-review-question-preview {
+  display: block;
+  line-height: 1.5;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.oppia-review-question-toggle {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  flex-shrink: 0;
+  font: inherit;
+  font-weight: bold;
+  margin-left: auto;
+  min-height: 44px;
+  min-width: 5em;
+  padding: 0;
+  text-align: right;
+}
+
+.oppia-review-question-toggle:hover,
+.oppia-review-question-toggle:focus-visible {
+  text-decoration: underline;
+}
+
+.oppia-review-question-toggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.oppia-sticky-state-content .oppia-mobile-collapsible-card-content {
+  min-height: 0;
+  overflow-y: auto;
+}
+
 .state-content-header-container {
   display: none;
   padding: 0 30px;
@@ -31,6 +107,11 @@
 .state-content-editor-parent-container {
   padding-bottom: 36px;
   padding-top: 36px;
+}
+
+.oppia-sticky-state-content .state-content-editor-parent-container {
+  padding-left: 52px;
+  padding-top: 16px;
 }
 
 @media screen and (max-width: 768px) {
