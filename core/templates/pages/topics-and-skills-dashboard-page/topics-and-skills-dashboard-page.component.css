@@ -243,16 +243,19 @@
   text-align: center;
 }
 .oppia-topics-and-skills-dashboard .dashboard-tabs .dashboard-tabs-text {
+  background-color: transparent;
+  border: none;
   border-bottom: 2px solid #aaaac1;
   color: #00645d;
+  cursor: pointer;
   font-size: 16px;
   padding: 10px;
+  text-align: center;
   text-decoration: none;
   text-transform: uppercase;
   width: 100%;
 }
-.oppia-topics-and-skills-dashboard .dashboard-tabs-active .dashboard-tabs-text,
-.oppia-topics-and-skills-dashboard .dashboard-tabs-active .dashboard-tabs-text:hover {
+.oppia-topics-and-skills-dashboard .dashboard-tabs-active .dashboard-tabs-text {
   background-color: #d8f4f2;
   border-bottom: 4px solid #00645d;
   border-radius: 0;
@@ -269,6 +272,16 @@
 .oppia-topics-and-skills-dashboard .dashboard-tabs .dashboard-tabs-text:hover,
 .oppia-topics-and-skills-dashboard .dashboard-tabs .dashboard-tabs-text:focus {
   text-decoration: none;
+}
+.oppia-topics-and-skills-dashboard .dashboard-tabs .dashboard-tabs-text:focus-visible {
+  outline: 2px solid #00645d;
+  outline-offset: -2px;
+}
+.oppia-topics-and-skills-dashboard .dashboard-tabs-active .dashboard-tabs-text:hover {
+  background-color: #d8f4f2;
+  border-bottom: 4px solid #00645d;
+  border-radius: 0;
+  color: #00645d;
 }
 .oppia-topics-and-skills-dashboard .dashboard-tabs .list-card-view-toggle {
   margin-left: auto;
@@ -332,6 +345,10 @@
     background-color: #00645c;
     border-radius: 0;
     color: #fff;
+  }
+  .oppia-topics-and-skills-dashboard .dashboard-tabs .dashboard-tabs-text:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -2px;
   }
   .oppia-topics-and-skills-dashboard .dashboard-tabs-active .dashboard-tabs-text:hover {
     background-color: #00645c;

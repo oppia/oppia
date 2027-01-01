@@ -16,7 +16,15 @@
  * @fileoverview Component for the topics list viewer.
  */
 
-import {Component, Input, EventEmitter, Output} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  EventEmitter,
+  Input,
+  Output,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {CreatorTopicSummary} from 'domain/topic/creator-topic-summary.model';
@@ -49,6 +57,9 @@ export class TopicsListComponent {
   // This is to ensure that the edit options are not shown for the topic that
   // is being deleted.
   selectedIndex: string | null = null;
+  @ViewChildren('editOptionsTrigger')
+  editOptionsTriggers?: QueryList<ElementRef<HTMLButtonElement>>;
+  activeEditOptionsTrigger: HTMLElement | null = null;
   partiallyPublishedStoriesCounts: number[] = [];
   fullyPublishedStoriesCounts: number[] = [];
   publishedChaptersInPartiallyPublishedStories: number[] = [];
@@ -98,8 +109,41 @@ export class TopicsListComponent {
   /**
    * @param {String} topicId - ID of the topic.
    */
-  changeEditOptions(topicId: string): void {
-    this.selectedIndex = this.selectedIndex ? null : topicId;
+  changeEditOptions(topicId: string, event?: Event): void {
+    this.selectedIndex = this.selectedIndex === topicId ? null : topicId;
+    if (this.selectedIndex && event?.currentTarget) {
+      this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
+    } else if (!this.selectedIndex) {
+      this.activeEditOptionsTrigger = null;
+    }
+  }
+
+  private focusEditOptionsTrigger(
+    itemId: string | null,
+    fallback: HTMLElement | null
+  ): void {
+    if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
+      return;
+    }
+    const visibleTrigger = itemId
+      ? this.editOptionsTriggers?.find(
+          ref =>
+            ref.nativeElement.getAttribute('data-item-id') === itemId &&
+            ref.nativeElement.offsetParent !== null
+        )?.nativeElement
+      : null;
+    (visibleTrigger || fallback)?.focus();
+  }
+
+  closeEditOptions(): void {
+    const itemId = this.selectedIndex;
+    const trigger = this.activeEditOptionsTrigger;
+    this.selectedIndex = null;
+    this.activeEditOptionsTrigger = null;
+    if (itemId || trigger) {
+      this.focusEditOptionsTrigger(itemId, trigger);
+    }
   }
 
   /**
@@ -145,6 +189,7 @@ export class TopicsListComponent {
       return;
     }
 
+    const triggerToRestore = this.activeEditOptionsTrigger;
     this.selectedIndex = null;
     let modalRef: NgbModalRef = this.ngbModal.open(DeleteTopicModalComponent, {
       backdrop: true,
@@ -153,6 +198,7 @@ export class TopicsListComponent {
     modalRef.componentInstance.topicName = topicName;
     modalRef.result.then(
       () => {
+        this.activeEditOptionsTrigger = null;
         this.editableTopicBackendApiService.deleteTopicAsync(topicId).then(
           (status: number) => {
             this.topicsAndSkillsDashboardBackendApiService.onTopicsAndSkillsDashboardReinitialized.emit();
@@ -164,7 +210,14 @@ export class TopicsListComponent {
           }
         );
       },
-      () => {}
+      () => {
+        setTimeout(() => {
+          this.focusEditOptionsTrigger(topicId, triggerToRestore);
+          if (this.activeEditOptionsTrigger === triggerToRestore) {
+            this.activeEditOptionsTrigger = null;
+          }
+        }, 0);
+      }
     );
   }
 

@@ -18,11 +18,18 @@
 
 import {CommonModule} from '@angular/common';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {
+  ComponentFixture,
+  fakeAsync,
+  TestBed,
+  tick,
+  waitForAsync,
+} from '@angular/core/testing';
 import {MatCardModule} from '@angular/material/card';
 import {
   NgbModal,
   NgbModalModule,
+  NgbModalRef,
   NgbTooltipModule,
 } from '@ng-bootstrap/ng-bootstrap';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
@@ -224,7 +231,9 @@ describe('Topics List Component', () => {
     let topicId: string = 'testId';
     componentInstance.changeEditOptions(topicId);
     expect(componentInstance.selectedIndex).toEqual(topicId);
-    componentInstance.selectedIndex = 'truth_string';
+    componentInstance.selectedIndex = 'other_id';
+    componentInstance.changeEditOptions(topicId);
+    expect(componentInstance.selectedIndex).toEqual(topicId);
     componentInstance.changeEditOptions(topicId);
     expect(componentInstance.selectedIndex).toBeNull();
   });
@@ -498,4 +507,237 @@ describe('Topics List Component', () => {
       componentInstance.areTopicChaptersFullyPublished(topic, 0)
     ).toBeFalse();
   });
+
+  it('should support keyboard-accessible More options menus and return focus on Escape across desktop and compact views', () => {
+    const baseDict = {
+      topic_model_created_on: 1581839432987.596,
+      uncategorized_skill_count: 0,
+      canonical_story_count: 0,
+      is_published: true,
+      total_skill_count: 1,
+      total_published_node_count: 0,
+      can_edit_topic: true,
+      can_edit_question: true,
+      topic_model_last_updated: 1581839492500.852,
+      additional_story_count: 0,
+      classroom: 'math',
+      version: 1,
+      description: 'Desc',
+      subtopic_count: 0,
+      language_code: 'en',
+      thumbnail_filename: 'image.svg',
+      thumbnail_bg_color: '#C6DCDA',
+      total_upcoming_chapters_count: 0,
+      total_overdue_chapters_count: 0,
+      total_chapter_counts_for_each_story: [],
+      published_chapter_counts_for_each_story: [],
+    };
+    componentInstance.topicSummaries = [
+      CreatorTopicSummary.createFromBackendDict({
+        ...baseDict,
+        id: 'topic_1',
+        name: 'Alpha Topic',
+        url_fragment: 'alpha',
+      }),
+      CreatorTopicSummary.createFromBackendDict({
+        ...baseDict,
+        id: 'topic_2',
+        name: 'Beta Topic',
+        url_fragment: 'beta',
+      }),
+    ];
+    componentInstance.userCanDeleteTopic = true;
+    componentInstance.pageNumber = 0;
+    componentInstance.itemsPerPage = 10;
+    fixture.detectChanges();
+
+    const desktopTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll('.e2e-test-topic-edit-box');
+    const mobileTriggers: NodeListOf<HTMLButtonElement> =
+      fixture.nativeElement.querySelectorAll('.e2e-test-mobile-topic-edit-box');
+    expect(desktopTriggers.length).toEqual(2);
+    expect(mobileTriggers.length).toEqual(2);
+    expect(desktopTriggers[0].getAttribute('aria-label')).toEqual(
+      'More options for topic Alpha Topic'
+    );
+    expect(desktopTriggers[1].getAttribute('aria-label')).toEqual(
+      'More options for topic Beta Topic'
+    );
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+
+    const desktopTable = desktopTriggers[0].closest('table') as HTMLElement;
+    const mobileList = mobileTriggers[0].closest(
+      '.topics-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+
+    const desktopFocusSpy = spyOn(
+      desktopTriggers[0],
+      'focus'
+    ).and.callThrough();
+    const mobileFocusSpy = spyOn(mobileTriggers[1], 'focus').and.callThrough();
+
+    desktopTriggers[0].click();
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('true');
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+
+    expect(desktopTriggers[0].hasAttribute('aria-haspopup')).toBeFalse();
+    const secondDesktopFocusSpy = spyOn(
+      desktopTriggers[1],
+      'focus'
+    ).and.callThrough();
+
+    // Activating topic B while topic A's options are open switches directly to B.
+    desktopTriggers[1].click();
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('true');
+
+    const switchedMenu = fixture.nativeElement.querySelector(
+      '.dashboard-table .topic-edit-options'
+    );
+    expect(switchedMenu.getAttribute('role')).toBeNull();
+    switchedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(desktopTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+    expect(secondDesktopFocusSpy).toHaveBeenCalled();
+
+    desktopTriggers[0].click();
+    fixture.detectChanges();
+    const desktopMenu = fixture.nativeElement.querySelector(
+      '.dashboard-table .topic-edit-options'
+    );
+    const desktopEditLink = desktopMenu.querySelector('a');
+    const desktopDeleteBtn = desktopMenu.querySelector('button');
+    expect(desktopEditLink).not.toBeNull();
+    expect(desktopDeleteBtn).not.toBeNull();
+    desktopDeleteBtn.focus();
+    desktopMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(desktopTriggers[0].getAttribute('aria-expanded')).toEqual('false');
+    expect(desktopFocusSpy).toHaveBeenCalled();
+
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+
+    mobileTriggers[1].click();
+    fixture.detectChanges();
+    expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('true');
+    const mobileMenu = fixture.nativeElement.querySelector(
+      '.topics-list-mobile .topic-edit-options'
+    );
+    const mobileDeleteBtn = mobileMenu.querySelector('button');
+    expect(mobileDeleteBtn).not.toBeNull();
+    mobileDeleteBtn.focus();
+    mobileMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(mobileTriggers[1].getAttribute('aria-expanded')).toEqual('false');
+    expect(mobileFocusSpy).toHaveBeenCalled();
+  });
+
+  it('should restore focus to visible topic trigger when Delete Topic modal is dismissed', fakeAsync(() => {
+    const topic = CreatorTopicSummary.createFromBackendDict({
+      topic_model_created_on: 1581839432987.596,
+      uncategorized_skill_count: 0,
+      canonical_story_count: 0,
+      id: 'topic_1',
+      is_published: false,
+      total_skill_count: 0,
+      total_published_node_count: 0,
+      can_edit_topic: true,
+      can_edit_question: true,
+      topic_model_last_updated: 1581839492500.852,
+      additional_story_count: 0,
+      name: 'Alpha Topic',
+      classroom: '',
+      version: 1,
+      description: 'Desc',
+      subtopic_count: 0,
+      language_code: 'en',
+      url_fragment: 'alpha',
+      thumbnail_filename: 'image.svg',
+      thumbnail_bg_color: '#C6DCDA',
+      total_upcoming_chapters_count: 0,
+      total_overdue_chapters_count: 0,
+      total_chapter_counts_for_each_story: [],
+      published_chapter_counts_for_each_story: [],
+    });
+    componentInstance.topicSummaries = [topic];
+    componentInstance.userCanDeleteTopic = true;
+    componentInstance.pageNumber = 0;
+    componentInstance.itemsPerPage = 10;
+    fixture.detectChanges();
+
+    const desktopTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.e2e-test-topic-edit-box');
+    const mobileTrigger: HTMLButtonElement =
+      fixture.nativeElement.querySelector('.e2e-test-mobile-topic-edit-box');
+    const desktopTable = desktopTrigger.closest('table') as HTMLElement;
+    const mobileList = mobileTrigger.closest(
+      '.topics-list-mobile'
+    ) as HTMLElement;
+    desktopTable.style.display = 'table';
+    mobileList.style.display = 'none';
+
+    const ngbModal = TestBed.inject(NgbModal);
+    let rejectModal!: () => void;
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      desktopTrigger.blur();
+      return {
+        componentInstance: {topicName: ''},
+        result: new Promise((_resolve, reject) => {
+          rejectModal = reject;
+        }),
+      } as NgbModalRef;
+    });
+
+    desktopTrigger.focus();
+    desktopTrigger.click();
+    fixture.detectChanges();
+    const deleteBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.dashboard-table .topic-edit-options-delete'
+    );
+    deleteBtn.click();
+    fixture.detectChanges();
+    expect(
+      fixture.nativeElement.querySelector(
+        '.dashboard-table .topic-edit-options'
+      )
+    ).toBeNull();
+
+    document.body.focus();
+    rejectModal();
+    tick();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Reopen disclosure and verify Escape still returns focus cleanly.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    expect(desktopTrigger.getAttribute('aria-expanded')).toEqual('true');
+    const reopenedMenu: HTMLElement = fixture.nativeElement.querySelector(
+      '.dashboard-table .topic-edit-options'
+    );
+    reopenedMenu.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(desktopTrigger);
+
+    // Simulate crossing the 768px breakpoint while Delete Topic is open.
+    desktopTrigger.click();
+    fixture.detectChanges();
+    (
+      fixture.nativeElement.querySelector(
+        '.dashboard-table .topic-edit-options-delete'
+      ) as HTMLButtonElement
+    ).click();
+    fixture.detectChanges();
+    desktopTable.style.display = 'none';
+    mobileList.style.display = 'block';
+    rejectModal();
+    tick();
+    fixture.detectChanges();
+    expect(document.activeElement).toBe(mobileTrigger);
+  }));
 });

@@ -39,13 +39,26 @@
 }
 
 .skill-topic-unassigned {
+  background: transparent;
+  border: none;
   color: #00645c;
   cursor: pointer;
   font-weight: bold;
+  padding: 0;
 }
 
 .skill-edit-box-icon {
+  background: transparent;
+  border: none;
   cursor: pointer;
+  padding: 2px 6px;
+}
+
+.skill-topic-unassigned:focus-visible,
+.skill-edit-box-icon:focus-visible,
+.skill-edit-options button:focus-visible {
+  outline: 2px solid #00645c;
+  outline-offset: 2px;
 }
 
 .list-item td {
@@ -135,10 +148,15 @@
 .merge-skill-box,
 .unassign-skill-box,
 .delete-icon-box {
+  background: transparent;
+  border: none;
   border-bottom: 1px solid #000;
+  color: inherit;
   cursor: pointer;
+  display: block;
   font-size: 15px;
   padding: 4px 0 4px 4px;
+  text-align: left;
   width: 100%;
 }
 
@@ -146,9 +164,9 @@
   border-bottom: none;
 }
 
-.skill-edit-options div:hover,
-.skill-edit-options div:active,
-.skill-edit-options div:visited {
+.skill-edit-options button:hover,
+.skill-edit-options button:active,
+.skill-edit-options button:focus-visible {
   background-color: #e6e6e6;
 }
 

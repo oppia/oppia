@@ -601,4 +601,129 @@ describe('Topics and skills dashboard page component', () => {
       componentInstance.pageNumber + 1
     );
   });
+
+  it('should render keyboard-accessible tabs and expose active tab via aria-selected', () => {
+    spyOn(componentInstance, 'ngOnInit');
+    componentInstance.totalTopicSummaries = [
+      CreatorTopicSummary.createFromBackendDict({
+        topic_model_created_on: 1581839432987.596,
+        uncategorized_skill_count: 0,
+        canonical_story_count: 0,
+        id: 'topic_1',
+        is_published: true,
+        total_skill_count: 1,
+        total_published_node_count: 0,
+        can_edit_topic: true,
+        can_edit_question: true,
+        topic_model_last_updated: 1581839492500.852,
+        additional_story_count: 0,
+        name: 'Topic 1',
+        classroom: 'math',
+        version: 1,
+        description: 'Topic 1 description',
+        subtopic_count: 0,
+        language_code: 'en',
+        url_fragment: 'topic-one',
+        thumbnail_filename: 'image.svg',
+        thumbnail_bg_color: '#C6DCDA',
+        total_upcoming_chapters_count: 0,
+        total_overdue_chapters_count: 0,
+        total_chapter_counts_for_each_story: [],
+        published_chapter_counts_for_each_story: [],
+      }),
+    ];
+    componentInstance.activeTab = componentInstance.TAB_NAME_TOPICS;
+    fixture.detectChanges();
+
+    const tabListEl: HTMLUListElement = fixture.nativeElement.querySelector(
+      'ul.dashboard-tabs[role="tablist"]'
+    );
+    expect(tabListEl).not.toBeNull();
+    expect(
+      tabListEl.querySelectorAll('li[role="presentation"] > button[role="tab"]')
+        .length
+    ).toEqual(2);
+    const topicsTabBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-topics-tab'
+    );
+    const skillsTabBtn: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-skills-tab'
+    );
+    expect(topicsTabBtn.tagName).toEqual('BUTTON');
+    expect(skillsTabBtn.tagName).toEqual('BUTTON');
+    expect(topicsTabBtn.getAttribute('role')).toEqual('tab');
+    expect(skillsTabBtn.getAttribute('role')).toEqual('tab');
+    expect(topicsTabBtn.getAttribute('aria-selected')).toEqual('true');
+    expect(skillsTabBtn.getAttribute('aria-selected')).toEqual('false');
+    expect(topicsTabBtn.getAttribute('tabindex')).toEqual('0');
+    expect(skillsTabBtn.getAttribute('tabindex')).toEqual('-1');
+    expect(topicsTabBtn.getAttribute('aria-controls')).toEqual(
+      'oppia-topics-panel'
+    );
+    expect(skillsTabBtn.getAttribute('aria-controls')).toEqual(
+      'oppia-skills-panel'
+    );
+
+    const topicsPanel: HTMLElement = fixture.nativeElement.querySelector(
+      '#oppia-topics-panel'
+    );
+    expect(topicsPanel.getAttribute('role')).toEqual('tabpanel');
+    expect(topicsPanel.getAttribute('aria-labelledby')).toEqual(
+      topicsTabBtn.id
+    );
+
+    const skillsFocusSpy = spyOn(skillsTabBtn, 'focus').and.callThrough();
+    const topicsFocusSpy = spyOn(topicsTabBtn, 'focus').and.callThrough();
+
+    const tabEvent = new KeyboardEvent('keydown', {
+      key: 'Tab',
+      cancelable: true,
+    });
+    topicsTabBtn.dispatchEvent(tabEvent);
+    expect(tabEvent.defaultPrevented).toBeFalse();
+    expect(skillsFocusSpy).not.toHaveBeenCalled();
+
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+    });
+    topicsTabBtn.dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBeFalse();
+    expect(skillsFocusSpy).not.toHaveBeenCalled();
+
+    topicsTabBtn.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'ArrowRight'})
+    );
+    expect(skillsFocusSpy).toHaveBeenCalled();
+
+    skillsTabBtn.click();
+    fixture.detectChanges();
+    expect(componentInstance.activeTab).toEqual(
+      componentInstance.TAB_NAME_SKILLS
+    );
+    expect(topicsTabBtn.getAttribute('aria-selected')).toEqual('false');
+    expect(skillsTabBtn.getAttribute('aria-selected')).toEqual('true');
+    expect(topicsTabBtn.getAttribute('tabindex')).toEqual('-1');
+    expect(skillsTabBtn.getAttribute('tabindex')).toEqual('0');
+
+    const skillsPanel: HTMLElement = fixture.nativeElement.querySelector(
+      '#oppia-skills-panel'
+    );
+    expect(skillsPanel.getAttribute('role')).toEqual('tabpanel');
+    expect(skillsPanel.getAttribute('aria-labelledby')).toEqual(
+      skillsTabBtn.id
+    );
+
+    skillsTabBtn.dispatchEvent(
+      new KeyboardEvent('keydown', {key: 'ArrowLeft'})
+    );
+    expect(topicsFocusSpy).toHaveBeenCalled();
+
+    topicsTabBtn.click();
+    fixture.detectChanges();
+    expect(componentInstance.activeTab).toEqual(
+      componentInstance.TAB_NAME_TOPICS
+    );
+    expect(topicsTabBtn.getAttribute('aria-selected')).toEqual('true');
+  });
 });

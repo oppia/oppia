@@ -16,7 +16,13 @@
  * @fileoverview Component for the skills list viewer.
  */
 
-import {Component, Input} from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Input,
+  QueryList,
+  ViewChildren,
+} from '@angular/core';
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {MergeSkillModalComponent} from 'components/skill-selector/merge-skill-modal.component';
 import {BackendChangeObject} from 'domain/editor/undo_redo/change.model';
@@ -69,6 +75,9 @@ export class SkillsListComponent {
   @Input() userCanDeleteSkill: boolean = true;
 
   selectedIndex!: string;
+  @ViewChildren('editOptionsTrigger')
+  editOptionsTriggers?: QueryList<ElementRef<HTMLButtonElement>>;
+  activeEditOptionsTrigger: HTMLElement | null = null;
   directiveSubscriptions: Subscription = new Subscription();
   SKILL_HEADINGS: string[] = [
     'index',
@@ -97,6 +106,8 @@ export class SkillsListComponent {
   }
 
   deleteSkill(skillId: string): void {
+    const triggerToRestore = this.activeEditOptionsTrigger;
+    this.selectedIndex = '';
     let modalRef: NgbModalRef = this.ngbModal.open(DeleteSkillModalComponent, {
       backdrop: true,
       windowClass: 'delete-skill-modal',
@@ -107,6 +118,7 @@ export class SkillsListComponent {
     modalRef.result
       .then(
         () => {
+          this.activeEditOptionsTrigger = null;
           this.skillBackendApiService
             .deleteSkillAsync(skillId)
             .then(() => {
@@ -136,15 +148,19 @@ export class SkillsListComponent {
             });
         },
         () => {
-          // Note to developers:
-          // This callback is triggered when the Cancel button is clicked.
-          // No further action is needed.
+          setTimeout(() => {
+            this.focusEditOptionsTrigger(skillId, triggerToRestore);
+            if (this.activeEditOptionsTrigger === triggerToRestore) {
+              this.activeEditOptionsTrigger = null;
+            }
+          }, 0);
         }
       )
       .then(() => {});
   }
 
   unassignSkill(skillId: string): void {
+    const opener = document.activeElement as HTMLElement | null;
     let modalRef: NgbModalRef = this.ngbModal.open(
       UnassignSkillFromTopicsModalComponent,
       {
@@ -191,15 +207,14 @@ export class SkillsListComponent {
         }
       },
       () => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
-        // No further action is needed.
+        this.scheduleRestoreFocus(skillId, opener);
       }
     );
   }
 
   assignSkillToTopic(skill: AugmentedSkillSummary): void {
     let skillId: string = skill.id;
+    const opener = document.activeElement as HTMLElement | null;
     // Topics are passed as SelectableTopicSummary so that the select-topics
     // component can track the user's selection via its isSelected flag.
     let topicSummaries: SelectableTopicSummary[] = this.editableTopicSummaries
@@ -255,8 +270,7 @@ export class SkillsListComponent {
         }
       },
       (topicIds?: string[]) => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
+        this.scheduleRestoreFocus(skillId, opener);
         if (!topicIds) {
           return;
         }
@@ -282,6 +296,7 @@ export class SkillsListComponent {
       this.skillsCategorizedByTopics;
     let untriagedSkillSummaries: SkillSummary[] = this.untriagedSkillSummaries;
     let allowSkillsFromOtherTopics: boolean = true;
+    const opener = document.activeElement as HTMLElement | null;
 
     let modalRef: NgbModalRef = this.ngbModal.open(MergeSkillModalComponent, {
       backdrop: 'static',
@@ -321,9 +336,7 @@ export class SkillsListComponent {
           );
       },
       () => {
-        // Note to developers:
-        // This callback is triggered when the Cancel button is clicked.
-        // No further action is needed.
+        this.scheduleRestoreFocus(skill.id, opener);
       }
     );
   }
@@ -334,8 +347,61 @@ export class SkillsListComponent {
     return skillSerialNumber + 1;
   }
 
-  changeEditOptions(skillId: string): void {
-    this.selectedIndex = this.selectedIndex ? '' : skillId;
+  changeEditOptions(skillId: string | null, event?: Event): void {
+    this.selectedIndex =
+      !skillId || this.selectedIndex === skillId ? '' : skillId;
+    if (this.selectedIndex && event?.currentTarget) {
+      this.activeEditOptionsTrigger = event.currentTarget as HTMLElement;
+    } else if (!this.selectedIndex) {
+      this.activeEditOptionsTrigger = null;
+    }
+  }
+
+  private scheduleRestoreFocus(
+    skillId: string,
+    opener: HTMLElement | null
+  ): void {
+    setTimeout(() => {
+      this.focusEditOptionsTrigger(skillId, opener);
+    }, 0);
+  }
+
+  private focusEditOptionsTrigger(
+    itemId: string | null,
+    fallback: HTMLElement | null
+  ): void {
+    if (fallback && fallback.offsetParent !== null) {
+      fallback.focus();
+      return;
+    }
+    const visibleTrigger = itemId
+      ? this.editOptionsTriggers?.find(
+          ref =>
+            ref.nativeElement.getAttribute('data-item-id') === itemId &&
+            ref.nativeElement.offsetParent !== null
+        )?.nativeElement
+      : null;
+    (visibleTrigger || fallback)?.focus();
+  }
+
+  closeEditOptionsOnMouseLeave(event: Event): void {
+    const menuEl = event.currentTarget as HTMLElement | null;
+    const activeEl = document.activeElement;
+    if (menuEl && activeEl && menuEl.contains(activeEl)) {
+      this.closeEditOptions();
+      return;
+    }
+    this.changeEditOptions(null);
+  }
+
+  closeEditOptions(): void {
+    const itemId = this.selectedIndex;
+    const trigger = this.activeEditOptionsTrigger;
+    this.selectedIndex = '';
+    this.activeEditOptionsTrigger = null;
+    if (itemId || trigger) {
+      this.focusEditOptionsTrigger(itemId, trigger);
+    }
   }
 
   showEditOptions(skillId: string): boolean {
