@@ -376,6 +376,9 @@ class EditableQuestionDataHandler(
                 raise self.InvalidInputException(
                     'Cannot create a new fully specified question'
                 )
+            # The revert command is only written by the storage layer.
+            if change.cmd == feconf.CMD_REVERT_COMMIT:
+                raise self.InvalidInputException('Cannot revert a question')
 
         question_services.update_question(
             self.user_id, question_id, change_list, commit_message, version
