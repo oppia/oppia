@@ -602,13 +602,11 @@ describe('Change List Service when changes are mergable', () => {
     fail: (index: number) => void;
   } => {
     const savedChangeLists: ExplorationChange[][] = [];
-    const successes: Array<
-      (response: {
-        changes_are_mergeable: boolean;
-        is_version_of_draft_valid: boolean;
-      }) => void
-    > = [];
-    const errors: Array<() => void> = [];
+    const successes: ((response: {
+      changes_are_mergeable: boolean;
+      is_version_of_draft_valid: boolean;
+    }) => void)[] = [];
+    const errors: (() => void)[] = [];
     spyOn(mockExplorationDataService, 'autosaveChangeListAsync').and.callFake(
       (changeList, successCallback, errorCallback) => {
         savedChangeLists.push(
