@@ -26,6 +26,7 @@ from core.jobs.batch_jobs.datastore_audit import config_jobs
 from core.jobs.types import (
     base_validation_errors,
     config_validation_errors,
+    job_run_result,
     model_property,
 )
 from core.platform import models
@@ -43,6 +44,23 @@ if MYPY:  # pragma: no cover
 ACTIVE_FEATURE_NAME = (
     feature_flag_list.FeatureNames.DUMMY_FEATURE_FLAG_FOR_E2E_TESTS.value
 )
+
+
+def grouped_errors(
+    error_type: str, messages: List[str]
+) -> job_run_result.JobRunResult:
+    """Returns the job output expected for the given errors of one type.
+
+    Args:
+        error_type: str. The name of the error class.
+        messages: list(str). The stderr of each error.
+
+    Returns:
+        JobRunResult. The expected job output for these errors.
+    """
+    return job_run_result.JobRunResult.as_stderr(
+        '%s: %s' % (error_type, '\n'.join(sorted(messages)))
+    )
 
 
 class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
@@ -96,13 +114,14 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'InvalidFeatureFlagIdError': [
+                grouped_errors(
+                    'InvalidFeatureFlagIdError',
+                    [
                         config_validation_errors.InvalidFeatureFlagIdError(
                             model
                         ).stderr
-                    ]
-                }
+                    ],
+                )
             ]
         )
 
@@ -123,7 +142,7 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
         )
 
         self.assert_job_output_is(
-            [{'ModelRelationshipError': [expected_error.stderr]}]
+            [grouped_errors('ModelRelationshipError', [expected_error.stderr])]
         )
 
     def test_existing_user_group_produces_no_errors(self) -> None:
@@ -154,7 +173,11 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
         )
 
         self.assert_job_output_is(
-            [{'ModelDomainObjectValidateError': [expected_error.stderr]}]
+            [
+                grouped_errors(
+                    'ModelDomainObjectValidateError', [expected_error.stderr]
+                )
+            ]
         )
 
     def test_inconsistent_timestamps_produces_error(self) -> None:
@@ -166,12 +189,13 @@ class FeatureFlagConfigModelValidationJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is(
             [
-                {
-                    'InconsistentTimestampsError': [
+                grouped_errors(
+                    'InconsistentTimestampsError',
+                    [
                         base_validation_errors.InconsistentTimestampsError(
                             model
                         ).stderr
-                    ]
-                }
+                    ],
+                )
             ]
         )
