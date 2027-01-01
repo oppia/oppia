@@ -80,6 +80,10 @@ describe('End chapter confetti component', function () {
           rule.cssText.includes('.stage')
       );
     const originalQueries = motionRules.map(rule => rule.media.mediaText);
+    expect(originalQueries.length).toBeGreaterThan(0);
+    originalQueries.forEach(query => {
+      expect(query).toBe('(prefers-reduced-motion: reduce)');
+    });
     // Karma cannot change the OS motion setting, so force the query on or off.
     const setReducedMotion = (isReduced: boolean): void => {
       motionRules.forEach(rule => {
