@@ -211,6 +211,16 @@ describe('RteHelperModalComponent', () => {
     }));
   });
 
+  const setMathContent = (
+    target: RteHelperModalComponent,
+    mathContent: CustomizationArgsForRteType['math_content']
+  ): void => {
+    const fixture: Pick<CustomizationArgsForRteType, 'math_content'> = {
+      math_content: mathContent,
+    };
+    Object.assign(target, {attrsCustomizationArgsDict: fixture});
+  };
+
   describe('when the editor is Math expression editor', function () {
     var customizationArgSpecs = [
       {
@@ -307,45 +317,51 @@ describe('RteHelperModalComponent', () => {
       });
     }));
 
-    it('should not re-upload math SVG if raw_latex is unchanged and svg_filename exists', fakeAsync(() => {
-      component.attrsCustomizationArgsDict = {
-        math_content: {
-          raw_latex: 'x^2',
-          svg_filename: 'mathImage_existing.svg',
-        },
-      } as unknown as CustomizationArgsForRteType;
-      spyOn(assetsBackendApiService, 'saveMathExpressionImage');
+    it('should upload unchanged math pasted without a copy flag', fakeAsync(() => {
+      setMathContent(component, {
+        raw_latex: 'x^2',
+        svg_filename: 'mathImage_source.svg',
+      });
+      spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
+        AppConstants.IMAGE_SAVE_DESTINATION_SERVER
+      );
+      spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
+      spyOn(pageContextService, 'getEntityId').and.returnValue('destination');
+      const file = new Blob(['Svg Data']);
+      spyOn(
+        imageUploadHelperService,
+        'convertImageDataToImageFile'
+      ).and.returnValue(file);
+      const upload = spyOn(
+        assetsBackendApiService,
+        'saveMathExpressionImage'
+      ).and.returnValue(Promise.resolve({filename: 'mathImage_new.svg'}));
       component.ngOnInit();
       flush();
-
       component.customizationArgsForm.value[0] = {
         raw_latex: 'x^2',
         svgFile: 'Svg Data',
-        svg_filename: 'mathImage_newly_generated.svg',
+        svg_filename: 'mathImage_new.svg',
         mathExpressionSvgIsBeingProcessed: false,
       };
-
       component.save();
       flush();
-
-      expect(
-        assetsBackendApiService.saveMathExpressionImage
-      ).not.toHaveBeenCalled();
+      expect(upload).toHaveBeenCalledOnceWith(
+        file,
+        'mathImage_new.svg',
+        'exploration',
+        'destination'
+      );
       expect(activeModal.close).toHaveBeenCalledWith({
-        math_content: {
-          raw_latex: 'x^2',
-          svg_filename: 'mathImage_existing.svg',
-        },
+        math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_new.svg'},
       });
     }));
 
     it('should re-upload math SVG if raw_latex has changed', fakeAsync(() => {
-      component.attrsCustomizationArgsDict = {
-        math_content: {
-          raw_latex: 'x^2',
-          svg_filename: 'mathImage_existing.svg',
-        },
-      } as unknown as CustomizationArgsForRteType;
+      setMathContent(component, {
+        raw_latex: 'x^2',
+        svg_filename: 'mathImage_existing.svg',
+      });
       spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
         AppConstants.IMAGE_SAVE_DESTINATION_SERVER
       );
@@ -1678,99 +1694,6 @@ describe('RteHelperModalComponent in bottom sheet mode', () => {
     flush();
     expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
     expect(component.isSaving).toBeFalse();
-  }));
-
-  it('should not re-upload math SVG if raw_latex is unchanged in bottom sheet mode', fakeAsync(() => {
-    component.componentId = 'math';
-    component.attrsCustomizationArgsDict = {
-      math_content: {
-        raw_latex: 'x^2',
-        svg_filename: 'mathImage_existing.svg',
-      },
-    } as unknown as CustomizationArgsForRteType;
-    component.customizationArgSpecs = [
-      {
-        name: 'math_content',
-        default_value: {raw_latex: '', svg_filename: ''},
-      },
-    ] as unknown as CustomizationArgsSpecsType;
-    spyOn(assetsBackendApiService, 'saveMathExpressionImage');
-    component.tmpCustomizationArgs = [];
-    (component as unknown as {data: undefined}).data = undefined;
-    component.ngOnInit();
-    flush();
-
-    component.customizationArgsForm.value[0] = {
-      raw_latex: 'x^2',
-      svgFile: 'Svg Data',
-      svg_filename: 'mathImage_newly_generated.svg',
-      mathExpressionSvgIsBeingProcessed: false,
-    };
-    component.onCustomizationArgsFormChange(
-      component.customizationArgsForm.value
-    );
-
-    component.save();
-    flush();
-
-    expect(
-      assetsBackendApiService.saveMathExpressionImage
-    ).not.toHaveBeenCalled();
-    expect(bottomSheetRef.dismiss).toHaveBeenCalledWith({
-      math_content: {
-        raw_latex: 'x^2',
-        svg_filename: 'mathImage_existing.svg',
-      },
-    });
-  }));
-
-  it('should upload unchanged copied math to the current entity', fakeAsync(() => {
-    component.componentId = 'math';
-    component.isCopied = true;
-    component.attrsCustomizationArgsDict = {
-      math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_existing.svg'},
-    } as unknown as CustomizationArgsForRteType;
-    component.customizationArgSpecs = [
-      {
-        name: 'math_content',
-        default_value: {raw_latex: '', svg_filename: ''},
-      },
-    ] as unknown as CustomizationArgsSpecsType;
-    (component as unknown as {data: undefined}).data = undefined;
-    component.tmpCustomizationArgs = [];
-    spyOn(pageContextService, 'getImageSaveDestination').and.returnValue(
-      AppConstants.IMAGE_SAVE_DESTINATION_SERVER
-    );
-    spyOn(pageContextService, 'getEntityType').and.returnValue('exploration');
-    spyOn(pageContextService, 'getEntityId').and.returnValue('destination');
-    const file = new Blob(['Svg Data']);
-    spyOn(
-      imageUploadHelperService,
-      'convertImageDataToImageFile'
-    ).and.returnValue(file);
-    const upload = spyOn(
-      assetsBackendApiService,
-      'saveMathExpressionImage'
-    ).and.returnValue(Promise.resolve({filename: 'mathImage_new.svg'}));
-    component.ngOnInit();
-    flush();
-    component.customizationArgsForm.value[0] = {
-      raw_latex: 'x^2',
-      svgFile: 'Svg Data',
-      svg_filename: 'mathImage_new.svg',
-      mathExpressionSvgIsBeingProcessed: false,
-    };
-    component.save();
-    flush();
-    expect(upload).toHaveBeenCalledOnceWith(
-      file,
-      'mathImage_new.svg',
-      'exploration',
-      'destination'
-    );
-    expect(bottomSheetRef.dismiss).toHaveBeenCalledWith({
-      math_content: {raw_latex: 'x^2', svg_filename: 'mathImage_new.svg'},
-    });
   }));
 
   describe('when a math save cancel path is hit', () => {

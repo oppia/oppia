@@ -129,7 +129,6 @@ export class RteHelperModalComponent {
   @Input() customizationArgSpecs!: CustomizationArgsSpecsType;
   @Input() attrsCustomizationArgsDict!: CustomizationArgsForRteType;
   @Input() componentIsNewlyCreated!: boolean;
-  @Input() isCopied: boolean = false;
   modalIsLoading: boolean = true;
   isSaving: boolean = false;
   errorMessage!: string;
@@ -605,32 +604,8 @@ export class RteHelperModalComponent {
           return;
         }
 
-        const existingMathContent = this.attrsCustomizationArgsDict
-          ?.math_content as
-          | {raw_latex?: string; svg_filename?: string}
-          | undefined;
-        // If the math expression is unchanged and an svg_filename already exists,
-        // there is no need to re-upload the same SVG file to the backend.
-        if (
-          !this.isCopied &&
-          existingMathContent &&
-          existingMathContent.svg_filename &&
-          existingMathContent.raw_latex === rawLatex
-        ) {
-          const mathContentDict = {
-            raw_latex: rawLatex,
-            svg_filename: existingMathContent.svg_filename,
-          };
-          const caName = tmpCustomizationArgs[0].name;
-          customizationArgsDict[caName] = mathContentDict;
-          if (this.rteHelperBottomSheetRef) {
-            this.rteHelperBottomSheetRef.dismiss(customizationArgsDict);
-          } else {
-            this.ngbActiveModal.close(customizationArgsDict);
-          }
-          return;
-        }
-
+        // An unchanged expression may have been pasted from another entity.
+        // Save the generated SVG in the current entity before using its filename.
         if (!svgFile) {
           this.alertsService.addWarning('SVG file is missing.');
           this.dismissWithCancel();
