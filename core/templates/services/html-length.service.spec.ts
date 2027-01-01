@@ -718,6 +718,14 @@ describe('Html Length Service', () => {
     expect(result).toBe(19);
   });
 
+  it('should count repeated components alongside ordinary text', () => {
+    const math = '<oppia-noninteractive-math></oppia-noninteractive-math>';
+    const html = '<p>Two sums</p>' + math + math;
+
+    expect(htmlLengthService.computeHtmlLength(html, 'word')).toBe(4);
+    expect(htmlLengthService.computeHtmlLength(html, 'character')).toBe(10);
+  });
+
   describe('getLengthForNonTextNodes', () => {
     it(
       'should throw an error when unable to determine ' +

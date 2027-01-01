@@ -19,10 +19,6 @@
 export const CALCULATION_TYPE_WORD = 'word';
 export const CALCULATION_TYPE_CHARACTER = 'character';
 
-// eslint-disable-next-line max-len
-const CUSTOM_TAG_REGEX =
-  /<oppia-noninteractive-(?:math|image|link|collapsible|video|skillreview|tabs|workedexample)[^>]*>/g;
-
 type CalculationType =
   | typeof CALCULATION_TYPE_WORD
   | typeof CALCULATION_TYPE_CHARACTER;
@@ -31,6 +27,39 @@ import {Injectable, SecurityContext} from '@angular/core';
 import {LoggerService} from './contextual/logger.service';
 import {DomSanitizer} from '@angular/platform-browser';
 import {HtmlEscaperService} from './html-escaper.service';
+
+type LengthCalculator = (attributeLength: (name: string) => number) => number;
+
+interface LengthCalculatorContext {
+  (path: string): {calculateLength: LengthCalculator};
+  keys(): string[];
+}
+
+declare const require: {
+  context(
+    directory: string,
+    recursive: boolean,
+    pattern: RegExp
+  ): LengthCalculatorContext;
+};
+
+const calculators = require.context(
+  '../../../extensions/rich_text_components',
+  true,
+  /^\.\/[A-Za-z0-9]+\/length-calculator\.ts$/
+);
+const lengthByTag = new Map<string, LengthCalculator>();
+for (const path of calculators.keys()) {
+  const name = path.split('/')[1].toLowerCase();
+  lengthByTag.set(
+    'oppia-noninteractive-' + name,
+    calculators(path).calculateLength
+  );
+}
+const CUSTOM_TAG_REGEX = new RegExp(
+  '<(?:' + Array.from(lengthByTag.keys()).join('|') + ')\\b[^>]*>',
+  'g'
+);
 
 @Injectable({
   providedIn: 'root',
@@ -41,20 +70,6 @@ export class HtmlLengthService {
     private sanitizer: DomSanitizer,
     private htmlEscaperService: HtmlEscaperService
   ) {}
-
-  /**
-   * The below tags constitutes for non text nodes.
-   */
-  nonTextTags = [
-    'oppia-noninteractive-math',
-    'oppia-noninteractive-image',
-    'oppia-noninteractive-link',
-    'oppia-noninteractive-collapsible',
-    'oppia-noninteractive-video',
-    'oppia-noninteractive-tabs',
-    'oppia-noninteractive-skillreview',
-    'oppia-noninteractive-workedexample',
-  ];
 
   /**
    * This function calculates the length of a given HTML
@@ -204,8 +219,6 @@ export class HtmlLengthService {
    *    non-text node, depending on the calculation type.
    */
 
-  // TODO(#19729): Create RTE-component-specific logic
-  // for calculating the lengths of RTE-components.
   getLengthForNonTextNodes(
     nonTextNode: string,
     calculationType: CalculationType
@@ -215,42 +228,15 @@ export class HtmlLengthService {
     dom = domparser.parseFromString(nonTextNode, 'text/html');
     let domTag = dom.body.children[0];
     let domId = domTag.tagName.toLowerCase();
-    switch (domId) {
-      case 'oppia-noninteractive-math':
-        return 1;
-      case 'oppia-noninteractive-workedexample': {
-        const questionValueAttr =
-          domTag.getAttribute('question-with-value') || '';
-        const questionValue = this.htmlEscaperService.escapedJsonToObj(
-          questionValueAttr
-        ) as string;
-        const length = this.calculateTextLength(questionValue, calculationType);
-        return length;
-      }
-      case 'oppia-noninteractive-collapsible':
-      case 'oppia-noninteractive-tabs':
-        return 0;
-      case 'oppia-noninteractive-video':
-        return 0;
-      case 'oppia-noninteractive-link':
-      case 'oppia-noninteractive-skillreview': {
-        const textValueAttr = domTag.getAttribute('text-with-value') || '';
-        const textValue = this.htmlEscaperService.escapedJsonToObj(
-          textValueAttr
-        ) as string;
-        const length = this.calculateTextLength(textValue, calculationType);
-        return length;
-      }
-      case 'oppia-noninteractive-image': {
-        const altTextAttr = domTag.getAttribute('alt-with-value') || '';
-        const altTextValue = this.htmlEscaperService.escapedJsonToObj(
-          altTextAttr
-        ) as string;
-        const length = this.calculateTextLength(altTextValue, calculationType);
-        return length + 10;
-      }
-      default:
-        throw new Error(`Invalid non-text node: ${domId}`);
+    const calculateLength = lengthByTag.get(domId);
+    if (!calculateLength) {
+      throw new Error('Invalid non-text node: ' + domId);
     }
+    return calculateLength(attribute => {
+      const value = this.htmlEscaperService.escapedJsonToObj(
+        domTag.getAttribute(attribute) || ''
+      ) as string;
+      return this.calculateTextLength(value, calculationType);
+    });
   }
 }
