@@ -4820,13 +4820,16 @@ export class ExplorationEditor extends BaseUser {
       state: 'visible',
     });
     await this.typeInInputField(responseTextareaSelector, reply);
-    await this.clickOnElementWithSelector(sendButtonSelector);
-
-    // Wait until send button is disabled after clicking.
-    await this.page.waitForFunction((selector: string) => {
-      const btn = document.querySelector(selector) as HTMLButtonElement | null;
-      return btn !== null && btn.disabled;
-    }, sendButtonSelector);
+    await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.url().includes('/threadhandler/') &&
+          response.request().method() === 'POST' &&
+          response.ok()
+      ),
+      this.clickOnElementWithSelector(sendButtonSelector),
+    ]);
+    await this.expectFeedbackMessageToBePresent(reply);
   }
 
   /**
@@ -4849,9 +4852,16 @@ export class ExplorationEditor extends BaseUser {
    */
   async updateFeedbackStatus(statusValue: string): Promise<void> {
     await this.changeFeedbackStatus(statusValue);
-    await this.clickOnElementWithSelector(sendButtonSelector);
-
-    await this.expectElementToBeClickable(sendButtonSelector, false);
+    await Promise.all([
+      this.page.waitForResponse(
+        response =>
+          response.url().includes('/threadhandler/') &&
+          response.request().method() === 'POST' &&
+          response.ok()
+      ),
+      this.clickOnElementWithSelector(sendButtonSelector),
+    ]);
+    await this.expectFeedbackStatusToBe(statusValue);
   }
 
   /**
