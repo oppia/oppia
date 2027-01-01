@@ -21,6 +21,7 @@ from __future__ import annotations
 from core import feature_flag_list
 from core.constants import constants
 from core.domain import (
+    learner_group_domain,
     learner_group_fetchers,
     learner_group_services,
     topic_domain,
@@ -241,17 +242,39 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
             )
         )
 
-    def test_get_matching_syllabus_to_add_with_default_filters(self) -> None:
-        # Test 1: Default filters with topic name matching.
-        matching_syllabus = (
+    def _get_matching_syllabus(
+        self,
+        learner_group_id: Optional[str] = None,
+        keyword: str = 'Place',
+        search_type: str = 'All',
+        category: str = 'All',
+        language_code: str = constants.DEFAULT_LANGUAGE_CODE,
+    ) -> learner_group_domain.LearnerGroupSyllabusDict:
+        """Returns the syllabus matching the given filters that can be
+        added to a learner group.
+
+        Args:
+            learner_group_id: str|None. The ID of the learner group. Defaults
+                to the learner group used by these tests.
+            keyword: str. The keyword to search for.
+            search_type: str. The type of syllabus item to search for.
+            category: str. The classroom category filter.
+            language_code: str. The language code filter.
+
+        Returns:
+            LearnerGroupSyllabusDict. The matching syllabus.
+        """
+        if learner_group_id is None:
+            learner_group_id = self.LEARNER_GROUP_ID
+        return (
             learner_group_services.get_matching_learner_group_syllabus_to_add(
-                self.LEARNER_GROUP_ID,
-                'Place',
-                'All',
-                'All',
-                constants.DEFAULT_LANGUAGE_CODE,
+                learner_group_id, keyword, search_type, category, language_code
             )
         )
+
+    def test_get_matching_syllabus_to_add_with_default_filters(self) -> None:
+        # Test 1: Default filters with topic name matching.
+        matching_syllabus = self._get_matching_syllabus()
         story_summary_dicts = matching_syllabus['story_summary_dicts']
         self.assertEqual(len(story_summary_dicts), 1)
         self.assertEqual(story_summary_dicts[0]['id'], self.STORY_ID_0)
@@ -266,14 +289,8 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
 
     def test_get_syllabus_to_add_with_matching_subtopic_name(self) -> None:
         # Test 2: Skill type filter with subtopic name matching.
-        matching_syllabus = (
-            learner_group_services.get_matching_learner_group_syllabus_to_add(
-                self.LEARNER_GROUP_ID,
-                'Naming',
-                'Skill',
-                'All',
-                constants.DEFAULT_LANGUAGE_CODE,
-            )
+        matching_syllabus = self._get_matching_syllabus(
+            keyword='Naming', search_type='Skill'
         )
 
         story_summary_dicts = matching_syllabus['story_summary_dicts']
@@ -288,14 +305,8 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
 
     def test_get_syllabus_to_add_with_matching_story_name(self) -> None:
         # Test 3: Story type filter with story name matching.
-        matching_syllabus = (
-            learner_group_services.get_matching_learner_group_syllabus_to_add(
-                self.LEARNER_GROUP_ID,
-                'Story test',
-                'Story',
-                'All',
-                constants.DEFAULT_LANGUAGE_CODE,
-            )
+        matching_syllabus = self._get_matching_syllabus(
+            keyword='Story test', search_type='Story'
         )
         # Story test 1 is already part of the group syllabus
         # so it should not be returned in the filtered syllabus.
@@ -310,15 +321,7 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
     def test_get_matching_syllabus_to_add_with_classroom_filter(self) -> None:
         # Test 4: Classroom name filter.
         self.save_new_valid_classroom()
-        matching_syllabus = (
-            learner_group_services.get_matching_learner_group_syllabus_to_add(
-                self.LEARNER_GROUP_ID,
-                'Place',
-                'All',
-                'math',
-                constants.DEFAULT_LANGUAGE_CODE,
-            )
-        )
+        matching_syllabus = self._get_matching_syllabus(category='math')
         # No stories or subtopics are returned as the topics were not added
         # to the classroom.
         story_summary_dicts = matching_syllabus['story_summary_dicts']
@@ -329,11 +332,7 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
 
     def test_get_matching_syllabus_to_add_with_language_filter(self) -> None:
         # Test 5: Language filter.
-        matching_syllabus = (
-            learner_group_services.get_matching_learner_group_syllabus_to_add(
-                self.LEARNER_GROUP_ID, 'Place', 'All', 'All', 'pt-br'
-            )
-        )
+        matching_syllabus = self._get_matching_syllabus(language_code='pt-br')
         # No stories or subtopics are returned as the topics are all
         # of default language.
         story_summary_dicts = matching_syllabus['story_summary_dicts']
@@ -364,13 +363,106 @@ class LearnerGroupServicesUnitTests(test_utils.GenericTestBase):
             with self.swap(
                 topic_fetchers, 'get_topic_by_id', mock_get_topic_by_id
             ):
-                learner_group_services.get_matching_learner_group_syllabus_to_add(
-                    self.LEARNER_GROUP_ID,
-                    'Place',
-                    'All',
-                    'All',
-                    constants.DEFAULT_LANGUAGE_CODE,
+                self._get_matching_syllabus()
+
+    def test_create_learner_group_without_invited_learners(self) -> None:
+        group_id = learner_group_fetchers.get_new_learner_group_id()
+
+        learner_group = learner_group_services.create_learner_group(
+            group_id,
+            'Group Without Invites',
+            'Description',
+            [self.FACILITATOR_ID],
+            [],
+            [],
+            [],
+        )
+
+        self.assertEqual(learner_group.invited_learner_user_ids, [])
+
+    def test_get_syllabus_to_add_for_a_new_learner_group(self) -> None:
+        matching_syllabus = self._get_matching_syllabus(learner_group_id='')
+
+        story_summary_dicts = matching_syllabus['story_summary_dicts']
+        self.assertEqual(len(story_summary_dicts), 1)
+        self.assertEqual(story_summary_dicts[0]['id'], self.STORY_ID_0)
+        self.assertEqual(len(matching_syllabus['subtopic_summary_dicts']), 1)
+
+    def test_get_syllabus_to_add_with_unknown_classroom_filter(self) -> None:
+        self.save_new_valid_classroom()
+
+        matching_syllabus = self._get_matching_syllabus(category='science')
+
+        self.assertEqual(len(matching_syllabus['story_summary_dicts']), 0)
+        self.assertEqual(len(matching_syllabus['subtopic_summary_dicts']), 0)
+
+    def test_get_syllabus_to_add_with_story_search_type(self) -> None:
+        matching_syllabus = self._get_matching_syllabus(search_type='Story')
+
+        story_summary_dicts = matching_syllabus['story_summary_dicts']
+        self.assertEqual(len(story_summary_dicts), 1)
+        self.assertEqual(story_summary_dicts[0]['id'], self.STORY_ID_0)
+        self.assertEqual(len(matching_syllabus['subtopic_summary_dicts']), 0)
+
+    def test_get_syllabus_to_add_with_skill_search_type(self) -> None:
+        matching_syllabus = self._get_matching_syllabus(search_type='Skill')
+
+        self.assertEqual(len(matching_syllabus['story_summary_dicts']), 0)
+        subtopic_summary_dicts = matching_syllabus['subtopic_summary_dicts']
+        self.assertEqual(len(subtopic_summary_dicts), 1)
+        self.assertEqual(subtopic_summary_dicts[0]['subtopic_id'], 1)
+
+    def test_get_syllabus_to_add_skips_subtopics_already_in_the_group(
+        self,
+    ) -> None:
+        group_id = learner_group_fetchers.get_new_learner_group_id()
+        learner_group_services.create_learner_group(
+            group_id,
+            'Group With Subtopic',
+            'Description',
+            [self.FACILITATOR_ID],
+            [],
+            ['%s:1' % self.TOPIC_ID_0],
+            [],
+        )
+
+        matching_syllabus = self._get_matching_syllabus(
+            learner_group_id=group_id
+        )
+
+        self.assertEqual(len(matching_syllabus['story_summary_dicts']), 1)
+        self.assertEqual(len(matching_syllabus['subtopic_summary_dicts']), 0)
+
+    def test_story_syllabus_item_dicts_with_unmatched_keyword(self) -> None:
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID_0)
+
+        self.assertEqual(
+            learner_group_services.get_matching_story_syllabus_item_dicts(
+                topic, [], 'unmatched keyword'
+            ),
+            [],
+        )
+        self.assertEqual(
+            len(
+                learner_group_services.get_matching_story_syllabus_item_dicts(
+                    topic, [], 'story test'
                 )
+            ),
+            1,
+        )
+
+    def test_remove_invited_learners_not_invited_to_the_group(self) -> None:
+        learner_group_services.remove_invited_learners_from_learner_group(
+            'uninvited_group_id', [self.LEARNER_ID], False
+        )
+
+        user_model = user_models.LearnerGroupsUserModel.get(
+            self.LEARNER_ID, strict=True
+        )
+        self.assertEqual(
+            user_model.invited_to_learner_groups_ids,
+            [self.LEARNER_GROUP_ID, self.LEARNER_GROUP_ID_2],
+        )
 
     def test_add_learner_to_learner_group(self) -> None:
         # Test for invited learner.
