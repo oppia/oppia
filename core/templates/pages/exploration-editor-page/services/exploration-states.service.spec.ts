@@ -226,7 +226,7 @@ describe('ExplorationStatesService', () => {
       openSpy = spyOn(ngbModal, 'open').and.returnValue({
         componentInstance: componentInstance,
         result: Promise.resolve(),
-      } as unknown as NgbModalRef);
+      } as NgbModalRef);
       entityTranslationsService.allLatestTranslationsAreLoaded = true;
       entityVoiceoversService.allLanguagesVoiceoversAreLoaded = true;
     });

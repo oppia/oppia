@@ -17,6 +17,7 @@
  *               help tab in the navbar.
  */
 
+import {AppConstants} from 'app.constants';
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WelcomeModalComponent} from './modal-templates/welcome-modal.component';
@@ -508,15 +509,23 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   // Applies the "mark as stale" and "remove" changes of a restored draft to the
   // voiceovers in every language. The voiceovers are still loading at this
   // point, so the service applies these changes again once they have loaded.
+  // Only changes with the default language code affect every language. The
+  // others are skipped, so that the modal never calls fresh audio stale.
   applyDraftChangesToVoiceovers(
     draftChanges: ExplorationChange[] | null
   ): void {
     for (const change of draftChanges || []) {
-      if (change.cmd === 'mark_voiceovers_needs_update') {
+      if (
+        change.cmd === 'mark_voiceovers_needs_update' &&
+        change.language_code === AppConstants.DEFAULT_LANGUAGE_CODE
+      ) {
         this.entityVoiceoversService.markAllVoiceoversAsNeedingUpdate(
           change.content_id
         );
-      } else if (change.cmd === 'remove_voiceovers') {
+      } else if (
+        change.cmd === 'remove_voiceovers' &&
+        change.language_code === AppConstants.DEFAULT_LANGUAGE_CODE
+      ) {
         this.entityVoiceoversService.removeAllVoiceoversForContent(
           change.content_id
         );

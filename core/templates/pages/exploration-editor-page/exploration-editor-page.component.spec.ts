@@ -1281,6 +1281,8 @@ describe('Exploration editor page component', () => {
               marked: {manual: {...voiceover}},
               removed: {manual: {...voiceover}},
               unchanged: {manual: {...voiceover}},
+              markedInHindi: {manual: {...voiceover}},
+              removedInHindi: {manual: {...voiceover}},
             } as never,
             automated_voiceovers_audio_offsets_msecs: {},
           }),
@@ -1295,6 +1297,16 @@ describe('Exploration editor page component', () => {
           language_code: 'en',
         },
         {cmd: 'remove_voiceovers', content_id: 'removed', language_code: 'en'},
+        {
+          cmd: 'mark_voiceovers_needs_update',
+          content_id: 'markedInHindi',
+          language_code: 'hi',
+        },
+        {
+          cmd: 'remove_voiceovers',
+          content_id: 'removedInHindi',
+          language_code: 'hi',
+        },
       ];
 
       mockInitExplorationPageEmitter.emit();
@@ -1310,6 +1322,9 @@ describe('Exploration editor page component', () => {
       expect(getManualVoiceovers('marked')[0].needsUpdate).toBeTrue();
       expect(getManualVoiceovers('removed')).toEqual([]);
       expect(getManualVoiceovers('unchanged')[0].needsUpdate).toBeFalse();
+      // Changes made to the Hindi audio only leave the English audio alone.
+      expect(getManualVoiceovers('markedInHindi')[0].needsUpdate).toBeFalse();
+      expect(getManualVoiceovers('removedInHindi').length).toBe(1);
 
       flush();
       discardPeriodicTasks();
