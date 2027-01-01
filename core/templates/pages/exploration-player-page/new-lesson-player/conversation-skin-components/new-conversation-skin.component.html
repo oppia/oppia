@@ -5,6 +5,7 @@
     <div class="new-conversation-skin-tutor-card-container"
      [ngClass]="{
        'new-conversation-skin-tutor-card-alone': !canWindowShowTwoCards() && !isCurrentSupplementalCardNonempty(),
+       'new-conversation-skin-tutor-card-avatar-clearance': shouldReserveAvatarClearanceSpace,
        'supplemental-cards': isCurrentSupplementalCardNonempty()
      }">
       <oppia-conversation-display [displayedCard]="getDisplayedCard()"

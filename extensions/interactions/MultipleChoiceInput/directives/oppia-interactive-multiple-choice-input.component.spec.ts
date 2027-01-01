@@ -432,5 +432,21 @@ describe('InteractiveMultipleChoiceInputComponent', () => {
       '.multiple-choice-content-container span[dir="auto"]'
     );
     expect(choiceTexts.length).toBe(2);
+
+    // The option containers inherit the card direction: they must compute
+    // to ltr under an ltr parent and rtl under an rtl parent.
+    const host = fixture.nativeElement as HTMLElement;
+    host.setAttribute('dir', 'ltr');
+    fixture.detectChanges();
+    containers.forEach((container: Element) => {
+      expect(getComputedStyle(container).direction).toBe('ltr');
+    });
+
+    host.setAttribute('dir', 'rtl');
+    fixture.detectChanges();
+    containers.forEach((container: Element) => {
+      expect(getComputedStyle(container).direction).toBe('rtl');
+    });
+    host.removeAttribute('dir');
   });
 });

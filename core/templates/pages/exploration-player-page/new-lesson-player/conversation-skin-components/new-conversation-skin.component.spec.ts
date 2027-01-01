@@ -2826,6 +2826,119 @@ describe('New Conversation skin component', () => {
     expect(componentInstance.contentDir).toBe('ltr');
   });
 
+  it('should reserve avatar clearance space only for mixed directions in the two-card layout', () => {
+    spyOn(urlService, 'getCollectionIdFromExplorationUrl').and.returnValue(
+      null
+    );
+    spyOn(urlService, 'getPidFromUrl').and.returnValue(null);
+    spyOn(urlService, 'isIframed').and.returnValue(false);
+    spyOn(windowDimensionsService, 'getWidth').and.returnValue(2000);
+    spyOn(conversationFlowService, 'getDisplayedCard').and.returnValue(
+      displayedCard
+    );
+    const twoCardsSpy = spyOn(
+      componentInstance,
+      'canWindowShowTwoCards'
+    ).and.returnValue(true);
+    spyOn(
+      componentInstance,
+      'isCurrentSupplementalCardNonempty'
+    ).and.returnValue(true);
+    spyOn(componentInstance, 'getAnswerIsBeingProcessed').and.returnValue(
+      false
+    );
+    spyOn(componentInstance, 'getCanAskLearnerForAnswerInfo').and.returnValue(
+      false
+    );
+    spyOn(componentInstance, 'getExplorationLink').and.returnValue('');
+    spyOn(componentInstance, 'getIsInStoryMode').and.returnValue(false);
+    spyOn(
+      componentInstance,
+      'getRecommendationExplorationSummaries'
+    ).and.returnValue([]);
+    spyOn(componentInstance, 'getSidebarIsExpanded').and.returnValue(false);
+    spyOn(
+      componentInstance,
+      'isCheckpointCelebrationFooterEnabled'
+    ).and.returnValue(false);
+    spyOn(componentInstance, 'isCorrectnessFooterEnabled').and.returnValue(
+      false
+    );
+    spyOn(componentInstance, 'isCurrentCardAtEndOfTranscript').and.returnValue(
+      false
+    );
+    spyOn(
+      componentInstance,
+      'isDisplayedCardCompletedInPrevSession'
+    ).and.returnValue(false);
+    spyOn(
+      componentInstance,
+      'isHackyExpTitleTranslationDisplayed'
+    ).and.returnValue(false);
+    spyOn(componentInstance, 'isInLessonPlayer').and.returnValue(false);
+    spyOn(componentInstance, 'isLearnAgainButton').and.returnValue(false);
+    spyOn(componentInstance, 'isOnTerminalCard').and.returnValue(false);
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(pageContextService, 'isInExplorationEditorPage').and.returnValue(
+      false
+    );
+    const rtlSpy = spyOn(
+      i18nLanguageCodeService,
+      'isCurrentLanguageRTL'
+    ).and.returnValue(false);
+    fixture.detectChanges();
+    spyOn(conversationFlowService, 'getHasFullyLoaded').and.returnValue(true);
+
+    const tutorCardContainer = () =>
+      fixture.nativeElement.querySelector(
+        '.new-conversation-skin-tutor-card-container'
+      ) as HTMLElement;
+
+    // LTR content with an LTR UI: no clearance needed.
+    contentTranslationLanguageService.setCurrentContentLanguageCode('en');
+    fixture.detectChanges();
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+    expect(
+      tutorCardContainer().classList.contains(
+        'new-conversation-skin-tutor-card-avatar-clearance'
+      )
+    ).toBe(false);
+
+    // RTL content with an LTR UI: avatar would overlap the supplemental card.
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+    fixture.detectChanges();
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(true);
+    expect(
+      tutorCardContainer().classList.contains(
+        'new-conversation-skin-tutor-card-avatar-clearance'
+      )
+    ).toBe(true);
+
+    // RTL content with an RTL UI: directions match, no clearance needed.
+    rtlSpy.and.returnValue(true);
+    fixture.detectChanges();
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+    expect(
+      tutorCardContainer().classList.contains(
+        'new-conversation-skin-tutor-card-avatar-clearance'
+      )
+    ).toBe(false);
+
+    // Single-card layout never reserves space.
+    rtlSpy.and.returnValue(false);
+    twoCardsSpy.and.returnValue(false);
+    contentTranslationLanguageService.setCurrentContentLanguageCode('ar');
+    fixture.detectChanges();
+    expect(componentInstance.shouldReserveAvatarClearanceSpace).toBe(false);
+    expect(
+      tutorCardContainer().classList.contains(
+        'new-conversation-skin-tutor-card-avatar-clearance'
+      )
+    ).toBe(false);
+  });
+
   it('should return true if window can show two cards', () => {
     const widthSpy = spyOn(windowDimensionsService, 'getWidth').and.returnValue(
       2000
