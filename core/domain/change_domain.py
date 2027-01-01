@@ -34,6 +34,7 @@ if MYPY:  # pragma: no cover
         platform_parameter_domain,
         question_domain,
         state_domain,
+        study_guide_domain,
         translation_domain,
     )
 
@@ -62,6 +63,7 @@ if MYPY:  # pragma: no cover
         List[param_domain.ParamChangeDict],
         List[state_domain.AnswerGroupDict],
         List[state_domain.HintDict],
+        List[study_guide_domain.StudyGuideSectionDict],
         translation_domain.WrittenTranslationsDict,
         List[platform_parameter_domain.PlatformParameterRuleDict],
         question_domain.QuestionDict,
