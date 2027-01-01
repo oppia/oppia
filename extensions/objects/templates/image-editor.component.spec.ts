@@ -2836,6 +2836,36 @@ describe('ImageEditor', () => {
     expect(component.saveImage).toHaveBeenCalledTimes(1);
   }));
 
+  it('should let the user retry if a gif fails after it is cropped', fakeAsync(() => {
+    spyOn(alertsService, 'addWarning');
+    spyOn(component, 'validateProcessedFilesize').and.stub();
+    let rejectFrames!: (error: Error) => void;
+    spyOn(gifFrames, 'getFrames').and.returnValue(
+      new Promise((resolve, reject) => {
+        rejectFrames = reject;
+      })
+    );
+    // This throws an error "Type '{ lastModified: number; name:
+    // string; size: number; type: string; }' is missing the following
+    // properties from type 'File': arrayBuffer, slice, stream, text"
+    // We need to suppress this error because we only need the values given
+    // below.
+    // @ts-expect-error
+    component.data.metadata = {...dataGif};
+    component.saveUploadedFile();
+    expect(component.imageIsUploading).toBeTrue();
+
+    component.updateDimensions(new Blob(), dataGif.uploadedImageData, 100, 100);
+    rejectFrames(new Error('Loading chunk failed.'));
+    tick();
+
+    expect(component.imageIsUploading).toBeFalse();
+    expect(document.body.style.cursor).toBe('default');
+    expect(alertsService.addWarning).toHaveBeenCalledOnceWith(
+      'Could not process the GIF. Please check your connection and try again.'
+    );
+  }));
+
   it(
     'should handle canvas context null when processing GIF frames' +
       ' in processGIFImage',

@@ -1223,7 +1223,9 @@ export class ImageEditorComponent implements OnInit, OnChanges {
     // especially if there are a lot. Changing the cursor will let the
     // user know that something is happening.
     document.body.style.cursor = 'wait';
-    const processedData = this.data;
+    // Cropping replaces this.data but keeps its metadata object, while
+    // discarding or replacing the image creates a new metadata object.
+    const processedMetadata = this.data.metadata;
     this.gifFramesService
       .getFrames({
         url: imageDataURI,
@@ -1274,7 +1276,7 @@ export class ImageEditorComponent implements OnInit, OnChanges {
       .catch(() => {
         // The user has discarded this image in the meantime, so the current
         // state belongs to another image.
-        if (this.data !== processedData) {
+        if (this.data.metadata !== processedMetadata) {
           return;
         }
         // This can happen if the GIF libraries, which are loaded on first use,
