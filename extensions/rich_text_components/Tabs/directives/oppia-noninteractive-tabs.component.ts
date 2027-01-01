@@ -35,12 +35,19 @@
  */
 
 import {
+  AfterViewChecked,
   Component,
+  ElementRef,
   Input,
   OnChanges,
   OnInit,
+  QueryList,
+  Renderer2,
   SimpleChanges,
+  ViewChild,
+  ViewChildren,
 } from '@angular/core';
+import {NgbNav} from '@ng-bootstrap/ng-bootstrap';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 
 export interface TabContent {
@@ -53,14 +60,21 @@ export interface TabContent {
   templateUrl: './tabs.component.html',
   styleUrls: [],
 })
-export class NoninteractiveTabs implements OnInit, OnChanges {
+export class NoninteractiveTabs implements OnInit, OnChanges, AfterViewChecked {
   // This property is initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() tabContentsWithValue!: string;
   tabContents: TabContent[] = [];
+  @ViewChild('nav') nav?: NgbNav;
+  @ViewChildren('tabLink', {read: ElementRef}) tabLinks?: QueryList<
+    ElementRef<HTMLElement>
+  >;
 
-  constructor(private htmlEscaperService: HtmlEscaperService) {}
+  constructor(
+    private htmlEscaperService: HtmlEscaperService,
+    private renderer: Renderer2
+  ) {}
 
   private _updateViewOnTabContentChange(): void {
     if (!this.tabContentsWithValue) {
@@ -79,5 +93,19 @@ export class NoninteractiveTabs implements OnInit, OnChanges {
     if (changes.tabContentsWithValue) {
       this._updateViewOnTabContentChange();
     }
+  }
+
+  ngAfterViewChecked(): void {
+    const nav = this.nav;
+    if (!nav || !this.tabLinks) {
+      return;
+    }
+    this.tabLinks.forEach((tabLink, idx) => {
+      this.renderer.setAttribute(
+        tabLink.nativeElement,
+        'tabindex',
+        nav.activeId === idx ? '0' : '-1'
+      );
+    });
   }
 }

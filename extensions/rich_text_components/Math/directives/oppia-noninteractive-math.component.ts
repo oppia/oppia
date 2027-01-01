@@ -49,6 +49,7 @@ import {PageContextService} from 'services/page-context.service';
 import {HtmlEscaperService} from 'services/html-escaper.service';
 import {ImageLocalStorageService} from 'services/image-local-storage.service';
 import {SvgSanitizerService} from 'services/svg-sanitizer.service';
+import {SpeechSynthesisChunkerService} from 'services/speech-synthesis-chunker.service';
 
 export interface MathExpression {
   raw_latex: string;
@@ -71,6 +72,7 @@ export class NoninteractiveMath implements OnInit, OnChanges {
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() mathContentWithValue!: string | Object;
   imageContainerStyle!: ImageContainerStyle;
+  altText: string = '';
   // Null ff the SVG is not valid or not trusted.
   imageUrl!: string | ArrayBuffer | SafeResourceUrl | null;
 
@@ -80,7 +82,8 @@ export class NoninteractiveMath implements OnInit, OnChanges {
     private htmlEscaperService: HtmlEscaperService,
     private imageLocalStorageService: ImageLocalStorageService,
     private imagePreloaderService: ImagePreloaderService,
-    private svgSanitizerService: SvgSanitizerService
+    private svgSanitizerService: SvgSanitizerService,
+    private speechSynthesisChunkerService: SpeechSynthesisChunkerService
   ) {}
 
   private _updateImage() {
@@ -94,6 +97,10 @@ export class NoninteractiveMath implements OnInit, OnChanges {
       return;
     }
     if (mathExpressionContent.hasOwnProperty('raw_latex')) {
+      this.altText =
+        this.speechSynthesisChunkerService.formatLatexToSpeakableText(
+          mathExpressionContent.raw_latex
+        ) || mathExpressionContent.raw_latex;
       const svgFilename = mathExpressionContent.svg_filename;
       const dimensions =
         this.imagePreloaderService.getDimensionsOfMathSvg(svgFilename);

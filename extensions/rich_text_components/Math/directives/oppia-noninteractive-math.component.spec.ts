@@ -140,12 +140,18 @@ describe('NoninteractiveMath', () => {
       explorationPlayerImageUrl
     );
 
-    component.ngOnInit();
+    fixture.detectChanges();
 
     expect(component.imageContainerStyle.height).toBe('3.205ex');
     expect(component.imageContainerStyle.width).toBe('1.784ex');
     expect(component.imageContainerStyle['vertical-align']).toBe('-1.306ex');
     expect(component.imageUrl).toBe(explorationPlayerImageUrl);
+    const image = fixture.nativeElement.querySelector('.e2e-test-math-svg');
+    expect(image.getAttribute('alt')).toBe('');
+    expect(image.getAttribute('aria-hidden')).toBe('true');
+    const mathText = fixture.nativeElement.querySelector('.visually-hidden');
+    expect(mathText.textContent.trim()).toBe('x over y');
+    expect(mathText.hasAttribute('aria-hidden')).toBeFalse();
   });
 
   it('should retrieve image from local storage if present', () => {
@@ -284,11 +290,11 @@ describe('NoninteractiveMath', () => {
     expect(imagePreloaderService.inExplorationPlayer).not.toHaveBeenCalled();
   });
 
-  it('should update image when usre makes changes to the equation', () => {
+  it('should update the image and math text when the equation changes', () => {
     const changes: SimpleChanges = {
       mathContentWithValue: {
         currentValue: {
-          raw_latex: '\\frac{a}{b}',
+          raw_latex: '\\frac{1}{2} + \\frac{1}{4}',
           svg_filename:
             'mathImg_20210721_224145_dyim6a131p_height_3d205_width' +
             '_1d784_vertical_1d306.svg',
@@ -304,7 +310,7 @@ describe('NoninteractiveMath', () => {
       },
     };
     component.mathContentWithValue = {
-      raw_latex: '\\frac{a}{b}',
+      raw_latex: '\\frac{1}{2} + \\frac{1}{4}',
       svg_filename:
         'mathImg_20210721_224145_dyim6a131p_height_3d205_width' +
         '_1d784_vertical_1d306.svg',
@@ -323,6 +329,7 @@ describe('NoninteractiveMath', () => {
 
     component.ngOnChanges(changes);
 
+    expect(component.altText).toBe('1 over 2 plus 1 over 4');
     expect(component.imageContainerStyle.height).toBe('3.205ex');
     expect(component.imageContainerStyle.width).toBe('1.784ex');
     expect(component.imageContainerStyle['vertical-align']).toBe('-1.306ex');

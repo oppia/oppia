@@ -18,6 +18,13 @@
            *ngIf="avatarImageIsShown">
       <div class="oppia-rte-viewer oppia-learner-view-card-top-content"
            [ngClass]="getContentAudioHighlightClass()">
+        <div class="visually-hidden"
+             tabindex="-1"
+             role="heading"
+             aria-level="2"
+             [oppiaFocusOn]="getContentFocusLabel(getDisplayedCardIndex())">
+          {{ 'I18N_PLAYER_CARD_NUMBER' | translate:{cardNumber: getDisplayedCardIndex() + 1} }}
+        </div>
         <div tabindex="0">
           <oppia-rte-output-display [rteString]="displayedCard.getContentHtml()"
                                     [rteStringContext]="'content'"
@@ -92,7 +99,8 @@
           non-inline interactions. -->
         <div *ngIf="isInteractionInline() && displayedCard.getInteractionHtml() && !displayedCard.isCompleted() && !conceptCardIsBeingShown">
           <oppia-interaction-display classStr="e2e-test-conversation-input"
-                                     [htmlData]="displayedCard.getInteractionHtml()">
+                                     [htmlData]="displayedCard.getInteractionHtml()"
+                                     [interactionMayTakeFocus]="!isCardContentTakingFocus()">
           </oppia-interaction-display>
         </div>
       </div>
@@ -101,7 +109,8 @@
     <div *ngIf="!isInteractionInline() && !conceptCardIsBeingShown"
          class="conversation-skin-inline-interaction">
       <div class="oppia-conversation-skin-instruction-container">
-        <span [ngClass]="{'conversation-skin-instruction-disabled': !interactionIsActive}">
+        <span [ngClass]="{'conversation-skin-instruction-disabled': !interactionIsActive}"
+              [attr.tabindex]="interactionIsActive && interactionInstructions ? 0 : null">
           {{ interactionInstructions | translate }}
         </span>
         <i *ngIf="canWindowShowTwoCards() && !isLanguageRTL()" [ngClass]="{'conversation-skin-instruction-disabled': !interactionIsActive}" class="fas fa-arrow-right position-relative"></i>

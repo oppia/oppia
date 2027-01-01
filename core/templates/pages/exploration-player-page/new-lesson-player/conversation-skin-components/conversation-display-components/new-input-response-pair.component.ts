@@ -93,6 +93,7 @@ export class NewInputResponsePairComponent {
   @Input() feedbackIsEnabled!: boolean;
   @Output() dataChange: EventEmitter<InputResponsePair> = new EventEmitter();
   @ViewChild('popover') popover!: NgbPopover;
+  FEEDBACK_FOCUS_LABEL: string = NewLessonPlayerConstants.FEEDBACK_FOCUS_LABEL;
 
   constructor(
     private audioPlayerService: AudioPlayerService,

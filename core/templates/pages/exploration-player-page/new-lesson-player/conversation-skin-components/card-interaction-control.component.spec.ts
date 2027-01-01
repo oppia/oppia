@@ -240,9 +240,7 @@ describe('Card interaction controls component', () => {
       mockDisplayedCard.getInteractionCustomizationArgs()
     );
     expect(componentInstance.interactionId).toEqual('Continue');
-    expect(focusManagerService.setFocusWithoutScroll).toHaveBeenCalledWith(
-      'continue-btn'
-    );
+    expect(focusManagerService.setFocusWithoutScroll).not.toHaveBeenCalled();
   }));
 
   it('should not set focus when interaction is not Continue', fakeAsync(() => {

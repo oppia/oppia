@@ -58,10 +58,178 @@ describe('Speech Synthesis Chunker Service', () => {
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex3);
       var speakableLatex4 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex4);
-      expect(speakableLatex1).toEqual('2/3');
-      expect(speakableLatex2).toEqual('a b c over x y z');
-      expect(speakableLatex3).toEqual('3n over 5');
-      expect(speakableLatex4).toEqual('i j k over 5x y');
+      expect(speakableLatex1).toEqual('2 over 3');
+      expect(speakableLatex2).toEqual(
+        'open group a b c close group over open group x y z close group'
+      );
+      expect(speakableLatex3).toEqual('open group 3 n close group over 5');
+      expect(speakableLatex4).toEqual(
+        'open group i j k close group over open group 5 x y close group'
+      );
+    });
+
+    it('should preserve every term in multiple fractions and equations', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{1}{2} + \\frac{1}{4}'
+        )
+      ).toEqual('1 over 2 plus 1 over 4');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{3}{4} = 0.75'
+        )
+      ).toEqual('3 over 4 equals 0.75');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          'c_1 = -(1/a_1 + 1/a_2 + ... + 1/a_n)'
+        )
+      ).toEqual(
+        'c subscript 1 equals minus open parenthesis 1 over a subscript 1 ' +
+          'plus 1 over a subscript 2 plus and so on plus ' +
+          '1 over a subscript n close parenthesis'
+      );
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\left(\\frac{1}{a_1} + \\frac{1}{a_2} + ' +
+            '\\ldots + \\frac{1}{a_n}\\right)'
+        )
+      ).toEqual(
+        'open parenthesis 1 over open group a subscript 1 close group ' +
+          'plus 1 over open group a subscript 2 close group plus and so on ' +
+          'plus 1 over open group a subscript n close group close parenthesis'
+      );
+    });
+
+    it('should describe multiplication and division commands', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '2 \\times 3 = 6'
+        )
+      ).toEqual('2 times 3 equals 6');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '6 \\div 3 = 2'
+        )
+      ).toEqual('6 divided by 3 equals 2');
+    });
+
+    it('should keep compound fraction terms and exponents grouped', () => {
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          '\\frac{1 + x}{\\frac{2}{3}}'
+        )
+      ).toEqual(
+        'start fraction numerator open group 1 plus x close group ' +
+          'denominator open group 2 over 3 close group end fraction'
+      );
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          'x^{n+1} + y^2'
+        )
+      ).toEqual(
+        'x to the power of open group n plus 1 close group end power ' +
+          'plus y squared'
+      );
+    });
+
+    it('should retain raw LaTeX for unsupported or malformed input', () => {
+      const unsupportedLatex = '\\int_0^1 x';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(
+          unsupportedLatex
+        )
+      ).toEqual(unsupportedLatex);
+      const malformedLatex = '\\frac{1}';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(malformedLatex)
+      ).toEqual(malformedLatex);
+      const indexedRoot = '\\sqrt[3]{8}';
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText(indexedRoot)
+      ).toEqual(indexedRoot);
+    });
+
+    it('should not misread unbraced numeric arguments', () => {
+      const math = speechSynthesisChunkerService;
+      expect(math.formatLatexToSpeakableText('\\sqrt12')).toEqual('\\sqrt12');
+      expect(math.formatLatexToSpeakableText('x^12')).toEqual('x^12');
+      expect(math.formatLatexToSpeakableText('x_12')).toEqual('x_12');
+      expect(math.formatLatexToSpeakableText('\\sqrt2')).toEqual(
+        'the square root of 2'
+      );
+      expect(math.formatLatexToSpeakableText('\\sqrt{12}')).toEqual(
+        'the square root of 12'
+      );
+      expect(math.formatLatexToSpeakableText('x^{12}')).toEqual(
+        'x to the power of 12'
+      );
+    });
+
+    it('should preserve the boundaries of braced arguments', () => {
+      const math = speechSynthesisChunkerService;
+      expect(math.formatLatexToSpeakableText('\\sqrt{xy}')).toEqual(
+        'the square root of open group x y close group'
+      );
+      expect(math.formatLatexToSpeakableText('\\sqrt{x}y')).toEqual(
+        'the square root of x y'
+      );
+      expect(math.formatLatexToSpeakableText('x^{ab}c')).toEqual(
+        'x to the power of open group a b close group c'
+      );
+      expect(math.formatLatexToSpeakableText('x^{abc}')).toEqual(
+        'x to the power of open group a b c close group'
+      );
+    });
+
+    it('should skip spacing and sizing commands before trig arguments', () => {
+      const math = speechSynthesisChunkerService;
+      expect(math.formatLatexToSpeakableText('\\sin x')).toEqual(
+        'the sine of x'
+      );
+      expect(math.formatLatexToSpeakableText('\\sin\\,x')).toEqual(
+        'the sine of x'
+      );
+      expect(math.formatLatexToSpeakableText('\\sin\\left(x\\right)')).toEqual(
+        'the sine of open parenthesis x close parenthesis'
+      );
+      expect(math.formatLatexToSpeakableText('\\sin\\,')).toEqual('\\sin\\,');
+    });
+
+    it('should handle braced groups, compound roots, and unmatched braces', () => {
+      const math = speechSynthesisChunkerService;
+      expect(math.formatLatexToSpeakableText('{a + b}')).toEqual(
+        'open group a plus b close group'
+      );
+      expect(math.formatLatexToSpeakableText('{a + b')).toEqual('{a + b');
+      expect(math.formatLatexToSpeakableText('a + b}')).toEqual('a + b}');
+      expect(math.formatLatexToSpeakableText('\\sqrt{x + 1}')).toEqual(
+        'the square root of open group x plus 1 close group end root'
+      );
+    });
+
+    it('should read full numeric arguments of trigonometric functions', () => {
+      const math = speechSynthesisChunkerService;
+      const cases: [string, string][] = [
+        ['\\sin 90', 'the sine of 90'],
+        ['\\sin{90}', 'the sine of 90'],
+        ['\\cos 0.5', 'the cosine of 0.5'],
+        ['\\cos{0.5}', 'the cosine of 0.5'],
+        ['\\tan 45', 'the tangent of 45'],
+        ['\\tan{45}', 'the tangent of 45'],
+        ['\\sin90', 'the sine of 90'],
+        ['\\cos .5', 'the cosine of .5'],
+        ['\\tan\\,45', 'the tangent of 45'],
+        ['\\sin 0', 'the sine of 0'],
+        ['\\cos 2', 'the cosine of 2'],
+        ['\\sin -90', 'the sine of minus 90'],
+        ['\\sin 90 + x^2', 'the sine of 90 plus x squared'],
+        ['\\sin 90 + \\sqrt12', '\\sin 90 + \\sqrt12'],
+        ['\\cos 0.5 + x^12', '\\cos 0.5 + x^12'],
+        ['\\tan 45 + x_12', '\\tan 45 + x_12'],
+      ];
+      cases.forEach(([latex, expected]) => {
+        expect(math.formatLatexToSpeakableText(latex)).toEqual(expected);
+      });
     });
 
     it('should properly convert square roots in LaTeX to speakable text', () => {
@@ -72,13 +240,15 @@ describe('Speech Synthesis Chunker Service', () => {
       var speakableLatex2 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex2);
       expect(speakableLatex1).toEqual('the square root of 3');
-      expect(speakableLatex2).toEqual('the square root of x y');
+      expect(speakableLatex2).toEqual(
+        'the square root of open group x y close group'
+      );
     });
 
     it('should properly convert exponents in LaTeX to speakable text', () => {
       var latex1 = 'x ^ 2';
       var latex2 = '42 ^ 4';
-      var latex3 = 'x ^ 62';
+      var latex3 = 'x ^ {62}';
       var latex4 = '3n ^ 4x';
       var speakableLatex1 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex1);
@@ -88,10 +258,19 @@ describe('Speech Synthesis Chunker Service', () => {
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex3);
       var speakableLatex4 =
         speechSynthesisChunkerService.formatLatexToSpeakableText(latex4);
-      expect(speakableLatex1).toEqual('x^2');
+      expect(speakableLatex1).toEqual('x squared');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x^{2}')
+      ).toEqual('x squared');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x^{3}')
+      ).toEqual('x cubed');
+      expect(
+        speechSynthesisChunkerService.formatLatexToSpeakableText('x = 11')
+      ).toEqual('x equals 11');
       expect(speakableLatex2).toEqual('42 to the power of 4');
       expect(speakableLatex3).toEqual('x to the power of 62');
-      expect(speakableLatex4).toEqual('3n to the power of 4x');
+      expect(speakableLatex4).toEqual('3 n to the power of 4 x');
     });
 
     it(
@@ -109,7 +288,9 @@ describe('Speech Synthesis Chunker Service', () => {
           speechSynthesisChunkerService.formatLatexToSpeakableText(latex3);
         expect(speakableLatex1).toEqual('the sine of 90');
         expect(speakableLatex2).toEqual('the cosine of 0');
-        expect(speakableLatex3).toEqual('the tangent of u v');
+        expect(speakableLatex3).toEqual(
+          'the tangent of open group u v close group'
+        );
       }
     );
   });

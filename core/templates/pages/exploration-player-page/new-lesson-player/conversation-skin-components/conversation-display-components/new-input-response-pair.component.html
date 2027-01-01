@@ -49,7 +49,11 @@
   <div class="conversation-skin-oppia-feedback-container"
         *ngIf="feedbackIsEnabled">
     <ng-container *ngIf="data.oppiaResponse; else loadingFeedback">
-      <div [attr.dir]="'auto'">
+      <div [attr.dir]="'auto'"
+           [attr.tabindex]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? 0 : null"
+           [attr.role]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? 'region' : null"
+           [attr.aria-label]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? ('I18N_PLAYER_ANSWER_FEEDBACK' | translate) : null"
+           [oppiaFocusOn]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? FEEDBACK_FOCUS_LABEL : ''">
         <oppia-rte-output-display [@fadeInOut] [rteString]="data.oppiaResponse" [class]="'oppia-rte-viewer conversation-skin-oppia-feedback-content ' + (bottomSection ? 'e2e-test-conversation-feedback-latest' : '')"
           [ngStyle]="{'min-width': (isVideoRteElementPresentInResponse() ? '75%' : 'inherit')}"
           [ngClass]="getFeedbackAudioHighlightClass()">

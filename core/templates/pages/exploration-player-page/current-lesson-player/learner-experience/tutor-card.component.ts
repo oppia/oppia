@@ -473,6 +473,14 @@ export class TutorCardComponent {
     return ExplorationPlayerConstants.CONTENT_FOCUS_LABEL_PREFIX + index;
   }
 
+  isCardContentTakingFocus(): boolean {
+    return this.conversationFlowService.cardContentTakesFocus;
+  }
+
+  getDisplayedCardIndex(): number {
+    return this.playerPositionService.getDisplayedCardIndex();
+  }
+
   getMilestoneMessageIsToBeDisplayed(): boolean {
     return this.chapterProgressService.getChapterCompletedForTheFirstTime();
   }

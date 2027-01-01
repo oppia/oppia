@@ -174,6 +174,7 @@ describe('Progress nav component', () => {
     expect(componentInstance.interactionCustomizationArgs).toEqual(
       mockDisplayedCard.getInteractionCustomizationArgs()
     );
+    expect(focusManagerService.setFocusWithoutScroll).not.toHaveBeenCalled();
   }));
 
   it('should respond to state card content updates', fakeAsync(() => {

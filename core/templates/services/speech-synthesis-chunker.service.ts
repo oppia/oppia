@@ -143,42 +143,200 @@ export class SpeechSynthesisChunkerService {
   }
 
   _formatLatexToSpeakableText(latex: string): string {
-    return (
-      latex
-        .replace(/&quot;/g, '')
-        .replace(/\\/g, '')
-        .replace(/\s+/, ' ')
-        // Separate consecutive characters with spaces so that 'ab'
-        // is pronounced 'a' followed by 'b'.
-        .split('')
-        .join(' ')
-        .replace(/\s*(\d+)\s*/g, '$1')
-        // Replace dashes with 'minus'.
-        .replace(/-/g, ' minus ')
-        // Ensure that 'x^2' is pronounced 'x squared' rather than
-        // 'x caret 2'.
-        .replace(/\s*\^\s*/g, '^')
-        // Speak 'x^y' as 'x to the power of y' unless the exponent is two or
-        // three, in which case Web Speech will read 'squared' and 'cubed'
-        // respectively.
-        .replace(/(.*)\^(\{*[0-9].+|[0-14-9]\}*)/g, '$1 to the power of $2')
-        // Handle simple fractions.
-        .replace(/f\sr\sa\sc\s\{\s*(.+)\s*\}\s\{\s*(.+)\s*\}/g, '$1/$2')
-        // If a fraction contains a variable, then say (numerator) 'over'
-        // (denominator).
-        .replace(/(\d*\D+)\/(\d*\D*)|(\d*\D*)\/(\d*\D+)/g, '$1 over $2')
-        // Handle basic trigonometric functions.
-        .replace(/t\sa\sn/g, 'the tangent of')
-        .replace(/s\si\sn/g, 'the sine of')
-        .replace(/c\so\ss/g, 'the cosine of')
-        // Handle square roots.
-        .replace(/s\sq\sr\st\s\{\s*(.+)\s*\}/g, 'the square root of $1')
-        // Remove brackets.
-        .replace(/[\}\{]/g, '')
-        // Replace multiple spaces with single space.
-        .replace(/\s\s+/g, ' ')
-        .trim()
-    );
+    const rawLatex = latex.replace(/&quot;/g, '').trim();
+    // Handle both the stored LaTeX and its legacy double-escaped form.
+    const tokens =
+      rawLatex
+        .replace(/\\+(?=[A-Za-z])/g, '\\')
+        .match(/\\[A-Za-z]+|\\.|[0-9]+(?:\.[0-9]+)?|\.[0-9]+|\.{3}|[^\s]/g) ||
+      [];
+    let index = 0;
+
+    const spokenSymbols: {[symbol: string]: string} = {
+      '+': 'plus',
+      '-': 'minus',
+      '−': 'minus',
+      '=': 'equals',
+      '/': 'over',
+      '*': 'times',
+      '×': 'times',
+      '÷': 'divided by',
+      '<': 'less than',
+      '>': 'greater than',
+      '(': 'open parenthesis',
+      ')': 'close parenthesis',
+      '[': 'open bracket',
+      ']': 'close bracket',
+      '...': 'and so on',
+      '…': 'and so on',
+      '\\times': 'times',
+      '\\cdot': 'times',
+      '\\div': 'divided by',
+      '\\pm': 'plus or minus',
+      '\\mp': 'minus or plus',
+      '\\le': 'less than or equal to',
+      '\\leq': 'less than or equal to',
+      '\\ge': 'greater than or equal to',
+      '\\geq': 'greater than or equal to',
+      '\\ne': 'not equal to',
+      '\\neq': 'not equal to',
+      '\\ldots': 'and so on',
+      '\\cdots': 'and so on',
+      '\\dots': 'and so on',
+      '\\left': '',
+      '\\right': '',
+      '\\,': '',
+      '\\;': '',
+      '\\:': '',
+      '\\!': '',
+      '\\ ': '',
+      '\\quad': '',
+      '\\qquad': '',
+      '\\pi': 'pi',
+      '\\theta': 'theta',
+      '\\alpha': 'alpha',
+      '\\beta': 'beta',
+      '\\gamma': 'gamma',
+      '\\delta': 'delta',
+      '\\lambda': 'lambda',
+      '\\mu': 'mu',
+      '\\sigma': 'sigma',
+      '\\infty': 'infinity',
+    };
+
+    let readToken: () => string | null;
+
+    const readSequence = (endToken?: string): string | null => {
+      const parts: string[] = [];
+      while (index < tokens.length && tokens[index] !== endToken) {
+        const part = readToken();
+        if (part === null) {
+          return null;
+        }
+        parts.push(part);
+      }
+      if (endToken !== undefined) {
+        if (tokens[index] !== endToken) {
+          return null;
+        }
+        index++;
+      }
+      return parts.filter(Boolean).join(' ');
+    };
+
+    const readArgument = (allowUnbracedNumber = false): string | null => {
+      if (tokens[index] === '{') {
+        index++;
+        const group = readSequence('}');
+        if (group === null || !group.includes(' ')) {
+          return group;
+        }
+        return 'open group ' + group + ' close group';
+      }
+      if (index >= tokens.length || ['}', '^', '_'].includes(tokens[index])) {
+        return null;
+      }
+      const token = tokens[index];
+      // TeX commands and scripts consume one unbraced token. Trig functions
+      // are operators rather than TeX argument consumers, so allow numbers.
+      if (
+        !allowUnbracedNumber &&
+        token.length > 1 &&
+        /^(?:[0-9]|\.[0-9])/.test(token)
+      ) {
+        return null;
+      }
+      return readToken();
+    };
+
+    const isCompound = (text: string): boolean => {
+      const compoundPattern =
+        /\b(?:plus|minus|over|times|divided by|equals|power of|root of)\b/;
+      return compoundPattern.test(text);
+    };
+
+    readToken = (): string | null => {
+      const token = tokens[index++];
+      if (token === '{') {
+        const group = readSequence('}');
+        return group === null ? null : 'open group ' + group + ' close group';
+      }
+      if (token === '}') {
+        return null;
+      }
+      if (['\\frac', '\\dfrac', '\\tfrac'].includes(token)) {
+        const numerator = readArgument();
+        const denominator = readArgument();
+        if (!numerator || !denominator) {
+          return null;
+        }
+        const fraction = numerator + ' over ' + denominator;
+        return isCompound(numerator) || isCompound(denominator)
+          ? 'start fraction numerator ' +
+              numerator +
+              ' denominator ' +
+              denominator +
+              ' end fraction'
+          : fraction;
+      }
+      if (token === '\\sqrt') {
+        // Indexed roots need a different description; keep their raw LaTeX.
+        if (tokens[index] === '[') {
+          return null;
+        }
+        const radicand = readArgument();
+        if (!radicand) {
+          return null;
+        }
+        return (
+          'the square root of ' +
+          radicand +
+          (isCompound(radicand) ? ' end root' : '')
+        );
+      }
+      if (['\\sin', '\\cos', '\\tan'].includes(token)) {
+        while (index < tokens.length && spokenSymbols[tokens[index]] === '') {
+          index++;
+        }
+        const argument = readArgument(true);
+        if (!argument) {
+          return null;
+        }
+        const functions: {[command: string]: string} = {
+          '\\sin': 'the sine of',
+          '\\cos': 'the cosine of',
+          '\\tan': 'the tangent of',
+        };
+        return functions[token] + ' ' + argument;
+      }
+      if (token === '^' || token === '_') {
+        const argument = readArgument();
+        if (!argument) {
+          return null;
+        }
+        if (token === '^' && argument === '2') {
+          return 'squared';
+        }
+        if (token === '^' && argument === '3') {
+          return 'cubed';
+        }
+        const label = token === '^' ? 'to the power of ' : 'subscript ';
+        const endLabel = token === '^' ? ' end power' : ' end subscript';
+        return label + argument + (isCompound(argument) ? endLabel : '');
+      }
+      if (Object.prototype.hasOwnProperty.call(spokenSymbols, token)) {
+        return spokenSymbols[token];
+      }
+      // Never silently drop an unsupported command or its arguments.
+      if (token.startsWith('\\')) {
+        return null;
+      }
+      return token;
+    };
+
+    // The fallback retains the entire expression rather than returning a
+    // partially converted, potentially incorrect description.
+    return readSequence() || rawLatex;
   }
 
   _convertToSpeakableText(html: string): string {

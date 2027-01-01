@@ -49,7 +49,11 @@
     </div>
   </div>
   <span id="getInputResponsePairId()"></span>
-  <div [attr.dir]="'auto'">
+  <div [attr.dir]="'auto'"
+       [attr.tabindex]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? 0 : null"
+       [attr.role]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? 'region' : null"
+       [attr.aria-label]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? ('I18N_PLAYER_ANSWER_FEEDBACK' | translate) : null"
+       [oppiaFocusOn]="isCurrentCardAtEndOfTranscript() && bottomSection && data.oppiaResponse ? FEEDBACK_FOCUS_LABEL : ''">
     <oppia-rte-output-display *ngIf="data.oppiaResponse !== null"
                               [rteString]="data.oppiaResponse"
                               [rteStringContext]="'feedback'"
