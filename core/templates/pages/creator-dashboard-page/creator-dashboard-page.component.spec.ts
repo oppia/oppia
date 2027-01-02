@@ -190,7 +190,9 @@ describe('Creator Dashboard Page Component', () => {
   });
 
   it('should get username popover event type according to username length', () => {
-    expect(component.showUsernamePopover('abcdefghijk')).toBe('mouseenter');
+    expect(component.showUsernamePopover('abcdefghijk')).toBe(
+      'mouseenter:mouseleave'
+    );
     expect(component.showUsernamePopover('abc')).toBe('none');
   });
 

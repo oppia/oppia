@@ -153,9 +153,11 @@ export class CreatorDashboardPageComponent {
   showUsernamePopover(subscriberUsername: string | string[]): string {
     // The popover on the subscription card is only shown if the length
     // of the subscriber username is greater than 10 and the user hovers
-    // over the truncated username.
+    // over the truncated username. The open/close events are returned as
+    // ngbPopover triggers; ng-bootstrap treats a lone event as a toggle, so
+    // 'mouseenter:mouseleave' is needed for the popover to close on leave.
     if (subscriberUsername.length > 10) {
-      return 'mouseenter';
+      return 'mouseenter:mouseleave';
     } else {
       return 'none';
     }
