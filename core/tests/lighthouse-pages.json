@@ -107,6 +107,10 @@
     "url": "http://localhost:8181/topics-and-skills-dashboard",
     "page_module": "core/templates/pages/topics-and-skills-dashboard-page/topics-and-skills-dashboard-page.module.ts"
   },
+  "contributor-dashboard-stats": {
+    "url": "http://localhost:8181/contributor-dashboard-stats",
+    "page_module": "core/templates/pages/contributor-dashboard-stats-page/contributor-dashboard-stats-page.module.ts"
+  },
   "topic-viewer": {
     "url": "http://localhost:8181/learn/staging/dummy-topic-one/story",
     "page_module": "core/templates/pages/topic-viewer-page/topic-viewer-page.module.ts"

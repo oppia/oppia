@@ -422,4 +422,38 @@ describe('Translation language selector', () => {
       {id: 'es', description: 'español (Spanish)'},
     ]);
   });
+
+  it('should prioritize requestedLanguageCode over preferredLanguageCode', fakeAsync(() => {
+    preferredLanguageCode = 'hi';
+    const newFixture = TestBed.createComponent(
+      TranslationLanguageSelectorComponent
+    );
+    const newComponent = newFixture.componentInstance;
+    newComponent.requestedLanguageCode = 'es';
+    spyOn(newComponent.setActiveLanguageCode, 'emit');
+
+    newComponent.ngOnInit();
+    flush();
+
+    expect(newComponent.setActiveLanguageCode.emit).toHaveBeenCalledWith('es');
+    expect(newComponent.languageSelection).toBe('español (Spanish)');
+    preferredLanguageCode = 'en';
+  }));
+
+  it('should ignore unpermitted requestedLanguageCode and use preferredLanguageCode', fakeAsync(() => {
+    preferredLanguageCode = 'hi';
+    const newFixture = TestBed.createComponent(
+      TranslationLanguageSelectorComponent
+    );
+    const newComponent = newFixture.componentInstance;
+    newComponent.requestedLanguageCode = 'xx';
+    spyOn(newComponent.setActiveLanguageCode, 'emit');
+
+    newComponent.ngOnInit();
+    flush();
+
+    expect(newComponent.setActiveLanguageCode.emit).toHaveBeenCalledWith('hi');
+    expect(newComponent.languageSelection).toBe('हिन्दी (Hindi)');
+    preferredLanguageCode = 'en';
+  }));
 });

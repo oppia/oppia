@@ -1546,6 +1546,89 @@ const shard3Setup = async function (browser, page) {
   );
 };
 
+const seedContributorDashboardStats = async function (browser, page) {
+  await page.goto('http://localhost:8181/admin#/activities', {
+    waitUntil: 'networkidle2',
+  });
+  const csrfToken = await getCsrfToken(page);
+  await page.evaluate(async token => {
+    const getJson = async url => {
+      const response = await fetch(url, {credentials: 'same-origin'});
+      if (!response.ok) {
+        throw new Error(`Unable to load ${url}: ${response.status}`);
+      }
+      return JSON.parse((await response.text()).substring(5));
+    };
+    const generate = async payload => {
+      const response = await fetch('/adminhandler', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body: new URLSearchParams({
+          csrf_token: token,
+          payload: JSON.stringify(payload),
+        }).toString(),
+      });
+      if (!response.ok) {
+        throw new Error(`Failed to seed ${payload.action}: ${response.status}`);
+      }
+    };
+    const data = await getJson('/adminhandler');
+    const topicNames = [
+      'Fraction',
+      'Addition',
+      'Subtraction',
+      'Multiplication',
+      'Division',
+    ];
+    const topics = data.topic_summaries.filter(topic =>
+      topicNames.includes(topic.name)
+    );
+    if (topics.length !== topicNames.length) {
+      throw new Error(
+        'Expected five published math topics for the stats audit.'
+      );
+    }
+    for (const topic of topics) {
+      await generate({
+        action: 'generate_dummy_stories',
+        topic_id: topic.id,
+        num_dummy_stories_to_generate: 1,
+      });
+    }
+    const updatedData = await getJson('/adminhandler');
+    for (const topic of topics) {
+      const story = updatedData.story_list.find(
+        item => item.corresponding_topic_id === topic.id
+      );
+      if (!story) {
+        throw new Error(`Missing story for ${topic.name}.`);
+      }
+      await generate({
+        action: 'generate_dummy_chapters',
+        story_id: story.id,
+        num_dummy_chapters_to_generate: 2,
+      });
+    }
+    const stats = await getJson(
+      '/contributordashboardstatshandler/data?section=translations'
+    );
+    const populatedTopics = stats.topic_stats.filter(topic => {
+      const translation =
+        topic.translation_stats_by_language[stats.selected_language_code];
+      return translation && translation.total_chapters_count > 0;
+    });
+    const populatedTopicIds = new Set(
+      populatedTopics.map(topic => topic.topic_id)
+    );
+    if (topics.some(topic => !populatedTopicIds.has(topic.id))) {
+      throw new Error(
+        'The Contributor Dashboard stats fixture has too few translation cards.'
+      );
+    }
+  }, csrfToken);
+};
+
 const shard4Setup = async function (browser, page) {
   await logStep('logging in', () => login(browser, page));
   // Shard 4 audits the topics-and-skills-dashboard (curriculum admin), the
@@ -1585,6 +1668,9 @@ const shard4Setup = async function (browser, page) {
   );
   await logStep('enabling diagnostic test', () =>
     enableDiagnosticTestForMathClassroom(browser, page)
+  );
+  await logStep('seeding contributor dashboard stats', () =>
+    seedContributorDashboardStats(browser, page)
   );
 };
 

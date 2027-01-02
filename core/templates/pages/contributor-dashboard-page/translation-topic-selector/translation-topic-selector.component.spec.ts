@@ -118,6 +118,22 @@ describe('Translation topic selector', () => {
     expect(dropdown.firstChild.textContent.trim()).toBe('All');
   });
 
+  it('should initialize active topic to requestedTopicId when provided', () => {
+    const newFixture = TestBed.createComponent(
+      TranslationTopicSelectorComponent
+    );
+    const newComponent = newFixture.componentInstance;
+    newComponent.requestedTopicId = 'topic_id_2';
+    spyOn(newComponent.setActiveTopicId, 'emit');
+
+    newFixture.detectChanges();
+
+    expect(newComponent.activeTopicId).toBe('topic_id_2');
+    expect(newComponent.setActiveTopicId.emit).toHaveBeenCalledWith(
+      'topic_id_2'
+    );
+  });
+
   it('should display the name of the active topic', async () => {
     await fixture.whenStable();
 

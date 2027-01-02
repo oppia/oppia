@@ -137,6 +137,22 @@ describe('LocalStorageService', () => {
       );
     });
 
+    it('should save the stats language independently of the translation language', () => {
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBeNull();
+      localStorageService.updateLastSelectedStatsLanguageCode('es');
+      localStorageService.updateLastSelectedTranslationLanguageCode('hi');
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBe('es');
+      expect(localStorageService.getLastSelectedTranslationLanguageCode()).toBe(
+        'hi'
+      );
+    });
+
+    it('should skip the stats language preference when storage is unavailable', () => {
+      spyOn(localStorageService, 'isStorageAvailable').and.returnValue(false);
+      localStorageService.updateLastSelectedStatsLanguageCode('es');
+      expect(localStorageService.getLastSelectedStatsLanguageCode()).toBeNull();
+    });
+
     it('should correctly save language accent code', () => {
       localStorageService.setLastSelectedLanguageAccentCode('en-US');
 
@@ -640,6 +656,15 @@ describe('LocalStorageService', () => {
       expect(
         localStorage.getItem(localStorageService.POST_SIGN_IN_EXIT_INTENT_KEY)
       ).toBe('{"type":"exit"}');
+    });
+
+    it('should not throw if setItem fails when updating stats language code', () => {
+      spyOn(localStorageService, 'isStorageAvailable').and.returnValue(true);
+      spyOn(localStorage, 'setItem').and.throwError('QuotaExceededError');
+
+      expect(() => {
+        localStorageService.updateLastSelectedStatsLanguageCode('es');
+      }).not.toThrowError();
     });
   });
 });

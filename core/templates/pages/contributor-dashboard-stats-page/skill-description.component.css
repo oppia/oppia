@@ -1,0 +1,29 @@
+.description-preview {
+  line-height: 1.5;
+}
+
+.description-collapsed {
+  max-height: 4.5em;
+  overflow: hidden;
+}
+
+.description-text {
+  overflow-wrap: anywhere;
+}
+
+.description-toggle {
+  background: none;
+  border: 0;
+  color: #00645c;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: 4px;
+  padding: 0;
+  text-align: start;
+  text-decoration: underline;
+}
+
+.description-toggle:focus-visible {
+  outline: 2px solid #00645c;
+  outline-offset: 2px;
+}

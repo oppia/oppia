@@ -163,6 +163,16 @@ module.exports = {
           accessibilityMinScore: 0.95,
         },
         {
+          matchingUrlPattern: 'http://[^/]+/contributor-dashboard-stats$',
+          pagePerfThresholds: {
+            fcp: 37500,
+            speedIndex: 37500,
+            lcp: 40000,
+            tbt: 850,
+            cls: 0.1,
+          },
+        },
+        {
           matchingUrlPattern: 'http://[^/]+/creator-dashboard$',
           pagePerfThresholds: {
             fcp: 15900,

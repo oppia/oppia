@@ -51,6 +51,7 @@ export class TranslationLanguageSelectorComponent implements OnInit {
   // and we need to do non-null assertion. For more information, see
   // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
   @Input() activeLanguageCode!: string | null;
+  @Input() requestedLanguageCode: string | null = null;
   @Output() setActiveLanguageCode: EventEmitter<string> = new EventEmitter();
   @ViewChild('dropdown', {static: false}) dropdownRef!: ElementRef;
   @ViewChild('filterDiv') filterDivRef!: ElementRef;
@@ -102,6 +103,7 @@ export class TranslationLanguageSelectorComponent implements OnInit {
         this.options.some(option => option.id === language.languageCode)
       );
       const selectedCode = [
+        this.requestedLanguageCode,
         preferredLanguageCode,
         this.activeLanguageCode,
       ].find(code => this.options.some(option => option.id === code));

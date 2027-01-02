@@ -32,6 +32,7 @@ import {PlatformFeatureService} from 'services/platform-feature.service';
 import {TranslationLanguageService} from 'pages/exploration-editor-page/translation-tab/services/translation-language.service';
 import {TranslationTopicService} from 'pages/exploration-editor-page/translation-tab/services/translation-topic.service';
 import {UserService} from 'services/user.service';
+import {UrlService} from 'services/contextual/url.service';
 
 @Component({
   selector: 'contributor-dashboard-page',
@@ -55,6 +56,10 @@ export class ContributorDashboardPageComponent implements OnInit {
   OPPIA_AVATAR_IMAGE_URL!: string;
   languageCode!: string;
   topicId!: string;
+  requestedTopicId: string | null = null;
+  requestedLanguageCode: string | null = null;
+  private hasUserChangedTopic: boolean = false;
+  private hasUserChangedTab: boolean = false;
   activeEntityType: string =
     ContributorDashboardConstants.ENTITY_TYPE_SENTINEL_ALL;
   activeTabName!: string;
@@ -72,10 +77,24 @@ export class ContributorDashboardPageComponent implements OnInit {
     private translationLanguageService: TranslationLanguageService,
     private translationTopicService: TranslationTopicService,
     private urlInterpolationService: UrlInterpolationService,
-    private userService: UserService
+    private userService: UserService,
+    private urlService: UrlService
   ) {}
 
-  onTabClick(activeTabName: string): void {
+  onTabClick(
+    activeTabName: string,
+    preserveTopicFilter: boolean = false
+  ): void {
+    if (!preserveTopicFilter) {
+      this.hasUserChangedTab = true;
+    }
+    if (
+      this.activeTabName &&
+      this.activeTabName !== activeTabName &&
+      !preserveTopicFilter
+    ) {
+      this.onChangeTopic(ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL);
+    }
     this.activeTabName = activeTabName;
 
     // The setTimeout is required to ensure that focus is applied only
@@ -93,6 +112,9 @@ export class ContributorDashboardPageComponent implements OnInit {
   }
 
   onChangeLanguage(languageCode: string): void {
+    if (languageCode !== this.requestedLanguageCode) {
+      this.requestedLanguageCode = null;
+    }
     this.languageCode = languageCode;
     this.translationLanguageService.setActiveLanguageCode(this.languageCode);
     this.localStorageService.updateLastSelectedTranslationLanguageCode(
@@ -131,6 +153,12 @@ export class ContributorDashboardPageComponent implements OnInit {
   }
 
   onChangeTopic(topicId: string): void {
+    if (this.topicId !== undefined && topicId !== this.topicId) {
+      this.hasUserChangedTopic = true;
+    }
+    if (topicId !== this.requestedTopicId) {
+      this.requestedTopicId = null;
+    }
     this.topicId = topicId;
     this.translationTopicService.setActiveTopicId(this.topicId);
     this.localStorageService.updateLastSelectedTranslationTopicId(this.topicId);
@@ -181,12 +209,21 @@ export class ContributorDashboardPageComponent implements OnInit {
     this.userCanReviewQuestions = false;
     this.defaultHeaderVisible = true;
 
+    const query = new URLSearchParams(this.urlService.getCurrentQueryString());
+    const openTranslationTab = query.get('active_tab') === 'translate-text';
+    const requestedTopicId = openTranslationTab ? query.get('topic_id') : null;
+    const requestedLanguageCode = openTranslationTab
+      ? query.get('language_code')
+      : null;
     const prevSelectedTopicId =
       this.localStorageService.getLastSelectedTranslationTopicId();
 
+    const topicsRequest =
+      this.contributionOpportunitiesService.getTranslatableTopicsAsync();
+
     this.userService
       .getUserContributionRightsDataAsync()
-      .then(userContributionRights => {
+      .then(async userContributionRights => {
         if (userContributionRights === null) {
           throw new Error('User contribution rights not found.');
         }
@@ -216,6 +253,25 @@ export class ContributorDashboardPageComponent implements OnInit {
             userContributionRights.can_submit_translation_for_language_codes
               .length > 0
         );
+        if (openTranslationTab && this.tabsDetails.translateTextTab.enabled) {
+          await topicsRequest;
+          if (this.hasUserChangedTab) {
+            return;
+          }
+          if (
+            requestedLanguageCode &&
+            userContributionRights.can_submit_translation_for_language_codes.includes(
+              requestedLanguageCode
+            ) &&
+            this.languageUtilService.getSupportedAudioLanguages()[
+              requestedLanguageCode
+            ]
+          ) {
+            this.requestedLanguageCode = requestedLanguageCode;
+            this.onChangeLanguage(requestedLanguageCode);
+          }
+          this.onTabClick('translateTextTab', true);
+        }
       });
 
     this.userService.getUserInfoAsync().then(userInfo => {
@@ -241,25 +297,33 @@ export class ContributorDashboardPageComponent implements OnInit {
       }
     });
 
-    this.contributionOpportunitiesService
-      .getTranslatableTopicsAsync()
-      .then(topics => {
-        // TODO(#15710): Set default active topic to 'All'.
-        if (topics.length <= 0) {
-          this.translationTopicService.setActiveTopicId(
-            ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
-          );
-          return;
-        }
-        this.topicId = topics[0].id;
-        if (
-          prevSelectedTopicId &&
-          topics.some(topic => topic.id === prevSelectedTopicId)
-        ) {
-          this.topicId = prevSelectedTopicId;
-        }
-        this.translationTopicService.setActiveTopicId(this.topicId);
-      });
+    topicsRequest.then(topics => {
+      if (this.hasUserChangedTopic) {
+        return;
+      }
+      // TODO(#15710): Set default active topic to 'All'.
+      if (topics.length <= 0) {
+        this.requestedTopicId = null;
+        this.translationTopicService.setActiveTopicId(
+          ContributorDashboardConstants.TOPIC_SENTINEL_ID_ALL
+        );
+        return;
+      }
+      this.topicId = topics[0].id;
+      if (
+        requestedTopicId &&
+        topics.some(topic => topic.id === requestedTopicId)
+      ) {
+        this.requestedTopicId = requestedTopicId;
+        this.topicId = requestedTopicId;
+      } else if (
+        prevSelectedTopicId &&
+        topics.some(topic => topic.id === prevSelectedTopicId)
+      ) {
+        this.topicId = prevSelectedTopicId;
+      }
+      this.translationTopicService.setActiveTopicId(this.topicId);
+    });
 
     this.activeTabName = 'myContributionTab';
 
