@@ -227,7 +227,7 @@ const historyListContent = '.e2e-test-history-list-item';
 const historyTableIndex = '.e2e-test-history-table-index';
 const historyListOptions = '.e2e-test-history-table-option';
 const downloadExplorationButton =
-  'a.dropdown-item.e2e-test-download-exploration';
+  '.dropdown-item.e2e-test-download-exploration';
 const historyUserFilterSelector = 'oppia-history-tab input';
 const historyPaginationDesktopSelector =
   '.e2e-test-desktop-history-pagination mat-select';

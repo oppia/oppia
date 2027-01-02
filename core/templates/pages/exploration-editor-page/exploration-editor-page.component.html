@@ -148,16 +148,13 @@
 
       <li [ngClass]="{'oppia-disabled-tab': !connectedToInternet}" class="nav-item icon nav-list-item" (click)="!connectedToInternet || showUserHelpModal()"
           [ngbTooltip]="'Help does not work when offline.'" [disableTooltip]="connectedToInternet" placement="bottom">
-        <a href="javascript:void(0)"
-           [ngbTooltip]="'Help'"
-           tabindex="0"
-           (keydown.enter)="!connectedToInternet || showUserHelpModal()"
-           placement="bottom"
-           class="nav-link oppia-editor-navbar-tab-anchor e2e-test-help-button"
-           role="button"
-           aria-label="Exploration Help Button">
+        <button type="button"
+                [ngbTooltip]="'Help'"
+                placement="bottom"
+                class="nav-link oppia-editor-navbar-tab-anchor e2e-test-help-button"
+                aria-label="Exploration Help Button">
           <i class="fas fa-question-circle navbar-tab-icon"></i>
-        </a>
+        </button>
       </li>
     </ul>
   </div>

@@ -1,0 +1,16 @@
+.concept-card-link {
+  background: none;
+  border: 0;
+  color: #0844aa;
+  cursor: pointer;
+  display: inline;
+  font: inherit;
+  margin: 0;
+  padding: 0;
+  text-align: inherit;
+  text-decoration: none;
+}
+
+.concept-card-link:hover {
+  color: #3f2c76;
+}
