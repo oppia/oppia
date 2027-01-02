@@ -220,23 +220,16 @@ export class TranslatorOverviewComponent implements OnInit {
   }
 
   getTranslationProgressAriaLabel(): string {
-    if (this.numberOfRequiredAudio - this.numberOfAudioNotAvailable === 1) {
-      return (
-        this.numberOfRequiredAudio -
-        this.numberOfAudioNotAvailable +
-        ' item translated out of ' +
-        this.numberOfRequiredAudio +
-        ' items'
-      );
-    } else {
-      return (
-        this.numberOfRequiredAudio -
-        this.numberOfAudioNotAvailable +
-        ' items translated out of ' +
-        this.numberOfRequiredAudio +
-        ' items'
-      );
-    }
+    const completedCount =
+      this.numberOfRequiredAudio - this.numberOfAudioNotAvailable;
+    const completedText = completedCount === 1 ? 'item' : 'items';
+    const totalText = this.numberOfRequiredAudio === 1 ? 'item' : 'items';
+    const action = this.inVoiceoverMode ? 'voiceovered' : 'translated';
+
+    return (
+      `${completedCount} ${completedText} ${action} out of ` +
+      `${this.numberOfRequiredAudio} ${totalText}`
+    );
   }
 
   updateTranslationWithChangeList(entityTranslation: EntityTranslation): void {

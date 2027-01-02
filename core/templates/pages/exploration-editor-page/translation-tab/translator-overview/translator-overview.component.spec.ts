@@ -449,6 +449,7 @@ describe('Translator Overview component', () => {
         translationStatusService,
         'getExplorationContentNotAvailableCount'
       ).and.returnValue(1);
+      component.inVoiceoverMode = false;
       component.getTranslationProgressStyle();
       expect(component.getTranslationProgressAriaLabel()).toBe(
         '2 items translated out of 3 items'
@@ -468,12 +469,38 @@ describe('Translator Overview component', () => {
         translationStatusService,
         'getExplorationContentNotAvailableCount'
       ).and.returnValue(1);
+      component.inVoiceoverMode = false;
       component.getTranslationProgressStyle();
       expect(component.getTranslationProgressAriaLabel()).toBe(
         '1 item translated out of 2 items'
       );
     }
   );
+
+  it('should say voiceovered and item in voiceover mode', () => {
+    spyOn(
+      translationStatusService,
+      'getExplorationContentRequiredCount'
+    ).and.returnValue(1);
+    spyOn(
+      translationStatusService,
+      'getExplorationContentNotAvailableCount'
+    ).and.returnValue(1);
+    component.inVoiceoverMode = true;
+    component.getTranslationProgressStyle();
+
+    expect(component.getTranslationProgressAriaLabel()).toBe(
+      '0 items voiceovered out of 1 item'
+    );
+    fixture.detectChanges(false);
+    component.inVoiceoverMode = true;
+    component.getTranslationProgressStyle();
+    fixture.detectChanges(false);
+
+    const status = fixture.nativeElement.querySelector('[role="status"]');
+    expect(status.textContent.trim()).toBe('0 items voiceovered out of 1 item');
+    expect(status.classList).toContain('visually-hidden');
+  });
 
   it('should apply autofocus to history tab element when tab is switched', fakeAsync(() => {
     spyOn(routerService, 'getActiveTabName').and.returnValue('translation');
