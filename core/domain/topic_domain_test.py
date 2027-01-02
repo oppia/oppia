@@ -22,7 +22,7 @@ import datetime
 
 from core import android_validation_constants, feconf, utils
 from core.constants import constants
-from core.domain import topic_domain, user_services
+from core.domain import topic_domain, topic_domain_errors, user_services
 from core.tests import test_utils
 
 
@@ -2010,7 +2010,7 @@ class TopicSummaryTests(test_utils.GenericTestBase):
         time_in_millisecs = utils.get_time_in_millisecs(current_time)
         self.topic_summary_dict = {
             'url_fragment': 'url-frag',
-            'id': 'topic_id',
+            'id': 'topic_id_123',
             'name': 'name',
             'description': 'topic description',
             'language_code': 'en',
@@ -2029,7 +2029,7 @@ class TopicSummaryTests(test_utils.GenericTestBase):
         }
 
         self.topic_summary = topic_domain.TopicSummary(
-            'topic_id',
+            'topic_id_123',
             'name',
             'name',
             'en',
@@ -2175,6 +2175,66 @@ class TopicSummaryTests(test_utils.GenericTestBase):
         self._assert_validation_error(
             'Expected subtopic_count to be non-negative, received \'-1\''
         )
+
+    def test_validation_fails_with_invalid_id(self) -> None:
+        self.topic_summary.id = 'short'
+        with self.assertRaisesRegex(
+            topic_domain_errors.InvalidTopicSummaryIdError,
+            'Topic id short is invalid',
+        ):
+            self.topic_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_validation_fails_with_non_int_version(self) -> None:
+        self.topic_summary.version = '1'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            topic_domain_errors.InvalidTopicSummaryVersionTypeError,
+            'Expected version to be an int, received 1',
+        ):
+            self.topic_summary.validate()
+
+    def test_validation_fails_with_bool_version(self) -> None:
+        self.topic_summary.version = True
+        with self.assertRaisesRegex(
+            topic_domain_errors.InvalidTopicSummaryVersionTypeError,
+            'Expected version to be an int, received True',
+        ):
+            self.topic_summary.validate()
+
+    def test_validation_fails_with_version_below_one(self) -> None:
+        self.topic_summary.version = 0
+        with self.assertRaisesRegex(
+            topic_domain_errors.InvalidTopicSummaryVersionError,
+            'Expected version to be greater than or equal to 1, received 0',
+        ):
+            self.topic_summary.validate()
+
+    def test_validation_fails_when_canonical_name_is_not_lowercase_name(
+        self,
+    ) -> None:
+        self.topic_summary.canonical_name = 'other'
+        with self.assertRaisesRegex(
+            topic_domain_errors.TopicSummaryCanonicalNameMismatchError,
+            'Expected canonical_name to be \'name\', received \'other\'',
+        ):
+            self.topic_summary.validate()
+
+    # TODO(#13059): Here we use MyPy ignore because after we fully type the
+    # codebase we plan to get rid of the tests that intentionally test wrong
+    # inputs that we can normally catch by typing.
+    def test_validation_fails_with_invalid_story_exploration_mapping(
+        self,
+    ) -> None:
+        self.topic_summary.published_story_exploration_mapping = {
+            'story': 'exp'  # type: ignore[dict-item]
+        }
+        with self.assertRaisesRegex(
+            topic_domain_errors.InvalidTopicSummaryMappingError,
+            'Expected published_story_exploration_mapping to map story ids',
+        ):
+            self.topic_summary.validate()
 
 
 class TopicRightsTests(test_utils.GenericTestBase):

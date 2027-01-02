@@ -36,6 +36,7 @@ from core.domain import (  # pylint: disable=invalid-import-from
     fs_services,
     study_guide_domain,
     subtopic_page_domain,
+    topic_domain_errors,
     translation_domain,
 )
 
@@ -2588,83 +2589,85 @@ class TopicSummary:
         """Validates all properties of this topic summary.
 
         Raises:
-            ValidationError. One or more attributes of the Topic summary
-                are not valid.
+            TopicSummaryDomainError. One or more attributes of the Topic
+                summary are not valid.
         """
+        if not isinstance(self.id, str) or len(self.id) != 12:
+            raise topic_domain_errors.InvalidTopicSummaryIdError(self.id)
+
+        if isinstance(self.version, bool) or not isinstance(self.version, int):
+            raise topic_domain_errors.InvalidTopicSummaryVersionTypeError(
+                self.version
+            )
+
+        if self.version < 1:
+            raise topic_domain_errors.InvalidTopicSummaryVersionError(
+                self.version
+            )
+
         self.require_valid_url_fragment(self.url_fragment)
         if self.name == '':
-            raise utils.ValidationError('Name field should not be empty')
+            raise topic_domain_errors.EmptyTopicSummaryNameError()
 
         if self.thumbnail_filename is not None:
             utils.require_valid_thumbnail_filename(self.thumbnail_filename)
         if self.thumbnail_bg_color is not None and not (
             Topic.require_valid_thumbnail_bg_color(self.thumbnail_bg_color)
         ):
-            raise utils.ValidationError(
-                'Topic thumbnail background color %s is not supported.'
-                % (self.thumbnail_bg_color)
+            raise topic_domain_errors.UnsupportedTopicSummaryBgColorError(
+                self.thumbnail_bg_color
             )
         if self.thumbnail_bg_color and self.thumbnail_filename is None:
-            raise utils.ValidationError(
-                'Topic thumbnail image is not provided.'
-            )
+            raise topic_domain_errors.MissingTopicSummaryThumbnailError()
         if self.thumbnail_filename and self.thumbnail_bg_color is None:
-            raise utils.ValidationError(
-                'Topic thumbnail background color is not specified.'
-            )
+            raise topic_domain_errors.MissingTopicSummaryBgColorError()
 
         if self.canonical_name == '':
-            raise utils.ValidationError(
-                'Canonical name field should not be empty'
+            raise topic_domain_errors.EmptyTopicSummaryCanonicalNameError()
+
+        if self.canonical_name != self.name.lower():
+            raise topic_domain_errors.TopicSummaryCanonicalNameMismatchError(
+                self.name, self.canonical_name
             )
 
         if not utils.is_valid_language_code(self.language_code):
-            raise utils.ValidationError(
-                'Invalid language code: %s' % self.language_code
+            raise topic_domain_errors.InvalidTopicSummaryLanguageCodeError(
+                self.language_code
             )
 
-        if self.canonical_story_count < 0:
-            raise utils.ValidationError(
-                'Expected canonical_story_count to be non-negative, '
-                'received \'%s\'' % self.canonical_story_count
-            )
-
-        if self.additional_story_count < 0:
-            raise utils.ValidationError(
-                'Expected additional_story_count to be non-negative, '
-                'received \'%s\'' % self.additional_story_count
-            )
-
-        if self.uncategorized_skill_count < 0:
-            raise utils.ValidationError(
-                'Expected uncategorized_skill_count to be non-negative, '
-                'received \'%s\'' % self.uncategorized_skill_count
-            )
-
-        if self.total_skill_count < 0:
-            raise utils.ValidationError(
-                'Expected total_skill_count to be non-negative, '
-                'received \'%s\'' % self.total_skill_count
-            )
+        for field_name, count in (
+            ('canonical_story_count', self.canonical_story_count),
+            ('additional_story_count', self.additional_story_count),
+            ('uncategorized_skill_count', self.uncategorized_skill_count),
+            ('total_skill_count', self.total_skill_count),
+        ):
+            if count < 0:
+                raise topic_domain_errors.NegativeTopicSummaryCountError(
+                    field_name, count
+                )
 
         if self.total_skill_count < self.uncategorized_skill_count:
-            raise utils.ValidationError(
-                'Expected total_skill_count to be greater than or equal to '
-                'uncategorized_skill_count %s, received \'%s\''
-                % (self.uncategorized_skill_count, self.total_skill_count)
+            raise topic_domain_errors.InvalidTopicSummaryTotalSkillCountError(
+                self.uncategorized_skill_count, self.total_skill_count
             )
 
-        if self.total_published_node_count < 0:
-            raise utils.ValidationError(
-                'Expected total_published_node_count to be non-negative, '
-                'received \'%s\'' % self.total_published_node_count
-            )
+        for field_name, count in (
+            ('total_published_node_count', self.total_published_node_count),
+            ('subtopic_count', self.subtopic_count),
+        ):
+            if count < 0:
+                raise topic_domain_errors.NegativeTopicSummaryCountError(
+                    field_name, count
+                )
 
-        if self.subtopic_count < 0:
-            raise utils.ValidationError(
-                'Expected subtopic_count to be non-negative, '
-                'received \'%s\'' % self.subtopic_count
-            )
+        mapping = self.published_story_exploration_mapping
+        if not isinstance(mapping, dict) or not all(
+            isinstance(story_id, str)
+            and isinstance(exp_ids, list)
+            and all(isinstance(exp_id, str) for exp_id in exp_ids)
+            for story_id, exp_ids in mapping.items()
+        ):
+            raise topic_domain_errors.InvalidTopicSummaryMappingError(mapping)
 
     def to_dict(self) -> TopicSummaryDict:
         """Returns a dictionary representation of this domain object.

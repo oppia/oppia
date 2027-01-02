@@ -52,3 +52,91 @@ class ModelCanonicalNameMismatchErrorTests(
             'Entity name %s in lowercase does not match canonical name %s'
             % (model.name, model.canonical_name),
         )
+
+
+class TopicSummaryPropertyMismatchErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def _create_summary_model(self) -> topic_models.TopicSummaryModel:
+        """Creates a TopicSummaryModel for the error tests."""
+        return topic_models.TopicSummaryModel(
+            id='topic_id_123',
+            name='Topic',
+            canonical_name='topic',
+            language_code='en',
+            description='',
+            url_fragment='topic',
+            topic_model_created_on=self.YEAR_AGO,
+            topic_model_last_updated=self.NOW,
+            canonical_story_count=0,
+            additional_story_count=0,
+            total_skill_count=0,
+            total_published_node_count=0,
+            uncategorized_skill_count=0,
+            subtopic_count=0,
+            version=1,
+            published_story_exploration_mapping={},
+        )
+
+    def test_message(self) -> None:
+        model = self._create_summary_model()
+        error = topic_validation_errors.TopicSummaryPropertyMismatchError(
+            model, 'name', 'Topic', 'Other topic'
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'TopicSummaryPropertyMismatchError in TopicSummaryModel'
+            '(id="topic_id_123"): name \'Topic\' does not match '
+            'TopicModel value \'Other topic\'',
+        )
+
+    def test_datetime_message(self) -> None:
+        model = self._create_summary_model()
+        error = topic_validation_errors.TopicSummaryPropertyMismatchError(
+            model, 'topic_model_created_on', self.YEAR_AGO, self.NOW
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'TopicSummaryPropertyMismatchError in TopicSummaryModel'
+            '(id="topic_id_123"): topic_model_created_on %s does not match '
+            'TopicModel value %s'
+            % (self.YEAR_AGO.isoformat(), self.NOW.isoformat()),
+        )
+
+
+class TopicSummaryStoryDataMismatchErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def test_message(self) -> None:
+        model = topic_models.TopicSummaryModel(
+            id='topic_id_123',
+            name='Topic',
+            canonical_name='topic',
+            language_code='en',
+            description='',
+            url_fragment='topic',
+            topic_model_created_on=self.YEAR_AGO,
+            topic_model_last_updated=self.NOW,
+            canonical_story_count=1,
+            additional_story_count=0,
+            total_skill_count=0,
+            total_published_node_count=3,
+            uncategorized_skill_count=0,
+            subtopic_count=0,
+            version=1,
+            published_story_exploration_mapping={'story_1': ['exp_1']},
+        )
+        error = topic_validation_errors.TopicSummaryStoryDataMismatchError(
+            model, 1, {'story_1': ['exp_1']}, 2, {'story_1': ['exp_1', 'exp_2']}
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'TopicSummaryStoryDataMismatchError in TopicSummaryModel'
+            '(id="topic_id_123"): total_published_node_count 3 and '
+            'published_story_exploration_mapping {"story_1": ["exp_1"]} '
+            'match neither the flag-on values (1, {"story_1": ["exp_1"]}) '
+            'nor the flag-off values (2, {"story_1": ["exp_1", "exp_2"]})',
+        )
