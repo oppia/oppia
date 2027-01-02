@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,20 +19,24 @@
  * EC. Navigation Bar Header.
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {
   ExplorationEditor,
   INTERACTION_TYPES,
 } from '../../utilities/user/exploration-editor';
 
-describe('Exploration Editor', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Exploration Editor', function () {
   let explorationEditor: ExplorationEditor;
   let explorationId: string;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     explorationEditor = await UserFactory.createNewUser(
       'explorationEditor',
-      'exploration_editor@example.com'
+      'exploration_editor@example.com',
+      browser
     );
 
     await explorationEditor.navigateToCreatorDashboardPage();
@@ -40,7 +44,7 @@ describe('Exploration Editor', function () {
     await explorationEditor.dismissWelcomeModal();
   });
 
-  it('should be able to save draft', async function () {
+  test('should be able to save draft', async function () {
     await explorationEditor.updateCardContent('Hello, World!');
     await explorationEditor.addInteraction(INTERACTION_TYPES.END_EXPLORATION);
 
@@ -59,9 +63,10 @@ describe('Exploration Editor', function () {
     );
   });
 
-  it('should be able to publish an exploration', async function () {
+  test('should be able to publish an exploration', async function () {
     await explorationEditor.navigateToCreatorDashboardPage();
     await explorationEditor.navigateToExplorationEditorFromCreatorDashboard();
+    const publishedExplorationId = await explorationEditor.getExplorationId();
 
     await explorationEditor.updateCardContent('Hello, World!');
     await explorationEditor.addInteraction(
@@ -102,10 +107,12 @@ describe('Exploration Editor', function () {
     );
 
     // Verify the link.
-    await explorationEditor.expectShareExplorationLinkToBeValid();
+    await explorationEditor.expectShareExplorationLinkToBeValid(
+      publishedExplorationId
+    );
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });

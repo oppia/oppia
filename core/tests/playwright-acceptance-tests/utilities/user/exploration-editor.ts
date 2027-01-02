@@ -228,6 +228,16 @@ const historyTableIndex = '.e2e-test-history-table-index';
 const historyListOptions = '.e2e-test-history-table-option';
 const downloadExplorationButton =
   'a.dropdown-item.e2e-test-download-exploration';
+const addListEntryButtonSelector = '.e2e-test-add-list-entry';
+const saveExplorationModalContainerSelector =
+  '.e2e-test-save-exploration-modal-container';
+const saveDraftTitleSelector = '.e2e-test-save-draft-heading';
+const publishMetadataExplorationHeaderSelector =
+  '.e2e-test-metadata-modal-header';
+const explorationLanguageSelector =
+  '.e2e-test-exploration-language-select-modal';
+const commonModalBodySelector = '.e2e-test-modal-body';
+const progressUIDSelector = '.e2e-test-progress-id';
 const historyUserFilterSelector = 'oppia-history-tab input';
 const historyPaginationDesktopSelector =
   '.e2e-test-desktop-history-pagination mat-select';
@@ -2293,6 +2303,232 @@ export class ExplorationEditor extends BaseUser {
       commonModalTitleSelector,
       expectedTitle
     );
+  }
+
+  /**
+   * Clicks on the Save Draft button in the navbar or mobile menu.
+   */
+  async clickOnSaveDraftButton(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileNavbarDropdown();
+    }
+    const saveButtonSelector = this.isViewportAtMobileWidth()
+      ? mobileSaveChangesButtonSelector
+      : saveChangesButton;
+    const saveButton = this.page.locator(saveButtonSelector);
+    await expect(saveButton).toBeVisible();
+    await expect(saveButton).toBeEnabled();
+    await saveButton.click();
+    await this.expectElementToBeVisible(saveExplorationModalContainerSelector);
+  }
+
+  /**
+   * Verifies that the Save Draft modal title matches the expected title.
+   * @param {string} title - The expected modal title.
+   */
+  async expectSaveDraftModalTitleToBe(title: string): Promise<void> {
+    await this.expectElementToBeVisible(saveDraftTitleSelector);
+    await this.expectTextContentToBe(saveDraftTitleSelector, title);
+  }
+
+  /**
+   * Fills the commit description in the Save Draft modal.
+   * @param {string} description - The commit message to enter.
+   */
+  async fillDescriptionInSaveDraftModal(description: string): Promise<void> {
+    const commitInput = this.page.locator(commitMessageSelector);
+    await expect(commitInput).toBeVisible();
+    await commitInput.fill(description);
+    await expect(commitInput).toHaveValue(description);
+  }
+
+  /**
+   * Clicks the Save Draft button inside the Save Draft modal and waits for the
+   * save request to complete and the modal to close.
+   */
+  async clickOnSaveDraftButtonInSaveDraftModal(): Promise<void> {
+    const saveModalButton = this.page.locator(saveDraftButton);
+    await expect(saveModalButton).toBeVisible();
+    await expect(saveModalButton).toBeEnabled();
+    const saveResponsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes('/createhandler/data/') &&
+        response.request().method() === 'PUT'
+    );
+    await saveModalButton.click();
+    const saveResponse = await saveResponsePromise;
+    if (!saveResponse.ok()) {
+      throw new Error(
+        `Saving the exploration failed with status ${saveResponse.status()}.`
+      );
+    }
+    await this.expectElementToBeVisible(saveDraftButton, false);
+    await this.waitForNetworkIdle();
+  }
+
+  /**
+   * Customizes the End Exploration interaction with recommended exploration IDs.
+   * @param {string[]} explorationIds - Up to 3 exploration IDs to add.
+   */
+  async customizeEndExplorationInteraction(
+    explorationIds: string[]
+  ): Promise<void> {
+    if (explorationIds.length > 3) {
+      throw new Error(
+        'The maximum number of explorations that can be selected is 3.'
+      );
+    }
+    const customizeBody = this.page.locator(customizeInteractionBodySelector);
+    await expect(customizeBody).toBeVisible();
+    const addListEntryButton = customizeBody.locator(
+      addListEntryButtonSelector
+    );
+    const inputFields = customizeBody.locator(textInputField);
+
+    for (const explorationId of explorationIds) {
+      const countBefore = await inputFields.count();
+      await expect(addListEntryButton).toBeVisible();
+      await addListEntryButton.click();
+      await expect(inputFields).toHaveCount(countBefore + 1);
+      const newField = inputFields.last();
+      await newField.fill(explorationId);
+      await expect(newField).toHaveValue(explorationId);
+    }
+
+    const saveBtn = this.page.locator(saveInteractionButton);
+    await expect(saveBtn).toBeEnabled();
+    await saveBtn.click();
+    await expect(saveBtn).toBeHidden();
+  }
+
+  /**
+   * Clicks the Publish Exploration button in the navbar or mobile menu.
+   */
+  async clickOnPublishExplorationButton(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.openMobileNavbarDropdown();
+      await this.expectElementToBeVisible(mobileChangesDropdownSelector);
+      await this.clickOnElementWithSelector(mobileChangesDropdownSelector);
+    }
+    const publishButtonSelector = this.isViewportAtMobileWidth()
+      ? mobilePublishButtonSelector
+      : publishExplorationButtonSelector;
+    await this.expectElementToBeVisible(publishButtonSelector);
+    await this.clickOnElementWithSelector(publishButtonSelector);
+    await this.expectElementToBeVisible(
+      publishMetadataExplorationHeaderSelector
+    );
+  }
+
+  /**
+   * Verifies the header in the Publish Exploration metadata modal.
+   * @param {string} expectedHeader - The expected modal header text.
+   */
+  async expectHeaderInPublishExplorationModalToBe(
+    expectedHeader: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      publishMetadataExplorationHeaderSelector
+    );
+    await this.expectTextContentToBe(
+      publishMetadataExplorationHeaderSelector,
+      expectedHeader
+    );
+  }
+
+  /**
+   * Fills metadata details in the Publish Exploration modal.
+   * @param {string} explorationTitle - The exploration title.
+   * @param {string} goal - The exploration goal.
+   * @param {string} category - The exact category option.
+   * @param {string} language - The exact language option.
+   * @param {string[]} tags - Tags to add to the exploration.
+   */
+  async fillExplorationMetadataDetails(
+    explorationTitle: string,
+    goal: string,
+    category: string,
+    language: string,
+    tags: string[]
+  ): Promise<void> {
+    const titleInput = this.page.locator(explorationTitleInput);
+    await expect(titleInput).toBeVisible();
+    await titleInput.fill(explorationTitle);
+    await expect(titleInput).toHaveValue(explorationTitle);
+
+    const goalInput = this.page.locator(explorationGoalInput);
+    await expect(goalInput).toBeVisible();
+    await goalInput.fill(goal);
+    await expect(goalInput).toHaveValue(goal);
+
+    await this.expectElementToBeVisible(explorationCategoryDropdown);
+    await this.clickOnElementWithSelector(explorationCategoryDropdown);
+    await this.selectMatOption(category, true);
+    await expect(this.page.locator(explorationCategoryDropdown)).toContainText(
+      category
+    );
+
+    await this.expectElementToBeVisible(explorationLanguageSelector);
+    await this.clickOnElementWithSelector(explorationLanguageSelector);
+    await this.selectMatOption(language, true);
+    await expect(this.page.locator(explorationLanguageSelector)).toContainText(
+      language
+    );
+
+    const tagsInput = this.page.locator(tagsField);
+    await expect(tagsInput).toBeVisible();
+    await tagsInput.click();
+    for (const tag of tags) {
+      await tagsInput.type(tag);
+      await this.page.keyboard.press('Enter');
+    }
+  }
+
+  /**
+   * Clicks Save Changes in the Publish Exploration metadata modal.
+   */
+  async clickOnSaveChangesButtonInPublishModal(): Promise<void> {
+    await this.expectElementToBeVisible(saveExplorationChangesButton);
+    await this.clickOnElementWithSelector(saveExplorationChangesButton);
+    await this.expectElementToBeVisible(saveExplorationChangesButton, false);
+  }
+
+  /**
+   * Clicks Publish Exploration in the confirmation modal.
+   */
+  async clickOnPublishButtonInPublishModal(): Promise<void> {
+    await this.expectElementToBeVisible(explorationConfirmPublishButton);
+    await this.clickOnElementWithSelector(explorationConfirmPublishButton);
+    await this.expectElementToBeVisible(explorationConfirmPublishButton, false);
+  }
+
+  /**
+   * Verifies that the modal body contains the expected text.
+   * @param {string} expectedText - The text expected in the modal body.
+   */
+  async expectModalContentToContain(expectedText: string): Promise<void> {
+    await this.expectElementToBeVisible(commonModalBodySelector);
+    await this.expectTextContentToContain(
+      commonModalBodySelector,
+      expectedText
+    );
+  }
+
+  /**
+   * Verifies that the shared exploration link matches the complete expected
+   * exploration player URL for the given exploration ID.
+   * @param {string} expectedExplorationId - The expected exploration ID in the
+   *     shared exploration link.
+   */
+  async expectShareExplorationLinkToBeValid(
+    expectedExplorationId: string
+  ): Promise<void> {
+    if (!expectedExplorationId.trim()) {
+      throw new Error('Expected exploration ID must be a non-empty string.');
+    }
+    const expectedShareLink = `${testConstants.URLs.BaseExplorationPlayer}/${expectedExplorationId}`;
+    await this.expectElementToBeVisible(progressUIDSelector);
+    await this.expectTextContentToBe(progressUIDSelector, expectedShareLink);
   }
 
   /**
