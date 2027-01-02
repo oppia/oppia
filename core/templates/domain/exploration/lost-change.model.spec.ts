@@ -71,6 +71,8 @@ describe('LostChange', () => {
       property_name: 'content',
     });
 
+    expect(lostChange.isStateProperty('content')).toBeTrue();
+    expect(lostChange.isStateProperty('hints')).toBeFalse();
     expect(lostChange.getRelativeChangeToGroups()).toBe('edited');
     expect(
       lostChange.getStatePropertyValue(lostChange.oldValue as string[] | Object)

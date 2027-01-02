@@ -212,7 +212,7 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
           !value.match(tagRegex)
         ) {
           // Clear the input value.
-          event.input.value = '';
+          event.chipInput.clear();
           this.tagIsInvalid = true;
           return;
         }
@@ -222,7 +222,7 @@ export class SettingsTabComponent implements OnInit, OnDestroy {
     }
 
     // Clear the input value.
-    event.input.value = '';
+    event.chipInput.clear();
     this.tagIsInvalid = false;
 
     this.explorationTagsService.displayed = this.explorationTags;

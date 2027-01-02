@@ -104,8 +104,8 @@ export class VoiceoverAdminPageComponent implements OnInit {
   regenerationRecordsErrorMessage: string | null = null;
 
   range = new FormGroup({
-    start: new FormControl(null),
-    end: new FormControl(null),
+    start: new FormControl<Date | null>(null),
+    end: new FormControl<Date | null>(null),
   });
 
   explorationIDForVoiceoverRegeneration: string = '';
@@ -118,7 +118,7 @@ export class VoiceoverAdminPageComponent implements OnInit {
     null;
   toastMessage: string = '';
 
-  languageAccentControl = new FormControl(null);
+  languageAccentControl = new FormControl<string | null>(null);
 
   ngOnInit(): void {
     this.voiceoverBackendApiService
@@ -335,20 +335,23 @@ export class VoiceoverAdminPageComponent implements OnInit {
   }
 
   fetchVoiceoverRegenerationRecord(): void {
-    this.fetchingRegeneratedVoiceoverData =
-      !this.fetchingRegeneratedVoiceoverData;
+    const {start, end} = this.range.value;
+    if (!start || !end) {
+      return;
+    }
 
-    let startDate = this.range.value.start;
-    let endDate = this.range.value.end;
-
+    this.fetchingRegeneratedVoiceoverData = true;
+    // Normalize copies so the date picker keeps its original values.
+    const startDate = new Date(start);
+    const endDate = new Date(end);
     startDate.setHours(0, 0, 0, 0);
     endDate.setHours(23, 59, 59, 999);
 
-    let startDateText = startDate ? startDate.toISOString() : '';
-    let endDateText = endDate ? endDate.toISOString() : '';
-
     this.voiceoverBackendApiService
-      .fetchVoiceoverRegenerationRecordAsync(startDateText, endDateText)
+      .fetchVoiceoverRegenerationRecordAsync(
+        startDate.toISOString(),
+        endDate.toISOString()
+      )
       .then(
         response => {
           this.cloudTaskRunList = response;

@@ -1252,6 +1252,13 @@ describe('Exploration editor tab component', () => {
     component.startTutorial();
     tick();
 
+    expect(TestBed.inject(ShepherdService).defaultStepOptions).toEqual(
+      jasmine.objectContaining({
+        floatingUIOptions: {
+          middleware: [jasmine.objectContaining({name: 'offset', options: 12})],
+        },
+      })
+    );
     const steps = shepherdService.steps;
     expect(steps.length).toBeGreaterThan(0);
 

@@ -397,7 +397,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -657,7 +657,7 @@ describe('Topic editor tab directive', () => {
       };
     }
     spyOn(undoRedoService, 'getChangeCount').and.returnValue(1);
-    const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+    const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
       return {
         componentInstance: MockNgbModalRef,
         result: Promise.resolve(),
@@ -745,7 +745,7 @@ describe('Topic editor tab directive', () => {
         };
       }
 
-      const modalSpy = spyOn(ngbModal, 'open').and.callFake((dlg, opt) => {
+      const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => {
         return {
           componentInstance: MockNgbModalRef,
           result: Promise.resolve(),

@@ -25,6 +25,16 @@ import {
   Pipe,
   PipeTransform,
 } from '@angular/core';
+import {MatChipInput, MatChipInputEvent} from '@angular/material/chips';
+
+export const createChipInputEvent = (value: string): MatChipInputEvent => {
+  const input = document.createElement('input');
+  input.value = value;
+  const chipInput = new MatChipInput(new ElementRef(input), {
+    separatorKeyCodes: [],
+  });
+  return {value, input, chipInput};
+};
 
 @Pipe({name: 'translate'})
 export class MockTranslatePipe implements PipeTransform {

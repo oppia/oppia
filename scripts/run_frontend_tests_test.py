@@ -225,9 +225,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             '--karma-config=core/tests/karma.conf.ts',
             '--watch=false',
             '--code-coverage',
-            '--include=../../about-page.component.spec.ts',
-            '--include=../../home-page.component.spec.ts',
-            '--include=../../test-module.spec.js',
+            '--include=about-page.component.spec.ts',
+            '--include=home-page.component.spec.ts',
+            '--include=test-module.spec.js',
         ]
         self.assertIn(cmd, self.cmd_token_list)
         self.assertTrue(self.frontend_coverage_checks_called)
@@ -243,16 +243,18 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             ],
         )
 
-    def test_frontend_tests_with_specs_to_run_core_templates_path(self) -> None:
+    def test_frontend_tests_with_core_and_extension_specs(self) -> None:
+        core_spec = (
+            'core/templates/pages/about-page/about-page.component.spec.ts'
+        )
+        extension_spec = 'extensions/interactions/Test/test.component.spec.ts'
         original_os_path_exists = os.path.exists
 
         def mock_os_path_exists(path: str) -> bool:
-            if (
-                path
-                == 'core/templates/pages/about-page/about-page.component.spec.ts'
-            ):
-                return True
-            return original_os_path_exists(path)
+            return path in (
+                core_spec,
+                extension_spec,
+            ) or original_os_path_exists(path)
 
         os_path_exists_swap = self.swap(os.path, 'exists', mock_os_path_exists)
 
@@ -260,11 +262,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             with self.swap_install_third_party_libs, self.swap_common:
                 with self.swap_check_frontend_coverage, os_path_exists_swap:
                     run_frontend_tests.main(
-                        args=[
-                            '--specs_to_run='
-                            'core/templates/pages/about-page/'
-                            'about-page.component.spec.ts',
-                        ]
+                        args=[f'--specs_to_run={extension_spec},{core_spec}']
                     )
         cmd = [
             common.NODE_BIN_PATH,
@@ -275,8 +273,8 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             'test',
             '--karma-config=core/tests/karma.conf.ts',
             '--watch=false',
-            '--include=core/templates/pages/about-page/'
-            'about-page.component.spec.ts',
+            f'--include={core_spec}',
+            f'--include={extension_spec}',
         ]
         self.assertIn(cmd, self.cmd_token_list)
 
@@ -396,9 +394,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
             'test',
             '--karma-config=core/tests/karma.conf.ts',
             '--watch=false',
-            '--include=../../file1.spec.js',
-            '--include=../../file2.spec.ts',
-            '--include=../../file3.spec.ts',
+            '--include=file1.spec.js',
+            '--include=file2.spec.ts',
+            '--include=file3.spec.ts',
         ]
         self.assertIn(cmd, self.cmd_token_list)
 
@@ -603,9 +601,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
 
         combined_spec_download_cmd = [
             'wget',
-            'http://localhost:9876/base/core/templates/combined-tests.spec.js',
-            '-P',
-            os.path.join('../karma_coverage_reports'),
+            'http://localhost:9876/_karma_webpack_/main.js',
+            '-O',
+            os.path.join('../karma_coverage_reports', 'combined-tests.spec.js'),
         ]
         self.assertIn(combined_spec_download_cmd, self.cmd_token_list)
         self.assertIn(
@@ -623,9 +621,9 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
 
         combined_spec_download_cmd = [
             'wget',
-            'http://localhost:9876/base/core/templates/combined-tests.spec.js',
-            '-P',
-            os.path.join('../karma_coverage_reports'),
+            'http://localhost:9876/_karma_webpack_/main.js',
+            '-O',
+            os.path.join('../karma_coverage_reports', 'combined-tests.spec.js'),
         ]
         self.assertIn(combined_spec_download_cmd, self.cmd_token_list)
         self.assertIn(

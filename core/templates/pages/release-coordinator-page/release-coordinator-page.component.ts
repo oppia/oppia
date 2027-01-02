@@ -24,7 +24,7 @@ import {
   ViewChild,
   ElementRef,
 } from '@angular/core';
-import {FormBuilder, FormGroup} from '@angular/forms';
+import {FormBuilder, FormControl, FormGroup} from '@angular/forms';
 
 import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 
@@ -61,7 +61,10 @@ export class ReleaseCoordinatorPageComponent implements OnInit {
   statusMessage!: string;
   activeTab!: string;
   memoryCacheProfile!: MemoryCacheProfile;
-  promoBarConfigForm!: FormGroup;
+  promoBarConfigForm!: FormGroup<{
+    enabled: FormControl<boolean>;
+    message: FormControl<string>;
+  }>;
   memoryCacheDataFetched: boolean = false;
   submitButtonDisabled: boolean = false;
   directiveSubscriptions = new Subscription();
@@ -428,8 +431,8 @@ export class ReleaseCoordinatorPageComponent implements OnInit {
   ngOnInit(): void {
     this.statusMessage = '';
     this.submitButtonDisabled = true;
-    this.promoBarConfigForm = this.formBuilder.group({
-      enabled: false,
+    this.promoBarConfigForm = this.formBuilder.nonNullable.group({
+      enabled: this.formBuilder.nonNullable.control<boolean>(false),
       message: '',
     });
     this.promoBarConfigForm.valueChanges.subscribe(() => {

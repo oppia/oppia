@@ -105,16 +105,20 @@ const getModuleFromRouteObjectNode = (
  */
 const getPathMatchFromRouteObjectNode = (
   routeObjectNode: ObjectLiteralExpression
-): string | undefined => {
+): Route['pathMatch'] => {
   const pathMatchProperty = routeObjectNode.getProperty('pathMatch');
   if (pathMatchProperty === undefined) {
     return undefined;
   }
-  return pathMatchProperty
+  const pathMatch = pathMatchProperty
     .asKindOrThrow(ts.SyntaxKind.PropertyAssignment)
     .getInitializerOrThrow()
     .asKindOrThrow(ts.SyntaxKind.StringLiteral)
     .getLiteralText();
+  if (pathMatch !== 'full' && pathMatch !== 'prefix') {
+    throw new Error(`Invalid route pathMatch: ${pathMatch}`);
+  }
+  return pathMatch;
 };
 
 /**

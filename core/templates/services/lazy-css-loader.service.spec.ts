@@ -17,7 +17,7 @@
  */
 
 import {RendererFactory2} from '@angular/core';
-import {TestBed} from '@angular/core/testing';
+import {fakeAsync, TestBed, tick} from '@angular/core/testing';
 import {
   KNOWN_CSS,
   LazyCssLoaderService,
@@ -248,6 +248,34 @@ describe('LazyCssLoaderService', () => {
     expect(result).toBe(false);
     expect(appendChildSpy).toHaveBeenCalledTimes(2);
   });
+
+  it('should load Leaflet only once across map components', () => {
+    const appendChildSpy = spyOn(document.head, 'appendChild');
+    expect(lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET)).toBe(true);
+    expect(lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET)).toBe(false);
+    expect(appendChildSpy).toHaveBeenCalledTimes(1);
+    const link = appendChildSpy.calls.first().args[0] as HTMLLinkElement;
+    expect(link.getAttribute('href')).toBe(
+      '/assets/third_party_static/leaflet/leaflet.css'
+    );
+  });
+
+  it('should stop after two Leaflet retries and allow a later request', fakeAsync(() => {
+    const appendChildSpy = spyOn(document.head, 'appendChild');
+    lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET);
+
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      expect(appendChildSpy).toHaveBeenCalledTimes(attempt);
+      const link = appendChildSpy.calls.mostRecent().args[0] as HTMLLinkElement;
+      link.dispatchEvent(new Event('error'));
+      tick(1000);
+    }
+
+    expect(appendChildSpy).toHaveBeenCalledTimes(3);
+    expect(lazyCssLoaderService.hasCssLoaded(KNOWN_CSS.LEAFLET)).toBe(false);
+    expect(lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET)).toBe(true);
+    expect(appendChildSpy).toHaveBeenCalledTimes(4);
+  }));
 
   it('should append stylesheet links to the document head', () => {
     lazyCssLoaderService.loadCss(KNOWN_CSS.GUPPY);

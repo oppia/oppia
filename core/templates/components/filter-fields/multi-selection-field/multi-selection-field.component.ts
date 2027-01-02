@@ -48,7 +48,7 @@ export class MultiSelectionFieldComponent {
   @Input() validationErrorMessage = '';
   @Input() allowLowercaseOnly: boolean = false;
 
-  formCtrl = new FormControl();
+  formCtrl = new FormControl('', {nonNullable: true});
   filteredSelections: Observable<string[] | string[]>;
   readOnlySelections: string[] = [];
 

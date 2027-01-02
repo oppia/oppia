@@ -24,6 +24,7 @@ import {
   OnInit,
 } from '@angular/core';
 import {Subscription} from 'rxjs';
+import {offset} from '@floating-ui/dom';
 import {ShepherdService} from 'angular-shepherd';
 import cloneDeep from 'lodash/cloneDeep';
 import {StateTutorialFirstTimeService} from '../services/state-tutorial-first-time.service';
@@ -272,15 +273,8 @@ export class ExplorationEditorTabComponent implements OnInit, OnDestroy {
     this.shepherdService.defaultStepOptions = {
       scrollTo: false,
       cancelIcon: {enabled: true},
-      popperOptions: {
-        modifiers: [
-          {
-            name: 'offset',
-            options: {
-              offset: [0, 12],
-            },
-          },
-        ],
+      floatingUIOptions: {
+        middleware: [offset(12)],
       },
     };
     this.shepherdService.modal = true;

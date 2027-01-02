@@ -22,7 +22,6 @@ import {
   ActivatedRouteSnapshot,
   Router,
   RouterStateSnapshot,
-  convertToParamMap,
 } from '@angular/router';
 import {Location} from '@angular/common';
 
@@ -63,12 +62,8 @@ class MockPlatformFeatureService {
 const createMockRoute = (explorationId: string): ActivatedRouteSnapshot => {
   const snapshot = new ActivatedRouteSnapshot();
 
-  Object.defineProperty(snapshot, 'paramMap', {
-    get: () => convertToParamMap({exploration_id: explorationId}),
-  });
-
   snapshot.params = {exploration_id: explorationId};
-  snapshot.queryParams = {v: '1'};
+  snapshot.queryParams = {};
 
   return snapshot;
 };
@@ -118,10 +113,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
       createFeatureStatus(false)
     );
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'exp123'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('exp123');
 
     const routerSpy = spyOn(router, 'navigateByUrl');
 
@@ -145,6 +137,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
     );
 
     const route = createMockRoute('exp123');
+    route.queryParams = {v: '1'};
 
     const navigateByUrlSpy = spyOn(router, 'navigateByUrl').and.callThrough();
 
@@ -168,6 +161,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
     );
 
     const route = createMockRoute('exp123');
+    route.queryParams = {v: '1'};
     const routerNavigateSpy = spyOn(router, 'navigate');
 
     guard
@@ -190,10 +184,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
 
     const navigateSpy = spyOn(router, 'navigate').and.callThrough();
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'exp123'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('exp123');
 
     const state = createMockState('/embed/explore/exp123');
 
@@ -215,10 +206,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
 
     const navigateSpy = spyOn(router, 'navigate').and.callThrough();
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'exp123'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('exp123');
 
     const state = createMockState('/explore/exp123');
 
@@ -239,10 +227,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
 
     const navigateSpy = spyOn(router, 'navigate').and.callThrough();
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'learning!&url'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('learning!&url');
 
     const state = createMockState('/explore/learning!&url');
 
@@ -265,10 +250,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
 
     const navigateSpy = spyOn(router, 'navigate').and.callThrough();
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'learning!&url'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('learning!&url');
 
     const state = createMockState('/embed/explore/learning!&url');
 
@@ -286,10 +268,7 @@ describe('ExplorationPlayerPageAuthGuard', () => {
   it('should reject if router.navigate fails for invalid exploration ID', done => {
     spyOn(router, 'navigate').and.returnValue(Promise.reject('nav error'));
 
-    const route = {
-      paramMap: convertToParamMap({exploration_id: 'learning!&url'}),
-      queryParams: {},
-    } as ActivatedRouteSnapshot;
+    const route = createMockRoute('learning!&url');
 
     const state = createMockState('/explore/learning!&url');
 

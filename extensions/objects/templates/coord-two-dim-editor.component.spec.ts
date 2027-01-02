@@ -16,6 +16,10 @@
  * @fileoverview Unit tests for coord two dim editor.
  */
 
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {icon, LatLng, LeafletMouseEvent, tileLayer} from 'leaflet';
@@ -33,6 +37,7 @@ describe('CoordTwoDimEditorComponent', () => {
   }));
 
   beforeEach(() => {
+    spyOn(TestBed.inject(LazyCssLoaderService), 'loadCss');
     fixture = TestBed.createComponent(CoordTwoDimEditorComponent);
     component = fixture.componentInstance;
   });
@@ -41,6 +46,10 @@ describe('CoordTwoDimEditorComponent', () => {
     expect(component).toBeDefined();
 
     component.ngOnInit();
+
+    expect(
+      TestBed.inject(LazyCssLoaderService).loadCss
+    ).toHaveBeenCalledOnceWith(KNOWN_CSS.LEAFLET);
 
     expect(component.value).toEqual([0, 0]);
   });

@@ -29,7 +29,6 @@ import {
   ImageUploaderData,
   ImageUploaderParameters,
 } from 'components/forms/custom-forms-directives/image-uploader.component';
-import './create-new-topic-modal.component.css';
 
 @Component({
   selector: 'oppia-create-new-topic-modal',

@@ -339,6 +339,7 @@ describe('Story Editor Component having three story nodes', () => {
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     const event2: CdkDragDrop<StoryNode[]> = {
       previousIndex: 1,
@@ -352,6 +353,7 @@ describe('Story Editor Component having three story nodes', () => {
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
     const event3: CdkDragDrop<StoryNode[]> = {
       previousIndex: 0,
@@ -365,6 +367,7 @@ describe('Story Editor Component having three story nodes', () => {
       isPointerOverContainer: false,
       distance: {x: 0, y: 0},
       dropPoint: {x: 0, y: 0},
+      event: new MouseEvent('mouseup'),
     };
 
     expect(component.publishedChaptersDropErrorIsShown).toEqual(false);
