@@ -3,7 +3,9 @@
   "private": true,
   "version": "1.0.0",
   "scripts": {
-    "test": "playwright test"
+    "test": "playwright test",
+    "pretest:reporters": "node -e \"require('node:fs').rmSync('test-results/reporter-build', {recursive: true, force: true})\"",
+    "test:reporters": "tsc --strict --target ES2019 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --types node --rootDir . --outDir test-results/reporter-build reporters/*.test.ts && node --test test-results/reporter-build/reporters/*.test.js"
   },
   "devDependencies": {
     "@playwright/test": "^1.53.0",

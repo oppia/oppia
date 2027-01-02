@@ -51,9 +51,20 @@ runs:
           fi
           echo "Port ${port} successfully freed."
         done
+    - name: Prepare screenshot diagnostics
+      id: prepare-screenshot-diagnostics
+      if: ${{ inputs.modified-suite-name-for-uploads != '' && inputs.update-snapshots != 'true' }}
+      continue-on-error: true
+      shell: bash
+      run: |
+        manifest_dir="$(mktemp -d "$RUNNER_TEMP/playwright-screenshot-diagnostics.XXXXXX")"
+        printf 'manifest_path=%s\n' "$manifest_dir/diagnostics.json" >> "$GITHUB_OUTPUT"
+
     - name: Run ${{ inputs.viewport-type == 'mobile' && 'Mobile' || 'Desktop' }} Acceptance Test ${{ inputs.test-suite }}
       id: run-acceptance-test
       shell: bash
+      env:
+        PLAYWRIGHT_SCREENSHOT_DIAGNOSTICS_PATH: ${{ steps.prepare-screenshot-diagnostics.outputs.manifest_path }}
       # We use xvfb-run to create a virtual screen to run tests without headless mode.
       # Numbers in 1920x1080x24 represent screen width, height and color depth respectively.
       #
@@ -149,6 +160,7 @@ runs:
         retention-days: 3
 
     - name: Upload Playwright test results
+      id: upload-playwright-results
       if: ${{ !cancelled() && steps.run-acceptance-test.outcome == 'failure' && inputs.modified-suite-name-for-uploads != '' }}
       uses: actions/upload-artifact@v4
       with:
@@ -156,3 +168,14 @@ runs:
         path: /home/runner/work/oppia/oppia_full_stack_test_playwright_results/
         if-no-files-found: warn
         retention-days: 3
+
+    - name: Generate screenshot mismatch summary
+      if: ${{ !cancelled() && steps.run-acceptance-test.outcome == 'failure' && steps.prepare-screenshot-diagnostics.outputs.manifest_path != '' }}
+      continue-on-error: true
+      shell: bash
+      env:
+        PLAYWRIGHT_SCREENSHOT_DIAGNOSTICS_PATH: ${{ steps.prepare-screenshot-diagnostics.outputs.manifest_path }}
+        PLAYWRIGHT_RESULTS_ARTIFACT_URL: ${{ steps.upload-playwright-results.outputs.artifact-url }}
+        SCREENSHOT_DIAGNOSTICS_SUITE: ${{ inputs.test-suite }}
+        SCREENSHOT_DIAGNOSTICS_VIEWPORT: ${{ inputs.viewport-type }}
+      run: python -m scripts.generate_playwright_screenshot_summary
