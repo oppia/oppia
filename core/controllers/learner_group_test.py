@@ -1107,8 +1107,8 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
         payload = {
             'learner_username': self.NEW_USER_USERNAME,
-            'is_invitation_accepted': 'true',
-            'progress_sharing_permission': 'true',
+            'is_invitation_accepted': True,
+            'progress_sharing_permission': True,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1123,14 +1123,47 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
         )
         self.assertEqual(response['invited_learner_usernames'], [])
 
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
+        self.assertEqual(response['progress_sharing_permission'], True)
+
+    def test_invitation_accepted_without_sharing_progress(self) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        payload = {
+            'learner_username': self.NEW_USER_USERNAME,
+            'is_invitation_accepted': True,
+            'progress_sharing_permission': False,
+        }
+        response = self.put_json(
+            '/learner_group_learner_invitation_handler/%s'
+            % (self.learner_group_id),
+            payload,
+            csrf_token=csrf_token,
+        )
+
+        self.assertEqual(
+            response['learner_usernames'], [self.NEW_USER_USERNAME]
+        )
+        self.assertEqual(response['invited_learner_usernames'], [])
+
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
+        self.assertEqual(response['progress_sharing_permission'], False)
+
     def test_cannot_invite_learner_with_invalid_learner_username(self) -> None:
         self.login(self.NEW_USER_EMAIL)
         csrf_token = self.get_new_csrf_token()
 
         payload = {
             'learner_username': 'Invalid_user_name',
-            'is_invitation_accepted': 'true',
-            'progress_sharing_permission': 'true',
+            'is_invitation_accepted': True,
+            'progress_sharing_permission': True,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1151,8 +1184,8 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
 
         payload = {
             'learner_username': self.NEW_USER_USERNAME,
-            'is_invitation_accepted': 'false',
-            'progress_sharing_permission': 'false',
+            'is_invitation_accepted': False,
+            'progress_sharing_permission': False,
         }
         response = self.put_json(
             '/learner_group_learner_invitation_handler/%s'
@@ -1164,6 +1197,34 @@ class LearnerGroupLearnerInvitationHandlerTests(test_utils.GenericTestBase):
         self.assertEqual(response['id'], self.learner_group_id)
         self.assertEqual(response['learner_usernames'], [])
         self.assertEqual(response['invited_learner_usernames'], [])
+
+    def test_cannot_respond_to_invitation_with_non_bool_values(self) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        payload = {
+            'learner_username': self.NEW_USER_USERNAME,
+            'is_invitation_accepted': 'true',
+            'progress_sharing_permission': 'true',
+        }
+        response = self.put_json(
+            '/learner_group_learner_invitation_handler/%s'
+            % (self.learner_group_id),
+            payload,
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+
+        self.assertIn(
+            'Schema validation for \'is_invitation_accepted\' failed: '
+            'Expected bool, received true',
+            response['error'],
+        )
+        self.assertIn(
+            'Schema validation for \'progress_sharing_permission\' failed: '
+            'Expected bool, received true',
+            response['error'],
+        )
 
 
 class LearnerGroupLearnersInfoHandlerTests(test_utils.GenericTestBase):
@@ -1734,7 +1795,7 @@ class LearnerGroupProgressSharingPermissionHandlerTests(
             self.learner_group_id, self.learner_id, False
         )
 
-        payload = {'progress_sharing_permission': 'true'}
+        payload = {'progress_sharing_permission': True}
         response = self.put_json(
             '/learner_group_progress_sharing_permission_handler/%s'
             % (self.learner_group_id),
@@ -1743,5 +1804,61 @@ class LearnerGroupProgressSharingPermissionHandlerTests(
         )
 
         self.assertEqual(response['progress_sharing_permission'], True)
+
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
+        self.assertEqual(response['progress_sharing_permission'], True)
+
+        self.logout()
+
+    def test_turn_off_progress_sharing_permission(self) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        learner_group_services.add_learner_to_learner_group(
+            self.learner_group_id, self.learner_id, True
+        )
+
+        response = self.put_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id),
+            {'progress_sharing_permission': False},
+            csrf_token=csrf_token,
+        )
+        self.assertEqual(response['progress_sharing_permission'], False)
+
+        response = self.get_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id)
+        )
+        self.assertEqual(response['progress_sharing_permission'], False)
+
+        self.logout()
+
+    def test_cannot_update_progress_sharing_permission_with_non_bool_value(
+        self,
+    ) -> None:
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        learner_group_services.add_learner_to_learner_group(
+            self.learner_group_id, self.learner_id, False
+        )
+
+        response = self.put_json(
+            '/learner_group_progress_sharing_permission_handler/%s'
+            % (self.learner_group_id),
+            {'progress_sharing_permission': 'true'},
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+
+        self.assertIn(
+            'Schema validation for \'progress_sharing_permission\' failed: '
+            'Expected bool, received true',
+            response['error'],
+        )
 
         self.logout()
