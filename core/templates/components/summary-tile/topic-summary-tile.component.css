@@ -35,6 +35,12 @@
   z-index: 100;
 }
 
+/* The link wraps block-level content, so it must be a block itself for its
+   focus outline to be drawn around the whole tile. */
+.topic-card a {
+  display: block;
+}
+
 .topic-card a:hover {
   text-decoration: none;
 }
