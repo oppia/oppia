@@ -36,6 +36,7 @@
   flex: 1;
   flex-direction: column;
   justify-content: center;
+  min-width: 0;
   text-align: center;
 }
 
@@ -44,7 +45,11 @@
   font-family: Roboto, sans-serif;
   font-size: 13px;
   font-weight: 500;
+  line-height: 1.5;
   margin-bottom: 6px;
+  /* Reserve two lines while the selected language and fonts load. */
+  min-height: 3em;
+  overflow-wrap: anywhere;
   text-transform: capitalize;
 }
 
@@ -85,7 +90,9 @@
   font-family: Roboto, sans-serif;
   font-size: 16px;
   font-weight: 500;
+  line-height: 24px;
   margin-bottom: -2px;
+  min-height: 47px;
   padding: 10px 4px;
   transition: all 0.2s ease-in-out;
 }
@@ -125,7 +132,9 @@
   color: #475467;
   font-size: 13px;
   font-weight: 600;
+  line-height: 1.5;
   margin-bottom: 6px;
+  min-height: 1.5em;
 }
 
 .filter-select,
@@ -529,6 +538,12 @@
 
 /* Responsive adjustments */
 @media (max-width: 768px) {
+  .stats-tab-btn {
+    flex: 1;
+    min-height: 71px;
+    min-width: 0;
+  }
+
   .breakdown-status-counts {
     flex-direction: column;
   }
@@ -538,8 +553,9 @@
   }
 
   .oppia-stats-kpi-card {
-    flex-wrap: wrap;
+    display: grid;
     gap: 16px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .stat-divider {
