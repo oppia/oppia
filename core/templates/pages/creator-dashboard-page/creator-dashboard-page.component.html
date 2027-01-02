@@ -423,7 +423,8 @@
         <span class="oppia-subscription-card-summary">
           <div class="oppia-subscription-name-container">
             <strong class="e2e-test-subscription-name"
-                    ngbPopover="showUsernamePopover(subscriber.username)">
+                    [ngbPopover]="subscriber.username"
+                    [triggers]="showUsernamePopover(subscriber.username)">
               {{ truncate(subscriber.username, 10) }}
             </strong>
           </div>
