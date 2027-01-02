@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from core.domain import question_domain
+from core.domain import question_domain, question_fetchers
 from core.jobs import job_utils
 from core.jobs.decorators import validation_decorators
 from core.jobs.transforms.validation import base_validation
@@ -62,6 +62,37 @@ class ValidateQuestionSnapshotMetadataModel(
             changes made by commit commands of the model.
         """
         return question_domain.QuestionChange
+
+
+@validation_decorators.AuditsExisting(
+    question_models.QuestionSnapshotMetadataModel
+)
+class ValidateQuestionSnapshotMetadataModelDomainObjectsInstances(
+    base_validation.ValidateModelDomainObjectInstances[
+        question_models.QuestionSnapshotMetadataModel
+    ]
+):
+    """Provides the domain object for validating question snapshot metadata
+    models.
+    """
+
+    def _get_model_domain_object_instance(
+        self,
+        snapshot_metadata_model: question_models.QuestionSnapshotMetadataModel,
+    ) -> question_domain.QuestionSnapshotMetadata:
+        """Returns a question snapshot metadata domain object created from the
+        model.
+
+        Args:
+            snapshot_metadata_model: datastore_services.Model. Entity to
+                validate.
+
+        Returns:
+            QuestionSnapshotMetadata. A domain object to validate.
+        """
+        return question_fetchers.get_question_snapshot_metadata_from_model(
+            snapshot_metadata_model
+        )
 
 
 @validation_decorators.RelationshipsOf(question_models.QuestionSkillLinkModel)

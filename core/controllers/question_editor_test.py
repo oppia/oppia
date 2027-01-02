@@ -1068,3 +1068,27 @@ class EditableQuestionDataHandlerTest(BaseQuestionEditorControllerTests):
             'Cannot create a new fully specified question',
         )
         self.logout()
+
+    def test_put_with_reverting_question_returns_400(self) -> None:
+        payload = {
+            'change_list': [
+                {'cmd': feconf.CMD_REVERT_COMMIT, 'version_number': 1}
+            ],
+            'commit_message': 'revert question',
+            'version': 1,
+        }
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        response_json = self.put_json(
+            '%s/%s'
+            % (feconf.QUESTION_EDITOR_DATA_URL_PREFIX, self.question_id),
+            payload,
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+
+        self.assertEqual(response_json['error'], 'Cannot revert a question')
+        question = question_services.get_question_by_id(self.question_id)
+        self.assertEqual(question.version, 1)
+        self.logout()

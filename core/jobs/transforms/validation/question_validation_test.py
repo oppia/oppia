@@ -231,6 +231,87 @@ class ValidateQuestionSnapshotMetadataModelTests(
         )
 
 
+class ValidateQuestionSnapshotMetadataModelDomainObjectsInstancesTests(
+    job_test_utils.PipelinedTestBase
+):
+    def test_process_with_valid_model_reports_no_errors(self) -> None:
+        model = question_models.QuestionSnapshotMetadataModel(
+            id='question1234-1',
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+            committer_id='uid_%s' % ('a' * 32),
+            commit_type='create',
+            commit_cmds=[{'cmd': 'create_new'}],
+        )
+
+        output = (
+            self.pipeline
+            | beam.Create([model])
+            | beam.ParDo(
+                question_validation.ValidateQuestionSnapshotMetadataModelDomainObjectsInstances()
+            )
+        )
+
+        self.assert_pcoll_equal(output, [])
+
+    def test_process_with_invalid_committer_id_reports_an_error(self) -> None:
+        model = question_models.QuestionSnapshotMetadataModel(
+            id='question1234-1',
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+            committer_id='invalid_id',
+            commit_type='create',
+            commit_cmds=[{'cmd': 'create_new'}],
+        )
+
+        output = (
+            self.pipeline
+            | beam.Create([model])
+            | beam.ParDo(
+                question_validation.ValidateQuestionSnapshotMetadataModelDomainObjectsInstances()
+            )
+        )
+
+        self.assert_pcoll_equal(
+            output,
+            [
+                base_validation_errors.ModelDomainObjectValidateError(
+                    model,
+                    'Expected committer_id to be a valid user ID, received '
+                    'invalid_id',
+                )
+            ],
+        )
+
+    def test_process_with_non_numeric_version_reports_an_error(self) -> None:
+        model = question_models.QuestionSnapshotMetadataModel(
+            id='question1234-abc',
+            created_on=self.YEAR_AGO,
+            last_updated=self.NOW,
+            committer_id='uid_%s' % ('a' * 32),
+            commit_type='create',
+            commit_cmds=[{'cmd': 'create_new'}],
+        )
+
+        output = (
+            self.pipeline
+            | beam.Create([model])
+            | beam.ParDo(
+                question_validation.ValidateQuestionSnapshotMetadataModelDomainObjectsInstances()
+            )
+        )
+
+        self.assert_pcoll_equal(
+            output,
+            [
+                base_validation_errors.ModelDomainObjectValidateError(
+                    model,
+                    'invalid literal for int() with base 10: \'abc\'',
+                )
+            ],
+        )
+
+
 class RelationshipsOfTests(test_utils.TestBase):
     def test_question_skill_link_model_relationships(self) -> None:
         self.assertItemsEqual(

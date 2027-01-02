@@ -153,6 +153,35 @@ def get_question_from_model(
     )
 
 
+def get_question_snapshot_metadata_from_model(
+    snapshot_metadata_model: question_models.QuestionSnapshotMetadataModel,
+) -> question_domain.QuestionSnapshotMetadata:
+    """Returns a domain object representing the given question snapshot
+    metadata model.
+
+    Args:
+        snapshot_metadata_model: QuestionSnapshotMetadataModel. The snapshot
+            metadata model loaded from the datastore.
+
+    Returns:
+        QuestionSnapshotMetadata. The domain object representing the question
+        snapshot metadata model.
+    """
+    return question_domain.QuestionSnapshotMetadata(
+        snapshot_metadata_model.get_unversioned_instance_id(),
+        int(snapshot_metadata_model.get_version_string()),
+        snapshot_metadata_model.committer_id,
+        snapshot_metadata_model.commit_type,
+        snapshot_metadata_model.commit_message,
+        snapshot_metadata_model.commit_cmds,
+        snapshot_metadata_model.commit_cmds_user_ids,
+        snapshot_metadata_model.content_user_ids,
+        snapshot_metadata_model.created_on,
+        snapshot_metadata_model.last_updated,
+        snapshot_metadata_model.deleted,
+    )
+
+
 def migrate_state_schema(
     versioned_question_state: question_domain.VersionedQuestionStateDict,
 ) -> Optional[int]:
