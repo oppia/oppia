@@ -22,10 +22,11 @@ import pathlib
 import types
 from unittest import mock
 
-from core import feconf, utils
+from core import feature_flag_list, feconf, utils
 from core.constants import constants
 from core.domain import (
     classroom_config_services,
+    email_layout,
     email_manager,
     email_services,
     exp_domain,
@@ -1893,7 +1894,7 @@ class GeneralFeedbackEmailManagerUnitTests(test_utils.EmailTestBase):
     ) -> str:
         """Asserts that a feedback notification email was sent."""
         expected_kwargs = (
-            {'recipient_email': recipient_email}
+            {'recipient_email': recipient_email, 'apply_layout': False}
             if recipient_email is not None
             else {}
         )
@@ -9766,6 +9767,499 @@ class EmailRetryQueueTests(test_utils.EmailTestBase):
 
         models_after = len(email_models.SentEmailModel.query().fetch())
         self.assertEqual(models_before, models_after)
+
+
+class BrandedEmailLayoutTests(test_utils.EmailTestBase):
+    """Tests that emails are sent in the branded layout when the branded email
+    layout feature flag is enabled.
+    """
+
+    PLATFORM_PARAMETERS: Final[
+        List[
+            Tuple[
+                param_list.ParamName,
+                platform_parameter_domain.PlatformDataTypes,
+            ]
+        ]
+    ] = [
+        (param_list.ParamName.EMAIL_FOOTER, EMAIL_FOOTER),
+        (param_list.ParamName.EMAIL_SENDER_NAME, 'Site Admin'),
+        (param_list.ParamName.ADMIN_EMAIL_ADDRESS, 'testadmin@example.com'),
+        (param_list.ParamName.SYSTEM_EMAIL_ADDRESS, 'system@example.com'),
+        (param_list.ParamName.NOREPLY_EMAIL_ADDRESS, 'noreply@example.com'),
+        (param_list.ParamName.OPPIA_SITE_URL_FOR_EMAILS, DEV_OPPIA_SITE_URL),
+        (param_list.ParamName.SIGNUP_EMAIL_SUBJECT_CONTENT, 'Welcome!'),
+        (param_list.ParamName.SIGNUP_EMAIL_BODY_CONTENT, 'Signup email body.'),
+        (
+            param_list.ParamName.CONTRIBUTOR_DASHBOARD_REVIEWER_EMAILS_IS_ENABLED,
+            True,
+        ),
+        (
+            param_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_SUGGESTIONS_NEEDING_REVIEW,
+            True,
+        ),
+        (
+            param_list.ParamName.ENABLE_ADMIN_NOTIFICATIONS_FOR_REVIEWER_SHORTAGE,
+            True,
+        ),
+    ]
+
+    def setUp(self) -> None:
+        super().setUp()
+
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+
+        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
+
+        self.signup(self.MODERATOR_EMAIL, self.MODERATOR_USERNAME)
+        self.moderator_id = self.get_user_id_from_email(self.MODERATOR_EMAIL)
+        self.set_moderators([self.MODERATOR_USERNAME])
+
+    def _assert_branded_email_is_sent(self, recipient_email: str) -> None:
+        """Asserts that one email was sent to the given address, in the branded
+        layout and with the email footer exactly once.
+        """
+        messages = self._get_sent_email_messages(recipient_email)
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0].html.startswith('<!DOCTYPE html>'))
+        self.assertEqual(messages[0].html.count('Preferences</a> page.'), 1)
+        self.assertEqual(messages[0].body.count('Preferences page.'), 1)
+
+    def _assert_email_is_sent_without_branded_layout(
+        self, recipient_email: str
+    ) -> None:
+        """Asserts that one email was sent to the given address and that it is
+        not in the branded layout.
+        """
+        messages = self._get_sent_email_messages(recipient_email)
+        self.assertEqual(len(messages), 1)
+        self.assertNotIn('<!DOCTYPE html>', messages[0].html)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_moderator_action_email_is_sent_in_branded_layout(self) -> None:
+        email_manager.send_moderator_action_email(
+            self.moderator_id,
+            self.new_user_id,
+            'unpublish_exploration',
+            'Title',
+            'Dummy email body.<br>',
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_role_notification_email_is_sent_in_branded_layout(self) -> None:
+        email_manager.send_role_notification_email(
+            self.editor_id,
+            self.new_user_id,
+            rights_domain.ROLE_EDITOR,
+            'A',
+            'Title',
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_subscription_email_is_sent_in_branded_layout(self) -> None:
+        subscription_services.subscribe_to_creator(
+            self.new_user_id, self.editor_id
+        )
+
+        email_manager.send_emails_to_subscribers(self.editor_id, 'A', 'Title')
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_feedback_message_email_is_sent_in_branded_layout(self) -> None:
+        feedback_messages: Dict[str, email_manager.FeedbackMessagesDict] = {
+            'A': {'title': 'Title', 'messages': ['Message 1.1']}
+        }
+
+        email_manager.send_feedback_message_email(
+            self.new_user_id, feedback_messages
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_suggestion_email_is_sent_in_branded_layout(self) -> None:
+        email_manager.send_suggestion_email(
+            'Title', 'A', self.editor_id, [self.new_user_id]
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_instant_feedback_message_email_is_sent_in_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_instant_feedback_message_email(
+            self.new_user_id,
+            self.editor_id,
+            'editor message',
+            'New Oppia message in "a subject"',
+            'Title',
+            'A',
+            'a subject',
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_onboard_new_reviewers_email_is_sent_in_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_mail_to_onboard_new_reviewers(
+            self.new_user_id, 'Algebra'
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_notify_users_to_review_email_is_sent_in_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_mail_to_notify_users_to_review(
+            self.new_user_id, 'Algebra'
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_contributor_dashboard_reviewers_email_is_sent_in_branded_layout(
+        self,
+    ) -> None:
+        suggestion_email_info = (
+            suggestion_registry.ReviewableSuggestionEmailInfo(
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+                'en',
+                'Question text',
+                utils.get_current_utc_datetime(),
+            )
+        )
+
+        email_manager.send_mail_to_notify_contributor_dashboard_reviewers(
+            [self.new_user_id], [[suggestion_email_info]]
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_new_contributor_dashboard_role_email_is_sent_in_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_email_to_new_cd_user(
+            self.new_user_id,
+            constants.CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION,
+        )
+
+        self._assert_branded_email_is_sent(self.NEW_USER_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_account_deleted_email_is_sent_in_branded_layout_without_footer(
+        self,
+    ) -> None:
+        email_manager.send_account_deleted_email(
+            self.new_user_id, self.NEW_USER_EMAIL
+        )
+
+        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(
+            messages[0].html,
+            email_layout.wrap_in_branded_layout(
+                'Account deleted',
+                'Hi %s,<br><br>'
+                'Your account was successfully deleted.<br><br>'
+                '- The Oppia Team' % self.NEW_USER_EMAIL,
+                '',
+                DEV_OPPIA_SITE_URL,
+            ),
+        )
+        self.assertEqual(
+            messages[0].body,
+            'Hi %s,\n\n'
+            'Your account was successfully deleted.\n\n'
+            '- The Oppia Team' % self.NEW_USER_EMAIL,
+        )
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_flag_exploration_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_flag_exploration_email(
+            'Title', 'A', self.new_user_id, 'AD'
+        )
+
+        messages = self._get_sent_email_messages(self.MODERATOR_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertTrue(messages[0].html.startswith('Hello Moderator,<br>'))
+        self.assertTrue(messages[0].html.endswith(EMAIL_FOOTER))
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_suggestions_waiting_too_long_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        suggestion_email_info = (
+            suggestion_registry.ReviewableSuggestionEmailInfo(
+                feconf.SUGGESTION_TYPE_ADD_QUESTION,
+                'en',
+                'Question text',
+                utils.get_current_utc_datetime(),
+            )
+        )
+
+        email_manager.send_mail_to_notify_admins_suggestions_waiting_long(
+            [self.moderator_id], [], [], [suggestion_email_info]
+        )
+
+        self._assert_email_is_sent_without_branded_layout(self.MODERATOR_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_reviewers_needed_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_mail_to_notify_admins_that_reviewers_are_needed(
+            [self.moderator_id],
+            [],
+            [],
+            {feconf.SUGGESTION_TYPE_ADD_QUESTION: set()},
+        )
+
+        self._assert_email_is_sent_without_branded_layout(self.MODERATOR_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_chapter_reminder_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        story_timeliness = story_domain.StoryPublicationTimeliness(
+            'story_1', 'Story', 'Topic', ['Chapter 1'], []
+        )
+
+        email_manager.send_reminder_mail_to_notify_curriculum_admins(
+            [self.moderator_id], [story_timeliness]
+        )
+
+        self._assert_email_is_sent_without_branded_layout(self.MODERATOR_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_unpublished_story_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_mail_to_notify_curriculum_admins_about_temporarily_unpublished_story(
+            [self.moderator_id], 'story_1', 'Story', 'Topic', 'editor'
+        )
+
+        self._assert_email_is_sent_without_branded_layout(self.MODERATOR_EMAIL)
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_voiceover_admins_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_emails_to_voiceover_admins(
+            '10-10-2025',
+            '10:00 AM',
+            'A',
+            'Title',
+            10,
+            10,
+            0,
+            ['English'],
+            'editor',
+        )
+
+        self._assert_email_is_sent_without_branded_layout(
+            email_manager.VOICEOVER_ADMIN_GOOGLE_GROUP
+        )
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_voiceover_tech_leads_email_is_sent_without_branded_layout(
+        self,
+    ) -> None:
+        email_manager.send_emails_to_voiceover_tech_leads(
+            'A', 'Title', '10-10-2025', '10:00 AM', ['English'], []
+        )
+
+        self._assert_email_is_sent_without_branded_layout(
+            email_manager.VOICEOVER_TECH_LEADS_GOOGLE_GROUP
+        )
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_post_signup_email_has_layout_in_html_and_footer_in_plaintext(
+        self,
+    ) -> None:
+        email_manager.send_post_signup_email(self.new_user_id)
+
+        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(
+            messages[0].html,
+            email_layout.wrap_in_branded_layout(
+                'Welcome!',
+                'Hi newuser,<br><br>Signup email body.',
+                EMAIL_FOOTER,
+                DEV_OPPIA_SITE_URL,
+            ),
+        )
+        self.assertEqual(
+            messages[0].body,
+            'Hi newuser,\n\nSignup email body.\n\n'
+            'You can change your email preferences via the Preferences page.',
+        )
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_sent_email_model_stores_body_without_layout_and_footer(
+        self,
+    ) -> None:
+        email_manager.send_post_signup_email(self.new_user_id)
+
+        sent_email_models: Sequence[email_models.SentEmailModel] = (
+            email_models.SentEmailModel.get_all().fetch()
+        )
+        self.assertEqual(len(sent_email_models), 1)
+        self.assertEqual(
+            sent_email_models[0].html_body,
+            'Hi newuser,<br><br>Signup email body.',
+        )
+
+    @test_utils.set_platform_parameters(PLATFORM_PARAMETERS)
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_failed_email_enqueues_retry_task_with_layout(self) -> None:
+        def mock_send_mail(*_args: str, **_kwargs: str) -> None:
+            raise Exception('Simulated email failure')
+
+        enqueued_payloads = []
+
+        def mock_enqueue_task(
+            _url: str, payload: Dict[str, str], _delay: int
+        ) -> None:
+            enqueued_payloads.append(payload)
+
+        send_mail_swap = self.swap(email_services, 'send_mail', mock_send_mail)
+        enqueue_task_swap = self.swap(
+            taskqueue_services, 'enqueue_task', mock_enqueue_task
+        )
+
+        with send_mail_swap, enqueue_task_swap:
+            email_manager.send_post_signup_email(self.new_user_id)
+
+        self.assertEqual(len(enqueued_payloads), 1)
+        self.assertEqual(
+            enqueued_payloads[0]['html_body'],
+            email_layout.wrap_in_branded_layout(
+                'Welcome!',
+                'Hi newuser,<br><br>Signup email body.',
+                EMAIL_FOOTER,
+                DEV_OPPIA_SITE_URL,
+            ),
+        )
+        self.assertEqual(
+            enqueued_payloads[0]['text_body'],
+            'Hi newuser,\n\nSignup email body.\n\n'
+            'You can change your email preferences via the Preferences page.',
+        )
+
+    @test_utils.set_platform_parameters(
+        PLATFORM_PARAMETERS
+        + [(param_list.ParamName.EMAIL_FOOTER, 'First line.<br>Second line.')]
+    )
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_plaintext_email_keeps_line_breaks_in_footer(self) -> None:
+        email_manager.send_post_signup_email(self.new_user_id)
+
+        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(
+            messages[0].body,
+            'Hi newuser,\n\nSignup email body.\n\nFirst line.\nSecond line.',
+        )
+
+    @test_utils.set_platform_parameters(
+        PLATFORM_PARAMETERS
+        + [(param_list.ParamName.EMAIL_FOOTER, '<script>alert(1)</script>')]
+    )
+    @test_utils.enable_feature_flags(
+        [feature_flag_list.FeatureNames.ENABLE_BRANDED_EMAIL_LAYOUT]
+    )
+    def test_email_is_not_sent_when_footer_contains_disallowed_html(
+        self,
+    ) -> None:
+        with self.capture_logging(min_level=logging.ERROR) as logs:
+            email_manager.send_post_signup_email(self.new_user_id)
+
+        self.assertEqual(len(logs), 1)
+        self.assertIn(
+            'Original email HTML footer does not match cleaned HTML footer:',
+            logs[0],
+        )
+        messages = self._get_sent_email_messages(self.NEW_USER_EMAIL)
+        self.assertEqual(len(messages), 0)
 
 
 class EmailManagerCoverageTests(test_utils.EmailTestBase):
