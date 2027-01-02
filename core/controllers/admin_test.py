@@ -60,6 +60,8 @@ from core.platform import models
 from core.platform.auth import firebase_auth_services
 from core.tests import test_utils
 
+from typing import List
+
 MYPY = False
 if MYPY:  # pragma: no cover
     from mypy_imports import (
@@ -99,7 +101,102 @@ class ParamName(enum.Enum):
     TEST_PARAMETER_1 = 'test_param_1'
 
 
-class AdminIntegrationTest(test_utils.GenericTestBase):
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any admin behaviour. The
+    handlers only need the user to exist with a username and an up-to-date
+    terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+def _add_user_role(username: str, user_role: str) -> None:
+    """Assigns a role to the given user directly, bypassing the admin handler.
+
+    Args:
+        username: str. The username of the user.
+        user_role: str. The role to assign.
+    """
+    user_id = user_services.get_user_id_from_username(username)
+    assert user_id is not None
+    user_services.add_user_role(user_id, user_role)
+
+
+class AdminTestsBase(test_utils.GenericTestBase):
+    """Base class for the admin controller tests.
+
+    Users are created directly instead of through the sign-up web flow, and
+    roles are applied through the domain services instead of the admin HTTP
+    handlers, since the handlers are exercised explicitly by the tests that
+    check them. The default super admin is created the same way, as several
+    tests look it up by email.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        self.create_user(self.SUPER_ADMIN_EMAIL, self.SUPER_ADMIN_USERNAME)
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def add_user_role(self, username: str, user_role: str) -> None:
+        """Adds the given role to the user account with the given username.
+
+        Args:
+            username: str. Username of the given user.
+            user_role: str. Role of the given user.
+        """
+        _add_user_role(username, user_role)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+
+class AdminIntegrationTest(AdminTestsBase):
     """Server integration tests for operations on the admin page."""
 
     def setUp(self) -> None:
@@ -117,10 +214,20 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
             None,
             ['test_param_1'],
         )
+        # Handlers resolve platform parameters from the cache, which the
+        # sign-up flow used to populate. Since users are now created directly,
+        # populate the cache here so that requests can resolve the parameters.
+        caching_services.set_multi(
+            caching_services.CACHE_NAMESPACE_PLATFORM_PARAMETER,
+            None,
+            self.original_parameter_registry,
+        )
 
-        self.signup(self.admin_email_address, 'testsuper')
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.admin_email_address, 'testsuper')
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.prod_mode_swap = self.swap(constants, 'DEV_MODE', False)
 
@@ -1432,7 +1539,7 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         ]
     )
     def test_regenerate_topic_related_opportunities_action(self) -> None:
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
@@ -1529,7 +1636,7 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         self.assertLess(old_creation_time, new_creation_time)
 
     def test_rollback_exploration_to_safe_state_action(self) -> None:
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
@@ -2247,12 +2354,14 @@ class AdminIntegrationTest(test_utils.GenericTestBase):
         )
 
 
-class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
+class GenerateDummyExplorationsTest(AdminTestsBase):
     """Test the conditions for generation of dummy explorations."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
 
     def test_generate_count_greater_than_publish_count(self) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
@@ -2483,18 +2592,16 @@ class GenerateDummyExplorationsTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
+class GenerateDummyQuestionSuggestionsTest(AdminTestsBase):
     """Test the conditions for generation of dummy question suggestions."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(
+        self.create_user(
             self.QUESTION_REVIEWER_EMAIL, self.QUESTION_REVIEWER_USERNAME
         )
-        self.signup(
-            self.QUESTION_ADMIN_EMAIL,
-            self.QUESTION_ADMIN_USERNAME,
-            is_super_admin=True,
+        self.create_user(
+            self.QUESTION_ADMIN_EMAIL, self.QUESTION_ADMIN_USERNAME
         )
         self.question_reviewer_id = self.get_user_id_from_email(
             self.QUESTION_REVIEWER_EMAIL
@@ -2602,15 +2709,13 @@ class GenerateDummyQuestionSuggestionsTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class GenerateDummyStoriesTest(test_utils.GenericTestBase):
+class GenerateDummyStoriesTest(AdminTestsBase):
     """Test the conditions for generation of dummy stories."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(
-            self.CURRICULUM_ADMIN_EMAIL,
-            self.CURRICULUM_ADMIN_USERNAME,
-            is_super_admin=True,
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
         )
         self.add_user_role(
             self.CURRICULUM_ADMIN_USERNAME, feconf.ROLE_ID_CURRICULUM_ADMIN
@@ -2679,7 +2784,7 @@ class GenerateDummyStoriesTest(test_utils.GenericTestBase):
     ) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(user_email, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
 
@@ -2712,15 +2817,13 @@ class GenerateDummyStoriesTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class GenerateDummyChaptersTest(test_utils.GenericTestBase):
+class GenerateDummyChaptersTest(AdminTestsBase):
     """Test the conditions for generation of dummy chapters."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(
-            self.CURRICULUM_ADMIN_EMAIL,
-            self.CURRICULUM_ADMIN_USERNAME,
-            is_super_admin=True,
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
         )
         self.add_user_role(
             self.CURRICULUM_ADMIN_USERNAME, feconf.ROLE_ID_CURRICULUM_ADMIN
@@ -2983,7 +3086,7 @@ class GenerateDummyChaptersTest(test_utils.GenericTestBase):
     ) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(user_email, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
 
@@ -3029,13 +3132,15 @@ class GenerateDummyChaptersTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class GenerateDummyTranslationOpportunitiesTest(test_utils.GenericTestBase):
+class GenerateDummyTranslationOpportunitiesTest(AdminTestsBase):
     """Checks the conditions for generation of dummy translation
     opportunities."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.prod_mode_swap = self.swap(constants, 'DEV_MODE', False)
 
     def test_admins_can_generate_dummy_translation_opportunities(self) -> None:
@@ -3288,13 +3393,15 @@ class GenerateDummyTranslationOpportunitiesTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class AdminRoleHandlerTest(test_utils.GenericTestBase):
+class AdminRoleHandlerTest(AdminTestsBase):
     """Checks the user role handling on the admin page."""
 
     def setUp(self) -> None:
         """Complete the signup process for self.CURRICULUM_ADMIN_EMAIL."""
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
 
@@ -3302,7 +3409,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         user_email = 'user1@example.com'
         username = 'user1'
 
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         # Check normal user has expected roles. Viewing by username.
@@ -3421,7 +3528,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         user_email = 'user1@example.com'
         username = 'user1'
 
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         topic_id = topic_fetchers.get_new_topic_id()
         subtopic_1 = topic_domain.Subtopic.create_default_subtopic(
@@ -3498,7 +3605,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         user_email = 'user1@example.com'
         username = 'user1'
 
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
 
@@ -3550,7 +3657,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
     ) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
@@ -3571,7 +3678,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         user_email = 'user1@example.com'
         username = 'user1'
 
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         topic_id = topic_fetchers.get_new_topic_id()
         self.save_new_topic(
             topic_id,
@@ -3634,7 +3741,7 @@ class AdminRoleHandlerTest(test_utils.GenericTestBase):
         )
 
 
-class RegenerateTopicSummariesHandlerTest(test_utils.GenericTestBase):
+class RegenerateTopicSummariesHandlerTest(AdminTestsBase):
     """Tests for RegenerateTopicSummariesHandler."""
 
     def setUp(self) -> None:
@@ -3691,7 +3798,7 @@ class RegenerateTopicSummariesHandlerTest(test_utils.GenericTestBase):
             )
 
 
-class GenerateStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
+class GenerateStudyGuideModelsHandlerTest(AdminTestsBase):
     """Tests for GenerateStudyGuideModelsHandler."""
 
     def setUp(self) -> None:
@@ -3742,7 +3849,7 @@ class GenerateStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
             )
 
 
-class DeleteStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
+class DeleteStudyGuideModelsHandlerTest(AdminTestsBase):
     """Tests for DeleteStudyGuideModelsHandler."""
 
     def setUp(self) -> None:
@@ -3792,7 +3899,7 @@ class DeleteStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
             )
 
 
-class VerifyStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
+class VerifyStudyGuideModelsHandlerTest(AdminTestsBase):
     """Tests for VerifyStudyGuideModelsHandler."""
 
     def setUp(self) -> None:
@@ -3842,7 +3949,7 @@ class VerifyStudyGuideModelsHandlerTest(test_utils.GenericTestBase):
             )
 
 
-class TopicManagerRoleHandlerTest(test_utils.GenericTestBase):
+class TopicManagerRoleHandlerTest(AdminTestsBase):
     """Tests for TopicManagerRoleHandler."""
 
     def setUp(self) -> None:
@@ -3879,7 +3986,7 @@ class TopicManagerRoleHandlerTest(test_utils.GenericTestBase):
         user_email = 'user1@example.com'
         username = 'user1'
 
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         topic_id = topic_fetchers.get_new_topic_id()
         self.save_new_topic(
@@ -3944,7 +4051,7 @@ class TopicManagerRoleHandlerTest(test_utils.GenericTestBase):
     def test_adding_new_topic_manager_to_a_topic(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         topic_id = topic_fetchers.get_new_topic_id()
         self.save_new_topic(
@@ -4033,7 +4140,7 @@ class TopicManagerRoleHandlerTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
+class TranslationCoordinatorRoleHandlerTest(AdminTestsBase):
     """Tests for TranslationCoordinatorRoleHandler."""
 
     def setUp(self) -> None:
@@ -4055,7 +4162,7 @@ class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
     def test_adding_translation_coordinator_role_to_language(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
 
         response_dict = self.get_json(
@@ -4104,7 +4211,7 @@ class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
     def test_assigning_two_languages_to_translation_coordinator(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
 
         response_dict = self.get_json(
@@ -4179,7 +4286,7 @@ class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
     def test_deassigning_language_from_coordinator(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
 
         response_dict = self.get_json(
@@ -4261,7 +4368,7 @@ class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
     def test_removing_translation_coordinator_role(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
 
         response_dict = self.get_json(
@@ -4330,7 +4437,7 @@ class TranslationCoordinatorRoleHandlerTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class BannedUsersHandlerTest(test_utils.GenericTestBase):
+class BannedUsersHandlerTest(AdminTestsBase):
     """Tests for BannedUsersHandler."""
 
     def setUp(self) -> None:
@@ -4340,7 +4447,7 @@ class BannedUsersHandlerTest(test_utils.GenericTestBase):
     def test_mark_a_user_ban(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
         response_dict = self.get_json(
@@ -4383,7 +4490,7 @@ class BannedUsersHandlerTest(test_utils.GenericTestBase):
     def test_banning_topic_manager_should_remove_user_from_topics(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         topic_id = topic_fetchers.get_new_topic_id()
         self.save_new_topic(
@@ -4460,7 +4567,7 @@ class BannedUsersHandlerTest(test_utils.GenericTestBase):
     def test_unmark_a_banned_user(self) -> None:
         user_email = 'user1@example.com'
         username = 'user1'
-        self.signup(user_email, username)
+        self.create_user(user_email, username)
 
         self.login(self.SUPER_ADMIN_EMAIL, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
@@ -4509,7 +4616,7 @@ class BannedUsersHandlerTest(test_utils.GenericTestBase):
         )
 
 
-class DataExtractionQueryHandlerTests(test_utils.GenericTestBase):
+class DataExtractionQueryHandlerTests(AdminTestsBase):
     """Tests for data extraction handler."""
 
     EXP_ID = 'exp'
@@ -4517,8 +4624,10 @@ class DataExtractionQueryHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         """Complete the signup process for self.CURRICULUM_ADMIN_EMAIL."""
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.exploration = self.save_new_valid_exploration(
             self.EXP_ID, self.editor_id, end_state_name='End'
@@ -4696,12 +4805,14 @@ class DataExtractionQueryHandlerTests(test_utils.GenericTestBase):
         )
 
 
-class SendDummyMailTest(test_utils.GenericTestBase):
+class SendDummyMailTest(AdminTestsBase):
     """ "Tests for sending test mails to admin."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
 
     @test_utils.set_platform_parameters(
         [
@@ -4728,7 +4839,7 @@ class SendDummyMailTest(test_utils.GenericTestBase):
         self.assertEqual(generated_response, {})
 
 
-class UpdateUsernameHandlerTest(test_utils.GenericTestBase):
+class UpdateUsernameHandlerTest(AdminTestsBase):
     """Tests for updating usernames."""
 
     OLD_USERNAME = 'oldUsername'
@@ -4736,8 +4847,18 @@ class UpdateUsernameHandlerTest(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.OLD_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.CURRICULUM_ADMIN_EMAIL, self.OLD_USERNAME)
+        # The sign-up flow used to upload a profile picture for the new user,
+        # and the handler under test moves these files when renaming a user.
+        for username in (self.EDITOR_USERNAME, self.OLD_USERNAME):
+            user_fs = fs_services.GcsFileSystem(
+                feconf.ENTITY_TYPE_USER, username
+            )
+            user_fs.commit('profile_picture.png', b'png', mimetype='image/png')
+            user_fs.commit(
+                'profile_picture.webp', b'webp', mimetype='image/webp'
+            )
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
 
     def test_update_username_with_none_new_username(self) -> None:
@@ -4955,12 +5076,14 @@ class UpdateUsernameHandlerTest(test_utils.GenericTestBase):
         )
 
 
-class NumberOfDeletionRequestsHandlerTest(test_utils.GenericTestBase):
+class NumberOfDeletionRequestsHandlerTest(AdminTestsBase):
     """Tests NumberOfDeletionRequestsHandler."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
 
     def test_get_with_no_deletion_request_returns_zero(self) -> None:
@@ -4979,15 +5102,17 @@ class NumberOfDeletionRequestsHandlerTest(test_utils.GenericTestBase):
         self.assertEqual(response['number_of_pending_deletion_models'], 2)
 
 
-class VerifyUserModelsDeletedHandlerTest(test_utils.GenericTestBase):
+class VerifyUserModelsDeletedHandlerTest(AdminTestsBase):
     """Tests VerifyUserModelsDeletedHandler."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_user_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         self.admin_user_id = self.get_user_id_from_email(
             self.CURRICULUM_ADMIN_EMAIL
@@ -5013,15 +5138,15 @@ class VerifyUserModelsDeletedHandlerTest(test_utils.GenericTestBase):
         self.assertTrue(response['related_models_exist'])
 
 
-class DeleteUserHandlerTest(test_utils.GenericTestBase):
+class DeleteUserHandlerTest(AdminTestsBase):
     """Tests DeleteUserHandler."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
         system_email_address = 'system@example.com'
-        self.signup(system_email_address, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(system_email_address, self.CURRICULUM_ADMIN_USERNAME)
         self.login(system_email_address, is_super_admin=True)
         self.admin_user_id = self.get_user_id_from_email(system_email_address)
 
@@ -5072,19 +5197,21 @@ class DeleteUserHandlerTest(test_utils.GenericTestBase):
         )
 
 
-class UpdateBlogPostHandlerTest(test_utils.GenericTestBase):
+class UpdateBlogPostHandlerTest(AdminTestsBase):
     """Tests UpdateBlogPostHandler."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
+        self.create_user(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
         self.system_email_address = 'system@example.com'
-        self.signup(self.system_email_address, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.system_email_address, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.admin_user_id = self.get_user_id_from_email(
             self.system_email_address
         )
-        self.signup(self.BLOG_ADMIN_EMAIL, self.BLOG_ADMIN_USERNAME)
+        self.create_user(self.BLOG_ADMIN_EMAIL, self.BLOG_ADMIN_USERNAME)
         self.add_user_role(self.BLOG_ADMIN_USERNAME, feconf.ROLE_ID_BLOG_ADMIN)
         self.blog_admin_id = self.get_user_id_from_email(self.BLOG_ADMIN_EMAIL)
 
@@ -5151,7 +5278,7 @@ class UpdateBlogPostHandlerTest(test_utils.GenericTestBase):
         self,
     ) -> None:
         csrf_token = self.get_new_csrf_token()
-        self.signup(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
+        self.create_user(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
         self.add_user_role(
             self.BLOG_EDITOR_USERNAME, feconf.ROLE_ID_BLOG_POST_EDITOR
         )
@@ -5187,7 +5314,7 @@ class UpdateBlogPostHandlerTest(test_utils.GenericTestBase):
 
     def test_update_blog_post_with_invalid_date_format(self) -> None:
         csrf_token = self.get_new_csrf_token()
-        self.signup(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
+        self.create_user(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
         self.add_user_role(
             self.BLOG_EDITOR_USERNAME, feconf.ROLE_ID_BLOG_POST_EDITOR
         )
@@ -5212,7 +5339,7 @@ class UpdateBlogPostHandlerTest(test_utils.GenericTestBase):
 
     def test_update_blog_post_with_correct_params(self) -> None:
         csrf_token = self.get_new_csrf_token()
-        self.signup(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
+        self.create_user(self.BLOG_EDITOR_EMAIL, self.BLOG_EDITOR_USERNAME)
         self.add_user_role(
             self.BLOG_EDITOR_USERNAME, feconf.ROLE_ID_BLOG_POST_EDITOR
         )
@@ -5229,12 +5356,14 @@ class UpdateBlogPostHandlerTest(test_utils.GenericTestBase):
         )
 
 
-class GenerateDummyBlogPostTest(test_utils.GenericTestBase):
+class GenerateDummyBlogPostTest(AdminTestsBase):
     """Tests the generation of dummy blog post data."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
 
     def test_cannot_generate_dummy_blog_post_in_prod_mode(self) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
@@ -5333,7 +5462,7 @@ class GenerateDummyBlogPostTest(test_utils.GenericTestBase):
         self.logout()
 
 
-class IntereactionByExplorationIdHandlerTests(test_utils.GenericTestBase):
+class IntereactionByExplorationIdHandlerTests(AdminTestsBase):
     """Tests for interaction by exploration handler."""
 
     EXP_ID_1 = 'exp1'
@@ -5342,8 +5471,8 @@ class IntereactionByExplorationIdHandlerTests(test_utils.GenericTestBase):
         """Complete the signup process for self.ADMIN_EMAIL."""
         super().setUp()
         self.admin_email_address = 'testadmin@example.com'
-        self.signup(self.admin_email_address, 'testsuper')
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.admin_email_address, 'testsuper')
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
         self.exploration1 = self.save_new_valid_exploration(
             self.EXP_ID_1, self.editor_id, end_state_name='End'
@@ -5381,12 +5510,12 @@ class IntereactionByExplorationIdHandlerTests(test_utils.GenericTestBase):
         )
 
 
-class AutomaticVoiceoverAdminControlHandlerTests(test_utils.GenericTestBase):
+class AutomaticVoiceoverAdminControlHandlerTests(AdminTestsBase):
     """Tests for admin config for automatic voiceovers."""
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, 'testsuper')
+        self.create_user(self.CURRICULUM_ADMIN_EMAIL, 'testsuper')
         self.voiceover_autogeneration_policy_model = (
             voiceover_models.VoiceoverAutogenerationPolicyModel(
                 id=voiceover_models.VOICEOVER_AUTOGENERATION_POLICY_ID
