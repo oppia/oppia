@@ -31,6 +31,7 @@ import {
   EditableQuestionBackendApiService,
   SkillLinkageModificationsArray,
 } from 'domain/question/editable-question-backend-api.service';
+import {QuestionBackendApiService} from 'domain/question/question-backend-api.service';
 import {QuestionSummaryForOneSkill} from 'domain/question/question-summary-for-one-skill-object.model';
 import {QuestionSummary} from 'domain/question/question-summary-object.model';
 import {Question} from 'domain/question/question.model';
@@ -547,6 +548,116 @@ describe('Questions List Component', () => {
       done();
     });
   });
+
+  const loadFirstPage = () => {
+    component.selectedSkillId = 'skillId1';
+    const questions = Array.from(
+      {length: 15},
+      (_, index) =>
+        new QuestionSummaryForOneSkill(
+          component.selectedSkillId,
+          'Skill 1',
+          0.5,
+          new QuestionSummary(String(index), 'Question', 'TextInput', [])
+        )
+    );
+    const fetchSummaries = spyOn(
+      TestBed.inject(QuestionBackendApiService),
+      'fetchQuestionSummariesAsync'
+    ).and.resolveTo({questionSummaries: questions.slice(0, 10), more: true});
+    questionsListService.getQuestionSummariesAsync('skillId1', true, true);
+    tick();
+    component.getQuestionSummariesForOneSkill();
+
+    fetchSummaries.calls.reset();
+    return {fetchSummaries, questions};
+  };
+
+  it('should fetch the next page only once on rapid clicks', fakeAsync(() => {
+    const {fetchSummaries, questions} = loadFirstPage();
+    fetchSummaries.and.resolveTo({
+      questionSummaries: questions.slice(10),
+      more: false,
+    });
+    // Trigger both clicks before the first response updates the offset.
+    component.goToNextPage();
+    expect(component.isPaginationLoading).toBeTrue();
+    component.goToNextPage();
+    component.goToPreviousPage();
+    tick();
+
+    expect(component.isPaginationLoading).toBeFalse();
+    expect(fetchSummaries.calls.allArgs()).toEqual([['skillId1', 10]]);
+    expect(component.getCurrentPageNumber()).toBe(1);
+    expect(component.questionSummariesForOneSkill).toEqual(questions.slice(10));
+    component.goToNextPage();
+    expect(component.getCurrentPageNumber()).toBe(1);
+    component.goToPreviousPage();
+    expect(component.questionSummariesForOneSkill).toEqual(
+      questions.slice(0, 10)
+    );
+    component.goToNextPage();
+    tick();
+    expect(component.questionSummariesForOneSkill).toEqual(questions.slice(10));
+    expect(fetchSummaries).toHaveBeenCalledTimes(1);
+  }));
+
+  it('should restore the page after a failed request and allow retry', fakeAsync(() => {
+    const {fetchSummaries, questions} = loadFirstPage();
+    fetchSummaries.and.rejectWith('Network error');
+    spyOn(alertsService, 'addWarning');
+
+    component.goToNextPage();
+    tick();
+
+    expect(component.getCurrentPageNumber()).toBe(0);
+    expect(component.questionSummariesForOneSkill).toEqual(
+      questions.slice(0, 10)
+    );
+    expect(component.isPaginationLoading).toBeFalse();
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Could not load questions. Please try again.'
+    );
+    fetchSummaries.and.resolveTo({
+      questionSummaries: questions.slice(10),
+      more: false,
+    });
+    component.goToNextPage();
+    tick();
+    expect(fetchSummaries.calls.allArgs()).toEqual([
+      ['skillId1', 10],
+      ['skillId1', 10],
+    ]);
+    expect(component.getCurrentPageNumber()).toBe(1);
+    expect(component.questionSummariesForOneSkill).toEqual(questions.slice(10));
+  }));
+
+  it('should not refresh the new list when an old page loads', fakeAsync(() => {
+    component.selectedSkillId = 'skillId1';
+    spyOn(questionsListService, 'getQuestionSummariesAsync').and.resolveTo();
+    spyOn(component, 'getQuestionSummariesForOneSkill');
+
+    component.goToNextPage();
+    questionsListService.resetPageNumber();
+    tick();
+
+    expect(component.getQuestionSummariesForOneSkill).not.toHaveBeenCalled();
+  }));
+
+  it('should not roll back a new list when an old request fails', fakeAsync(() => {
+    component.selectedSkillId = 'skillId1';
+    spyOn(questionsListService, 'getQuestionSummariesAsync').and.rejectWith(
+      'Network error'
+    );
+    spyOn(alertsService, 'addWarning');
+
+    component.goToNextPage();
+    questionsListService.resetPageNumber();
+    tick();
+
+    expect(component.getCurrentPageNumber()).toBe(0);
+    expect(alertsService.addWarning).not.toHaveBeenCalled();
+  }));
 
   it('should use cached question summaries on moving to previous page', () => {
     component.selectedSkillId = 'skillId1';

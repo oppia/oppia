@@ -64,8 +64,16 @@ mat-card.oppia-autofocus:focus {
   float: right;
   margin-top: 5px;
 }
-.page-navigation-arrows > i {
+.page-navigation-arrows > button {
+  background: transparent;
+  border: 0;
+  color: inherit;
   cursor: pointer;
+  padding: 0;
+}
+.page-navigation-arrows > button:disabled {
+  cursor: wait;
+  opacity: 0.5;
 }
 .add-question-btn {
   background-color: #008098;

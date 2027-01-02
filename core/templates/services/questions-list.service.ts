@@ -35,6 +35,8 @@ export class QuestionsListService {
   // Whether there are more questions available to fetch.
   private _moreQuestionsAvailable: boolean = true;
   private _currentPage: number = 0;
+  private _listGeneration = 0;
+  private _loadingGeneration: number | null = null;
   private _questionSummartiesInitializedEventEmitter: EventEmitter<void> =
     new EventEmitter<void>();
 
@@ -83,6 +85,8 @@ export class QuestionsListService {
     resetHistory: boolean
   ): Promise<void> {
     if (resetHistory) {
+      // A reset supersedes pending requests, even for the same skill.
+      this._listGeneration++;
       this._questionSummariesForOneSkill = [];
       this._nextOffsetForQuestions = 0;
       this._moreQuestionsAvailable = true;
@@ -100,16 +104,29 @@ export class QuestionsListService {
       this._moreQuestionsAvailable === true &&
       fetchMore
     ) {
-      return this.questionBackendApiService
-        .fetchQuestionSummariesAsync(skillId, this._nextOffsetForQuestions)
-        .then(response => {
-          this._changeNextQuestionsOffset(resetHistory);
-          this._setMoreQuestionsAvailable(response.more);
-          this._setQuestionSummariesForOneSkill(
-            response.questionSummaries,
-            resetHistory
+      const generation = this._listGeneration;
+      this._loadingGeneration = generation;
+      try {
+        const response =
+          await this.questionBackendApiService.fetchQuestionSummariesAsync(
+            skillId,
+            this._nextOffsetForQuestions
           );
-        });
+        if (generation !== this._listGeneration) {
+          return;
+        }
+        this._changeNextQuestionsOffset(resetHistory);
+        this._setMoreQuestionsAvailable(response.more);
+        this._setQuestionSummariesForOneSkill(
+          response.questionSummaries,
+          resetHistory
+        );
+      } finally {
+        // An older request must not unlock navigation for a newer list.
+        if (this._loadingGeneration === generation) {
+          this._loadingGeneration = null;
+        }
+      }
     }
   }
 
@@ -140,7 +157,16 @@ export class QuestionsListService {
   }
 
   resetPageNumber(): void {
+    this._listGeneration++;
     this._currentPage = 0;
+  }
+
+  get isLoading(): boolean {
+    return this._loadingGeneration === this._listGeneration;
+  }
+
+  get listGeneration(): number {
+    return this._listGeneration;
   }
 
   getCurrentPageNumber(): number {
