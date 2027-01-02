@@ -68,6 +68,7 @@ import {
   TranslationSubmitterFactory,
 } from '../user/translation-submitter';
 import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
+import {TechTeamLeadFactory} from '../user/tech-team-lead';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -91,6 +92,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.VOICEOVER_SUBMITTER]: VoiceoverSubmitterFactory,
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TECH_TEAM_LEAD]: TechTeamLeadFactory,
   [ROLES.TRANSLATION_COORDINATOR]: TranslationCoordinatorFactory,
 } as const;
 

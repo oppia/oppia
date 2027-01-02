@@ -198,6 +198,8 @@ const removeModalCancelButtonSelector =
 const removeModalConfirmButtonSelector =
   '.e2e-test-remove-activity-modal-container .e2e-test-modal-confirm-delete-button';
 
+const reportSiteProblemLink = '.e2e-test-report-site-problem-link';
+
 const reportExplorationButtonSelector = '.e2e-test-report-exploration-button';
 const reportExplorationTextAreaSelector =
   '.e2e-test-report-exploration-text-area';
@@ -2129,6 +2131,13 @@ export class LoggedInUser extends BaseUser {
       newError.stack = (error as Error).stack;
       throw newError;
     }
+  }
+
+  /**
+   * Opens the website issue form from the signed-in user's profile menu.
+   */
+  async openReportASiteIssueModal(): Promise<void> {
+    await this.clickOnElementWithSelector(reportSiteProblemLink);
   }
 
   /**
