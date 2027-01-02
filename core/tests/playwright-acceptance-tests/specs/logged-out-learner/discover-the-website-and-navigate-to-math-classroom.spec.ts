@@ -133,7 +133,7 @@ test.describe('Logged-Out Learner', function () {
     await loggedOutLearner.expectTabTitleInTopicPageToBe('Fractions');
     await loggedOutLearner.expectTopicToContainStories(['Learning Fractions']);
 
-    await loggedOutLearner.navigateToRevisionTabInTopic();
+    await loggedOutLearner.navigateToStudyTab();
     await loggedOutLearner.expectTabTitleInTopicPageToBe(
       'Study Skills for Fractions'
     );
