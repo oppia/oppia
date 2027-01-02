@@ -46,7 +46,7 @@ import {UrlService} from 'services/contextual/url.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {LanguageBannerService} from 'components/language-banner/language-banner.service';
 import {SignInEventService} from 'services/sign-in-event.service';
-import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
+import {NgbDropdown, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {ContentTranslationManagerService} from 'pages/exploration-player-page/services/content-translation-manager.service';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
@@ -460,6 +460,17 @@ export class TopNavigationBarComponent implements OnInit, OnDestroy {
 
   closeSubmenu(evt: Event): void {
     this.navigationService.closeSubmenu(evt);
+  }
+
+  /**
+   * Closes a dropdown once focus moves outside it. Moving between its items, in
+   * either direction, keeps it open.
+   */
+  closeDropdownWhenFocusLeaves(evt: FocusEvent, dropdown: NgbDropdown): void {
+    const dropdownContainer = evt.currentTarget as HTMLElement;
+    if (!dropdownContainer.contains(evt.relatedTarget as Node | null)) {
+      dropdown.close();
+    }
   }
 
   closeSubmenuIfNotMobile(evt: Event): void {

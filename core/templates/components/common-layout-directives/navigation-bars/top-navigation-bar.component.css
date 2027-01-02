@@ -33,6 +33,11 @@
 .oppia-top-navigation-bar .get-involved-dropdown a {
   text-decoration: none;
 }
+/* The menu scrolls, so an outline outside the link would be cut off. */
+.oppia-top-navigation-bar .language-dropdown a {
+  display: block;
+  outline-offset: -2px;
+}
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-top-link a {
   color: #333;
   font-family: 'Roboto', sans-serif;
@@ -140,6 +145,10 @@
   float: right;
 }
  
+/* An inline link's focus outline would not go around the logo image. */
+.oppia-top-navigation-bar .oppia-logo-link {
+  display: inline-block;
+}
 .oppia-top-navigation-bar .oppia-logo-wide {
   margin-inline-start: 25px;
 }
@@ -242,7 +251,18 @@
   font-size: 14px;
   font-weight: 400;
   line-height: 20px;
+  position: relative;
   width: 224px;
+}
+/* This keeps the whole card clickable, although only the call to action is a
+   link. */
+.oppia-top-navigation-bar .learn-dropdown-menu .nav-content-link::after {
+  bottom: 0;
+  content: '';
+  left: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
 }
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-bottom-link {
   color: #00645c;
@@ -252,6 +272,11 @@
   line-height: 16.41px;
   padding: 0;
   padding-top: 16px;
+}
+/* The wrapper already has this padding. On the link, it would stretch the focus
+   outline over the text above. */
+.oppia-top-navigation-bar .learn-dropdown-menu .nav-content-link {
+  padding-top: 0;
 }
 .oppia-top-navigation-bar .learn-dropdown-menu .nav-item-bottom-link-logged {
   color: #00645c;
@@ -359,10 +384,13 @@
   top: 8px;
   width: 15px;
 }
+/* The start padding makes the button at least 24px wide, so it is easy to tap
+   next to the logo link. */
 .oppia-top-navigation-bar .oppia-navbar-menu {
-  margin-inline-start: 10px;
+  margin-inline-start: 5px;
   opacity: 0.9;
   outline-color: transparent;
+  padding-inline-start: 5px;
   padding-top: 20px;
 }
 .oppia-top-navigation-bar .oppia-navbar-profile {
