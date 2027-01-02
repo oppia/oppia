@@ -1,4 +1,4 @@
-name: Full-stack tests
+name: CI
 permissions: read-all
 on:
   merge_group:
@@ -25,8 +25,10 @@ concurrency:
          || github.ref || github.run_id }}
   cancel-in-progress: true
 jobs:
+  # Level 0. Only this job can start work for a new revision.
   setup_merge_sha:
-    name: Capture develop SHA
+    name: Validate PR and capture develop SHA
+    timeout-minutes: 5
     runs-on: ubuntu-22.04
     if: ${{ github.event.action != 'closed' && github.event.action != 'destroyed' }}
     outputs:
@@ -36,16 +38,138 @@ jobs:
         id: get_sha
         run: |
           SHA=$(git ls-remote https://github.com/oppia/oppia.git refs/heads/develop | awk '{print $1}')
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+      # Keep PR code and the CLA sheet credentials in separate workflows.
+      # The existing policy workflows still handle closing and commenting.
+      - name: Check PR metadata and the trusted CLA result
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v8
+        with:
+          script: |
+            const pr = context.payload.pull_request;
+            const {owner, repo} = context.repo;
+            const branch = pr.head.ref;
+            if (branch === 'develop' || /^(release|test)-/.test(branch)) {
+              return core.setFailed('Invalid source branch for a pull request.');
+            }
+
+            // A pull_request_target run uses the base branch workflow.
+            // Match its event, fork, revision and author. Never accept a
+            // similarly named check created by a PR workflow.
+            const action = context.payload.action;
+            const key = `CLA for PR #${pr.number} by ${pr.user.id} (${action})`;
+            let verified = false;
+            for (const seconds of [0, 5, 10, 20, 40, 60]) {
+              if (seconds) await new Promise(resolve => setTimeout(resolve, seconds * 1000));
+              const {data} = await github.rest.actions.listWorkflowRuns({
+                owner, repo, workflow_id: 'oppiabot.yml',
+                event: 'pull_request_target', head_sha: pr.head.sha, per_page: 100
+              });
+              const run = data.workflow_runs.find(r => {
+                if (r.head_repository?.id !== pr.head.repo.id || r.head_branch !== branch ||
+                    r.head_sha !== pr.head.sha || r.event !== 'pull_request_target' ||
+                    r.created_at < pr.updated_at) return false;
+                if (r.display_title === key && r.display_title !== pr.title) return true;
+                // During rollout the base workflow still uses the PR title
+                // on open. It already verifies the opening author's CLA.
+                // Never accept its no-op synchronize runs on later pushes.
+                return action === 'opened' && r.actor.id === pr.user.id &&
+                  r.display_title === pr.title && r.created_at >= pr.created_at &&
+                  Date.parse(r.created_at) - Date.parse(pr.created_at) < 60000;
+              });
+              if (!run || run.status !== 'completed') continue;
+              if (run.display_title === pr.title) {
+                // Limit the transition to the exact pre-rollout workflow.
+                const {data: base} = await github.rest.repos.getContent({
+                  owner, repo, ref: pr.base.sha, path: '.github/workflows/oppiabot.yml'
+                });
+                if (base.sha !== '898c824d9b10fb66de6adf91da9352fa6c1f635e') break;
+              }
+              core.info(`Verify CLA: ${run.html_url}`);
+              verified = run.conclusion === 'success';
+              break;
+            }
+            if (!verified) {
+              return core.setFailed('No signed CLA result for this revision. Check Verify CLA and rerun failed jobs.');
+            }
+
+            // Re-read after the wait. GitHub retains the original event
+            // payload on reruns, even after the PR was closed or updated.
+            const {repository} = await github.graphql(`
+              query($owner: String!, $repo: String!, $number: Int!) {
+                repository(owner: $owner, name: $repo) {
+                  pullRequest(number: $number) {
+                    state headRefOid baseRefName body
+                    timelineItems(first: 1, itemTypes: [HEAD_REF_FORCE_PUSHED_EVENT]) {
+                      nodes { __typename }
+                    }
+                  }
+                }
+              }`, {owner, repo, number: pr.number});
+            const current = repository.pullRequest;
+            if (current.state !== 'OPEN' || current.headRefOid !== pr.head.sha ||
+                current.baseRefName !== pr.base.ref) {
+              return core.setFailed('This revision is no longer the head of an open PR.');
+            }
+            if (current.timelineItems.nodes.length) {
+              return core.setFailed('The PR branch was force-pushed or rebased.');
+            }
+            const sections = ['Overview', 'Essential Checklist', 'Proof that changes are correct', 'PR Pointers'];
+            if (!sections.every(section => current.body.includes('## ' + section))) {
+              core.setFailed('The PR description is missing required sections.');
+            }
+
+  # Level 1. Run static checks and select tests in parallel.
+  lint:
+    name: Lint
+    needs: setup_merge_sha
+    uses: ./.github/workflows/all_lint_checks.yml
+    with:
+      develop_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+    secrets:
+      BUILD_FAILURE_ROOM_WEBHOOK_URL: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+  type_checks:
+    name: Types
+    needs: setup_merge_sha
+    uses: ./.github/workflows/all_type_checks.yml
+    with:
+      develop_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+    secrets:
+      BUILD_FAILURE_ROOM_WEBHOOK_URL: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+  run_backend_associated_test_file_checks:
+    name: Verify associated test files
+    needs: setup_merge_sha
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository so that local actions can be used
+        uses: actions/checkout@v4
+      - name: Merge develop and set up dependencies
+        uses: ./.github/actions/merge-develop-and-set-up-dependencies
+        with:
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+      - name: Run backend associated test file check
+        run: python -m scripts.check_backend_associated_test_file
+      - name: Report failure if failed on oppia/oppia develop branch
+        if: ${{ failure() && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
+        uses: ./.github/actions/send-webhook-notification
+        with:
+          message: "Some backend files lack an associated test file."
+          webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+  generate-job-strategy-matrix:
+    name: Generate job strategy matrix
+    needs: setup_merge_sha
+    runs-on: ubuntu-22.04
+    outputs:
+      job-strategy-matrix: ${{ steps.generate.outputs.job-strategy-matrix }}
+    steps:
+      - name: Generate job strategy matrix
+        id: generate
+        run: echo 'job-strategy-matrix=[1,2]' >> "$GITHUB_OUTPUT"
   acceptance_coverage:
     name: Verify all acceptance tests are included
     needs: setup_merge_sha
     runs-on: ubuntu-22.04
-    # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
-    if: ${{ ! (
-        (github.event_name == 'merge_group' && github.event.action == 'destroyed')
-        || (github.event_name == 'pull_request' && github.event.action == 'closed')
-      ) }}
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
@@ -65,11 +189,6 @@ jobs:
     name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel suite selection' || 'Compute which tests to run' }}
     needs: setup_merge_sha
     runs-on: ubuntu-22.04
-    # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
-    if: ${{ ! (
-        (github.event_name == 'merge_group' && github.event.action == 'destroyed')
-        || (github.event_name == 'pull_request' && github.event.action == 'closed')
-      ) }}
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
     steps:
@@ -104,9 +223,49 @@ jobs:
           name: root-files-mapping
           path: root-files-mapping.json
           retention-days: 3
+
+  # Level 2. The build is optional, but both unit test workflows are required.
+  backend_tests:
+    name: Backend tests
+    needs:
+      - setup_merge_sha
+      - lint
+      - type_checks
+      - run_backend_associated_test_file_checks
+      - generate-job-strategy-matrix
+      - acceptance_coverage
+      - check_test_suites_to_run
+    uses: ./.github/workflows/backend_unit_tests.yml
+    with:
+      develop_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+    secrets:
+      BUILD_FAILURE_ROOM_WEBHOOK_URL: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+  frontend_tests:
+    name: Frontend tests
+    needs:
+      - setup_merge_sha
+      - lint
+      - type_checks
+      - run_backend_associated_test_file_checks
+      - generate-job-strategy-matrix
+      - acceptance_coverage
+      - check_test_suites_to_run
+    uses: ./.github/workflows/frontend_unit_tests.yml
+    with:
+      develop_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+      matrix: ${{ needs.generate-job-strategy-matrix.outputs.job-strategy-matrix }}
+    secrets:
+      BUILD_FAILURE_ROOM_WEBHOOK_URL: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   build:
     name: Build the app, and store build files as an artifact
-    needs: [check_test_suites_to_run, setup_merge_sha]
+    needs:
+      - setup_merge_sha
+      - lint
+      - type_checks
+      - run_backend_associated_test_file_checks
+      - generate-job-strategy-matrix
+      - acceptance_coverage
+      - check_test_suites_to_run
     runs-on: ubuntu-22.04
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0 ||
             fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
@@ -119,8 +278,10 @@ jobs:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Generate build files
         uses: ./.github/actions/generate-build-files
+
+  # Level 3. Only start the selected browser jobs after both unit test workflows pass.
   acceptance_test:
-    needs: [check_test_suites_to_run, build, setup_merge_sha]
+    needs: [check_test_suites_to_run, build, setup_merge_sha, backend_tests, frontend_tests]
     runs-on: ubuntu-22.04
     if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     strategy:
@@ -223,7 +384,7 @@ jobs:
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
 
   lighthouse_test:
-    needs: [check_test_suites_to_run, build, setup_merge_sha]
+    needs: [check_test_suites_to_run, build, setup_merge_sha, backend_tests, frontend_tests]
     runs-on: ubuntu-22.04
     if: ${{
         fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0
@@ -266,6 +427,121 @@ jobs:
         with:
           message: "A Lighthouse test failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+
+  # Level 4. Collect backend reports as soon as the shards finish. They
+  # do not need browser artifacts and should still run if browser tests fail.
+  check_combined_coverage:
+    name: Check coverage
+    needs: [backend_tests, setup_merge_sha]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository so that local actions can be used
+        uses: actions/checkout@v4
+      - name: Merge develop and set up dependencies
+        uses: ./.github/actions/merge-develop-and-set-up-dependencies
+        with:
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+      - name: Download coverage report for shard 1
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_coverage_shard_1
+          path: coverage/coverage_1
+      - name: Download coverage report for shard 2
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_coverage_shard_2
+          path: coverage/coverage_2
+      - name: Download coverage report for shard 3
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_coverage_shard_3
+          path: coverage/coverage_3
+      - name: Download coverage report for shard 4
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_coverage_shard_4
+          path: coverage/coverage_4
+      - name: Download coverage report for shard 5
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_coverage_shard_5
+          path: coverage/coverage_5
+      - name: Move coverage reports from artifact folders to coverage folder
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        shell: bash
+        run: |
+          for i in {1..5}; do cp coverage/coverage_$i/.coverage coverage/.coverage.$i; done
+      - name: Combine coverage reports
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        shell: bash
+        run: coverage combine coverage/.coverage.*
+      - name: Check coverage
+        id: check_backend_coverage
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
+        shell: bash
+        run: python -m scripts.check_backend_test_coverage
+      - name: Report failure if failed on oppia/oppia develop branch
+        if: ${{ steps.check_backend_coverage.outputs.WORKFLOW_STATUS == 'failure' && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
+        uses: ./.github/actions/send-webhook-notification
+        with:
+          message: "Backend coverage checks failed on the upstream develop branch."
+          webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
+  check_backend_test_times:
+    name: Check test times
+    needs: [backend_tests, setup_merge_sha]
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout repository so that local actions can be used
+        uses: actions/checkout@v4
+      - name: Merge develop and set up dependencies
+        uses: ./.github/actions/merge-develop-and-set-up-dependencies
+        with:
+          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
+      - name: Download time report for shard 1
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_time_shard_1
+          path: backend_test_time_reports_artifacts/backend_test_time_1
+      - name: Download time report for shard 2
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_time_shard_2
+          path: backend_test_time_reports_artifacts/backend_test_time_2
+      - name: Download time report for shard 3
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_time_shard_3
+          path: backend_test_time_reports_artifacts/backend_test_time_3
+      - name: Download time report for shard 4
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_time_shard_4
+          path: backend_test_time_reports_artifacts/backend_test_time_4
+      - name: Download time report for shard 5
+        uses: actions/download-artifact@v4
+        with:
+          name: backend_test_time_shard_5
+          path: backend_test_time_reports_artifacts/backend_test_time_5
+      - name: Move time reports from artifact folders to backend_test_time_reports folder
+        shell: bash
+        run: |
+          mkdir -p backend_test_time_reports
+          for i in {1..5}; do cp backend_test_time_reports_artifacts/backend_test_time_$i/backend_test_time_report.json backend_test_time_reports/backend_test_time_report_$i.json; done
+      - name: Check test times
+        run: python -m scripts.check_backend_test_times
+        shell: bash
+      - name: Upload test times artifact
+        if: ${{ github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend_test_times
+          path: backend_test_times.txt
+          retention-days: 7
   check_workflow_statuses:
     # Give skipped cleanup jobs a different name because GitHub accepts a
     # skipped required check. Evaluate failed and cancelled dependencies too.
@@ -273,8 +549,16 @@ jobs:
     name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel full-stack tests' || 'Check that all necessary tests pass' }}
     needs:
       - setup_merge_sha
+      - lint
+      - type_checks
+      - run_backend_associated_test_file_checks
+      - generate-job-strategy-matrix
       - acceptance_coverage
       - check_test_suites_to_run
+      - backend_tests
+      - frontend_tests
+      - check_combined_coverage
+      - check_backend_test_times
       - build
       - acceptance_test
       - lighthouse_test
