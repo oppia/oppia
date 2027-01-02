@@ -262,7 +262,8 @@ class MaybeLeaveExplorationEventHandler(BaseEventHandler):
         """Perform in-request processing of recording exploration leave
         events.
         """
-        stats_models.MaybeLeaveExplorationEventLogEntryModel.create(
+        maybe_leave_event = stats_domain.MaybeLeaveExplorationEventLogEntry(
+            feconf.EVENT_TYPE_MAYBE_LEAVE_EXPLORATION,
             exp_id,
             exp_version,
             state_name,
@@ -270,7 +271,68 @@ class MaybeLeaveExplorationEventHandler(BaseEventHandler):
             time_spent,
             params,
             play_type,
+            feconf.CURRENT_EVENT_MODELS_SCHEMA_VERSION,
         )
+        save_maybe_leave_exp_event(maybe_leave_event)
+
+
+def save_maybe_leave_exp_event(
+    maybe_leave_event: stats_domain.MaybeLeaveExplorationEventLogEntry,
+) -> str:
+    """Validates a MaybeLeaveExplorationEventLogEntry domain object and
+    saves it to the datastore.
+
+    Args:
+        maybe_leave_event: MaybeLeaveExplorationEventLogEntry. The domain
+            object to save.
+
+    Returns:
+        str. The ID of the new datastore entity.
+
+    Raises:
+        ValidationError. The domain object is invalid.
+    """
+    maybe_leave_event.validate()
+    return stats_models.MaybeLeaveExplorationEventLogEntryModel.create(
+        maybe_leave_event.exploration_id,
+        maybe_leave_event.exploration_version,
+        maybe_leave_event.state_name,
+        maybe_leave_event.session_id,
+        maybe_leave_event.client_time_spent_in_secs,
+        # Here we use MyPy ignore because the reader controller accepts int,
+        # float, dict and list param values as well as strings, so the domain
+        # object's params type is wider than the Dict[str, str] that create()
+        # declares. The params field is a JsonProperty, so it can store them.
+        maybe_leave_event.params,  # type: ignore[arg-type]
+        maybe_leave_event.play_type,
+    )
+
+
+def get_maybe_leave_exp_event_from_model(
+    maybe_leave_event_model: (
+        stats_models.MaybeLeaveExplorationEventLogEntryModel
+    ),
+) -> stats_domain.MaybeLeaveExplorationEventLogEntry:
+    """Returns a MaybeLeaveExplorationEventLogEntry domain object from a model.
+
+    Args:
+        maybe_leave_event_model: MaybeLeaveExplorationEventLogEntryModel. The
+            storage model instance.
+
+    Returns:
+        MaybeLeaveExplorationEventLogEntry. The domain object.
+    """
+    return stats_domain.MaybeLeaveExplorationEventLogEntry(
+        maybe_leave_event_model.event_type,
+        maybe_leave_event_model.exploration_id,
+        maybe_leave_event_model.exploration_version,
+        maybe_leave_event_model.state_name,
+        maybe_leave_event_model.session_id,
+        maybe_leave_event_model.client_time_spent_in_secs,
+        maybe_leave_event_model.params,
+        maybe_leave_event_model.play_type,
+        maybe_leave_event_model.event_schema_version,
+    )
 
 
 class CompleteExplorationEventHandler(BaseEventHandler):
