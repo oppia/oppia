@@ -132,6 +132,21 @@
     padding: 5px 0;
   }
 
+  .oppia-topic-nav-dropdown-option button {
+    background: transparent;
+    border: 0;
+    color: inherit;
+    padding: 0;
+    text-align: left;
+    width: 100%;
+  }
+
+  .oppia-topic-nav-dropdown-option button:disabled {
+    background-color: #cecece;
+    color: #595959;
+    cursor: not-allowed;
+  }
+
   .oppia-topic-nav-dropdown-icon {
     align-items: center;
     background-color: #e6e6e6;

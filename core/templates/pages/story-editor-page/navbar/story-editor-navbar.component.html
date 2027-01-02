@@ -365,6 +365,10 @@
             <hr class="oppia-editor-warnings-separator">
             {{ issue }}
           </div>
+          <div *ngFor="let issue of explorationValidationIssues">
+            <hr class="oppia-editor-warnings-separator">
+            {{ issue }}
+          </div>
           <div *ngFor="let issue of prepublishValidationIssues">
             <hr class="oppia-editor-warnings-separator">
             {{ issue }}
@@ -398,20 +402,22 @@
           <i class="fas fa-pen navbar-tab-icon"></i>
           <span>Discard Changes</span>
         </div>
-        <div class="story-nav-dropdown-option e2e-test-mobile-publish-button">
-          <div *ngIf="!isStoryPublished()"
-               (click)="publishStory()"
-               [attr.disabled]="isStorySaveable() || getWarningsCount() > 0 || prepublishValidationIssues.length > 0">
-            <i class="fas fa-pen navbar-tab-icon"></i>
-            <span>Publish Story</span>
-          </div>
-          <div (click)="unpublishStory()"
-               *ngIf="isStoryPublished()"
-               [attr.disabled]="isStorySaveable()">
-            <i class="fas fa-pen navbar-tab-icon"></i>
-            <span>Unpublish Story</span>
-          </div>
-        </div>
+        <button type="button"
+                *ngIf="!isStoryPublished()"
+                class="story-nav-dropdown-option e2e-test-mobile-publish-button"
+                (click)="publishStory()"
+                [disabled]="isStorySaveable() || getTotalWarningsCount() > 0 || explorationValidationPending || explorationValidationFailed">
+          <i class="fas fa-pen navbar-tab-icon"></i>
+          <span>Publish Story</span>
+        </button>
+        <button type="button"
+                class="story-nav-dropdown-option e2e-test-mobile-publish-button"
+                (click)="unpublishStory()"
+                *ngIf="isStoryPublished()"
+                [disabled]="getChangeListLength() > 0">
+          <i class="fas fa-pen navbar-tab-icon"></i>
+          <span>Unpublish Story</span>
+        </button>
       </div>
       <div class="story-nav-dropdown-content right-container">
         <button class="story-nav-dropdown-text e2e-test-mobile-save-changes"

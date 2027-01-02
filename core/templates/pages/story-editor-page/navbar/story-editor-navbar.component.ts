@@ -75,6 +75,9 @@ export class StoryEditorNavbarComponent implements OnInit {
   PREVIEW = 'Preview';
   directiveSubscriptions = new Subscription();
   explorationValidationIssues: string[] = [];
+  private explorationValidationGeneration = 0;
+  explorationValidationPending: boolean = false;
+  explorationValidationFailed: boolean = false;
 
   isSerialChapterFeatureFlagEnabled(): boolean {
     return this.platformFeatureService.status
@@ -142,6 +145,7 @@ export class StoryEditorNavbarComponent implements OnInit {
   }
 
   discardChanges(): void {
+    this.explorationValidationGeneration++;
     this.undoRedoService.clearChanges();
     this.storyEditorStateService.loadStory(this.story.getId());
     this._validateStory();
@@ -191,7 +195,11 @@ export class StoryEditorNavbarComponent implements OnInit {
       this.storyEditorStateService.areAnyExpIdsChanged() ||
       this.forceValidateExplorations
     ) {
+      this.explorationValidationGeneration++;
+      const currentGeneration = this.explorationValidationGeneration;
       this.explorationValidationIssues = [];
+      this.explorationValidationPending = false;
+      this.explorationValidationFailed = false;
       for (let i = 0; i < nodes.length; i++) {
         let explorationId = nodes[i].getExplorationId();
         if (explorationId !== null) {
@@ -204,11 +212,25 @@ export class StoryEditorNavbarComponent implements OnInit {
       }
       this.forceValidateExplorations = false;
       if (explorationIds.length > 0) {
+        this.explorationValidationPending = true;
         this.editableStoryBackendApiService
           .validateExplorationsAsync(this.story.getId(), explorationIds)
           .then(validationIssues => {
-            this.explorationValidationIssues =
-              this.explorationValidationIssues.concat(validationIssues);
+            if (currentGeneration === this.explorationValidationGeneration) {
+              this.explorationValidationPending = false;
+              this.explorationValidationFailed = false;
+              this.explorationValidationIssues =
+                this.explorationValidationIssues.concat(validationIssues);
+            }
+          })
+          .catch(() => {
+            if (currentGeneration === this.explorationValidationGeneration) {
+              this.explorationValidationPending = false;
+              this.explorationValidationFailed = true;
+              this.explorationValidationIssues.push(
+                'Exploration validation failed. Please try again.'
+              );
+            }
           });
       }
     }
