@@ -443,8 +443,13 @@
   font-size: 22px;
   margin-top: -5px;
 }
-.oppia-top-navigation-bar .oppia-navbar-clickable-dropdown:hover ul.dropdown-menu {
-  display: block;
+.oppia-top-navigation-bar .oppia-navbar-clickable-dropdown:not(.show) > :where(.dropdown-menu:not(.show)) {
+  display: none;
+}
+@media (hover: hover) {
+  .oppia-top-navigation-bar .oppia-navbar-clickable-dropdown:hover ul.dropdown-menu {
+    display: block;
+  }
 }
 .oppia-top-navigation-bar .oppia-navbar-menu:hover {
   opacity: 1;
