@@ -64,6 +64,13 @@ button.oppia-custom-letters-tab-active {
   width: 10%;
 }
 
+.oppia-custom-letters-navbar button:focus-visible,
+.oppia-custom-letters button:focus-visible {
+  outline: 3px solid #00645c;
+  outline-offset: 2px;
+  z-index: 1;
+}
+
 .oppia-custom-letters button:active {
   box-shadow: 0 3px 0 #696969;
   top: 3px;

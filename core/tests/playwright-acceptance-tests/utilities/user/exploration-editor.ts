@@ -3151,6 +3151,36 @@ export class ExplorationEditor extends BaseUser {
     await this.expectElementToBeVisible(addInteractionModalSelector, false);
   }
 
+  async expectShiftTabToMoveFocusBackwardsInAllowedVariablesEditor(): Promise<void> {
+    const editor = this.page.locator(customizeInteractionBodySelector);
+    const getButton = (name: string) =>
+      editor.getByRole('button', {name, exact: true});
+    const caseToggle = getButton('Uppercase');
+    const selectedLetters = editor.locator(`${customCharactersSelector} > div`);
+
+    for (const [firstLetter, secondLetter, isUppercase] of [
+      ['lowercase q', 'lowercase w', 'false'],
+      ['uppercase Q', 'uppercase W', 'true'],
+    ]) {
+      if (isUppercase === 'true') {
+        await caseToggle.click();
+      }
+      await expect(caseToggle).toHaveAttribute('aria-pressed', isUppercase);
+
+      await getButton(secondLetter).focus();
+      await this.page.keyboard.press('Shift+Tab');
+      await expect(getButton(firstLetter)).toBeFocused();
+      await this.page.keyboard.press('Shift+Tab');
+      await expect(getButton('αβγ, Greek letters')).toBeFocused();
+
+      await expect(caseToggle).toHaveAttribute('aria-pressed', isUppercase);
+      await expect(selectedLetters).toHaveCount(0);
+    }
+
+    await caseToggle.click();
+    await expect(caseToggle).toHaveAttribute('aria-pressed', 'false');
+  }
+
   /**
    * Adds an Image Region interaction with the established image fixture.
    */
