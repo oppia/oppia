@@ -62,6 +62,9 @@ const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const signUpUsernameInputField = 'input.e2e-test-username-input';
 
 const mobileNavbarButtonSelector = '.text-uppercase';
+const desktopNavbarButtonsSelector = '.oppia-navbar-tab-content';
+const openMobileNavbarMenuButton = '.oppia-navbar-menu-icon';
+const closeMobileNavbarMenuButton = '.oppia-navbar-close-icon';
 const navbarLearnTab = 'a.e2e-test-navbar-learn-menu';
 const languageDropdown = '.e2e-test-language-dropdown';
 const navbarAboutTab = 'a.e2e-test-navbar-about-menu';
@@ -868,9 +871,7 @@ export class LoggedOutUser extends BaseUser {
    * Function to navigate to the next card in the preview tab.
    * @param {boolean} skipVerification - Whether to skip verification of the card content.
    */
-  async continueToNextCardAsLoggedOutUser(
-    skipVerification: boolean = false
-  ): Promise<void> {
+  async continueToNextCard(skipVerification: boolean = false): Promise<void> {
     const explorationPlayerUtils = new ExplorationEditorUtils(this);
     await explorationPlayerUtils.continueToNextCard(skipVerification);
   }
@@ -5063,6 +5064,46 @@ export class LoggedOutUser extends BaseUser {
     }
     await expect(activeTestimonialName).toContainText(firstName);
     showMessage('The testimonial carousel in teach page is working correctly.');
+  }
+
+  /**
+   * Checks if the navbar buttons' text matches any of the expected text.
+   * @param {string[]} expectedText - The expected text for each navbar button.
+   */
+  async expectNavbarButtonsToHaveText(expectedText: string[]): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(openMobileNavbarMenuButton);
+      await this.clickOnElementWithSelector(openMobileNavbarMenuButton);
+    }
+
+    const isMobileViewport = this.isViewportAtMobileWidth();
+    const navbarButtonsSelector = isMobileViewport
+      ? mobileNavbarButtonSelector
+      : desktopNavbarButtonsSelector;
+
+    // Get the text content of all navbar buttons.
+    await this.expectElementToBeVisible(navbarButtonsSelector);
+    const navbarButtonsText = await this.page.evaluate(selector => {
+      return Array.from(document.querySelectorAll(selector), element =>
+        (element.textContent || '').trim()
+      );
+    }, navbarButtonsSelector);
+
+    // Check if any of the navbar buttons' text matches the expected text.
+    const isMatchFound = expectedText.some(text =>
+      navbarButtonsText.includes(text)
+    );
+
+    if (this.isViewportAtMobileWidth()) {
+      await this.expectElementToBeVisible(closeMobileNavbarMenuButton);
+      await this.clickOnElementWithSelector(closeMobileNavbarMenuButton);
+    }
+
+    if (!isMatchFound) {
+      throw new Error(
+        `None of the navbar buttons' text matches the expected text: ${expectedText}`
+      );
+    }
   }
 
   /**

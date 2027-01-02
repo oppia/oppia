@@ -166,7 +166,7 @@ test.describe('Logged-In Learner', function () {
 
   test('should be able to subscribe creators', async function () {
     await loggedInLearner.playExplorationAsLoggedInUser(explorationId);
-    await loggedInLearner.continueToNextCardAsLoggedOutUser();
+    await loggedInLearner.continueToNextCard();
 
     await loggedInLearner.openLessonInfoModal();
     await loggedInLearner.clickOnProfileIconInLessonInfoModel();

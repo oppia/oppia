@@ -132,7 +132,7 @@ test.describe('Logged-Out Learner', function () {
   });
 
   test('should be able to continue to next card', async function () {
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
     await loggedOutLearner.expectCardContentToMatch(
       'Give fraction with denominator 2.'
     );
@@ -180,17 +180,17 @@ test.describe('Logged-Out Learner', function () {
     await loggedOutLearner.submitAnswer('2/9');
     await loggedOutLearner.expectNextCardButtonTextToBe('LEARN AGAIN');
     // We start from the first card after clicking on the LEARN AGAIN button. So there is no back button on the first card.
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser(true);
+    await loggedOutLearner.continueToNextCard(true);
     await loggedOutLearner.expectCardContentToMatch(
       'Welcome, to the Place Values Exploration.'
     );
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
   });
 
   test('should be able to submit a correct answer and see the celebration pop-up', async function () {
     await loggedOutLearner.submitAnswer('1/2');
 
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
     await loggedOutLearner.expectExplorationCompletionToastMessage(
       'Congratulations for completing this lesson!'
     );

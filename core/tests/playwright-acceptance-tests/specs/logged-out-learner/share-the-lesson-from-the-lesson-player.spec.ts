@@ -117,7 +117,7 @@ test.describe('Logged-Out Learner', function () {
 
   test('should be able to share the lesson using copy link', async function () {
     await loggedOutUser.playExplorationAsLoggedOutUser(explorationId);
-    await loggedOutUser.continueToNextCardAsLoggedOutUser();
+    await loggedOutUser.continueToNextCard();
 
     await loggedOutUser.generateAttribution();
     await loggedOutUser.expectAttributionInHtmlSectionToBe(

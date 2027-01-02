@@ -111,7 +111,7 @@ test.describe('Logged-out User', function () {
 
   test('should be able to resume progress using 72-hour link.', async function () {
     await loggedOutLearner.playExplorationAsLoggedOutUser(explorationId);
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
 
     await loggedOutLearner.verifyCheckpointModalAppears();
     await loggedOutLearner.openLessonInfoModal();

@@ -145,7 +145,7 @@ test.describe('Logged-Out Learner', function () {
     await loggedOutLearner.expectLessonInfoTextToBe('Lesson Info');
 
     // Continue to next card.
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
     await loggedOutLearner.expectGoBackToPreviousCardButton(true);
     await loggedOutLearner.expectContinueToNextCardButtonToBePresent(false);
 

@@ -220,7 +220,7 @@ test.describe('Logged-Out Learner', function () {
     await loggedOutLearner.expectVoiceoverIsPlayable(false);
 
     // Check audio (voiceover) avaibility in next card.
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
     await loggedOutLearner.expectVoiceoverIsPlayable();
 
     // Play Voiceovers.
@@ -234,14 +234,14 @@ test.describe('Logged-Out Learner', function () {
     await loggedOutLearner.playExplorationAsLoggedOutUser(explorationId);
     await loggedOutLearner.changeLessonLanguage('hi');
 
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
     await loggedOutLearner.expectVoiceoverIsPlayable();
   });
 
   test('should be able to skip some parts of audio', async function () {
     await loggedOutLearner.reloadPage();
     await loggedOutLearner.changeLessonLanguage('hi');
-    await loggedOutLearner.continueToNextCardAsLoggedOutUser();
+    await loggedOutLearner.continueToNextCard();
 
     await loggedOutLearner.expectVoiceoverIsSkippable();
   });
