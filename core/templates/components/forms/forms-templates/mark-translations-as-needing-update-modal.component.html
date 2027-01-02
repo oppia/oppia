@@ -7,6 +7,9 @@
     It looks like you are updating content for a published curated lesson that contains translations
     and associated voiceovers in different languages.
   </p>
+  <p *ngIf="translationsAreAlreadyStale" class="e2e-test-translations-already-stale-message">
+    The translations and voiceovers of this content are already marked as needing an update.
+  </p>
   <br>
   <p>
     Please select an appropriate change for these translations and associated voiceovers:
@@ -19,7 +22,13 @@
         and the current translations or voiceovers no longer match.
       </p>
     </li>
-    <li>
+    <li *ngIf="translationsAreAlreadyStale">
+      <p>
+        <strong>Keep them as stale:</strong>
+        Keep the existing translations and voiceovers, still marked as needing an update.
+      </p>
+    </li>
+    <li *ngIf="!translationsAreAlreadyStale">
       <p *ngIf="modifyTranslationsFeatureFlagIsEnabled">
         <strong>Modify existing translations:</strong>
         Select this if your changes mean that existing translations will need to be modified slightly.
@@ -30,7 +39,7 @@
         for updates. Choose this if your changes are small and only need minor fixes.
       </p>
     </li>
-    <li>
+    <li *ngIf="!translationsAreAlreadyStale">
       <p>
         <strong>Leave as is:</strong>
         Keep everything as it is. Choose this if your changes do not affect translations (for example, fixing a small typo).
@@ -44,7 +53,8 @@
 
 <div class="modal-footer">
   <button class="btn btn-secondary" (click)="removeTranslations()">Remove Existing Translations/Voiceovers</button>
-  <button *ngIf="!modifyTranslationsFeatureFlagIsEnabled"class="btn btn-secondary" (click)="markNeedsUpdate()">Mark as stale</button>
-  <button *ngIf="modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary e2e-test-modify-translations-button" (click)="openModifyTranslationsModal()">Modify existing translations</button>
-  <button class="btn btn-secondary e2e-test-leave-translations-as-is" (click)="cancel()">Leave as is</button>
+  <button *ngIf="translationsAreAlreadyStale" class="btn btn-secondary e2e-test-keep-translations-as-stale" (click)="markNeedsUpdate()">Keep them as stale</button>
+  <button *ngIf="!translationsAreAlreadyStale && !modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary" (click)="markNeedsUpdate()">Mark as stale</button>
+  <button *ngIf="!translationsAreAlreadyStale && modifyTranslationsFeatureFlagIsEnabled" class="btn btn-secondary e2e-test-modify-translations-button" (click)="openModifyTranslationsModal()">Modify existing translations</button>
+  <button *ngIf="!translationsAreAlreadyStale" class="btn btn-secondary e2e-test-leave-translations-as-is" (click)="cancel()">Leave as is</button>
 </div>

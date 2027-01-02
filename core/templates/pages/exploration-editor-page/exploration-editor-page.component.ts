@@ -17,6 +17,7 @@
  *               help tab in the navbar.
  */
 
+import {AppConstants} from 'app.constants';
 import {Component, OnDestroy, OnInit} from '@angular/core';
 import {Subscription} from 'rxjs';
 import {WelcomeModalComponent} from './modal-templates/welcome-modal.component';
@@ -142,6 +143,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   areExplorationWarningsVisible: boolean = false;
   isModalOpenable: boolean = true;
   modifyTranslationsFeatureFlagIsEnabled: boolean = false;
+  // Counts the bulk translation requests, so that a response to an older one
+  // (for example, if the exploration is saved while it loads) is ignored.
+  private _bulkTranslationsRequestCount: number = 0;
 
   constructor(
     private alertsService: AlertsService,
@@ -274,6 +278,12 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
         languageCode
       );
       this.entityVoiceoversService.fetchEntityVoiceovers();
+      if ((explorationData as ExplorationData).exploration_is_linked_to_story) {
+        // Only then can a content edit affect translations and voiceovers,
+        // and the editor needs to know about those in every language.
+        this.entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+        this.applyDraftChangesToVoiceovers(explorationData.draft_changes);
+      }
 
       this.explorationTitleService.init(explorationData.title);
       this.explorationCategoryService.init(
@@ -369,6 +379,10 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
       }
 
       if (this.modifyTranslationsFeatureFlagIsEnabled) {
+        // The translations held now may be out of date (for example, after
+        // a save), so don't rely on them until the new ones have loaded.
+        this.entityTranslationsService.allLatestTranslationsAreLoaded = false;
+        const requestNumber = ++this._bulkTranslationsRequestCount;
         this.entityBulkTranslationsBackendApiService
           .fetchEntityBulkTranslationsAsync(
             this.explorationId,
@@ -376,6 +390,9 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
             this.currentVersion
           )
           .then(response => {
+            if (requestNumber !== this._bulkTranslationsRequestCount) {
+              return;
+            }
             for (let language in response) {
               // Initialize the entity translation objects with the last published translations
               // in order to compare translation changes made.
@@ -401,12 +418,14 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
                 translations: languageTranslations,
               });
             }
-            // Populate the entity translations with draft changes
-            // if they exist.
+            // Apply the unsaved changes again: the draft changes, if they
+            // exist, and any changes made while the request was pending.
             this.populateEntityTranslationsWithDraftChanges(
-              explorationData.draft_changes,
+              this.changeListService.getChangeList(),
               version
             );
+            this.entityTranslationsService.allLatestTranslationsAreLoaded =
+              true;
           });
       } else {
         // Simply populate draft changes for the translation tab in case the feature flag is not enabled.
@@ -485,6 +504,33 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     }
     return this.platformFeatureService.status
       .ShowVoiceoverTabForNonCuratedExplorations.isEnabled;
+  }
+
+  // Applies the "mark as stale" and "remove" changes of a restored draft to the
+  // voiceovers in every language. The voiceovers are still loading at this
+  // point, so the service applies these changes again once they have loaded.
+  // Only changes with the default language code affect every language. The
+  // others are skipped, so that the modal never calls fresh audio stale.
+  applyDraftChangesToVoiceovers(
+    draftChanges: ExplorationChange[] | null
+  ): void {
+    for (const change of draftChanges || []) {
+      if (
+        change.cmd === 'mark_voiceovers_needs_update' &&
+        change.language_code === AppConstants.DEFAULT_LANGUAGE_CODE
+      ) {
+        this.entityVoiceoversService.markAllVoiceoversAsNeedingUpdate(
+          change.content_id
+        );
+      } else if (
+        change.cmd === 'remove_voiceovers' &&
+        change.language_code === AppConstants.DEFAULT_LANGUAGE_CODE
+      ) {
+        this.entityVoiceoversService.removeAllVoiceoversForContent(
+          change.content_id
+        );
+      }
+    }
   }
 
   populateEntityTranslationsWithDraftChanges(

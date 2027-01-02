@@ -263,6 +263,13 @@ export class ExplorationStatesService {
         continue;
       }
 
+      const status = this._getTranslationsAndVoiceoversStatus(contentId);
+      if (status === 'NONE') {
+        // Nothing can go out of date, so there is nothing to ask (#18494).
+        this.initalContentsMapping[contentId] = content;
+        continue;
+      }
+
       const modalRef = this.ngbModal.open(
         MarkTranslationsAsNeedingUpdateModalComponent,
         {
@@ -283,8 +290,55 @@ export class ExplorationStatesService {
         this.markTranslationAndVoiceoverNeedsUpdate.bind(this);
       modalRef.componentInstance.removeHandler =
         this.removeTranslationAndVoiceover.bind(this);
+      modalRef.componentInstance.translationsAreAlreadyStale =
+        status === 'ALL_NEED_UPDATE';
       this.initalContentsMapping[contentId] = content;
     }
+  }
+
+  // Says whether the content has translations or voiceovers that an edit can
+  // put out of date, and whether all of them are already marked as needing an
+  // update. Returns 'UNKNOWN' while the translations or voiceovers are still
+  // loading, so that the modal then offers every option, as before.
+  private _getTranslationsAndVoiceoversStatus(
+    contentId: string
+  ): 'UNKNOWN' | 'NONE' | 'ALL_NEED_UPDATE' | 'SOME_UP_TO_DATE' {
+    if (
+      !this.entityTranslationsService.allLatestTranslationsAreLoaded ||
+      !this.entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+    ) {
+      return 'UNKNOWN';
+    }
+    // Unsaved voiceover changes are not in the loaded voiceovers (for
+    // example, after a reload with a draft), so they can't be judged here.
+    if (this.changeListService.hasUnsavedVoiceoverChanges(contentId)) {
+      return 'UNKNOWN';
+    }
+    const translations =
+      this.entityTranslationsService.getTranslationsForContent(contentId);
+    // An edit marks the voiceovers in every language as needing an update,
+    // so look at all of them, not only the language loaded for the
+    // translation tab.
+    const voiceovers =
+      this.entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+        contentId
+      );
+    if (
+      translations.length === 0 &&
+      voiceovers.manual.length === 0 &&
+      voiceovers.automatic.length === 0
+    ) {
+      return 'NONE';
+    }
+    // Saving the change marks the manual and the automatic voiceovers as
+    // needing an update, so all of them count here. A fresh automatic
+    // voiceover means that not everything is stale yet.
+    const allNeedUpdate = [
+      ...translations,
+      ...voiceovers.manual,
+      ...voiceovers.automatic,
+    ].every(translationOrVoiceover => translationOrVoiceover.needsUpdate);
+    return allNeedUpdate ? 'ALL_NEED_UPDATE' : 'SOME_UP_TO_DATE';
   }
 
   markTranslationAndVoiceoverNeedsUpdate(contentId: string): void {
@@ -293,6 +347,12 @@ export class ExplorationStatesService {
       contentId,
       AppConstants.DEFAULT_LANGUAGE_CODE
     );
+    // Also mark the copies loaded in the editor, so that the next edit of
+    // this content knows they are already stale (#18494).
+    this.entityTranslationsService.markAllTranslationsAsNeedingUpdate(
+      contentId
+    );
+    this.entityVoiceoversService.markAllVoiceoversAsNeedingUpdate(contentId);
   }
 
   removeTranslationAndVoiceover(contentId: string): void {

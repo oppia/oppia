@@ -758,6 +758,7 @@ describe('Voiceover card component', () => {
         sentenceTokenWithDurations: sentenceTokenWithDurations,
       }),
     } as NgbModalRef);
+    spyOn(entityVoiceoversService, 'updateAutomaticVoiceoverInAllLanguages');
 
     expect(component.automaticVoiceover).toBeUndefined();
 
@@ -769,6 +770,9 @@ describe('Voiceover card component', () => {
 
     expect(component.automaticVoiceover?.filename).toEqual('filename.mp3');
     expect(component.automaticVoiceover?.durationSecs).toEqual(10.0);
+    expect(
+      entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages
+    ).toHaveBeenCalledWith('en-US', 'content0', voiceover);
   }));
 
   it('should not regenerate automatic voiceovers if any error is raised', fakeAsync(() => {

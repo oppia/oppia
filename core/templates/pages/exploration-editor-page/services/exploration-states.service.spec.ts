@@ -24,6 +24,14 @@ import {ExplorationStatesService} from './exploration-states.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
+import {EntityTranslationsService} from 'services/entity-translations.services';
+import {InternetConnectivityService} from 'services/internet-connectivity.service';
+import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
+import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
+import {Voiceover} from 'domain/exploration/voiceover.model';
+import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
+import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 
 class MockNgbModalRef {
   componentInstance = {
@@ -153,6 +161,265 @@ describe('ExplorationStatesService', () => {
       },
       false
     );
+  });
+
+  describe('when the content of an exploration in a story is edited', () => {
+    let entityTranslationsService: EntityTranslationsService;
+    let entityVoiceoversService: EntityVoiceoversService;
+    let openSpy: jasmine.Spy;
+    let componentInstance: {translationsAreAlreadyStale?: boolean};
+
+    const setTranslation = (needsUpdate: boolean) => {
+      entityTranslationsService.languageCodeToLatestEntityTranslations = {
+        fr: EntityTranslation.createFromBackendDict({
+          entity_id: '7',
+          entity_type: 'exploration',
+          entity_version: 1,
+          language_code: 'fr',
+          translations: {
+            content: {
+              content_value: '<p>fr content</p>',
+              content_format: 'html',
+              needs_update: needsUpdate,
+            },
+          },
+        }),
+      };
+    };
+    const setVoiceovers = (
+      voiceovers: {manual?: boolean; auto?: boolean},
+      languageAccentCode: string = 'en-US'
+    ) => {
+      const mapping: Record<string, object> = {};
+      for (const type of ['manual', 'auto'] as const) {
+        if (voiceovers[type] !== undefined) {
+          mapping[type] = {
+            filename: type + '.mp3',
+            file_size_bytes: 1000,
+            needs_update: voiceovers[type],
+            duration_secs: 1,
+          };
+        }
+      }
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [
+        EntityVoiceovers.createFromBackendDict({
+          entity_id: '7',
+          entity_type: 'exploration',
+          entity_version: 1,
+          language_accent_code: languageAccentCode,
+          voiceovers_mapping: {content: mapping} as never,
+          automated_voiceovers_audio_offsets_msecs: {},
+        }),
+      ];
+    };
+    const editContent = (html: string) =>
+      explorationStatesService.saveStateContent(
+        'Hola',
+        SubtitledHtml.createDefault(html, 'content')
+      );
+
+    beforeEach(() => {
+      entityTranslationsService = TestBed.inject(EntityTranslationsService);
+      entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      explorationStatesService.contentChangesCanAffectTranslations = true;
+      componentInstance = {};
+      openSpy = spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: componentInstance,
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      entityTranslationsService.allLatestTranslationsAreLoaded = true;
+      entityVoiceoversService.allLanguagesVoiceoversAreLoaded = true;
+    });
+
+    it('should show every option while the translations are loading', () => {
+      entityTranslationsService.allLatestTranslationsAreLoaded = false;
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option while the voiceovers are loading', () => {
+      entityVoiceoversService.allLanguagesVoiceoversAreLoaded = false;
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if a voiceover is in the unsaved changes', () => {
+      changeListService.editVoiceovers('content', 'en-US', {
+        manual: {
+          filename: 'draft.mp3',
+          file_size_bytes: 1000,
+          needs_update: false,
+          duration_secs: 1,
+        },
+      });
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if a voiceover was added offline', () => {
+      spyOn(
+        TestBed.inject(InternetConnectivityService),
+        'isOnline'
+      ).and.returnValue(false);
+      changeListService.editVoiceovers('content', 'en-US', {
+        manual: {
+          filename: 'offline.mp3',
+          file_size_bytes: 1000,
+          needs_update: false,
+          duration_secs: 1,
+        },
+      });
+      expect(changeListService.getVoiceoverChangeList()).toEqual([]);
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should not ask anything if there are no translations or voiceovers', () => {
+      editContent('<p>Edited</p>');
+      editContent('<p>Edited again</p>');
+
+      expect(openSpy).not.toHaveBeenCalled();
+    });
+
+    it('should show every option if a translation is up to date', () => {
+      setTranslation(false);
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should ask if there is audio in a language other than the one loaded for the translation tab', () => {
+      // The translation tab has loaded French, which has no audio.
+      entityVoiceoversService.languageAccentCodeToEntityVoiceovers = {};
+      setVoiceovers({manual: false}, 'hi-IN');
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if a manual voiceover is up to date', () => {
+      setTranslation(true);
+      setVoiceovers({manual: false});
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if there are only automatic voiceovers', () => {
+      setVoiceovers({auto: false});
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should show every option if an automatic voiceover is up to date', () => {
+      setTranslation(true);
+      setVoiceovers({manual: true, auto: false});
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should say the translations are already stale if they all are', () => {
+      setTranslation(true);
+      setVoiceovers({manual: true, auto: true});
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeTrue();
+    });
+
+    it('should show every option after a stale automatic voiceover is regenerated', () => {
+      setVoiceovers({auto: true});
+      entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages(
+        'en-US',
+        'content',
+        new Voiceover('regenerated.mp3', 1000, false, 1)
+      );
+
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(1);
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+    });
+
+    it('should not ask anything if the voiceovers were removed while they were loading', fakeAsync(() => {
+      const voiceoverBackendApiService = TestBed.inject(
+        VoiceoverBackendApiService
+      );
+      setVoiceovers({manual: false});
+      const fetchedVoiceovers =
+        entityVoiceoversService.allLanguagesEntityVoiceovers;
+      entityVoiceoversService.allLanguagesEntityVoiceovers = [];
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.resolveTo({
+        languageAccentMasterList: {},
+        languageCodesMapping: {en: {'en-US': false}},
+        autoGeneratableLanguageAccentCodes: [],
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchEntityVoiceoversByLanguageCodeAsync'
+      ).and.resolveTo(fetchedVoiceovers);
+      spyOn(changeListService, 'removeTranslations');
+      spyOn(changeListService, 'removeVoiceovers');
+      spyOn(changeListService, 'editStateProperty');
+
+      entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync();
+      explorationStatesService.removeTranslationAndVoiceover('content');
+      flushMicrotasks();
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      editContent('<p>Edited</p>');
+
+      expect(openSpy).not.toHaveBeenCalled();
+    }));
+
+    it('should know the translations are stale after "Mark as stale"', () => {
+      setTranslation(false);
+      setVoiceovers({manual: false});
+      spyOn(changeListService, 'markTranslationsAsNeedingUpdate');
+      spyOn(changeListService, 'markVoiceoversAsNeedingUpdate');
+
+      editContent('<p>Edited</p>');
+      expect(componentInstance.translationsAreAlreadyStale).toBeFalse();
+      explorationStatesService.markTranslationAndVoiceoverNeedsUpdate(
+        'content'
+      );
+      editContent('<p>Edited again</p>');
+
+      expect(openSpy).toHaveBeenCalledTimes(2);
+      expect(componentInstance.translationsAreAlreadyStale).toBeTrue();
+      expect(
+        changeListService.markTranslationsAsNeedingUpdate
+      ).toHaveBeenCalledWith('content');
+    });
   });
 
   describe('Callback Registration', () => {

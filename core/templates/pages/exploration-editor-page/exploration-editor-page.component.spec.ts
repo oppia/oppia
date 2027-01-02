@@ -49,6 +49,7 @@ import {StateTopAnswersStatsBackendApiService} from 'services/state-top-answers-
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {LostChangesModalComponent} from './modal-templates/lost-changes-modal.component';
 import {AutosaveInfoModalsService} from './services/autosave-info-modals.service';
+import {TranslatedContent} from 'domain/exploration/translated-content.model';
 import {ChangeListService} from './services/change-list.service';
 import {ExplorationDataService} from './services/exploration-data.service';
 import {UserInfo} from 'domain/user/user-info.model';
@@ -72,6 +73,9 @@ import {ExplorationPermissions} from 'domain/exploration/exploration-permissions
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {ExplorationPermissionsBackendApiService} from 'domain/exploration/exploration-permissions-backend-api.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
+import {EntityVoiceoversService} from 'services/entity-voiceovers.services';
+import {EntityVoiceovers} from 'domain/voiceover/entity-voiceovers.model';
+import {VoiceoverBackendApiService} from 'domain/voiceover/voiceover-backend-api.service';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-translations-backend-api.service';
 import {LanguageCodeToEntityTranslations} from '../../services/entity-translations.services';
@@ -1228,6 +1232,229 @@ describe('Exploration editor page component', () => {
       expect(
         entityTranslationsService.languageCodeToLastPublishedEntityTranslations
       ).toEqual(lastPublishedTranslations);
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        true
+      );
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should load the voiceovers in every language for an exploration in a story', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      spyOn(entityVoiceoversService, 'fetchVoiceoversInAllLanguagesAsync');
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = true;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync
+      ).toHaveBeenCalled();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should apply a restored draft to the voiceovers in every language', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      const voiceoverBackendApiService = TestBed.inject(
+        VoiceoverBackendApiService
+      );
+      const voiceover = {
+        filename: 'audio.mp3',
+        file_size_bytes: 1000,
+        needs_update: false,
+        duration_secs: 1,
+      };
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchVoiceoverAdminDataAsync'
+      ).and.resolveTo({
+        languageAccentMasterList: {},
+        languageCodesMapping: {en: {'en-US': false}},
+        autoGeneratableLanguageAccentCodes: [],
+      });
+      spyOn(
+        voiceoverBackendApiService,
+        'fetchEntityVoiceoversByLanguageCodeAsync'
+      ).and.callFake(() =>
+        Promise.resolve([
+          EntityVoiceovers.createFromBackendDict({
+            entity_id: explorationId,
+            entity_type: 'exploration',
+            entity_version: 1,
+            language_accent_code: 'en-US',
+            voiceovers_mapping: {
+              marked: {manual: {...voiceover}},
+              removed: {manual: {...voiceover}},
+              unchanged: {manual: {...voiceover}},
+              markedInHindi: {manual: {...voiceover}},
+              removedInHindi: {manual: {...voiceover}},
+            } as never,
+            automated_voiceovers_audio_offsets_msecs: {},
+          }),
+        ])
+      );
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = true;
+      explorationData.draft_changes = [
+        {
+          cmd: 'mark_voiceovers_needs_update',
+          content_id: 'marked',
+          language_code: 'en',
+        },
+        {cmd: 'remove_voiceovers', content_id: 'removed', language_code: 'en'},
+        {
+          cmd: 'mark_voiceovers_needs_update',
+          content_id: 'markedInHindi',
+          language_code: 'hi',
+        },
+        {
+          cmd: 'remove_voiceovers',
+          content_id: 'removedInHindi',
+          language_code: 'hi',
+        },
+      ];
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.allLanguagesVoiceoversAreLoaded
+      ).toBeTrue();
+      const getManualVoiceovers = (contentId: string) =>
+        entityVoiceoversService.getManualAndAutomaticVoiceoversInAllLanguages(
+          contentId
+        ).manual;
+      expect(getManualVoiceovers('marked')[0].needsUpdate).toBeTrue();
+      expect(getManualVoiceovers('removed')).toEqual([]);
+      expect(getManualVoiceovers('unchanged')[0].needsUpdate).toBeFalse();
+      // Changes made to the Hindi audio only leave the English audio alone.
+      expect(getManualVoiceovers('markedInHindi')[0].needsUpdate).toBeFalse();
+      expect(getManualVoiceovers('removedInHindi').length).toBe(1);
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should not load the voiceovers in every language for an exploration outside a story', fakeAsync(() => {
+      const entityVoiceoversService = TestBed.inject(EntityVoiceoversService);
+      spyOn(entityVoiceoversService, 'fetchVoiceoversInAllLanguagesAsync');
+      explorationData.version = 1;
+      explorationData.exploration_is_linked_to_story = false;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(
+        entityVoiceoversService.fetchVoiceoversInAllLanguagesAsync
+      ).not.toHaveBeenCalled();
+
+      explorationData.exploration_is_linked_to_story = true;
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should keep a translation edited while the bulk translations are loading', fakeAsync(() => {
+      explorationData.version = 1;
+      explorationData.draft_changes = null;
+      let resolveRequest: (
+        value: LanguageCodeToEntityTranslations
+      ) => void = () => {};
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.returnValue(
+        new Promise<LanguageCodeToEntityTranslations>(resolve => {
+          resolveRequest = resolve;
+        })
+      );
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      // The change list ignores changes while the loading screen is shown.
+      cls.loadingMessage = '';
+      cls.editTranslation(
+        'content_edited',
+        'hi',
+        new TranslatedContent('<p>edited</p>', 'html', false)
+      );
+      resolveRequest(lastPublishedTranslations);
+      tick();
+
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.hi.getWrittenTranslation(
+          'content_edited'
+        )?.translation
+      ).toEqual('<p>edited</p>');
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should ignore a bulk translation response that a newer request has replaced', fakeAsync(() => {
+      explorationData.version = 1;
+      const resolvers: ((value: LanguageCodeToEntityTranslations) => void)[] =
+        [];
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.callFake(
+        () =>
+          new Promise<LanguageCodeToEntityTranslations>(resolve => {
+            resolvers.push(resolve);
+          })
+      );
+
+      const olderResponse = {pt: lastPublishedTranslations.hi};
+      const startLoad = () => {
+        mockInitExplorationPageEmitter.emit();
+        tick();
+      };
+
+      // An older response arrives while the newer request is pending.
+      startLoad();
+      startLoad();
+      resolvers[0](olderResponse);
+      tick();
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
+      );
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.pt
+      ).toBeUndefined();
+
+      // An older response arrives after the newer one.
+      startLoad();
+      startLoad();
+      resolvers[3](lastPublishedTranslations);
+      tick();
+      resolvers[2](olderResponse);
+      tick();
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        true
+      );
+      expect(
+        entityTranslationsService.languageCodeToLatestEntityTranslations.pt
+      ).toBeUndefined();
+
+      flush();
+      discardPeriodicTasks();
+    }));
+
+    it('should not rely on the old translations while new ones are loading', fakeAsync(() => {
+      explorationData.version = 1;
+      (
+        entityBulkTranslationsBackendApiService.fetchEntityBulkTranslationsAsync as jasmine.Spy
+      ).and.returnValue(new Promise(() => {}));
+      entityTranslationsService.allLatestTranslationsAreLoaded = true;
+
+      mockInitExplorationPageEmitter.emit();
+      tick();
+
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
+      );
 
       flush();
       discardPeriodicTasks();
@@ -1268,6 +1495,10 @@ describe('Exploration editor page component', () => {
       expect(
         entityTranslationsService.languageCodeToLatestEntityTranslations.fr
       ).toEqual(entityTranslation);
+
+      expect(entityTranslationsService.allLatestTranslationsAreLoaded).toBe(
+        false
+      );
 
       flush();
       discardPeriodicTasks();

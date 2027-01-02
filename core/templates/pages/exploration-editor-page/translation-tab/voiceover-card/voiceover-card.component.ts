@@ -892,6 +892,11 @@ export class VoiceoverCardComponent implements OnInit, AfterViewChecked {
           this.languageAccentCode,
           this.activeEntityVoiceoversInstance
         );
+        this.entityVoiceoversService.updateAutomaticVoiceoverInAllLanguages(
+          this.languageAccentCode,
+          this.activeContentId,
+          voiceover
+        );
 
         this.voiceoverRegenerationJobService.updateContentRegenerationStatus(
           this.languageAccentCode,

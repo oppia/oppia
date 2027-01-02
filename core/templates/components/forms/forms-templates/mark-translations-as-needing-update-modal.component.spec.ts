@@ -112,6 +112,49 @@ describe('Mark Translations As Needing Update Modal Component', () => {
     expect(component).toBeDefined();
   });
 
+  it('should offer "Leave as is" unless the translations are already stale', () => {
+    const leaveAsIsButton = () =>
+      fixture.nativeElement.querySelector('.e2e-test-leave-translations-as-is');
+    const alreadyStaleMessage = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-translations-already-stale-message'
+      );
+    expect(component.translationsAreAlreadyStale).toBeFalse();
+    expect(leaveAsIsButton()).not.toBeNull();
+    expect(alreadyStaleMessage()).toBeNull();
+
+    component.translationsAreAlreadyStale = true;
+    fixture.detectChanges();
+
+    expect(leaveAsIsButton()).toBeNull();
+    expect(alreadyStaleMessage()).not.toBeNull();
+  });
+
+  it('should offer "Keep them as stale" in place of "Modify existing translations" when the translations are already stale', () => {
+    const keepAsStaleButton = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-keep-translations-as-stale'
+      );
+    const modifyButton = () =>
+      fixture.nativeElement.querySelector(
+        '.e2e-test-modify-translations-button'
+      );
+    component.modifyTranslationsFeatureFlagIsEnabled = true;
+    fixture.detectChanges();
+    expect(keepAsStaleButton()).toBeNull();
+    expect(modifyButton()).not.toBeNull();
+
+    component.translationsAreAlreadyStale = true;
+    fixture.detectChanges();
+
+    expect(modifyButton()).toBeNull();
+    expect(keepAsStaleButton()).not.toBeNull();
+
+    spyOn(component, 'markNeedsUpdate');
+    keepAsStaleButton().click();
+    expect(component.markNeedsUpdate).toHaveBeenCalled();
+  });
+
   it('should check feature flag when initialized', () => {
     mockPlatformFeatureService.status.ExplorationEditorCanModifyTranslations.isEnabled =
       true;

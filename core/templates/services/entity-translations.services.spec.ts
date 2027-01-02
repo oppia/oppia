@@ -128,6 +128,7 @@ describe('Entity translations service', () => {
         'hi'
       )
     ).toBeTrue();
+    entityTranslationsService.allLatestTranslationsAreLoaded = true;
     entityTranslationsService.reset();
 
     expect(
@@ -135,6 +136,9 @@ describe('Entity translations service', () => {
         'hi'
       )
     ).not.toBeTrue();
+    expect(
+      entityTranslationsService.allLatestTranslationsAreLoaded
+    ).toBeFalse();
   }));
 
   it('should store fetched data and return without calling api service', fakeAsync(() => {
@@ -189,6 +193,52 @@ describe('Entity translations service', () => {
       entityTranslationsService.languageCodeToLatestEntityTranslations.fr
         .translationMapping
     ).not.toContain('hint_0');
+  });
+
+  it('should return the translations of a content in every language', () => {
+    entityTranslationsService.languageCodeToLatestEntityTranslations.fr =
+      entityTranslation;
+    entityTranslationsService.languageCodeToLatestEntityTranslations.hi =
+      EntityTranslation.createFromBackendDict({
+        entity_id: 'exp',
+        entity_type: 'exploration',
+        entity_version: 5,
+        language_code: 'hi',
+        translations: {
+          content: {
+            content_format: 'html',
+            content_value: '<p>hi content</p>',
+            needs_update: true,
+          },
+        },
+      });
+
+    expect(
+      entityTranslationsService.getTranslationsForContent('content')
+    ).toEqual([
+      TranslatedContent.createFromBackendDict({
+        content_format: 'html',
+        content_value: '<p>fr content</p>',
+        needs_update: false,
+      }),
+      TranslatedContent.createFromBackendDict({
+        content_format: 'html',
+        content_value: '<p>hi content</p>',
+        needs_update: true,
+      }),
+    ]);
+    expect(
+      entityTranslationsService.getTranslationsForContent('hint_0')
+    ).toEqual([
+      TranslatedContent.createFromBackendDict({
+        content_format: 'html',
+        content_value: '<p>fr hint</p>',
+        needs_update: false,
+      }),
+    ]);
+    expect(
+      entityTranslationsService.getTranslationsForContent('feedback_9')
+    ).toEqual([]);
   });
 
   it('should mark all translations as needing update for given content', () => {
