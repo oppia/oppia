@@ -17,7 +17,7 @@
  */
 
 import {ViewportSize} from '@playwright/test';
-import test, {expect, Page, ElementHandle} from '@playwright/test';
+import test, {expect, Page, ElementHandle, Locator} from '@playwright/test';
 import isElementClickable from '../../functions/is-element-clickable';
 import testConstants from './test-constants';
 import {showMessage} from './show-message';
@@ -27,6 +27,7 @@ const backgroundBanner = '.oppia-background-image';
 const libraryBanner = '.e2e-test-library-banner';
 
 const toastMessageSelector = '.e2e-test-toast-message';
+const uploadErrorMessageDivSelector = '.e2e-test-upload-error-message';
 
 const VIEWPORT_WIDTH_BREAKPOINTS = testConstants.ViewportWidthBreakpoints;
 
@@ -41,18 +42,26 @@ const errorModalCloseButtonSelector = '.e2e-test-close-button';
 const usernameInputSelector = 'input.e2e-test-username-input';
 const agreeToTermsCheckboxSelector = 'input.e2e-test-agree-to-terms-checkbox';
 const registerButtonSelector = 'button.e2e-test-register-user:not([disabled])';
+const submitAnswerButtonSelector = '.e2e-test-submit-answer-button';
+const previousResponsesTextSelector = '.e2e-test-previous-responses-text';
+const latestFeedbackSelector = '.e2e-test-conversation-feedback-latest';
+const answerFormErrorSelector = '.e2e-test-form-error-container';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
 
 export class BaseUser {
-  readonly page: Page;
+  private _page: Page;
   userHasAcceptedCookies: boolean = false;
   username: string | null = null;
   email: string | null = null;
   static instances: BaseUser[] = [];
 
+  get page(): Page {
+    return this._page;
+  }
+
   constructor(page: Page) {
-    this.page = page;
+    this._page = page;
     BaseUser.instances.push(this);
     if (!pagesWithDialogHandler.has(page)) {
       this.installPageDialogHandler();
@@ -97,7 +106,7 @@ export class BaseUser {
    * Installs a dialog handler on the page that automatically accepts known
    * browser alerts and throws on unexpected ones.
    */
-  private installPageDialogHandler(): void {
+  private installPageDialogHandler(targetPage: Page = this.page): void {
     const acceptedBrowserAlerts = [
       '',
       'Changes that you made may not be saved.',
@@ -106,7 +115,7 @@ export class BaseUser {
       'This action is irreversible. If you insist to proceed, please enter the commit message for the update',
     ];
 
-    this.page.on('dialog', async dialog => {
+    targetPage.on('dialog', async dialog => {
       const alertText = dialog.message();
       if (acceptedBrowserAlerts.includes(alertText)) {
         await dialog.accept();
@@ -114,6 +123,20 @@ export class BaseUser {
         throw new Error(`Unexpected alert: ${alertText}`);
       }
     });
+  }
+
+  /**
+   * Creates a new tab in the current browser context and switches to it.
+   */
+  async createAndSwitchToNewTab(): Promise<Page> {
+    const newPage = await this.page.context().newPage();
+    if (!pagesWithDialogHandler.has(newPage)) {
+      this.installPageDialogHandler(newPage);
+      pagesWithDialogHandler.add(newPage);
+    }
+    await newPage.bringToFront();
+    this._page = newPage;
+    return newPage;
   }
 
   /**
@@ -280,7 +303,7 @@ export class BaseUser {
     if (!isTargetSamePage) {
       showMessage('Anchor target is not the same as the current page.');
       const newTabPromise = context.context().waitForEvent('page');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       const newTabPage = await newTabPromise;
       await newTabPage.waitForLoadState();
       expect(newTabPage).toBeDefined();
@@ -290,7 +313,7 @@ export class BaseUser {
       await newTabPage.close();
     } else {
       showMessage('Anchor target is the same as the current page.');
-      await this.clickOnElement(element);
+      await this.clickOnElement(element, {}, context);
       await this.expectPageURLToContain(targetPageUrl, context);
       await context.goBack();
     }
@@ -779,6 +802,20 @@ export class BaseUser {
   }
 
   /**
+   * Checks if the upload error message contains the expected text.
+   * @param expectedErrorMessage - The expected upload error message.
+   */
+  async expectUploadErrorMessageToBe(
+    expectedErrorMessage: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(uploadErrorMessageDivSelector);
+    await this.expectTextContentToContain(
+      uploadErrorMessageDivSelector,
+      expectedErrorMessage
+    );
+  }
+
+  /**
    * Expects the text content of the toast message to match the given expected message.
    * @param {string} expectedMessage - The expected message to match the toast message against.
    */
@@ -808,6 +845,20 @@ export class BaseUser {
       await this.clickOnElementWithSelector(toastMessageSelector);
     }
     await this.expectElementToBeVisible(toastMessageSelector, false);
+  }
+
+  /**
+   * Waits until any toast message on the page has the expected text.
+   * @param {string} expectedMessage - The expected message to match the toast message against.
+   */
+  async expectAnyToastMessage(expectedMessage: string): Promise<void> {
+    await this.page.waitForFunction(
+      ({selector, expected}: {selector: string; expected: string}) =>
+        Array.from(document.querySelectorAll(selector)).some(
+          el => el.textContent?.trim() === expected
+        ),
+      {selector: toastMessageSelector, expected: expectedMessage}
+    );
   }
 
   /**
@@ -1130,6 +1181,39 @@ export class BaseUser {
   }
 
   /**
+   * Clicks a link that opens in a new tab and checks that the new tab opens the
+   * expected URL.
+   * @param {string} button - The selector of the link to click.
+   * @param {string} buttonName - The name of the link, used in error messages.
+   * @param {string} expectedDestinationPageUrl - The expected URL of the page opened in the new tab.
+   * @param {string} expectedDestinationPageName - The name of the destination page, used in error messages.
+   */
+  async clickLinkButtonToNewTab(
+    button: string,
+    buttonName: string,
+    expectedDestinationPageUrl: string,
+    expectedDestinationPageName: string
+  ): Promise<void> {
+    const newTabPromise = this.page.context().waitForEvent('page');
+    await this.clickOnElementWithSelector(button);
+    const newTab = await newTabPromise;
+    try {
+      await newTab.waitForURL(
+        url => url.href.startsWith(expectedDestinationPageUrl),
+        {timeout: 30000, waitUntil: 'commit'}
+      );
+    } catch {
+      throw new Error(
+        `${buttonName} should open the ${expectedDestinationPageName} page`
+      );
+    }
+    showMessage(
+      `${buttonName} opened the ${expectedDestinationPageName} page.`
+    );
+    await newTab.close();
+  }
+
+  /**
    * Close all browsers for live BaseUser instances. This mirrors Puppeteer's
    * `closeBrowser` behaviour that closes all user contexts and captures
    * failure screenshots when required.
@@ -1162,21 +1246,22 @@ export class BaseUser {
    * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to wait for.
    */
   async waitForElementToBeClickable(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element>,
+    targetPage: Page = this.page
   ): Promise<void> {
     const elementDesc = await this.getElementDescription(selector);
     showMessage(`Checking if element ${elementDesc} is clickable...`);
     const element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector)
+        ? await targetPage.waitForSelector(selector)
         : selector;
     try {
-      await this.page.waitForFunction(isElementClickable, element, {
+      await targetPage.waitForFunction(isElementClickable, element, {
         timeout: 10000,
       });
     } catch (error) {
       if (error instanceof Error) {
-        const clickabilityDiagnostics = await this.page.evaluate(
+        const clickabilityDiagnostics = await targetPage.evaluate(
           (targetElement: Element) => {
             const describeElement = (el: Element | null): string => {
               if (!el) {
@@ -1382,19 +1467,91 @@ export class BaseUser {
   }
 
   /**
-   * Gets a human-readable description of an element for logging purposes.
-   * If a string selector is provided, returns it directly.
-   * If an ElementHandle is provided, extracts tag name and key attributes.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element to describe.
+   * Clicks the submit answer button and waits until the answer is processed:
+   * the button gets disabled, an error message appears, or the learner's
+   * previous or latest response changes.
+   */
+  async clickOnSubmitAnswerButton(): Promise<void> {
+    await this.expectElementToBeClickable(submitAnswerButtonSelector);
+
+    // Get current status of old and latest responses to use it later.
+    // Handle cases where elements might not exist.
+    const initialPreviousResponses = await this.page
+      .$eval(
+        previousResponsesTextSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    const initialLatestResponse = await this.page
+      .$eval(
+        latestFeedbackSelector,
+        element => element?.textContent?.trim() || null
+      )
+      .catch(() => null);
+
+    // Wait for 1s to ensure the selected answer is updated in Angular component.
+    await this.page.waitForTimeout(1000);
+    await this.clickOnElementWithSelector(submitAnswerButtonSelector);
+
+    await this.page.waitForFunction(
+      ({
+        submitButtonSelector,
+        formErrorSelector,
+        previousSelector,
+        previousValue,
+        latestSelector,
+        latestValue,
+      }: {
+        submitButtonSelector: string;
+        formErrorSelector: string;
+        previousSelector: string;
+        previousValue: string | null;
+        latestSelector: string;
+        latestValue: string | null;
+      }) => {
+        const submitButton = document.querySelector(submitButtonSelector);
+        const currentPrevious =
+          document.querySelector(previousSelector)?.textContent?.trim() || null;
+        const currentLatest =
+          document.querySelector(latestSelector)?.textContent?.trim() || null;
+
+        // Done when the submit button is disabled, an error message is
+        // shown, or the previous or latest response has changed.
+        return (
+          Boolean((submitButton as HTMLButtonElement | null)?.disabled) ||
+          Boolean(
+            document.querySelector(formErrorSelector)?.textContent?.trim()
+          ) ||
+          currentPrevious !== previousValue ||
+          currentLatest !== latestValue
+        );
+      },
+      {
+        submitButtonSelector: submitAnswerButtonSelector,
+        formErrorSelector: answerFormErrorSelector,
+        previousSelector: previousResponsesTextSelector,
+        previousValue: initialPreviousResponses,
+        latestSelector: latestFeedbackSelector,
+        latestValue: initialLatestResponse,
+      },
+      {timeout: 10000}
+    );
+  }
+
+  /**
+   * Gets a description of an element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    */
   private async getElementDescription(
-    selector: string | ElementHandle<Element>
+    selector: string | ElementHandle<Element> | Locator
   ): Promise<string> {
     if (typeof selector === 'string') {
       return selector;
     }
+
     try {
-      const description = await selector.evaluate(el => {
+      const getDescription = (el: Element): string => {
         const tag = el.tagName.toLowerCase();
         const id = el.id ? `#${el.id}` : '';
         const classes = el.className
@@ -1404,8 +1561,18 @@ export class BaseUser {
         const textSuffix = text
           ? ` "${text}${el.textContent && el.textContent.trim().length > 30 ? '...' : ''}"`
           : '';
+
         return `<${tag}${id}${classes}>${textSuffix}`;
-      });
+      };
+
+      // Locator.evaluate and ElementHandle.evaluate have different
+      // overloads, so TypeScript cannot call evaluate on the union type
+      // (TS2349). Only Locator has 'first', so use it to narrow the type.
+      const description =
+        'first' in selector
+          ? await selector.evaluate(getDescription)
+          : await selector.evaluate(getDescription);
+
       return description;
     } catch {
       return '<detached element>';
@@ -1459,10 +1626,11 @@ export class BaseUser {
    */
   async clickOnElement(
     element: ElementHandle<Element>,
-    options: Parameters<ElementHandle['click']>[0] = {}
+    options: Parameters<ElementHandle['click']>[0] = {},
+    targetPage: Page = this.page
   ): Promise<void> {
-    await this.waitForElementToStabilize(element);
-    await this.waitForElementToBeClickable(element);
+    await this.waitForElementToStabilize(element, 5000, targetPage);
+    await this.waitForElementToBeClickable(element, targetPage);
     try {
       await element.click({timeout: 10000, ...options});
     } catch {
@@ -1529,17 +1697,19 @@ export class BaseUser {
 
   /**
    * Waits for an element to stabilize.
-   * @param {string | ElementHandle<Element>} selector - The CSS selector or ElementHandle of the element.
+   * @param {string | ElementHandle<Element> | Locator} selector - The CSS selector, ElementHandle, or Locator of the element.
    * @param {number} timeout - The timeout in milliseconds.
    */
   async waitForElementToStabilize(
-    selector: string | ElementHandle<Element>,
-    timeout: number = 5000
+    selector: string | ElementHandle<Element> | Locator,
+    timeout: number = 5000,
+    targetPage: Page = this.page
   ): Promise<void> {
     let element =
       typeof selector === 'string'
-        ? await this.page.waitForSelector(selector, {state: 'visible'})
+        ? await targetPage.waitForSelector(selector, {state: 'visible'})
         : selector;
+
     if (!element) {
       throw new Error('Element not found');
     }
@@ -1549,17 +1719,13 @@ export class BaseUser {
     const startTime = Date.now();
 
     while (Date.now() - startTime < timeout) {
-      await this.page.waitForTimeout(100);
+      await targetPage.waitForTimeout(100);
 
-      // If selector is given, try getting the latest attached element.
-      element =
-        (typeof selector === 'string'
-          ? await this.page.$(selector)
-          : element) ?? element;
-      if (!element) {
-        showMessage(`Element ${elementDesc} seems to have detached.`);
-        continue;
+      // If a selector is given, get the latest attached element.
+      if (typeof selector === 'string') {
+        element = (await targetPage.$(selector)) ?? element;
       }
+
       const currentBox = await element.boundingBox();
 
       if (
@@ -1576,12 +1742,38 @@ export class BaseUser {
           `moved from (${previousBox?.x?.toFixed(0)}, ${previousBox?.y?.toFixed(0)}) ` +
           `to (${currentBox?.x?.toFixed(0)}, ${currentBox?.y?.toFixed(0)})`
       );
+
       previousBox = currentBox;
     }
 
     showMessage(
       `Element ${elementDesc} did not stabilize within ${timeout} ms`
     );
+  }
+
+  /**
+   * Checks the exploration accessibility by navigating to the exploration
+   * page based on the exploration ID.
+   * @param {string | null} explorationId - The ID of the exploration to check.
+   */
+  async expectExplorationToBeAccessibleByUrl(
+    explorationId: string | null
+  ): Promise<void> {
+    if (!explorationId) {
+      throw new Error('ExplorationId is null');
+    }
+    const explorationUrlAfterPublished = `${testConstants.URLs.BaseURL}/create/${explorationId}#/gui/Introduction`;
+    try {
+      await this.goto(explorationUrlAfterPublished);
+      await this.expectElementToBeVisible('.e2e-test-exploration-main-tab');
+      showMessage('Exploration is accessible with the URL, i.e. published.');
+    } catch (error) {
+      const errorDetails =
+        error instanceof Error ? error.stack || error.message : String(error);
+      throw new Error(
+        `The exploration is not accessible at ${explorationUrlAfterPublished}. Original error: ${errorDetails}`
+      );
+    }
   }
 }
 
