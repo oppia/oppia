@@ -1,4 +1,10 @@
 name: Oppiabot
+# Fork workflow runs can have an empty pull_requests array. Identify the
+# trusted event independently of the PR title, including on a reopen.
+run-name: >-
+  ${{ github.event_name == 'pull_request_target' &&
+      format('CLA for PR #{0} by {1} ({2})', github.event.number, github.event.pull_request.user.id, github.event.action)
+      || github.event_name }}
 
 on:
   merge_group:
@@ -8,6 +14,7 @@ on:
     types:
       - labeled
   pull_request_target:
+    types: [opened, reopened, synchronize]
     branches:
       - develop
       - release-*
@@ -20,20 +27,78 @@ jobs:
     permissions:
       issues: write
       pull-requests: write
-      checks: write
-      statuses: write
+      contents: read
     steps:
-      - name: Checkout repository so that local actions can be used
-        uses: actions/checkout@v4
-      - name: Merge develop branch into the current branch
-        uses: ./.github/actions/merge
-      - name: Github Actions from Oppiabot
+      # Keep this job on trusted code. It has access to the private CLA sheet.
+      - name: GitHub Actions from Oppiabot
+        if: >-
+          github.event_name != 'pull_request_target' ||
+          github.event.action == 'opened' || github.event.action == 'reopened'
         # Since we control the oppia/oppiabot repository, we can safely
         # run the latest version of its code automatically. This is generally
         # not a safe practice for dependencies we do not control.
         uses: oppia/oppiabot@master
         with:
-          repo-token: ${{secrets.GITHUB_TOKEN}}
+          repo-token: ${{ secrets.GITHUB_TOKEN }}
           sheets-cred: ${{ secrets.SHEETS_CRED }}
           sheets-token: ${{ secrets.SHEETS_TOKEN }}
           cla-sheet-id: ${{ secrets.SPREADSHEET_ID }}
+
+      # Oppiabot checks the author on open and reopen only. For new commits,
+      # use the same Usernames column and case-insensitive login comparison.
+      - name: Verify the PR author's CLA on synchronize
+        if: github.event_name == 'pull_request_target' && github.event.action == 'synchronize'
+        uses: actions/github-script@v8
+        env:
+          SHEETS_CRED: ${{ secrets.SHEETS_CRED }}
+          SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
+          SPREADSHEET_ID: ${{ secrets.SPREADSHEET_ID }}
+        with:
+          script: |
+            const author = context.payload.pull_request.user.login.toLowerCase();
+            const sheet = encodeURIComponent(process.env.SPREADSHEET_ID);
+            const readSheet = token => fetch(
+              `https://sheets.googleapis.com/v4/spreadsheets/${sheet}/values/Usernames!A:A`,
+              {
+                headers: {Authorization: `Bearer ${token}`},
+                redirect: 'error',
+                signal: AbortSignal.timeout(15000),
+              }
+            );
+            try {
+              const token = JSON.parse(process.env.SHEETS_TOKEN);
+              let response;
+              if (token.access_token && (!token.expiry_date || token.expiry_date > Date.now())) {
+                response = await readSheet(token.access_token);
+              }
+              if (!response || response.status === 401) {
+                const {client_id, client_secret} = JSON.parse(process.env.SHEETS_CRED).installed;
+                if (!client_id || !client_secret || !token.refresh_token) {
+                  return core.setFailed('Missing CLA authorization details.');
+                }
+                const refresh = await fetch('https://oauth2.googleapis.com/token', {
+                  method: 'POST',
+                  body: new URLSearchParams({
+                    client_id, client_secret, refresh_token: token.refresh_token,
+                    grant_type: 'refresh_token',
+                  }),
+                  redirect: 'error',
+                  signal: AbortSignal.timeout(15000),
+                });
+                const accessToken = refresh.ok && (await refresh.json()).access_token;
+                if (!accessToken) {
+                  return core.setFailed('Could not refresh CLA authorization.');
+                }
+                response = await readSheet(accessToken);
+              }
+              const rows = response.ok && (await response.json()).values;
+              if (!Array.isArray(rows) || !rows.length || !rows.every(Array.isArray)) {
+                return core.setFailed('Could not read the CLA registry.');
+              }
+              if (!rows.some(([login]) => login?.toLowerCase() === author)) {
+                core.setFailed('No signed CLA found for the PR author.');
+              }
+            } catch {
+              // OAuth and Sheets errors can contain credentials or private data.
+              core.setFailed('Could not verify the CLA. Retry this check.');
+            }
