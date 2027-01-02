@@ -255,6 +255,45 @@ class SkillMasteryDataHandlerTest(test_utils.GenericTestBase):
 
         self.logout()
 
+    def test_put_rejects_non_finite_mastery_changes(self) -> None:
+        skill_services.create_user_skill_mastery(
+            self.user_id, self.skill_id_1, self.degree_of_mastery_1
+        )
+        self.login(self.NEW_USER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+
+        for mastery_change in (float('nan'), float('inf'), float('-inf')):
+            response = self.put_json(
+                feconf.SKILL_MASTERY_DATA_URL,
+                {
+                    'mastery_change_per_skill': {
+                        self.skill_id_1: mastery_change,
+                    },
+                },
+                csrf_token=csrf_token,
+                expected_status_int=400,
+            )
+            self.assertIn('finite number', response['error'])
+            self.assertEqual(
+                skill_services.get_user_skill_mastery(
+                    self.user_id, self.skill_id_1
+                ),
+                self.degree_of_mastery_1,
+            )
+
+        self.put_json(
+            feconf.SKILL_MASTERY_DATA_URL,
+            {'mastery_change_per_skill': {self.skill_id_1: 0.1}},
+            csrf_token=csrf_token,
+        )
+        self.assertAlmostEqual(
+            skill_services.get_user_skill_mastery(
+                self.user_id, self.skill_id_1
+            ),
+            0.4,
+        )
+        self.logout()
+
     def test_put_with_invalid_type_returns_400(self) -> None:
         payload = {}
         mastery_change_per_skill = [self.skill_id_1, self.skill_id_2]

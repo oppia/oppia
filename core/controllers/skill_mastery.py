@@ -16,6 +16,8 @@
 
 from __future__ import annotations
 
+import math
+
 from core import feconf, utils
 from core.controllers import acl_decorators, base
 from core.domain import (
@@ -124,14 +126,23 @@ class SkillMasteryDataHandler(
                     'Invalid skill ID %s' % skill_id
                 ) from e
 
+            mastery_change = mastery_change_per_skill[skill_id]
+            if not math.isfinite(mastery_change):
+                raise self.InvalidInputException(
+                    'Mastery change must be a finite number.'
+                )
+
             current_degrees_of_mastery = current_degrees_of_mastery_dict[
                 skill_id
             ]
             if current_degrees_of_mastery is None:
                 current_degrees_of_mastery = 0.0
-            new_degrees_of_mastery[skill_id] = (
-                current_degrees_of_mastery + mastery_change_per_skill[skill_id]
-            )
+            new_degree_of_mastery = current_degrees_of_mastery + mastery_change
+            if not math.isfinite(new_degree_of_mastery):
+                raise self.InvalidInputException(
+                    'Resulting mastery must be a finite number.'
+                )
+            new_degrees_of_mastery[skill_id] = new_degree_of_mastery
 
             if new_degrees_of_mastery[skill_id] < 0.0:
                 new_degrees_of_mastery[skill_id] = 0.0
