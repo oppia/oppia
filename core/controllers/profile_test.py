@@ -475,6 +475,50 @@ class PreferencesHandlerTests(test_utils.GenericTestBase):
 
         self.logout()
 
+    def test_invalid_profile_picture_does_not_write_assets(self) -> None:
+        fs_instances = []
+
+        class MockGcsFileSystem:
+            def __init__(
+                self, unused_entity_type: str, unused_entity_id: str
+            ) -> None:
+                fs_instances.append(self)
+
+            def commit(
+                self,
+                unused_filename: str,
+                unused_content: bytes,
+                unused_mimetype: str,
+            ) -> None:
+                raise AssertionError('Invalid image data must not be written.')
+
+        self.login(self.OWNER_EMAIL)
+        csrf_token = self.get_new_csrf_token()
+        with self.swap(
+            fs_services, 'GcsFileSystem', MockGcsFileSystem
+        ), self.swap(
+            utils,
+            'convert_data_url_to_binary',
+            lambda unused_data_url, unused_file_type: b'not an image',
+        ):
+            response = self.put_json(
+                feconf.PREFERENCES_DATA_URL,
+                {
+                    'updates': [
+                        {
+                            'update_type': 'profile_picture_data_url',
+                            'data': 'data:image/png;base64,bm90YW5pbWFnZQ==',
+                        }
+                    ],
+                },
+                csrf_token=csrf_token,
+                expected_status_int=400,
+            )
+
+        self.assertIn('valid PNG image', response['error'])
+        self.assertEqual(fs_instances, [])
+        self.logout()
+
     def test_can_update_profile_picture_data_url(self) -> None:
         self.login(self.OWNER_EMAIL)
         csrf_token = self.get_new_csrf_token()

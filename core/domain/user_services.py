@@ -1694,19 +1694,44 @@ def update_profile_picture_data_url(
     Args:
         username: str. The username of the user.
         profile_picture_data_url: str. New profile picture url to be set.
+
+    Raises:
+        utils.ValidationError. The data URL does not contain a valid PNG image.
     """
     # Ruling out the possibility of different types for mypy type checking.
     assert isinstance(username, str)
-    fs = fs_services.GcsFileSystem(feconf.ENTITY_TYPE_USER, username)
-    filename_png = 'profile_picture.png'
-    png_binary = utils.convert_data_url_to_binary(
-        profile_picture_data_url, 'png'
-    )
-    fs.commit(filename_png, png_binary, mimetype='image/png')
+    if not profile_picture_data_url.startswith(utils.PNG_DATA_URL_PREFIX):
+        raise utils.ValidationError(
+            'Profile picture data must contain a valid PNG image.'
+        )
 
-    webp_binary = utils.convert_png_binary_to_webp_binary(png_binary)
-    filename_webp = 'profile_picture.webp'
-    fs.commit(filename_webp, webp_binary, mimetype='image/webp')
+    try:
+        png_binary = utils.convert_data_url_to_binary(
+            profile_picture_data_url, 'png'
+        )
+    except ValueError as e:
+        raise utils.ValidationError(
+            'Profile picture data must contain a valid PNG image.'
+        ) from e
+
+    file_type = filetype.guess(png_binary)
+    if file_type is None or file_type.extension != 'png':
+        raise utils.ValidationError(
+            'Profile picture data must contain a valid PNG image.'
+        )
+
+    try:
+        webp_binary = utils.convert_png_binary_to_webp_binary(png_binary)
+    except (OSError, ValueError) as e:
+        raise utils.ValidationError(
+            'Profile picture data must contain a valid PNG image.'
+        ) from e
+
+    # Decode and transcode before writing either object. If the input is bad,
+    # the existing profile image files must remain unchanged.
+    fs = fs_services.GcsFileSystem(feconf.ENTITY_TYPE_USER, username)
+    fs.commit('profile_picture.png', png_binary, mimetype='image/png')
+    fs.commit('profile_picture.webp', webp_binary, mimetype='image/webp')
 
 
 def add_user_role(user_id: str, role: str) -> None:

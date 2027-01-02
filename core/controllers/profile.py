@@ -447,9 +447,12 @@ class PreferencesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
             elif update_type == 'profile_picture_data_url':
                 self.__validate_data_type(update_type, str, data)
                 assert user_settings.username is not None
-                user_services.update_profile_picture_data_url(
-                    user_settings.username, data
-                )
+                try:
+                    user_services.update_profile_picture_data_url(
+                        user_settings.username, data
+                    )
+                except utils.ValidationError as e:
+                    raise self.InvalidInputException(str(e)) from e
             else:
                 raise self.InvalidInputException(
                     'Invalid update type: %s' % update_type
