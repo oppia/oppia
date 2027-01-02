@@ -19,8 +19,9 @@
 from __future__ import annotations
 
 from core import feconf, utils
+from core.domain import role_domain_errors
 
-from typing import Optional
+from typing import Optional, Tuple
 
 
 class RoleQueryAudit:
@@ -52,35 +53,57 @@ class RoleQueryAudit:
         Raises:
             ValidationError. A property has an invalid type or value.
         """
+        self._validate(allow_legacy_update=False)
+
+    def validate_for_storage_audit(self) -> None:
+        """Validates a stored payload, including the intent used before #12989.
+
+        Raises:
+            ValidationError. A property has an invalid type or value.
+        """
+        self._validate(allow_legacy_update=True)
+
+    def _validate(self, *, allow_legacy_update: bool) -> None:
+        """Validates the payload with the requested historical compatibility.
+
+        Args:
+            allow_legacy_update: bool. Whether to accept the retired intent.
+
+        Raises:
+            ValidationError. A property has an invalid type or value.
+        """
         if not isinstance(self.user_id, str):
-            raise utils.ValidationError(
+            raise role_domain_errors.InvalidRoleQueryAuditUserIdError(
                 'user_id must be a string, but got %r' % self.user_id
             )
         # The shared helper matches a prefix; the length check excludes suffixes.
         if len(self.user_id) != feconf.USER_ID_LENGTH or not (
             utils.is_user_id_valid(self.user_id)
         ):
-            raise utils.ValidationError(
+            raise role_domain_errors.InvalidRoleQueryAuditUserIdError(
                 'user_id=%r has the wrong format' % self.user_id
             )
         if not isinstance(self.intent, str):
-            raise utils.ValidationError(
+            raise role_domain_errors.InvalidRoleQueryAuditIntentError(
                 'intent must be a string, but got %r' % self.intent
             )
-        if self.intent not in (
+        supported_intents: Tuple[str, ...] = (
             feconf.ROLE_ACTION_ADD,
             feconf.ROLE_ACTION_REMOVE,
             feconf.ROLE_ACTION_VIEW_BY_ROLE,
             feconf.ROLE_ACTION_VIEW_BY_USERNAME,
-        ):
-            raise utils.ValidationError(
+        )
+        if allow_legacy_update:
+            supported_intents += (feconf.DEPRECATED_ROLE_ACTION_UPDATE,)
+        if self.intent not in supported_intents:
+            raise role_domain_errors.InvalidRoleQueryAuditIntentError(
                 'Invalid role-query intent: %s' % self.intent
             )
         if self.role is not None and not isinstance(self.role, str):
-            raise utils.ValidationError(
+            raise role_domain_errors.InvalidRoleQueryAuditRoleError(
                 'role must be a string or None, but got %r' % self.role
             )
         if self.username is not None and not isinstance(self.username, str):
-            raise utils.ValidationError(
+            raise role_domain_errors.InvalidRoleQueryAuditUsernameError(
                 'username must be a string or None, but got %r' % self.username
             )
