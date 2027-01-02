@@ -27,6 +27,10 @@ import {LoggedOutUser, LoggedOutUserFactory} from '../user/logged-out-user';
 import {LoggedInUser, LoggedInUserFactory} from '../user/logged-in-user';
 import {VoiceoverAdmin, VoiceoverAdminFactory} from '../user/voiceover-admin';
 import {
+  VoiceoverSubmitter,
+  VoiceoverSubmitterFactory,
+} from '../user/voiceover-submitter';
+import {
   ExplorationEditor,
   ExplorationEditorFactory,
 } from '../user/exploration-editor';
@@ -34,17 +38,16 @@ import {
   CurriculumAdmin,
   CurriculumAdminFactory,
 } from '../user/curriculum-admin';
+import {ModeratorFactory} from '../user/moderator';
 import {ReleaseCoordinatorFactory} from '../user/release-coordinator';
 import {BlogAdmin, BlogAdminFactory} from '../user/blog-admin';
 import {BlogPostEditorFactory} from '../user/blog-post-editor';
 import {TopicManager, TopicManagerFactory} from '../user/topic-manager';
 import {Contributor, ContributorFactory} from '../user/contributor';
-import {TranslationSubmitter} from '../user/translation-submitter';
-import {TranslationReviewerFactory} from '../user/translation-reviewer';
 import {
-  TranslationAdmin,
-  TranslationAdminFactory,
-} from '../user/translation-admin';
+  ContributorAdmin,
+  ContributorAdminFactory,
+} from '../user/contributor-admin';
 import {
   PracticeQuestionSubmitter,
   PracticeQuestionSubmitterFactory,
@@ -55,9 +58,15 @@ import {
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
 import {
-  ContributorAdmin,
-  ContributorAdminFactory,
-} from '../user/contributor-admin';
+  TranslationAdmin,
+  TranslationAdminFactory,
+} from '../user/translation-admin';
+import {TranslationCoordinatorFactory} from '../user/translation-coordinator';
+import {TranslationReviewerFactory} from '../user/translation-reviewer';
+import {
+  TranslationSubmitter,
+  TranslationSubmitterFactory,
+} from '../user/translation-submitter';
 import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
 
 const ROLES = testConstants.Roles;
@@ -71,14 +80,18 @@ const VIDEO_RECORDING_DIR = `../oppia_full_stack_test_video_recordings/acceptanc
  * Mapping of user roles to their respective factory functions.
  */
 const USER_ROLE_MAPPING = {
+  [ROLES.BLOG_ADMIN]: BlogAdminFactory,
   [ROLES.BLOG_POST_EDITOR]: BlogPostEditorFactory,
   [ROLES.CURRICULUM_ADMIN]: CurriculumAdminFactory,
+  [ROLES.MODERATOR]: ModeratorFactory,
   [ROLES.QUESTION_COORDINATOR]: QuestionCoordinatorFactory,
   [ROLES.RELEASE_COORDINATOR]: ReleaseCoordinatorFactory,
   [ROLES.TOPIC_MANAGER]: TopicManagerFactory,
   [ROLES.VOICEOVER_ADMIN]: VoiceoverAdminFactory,
+  [ROLES.VOICEOVER_SUBMITTER]: VoiceoverSubmitterFactory,
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TRANSLATION_COORDINATOR]: TranslationCoordinatorFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -109,10 +122,12 @@ type BasicRolesUser = LoggedOutUser &
   ExplorationEditor &
   CurriculumAdmin &
   TopicManager &
+  VoiceoverSubmitter &
   Contributor &
   ContributorAdmin &
   PracticeQuestionSubmitter &
-  PracticeQuestionReviewer;
+  PracticeQuestionReviewer &
+  TranslationSubmitter;
 
 /**
  * Test-only utilities that can be composed onto a user via createNewUser().
@@ -188,6 +203,11 @@ export class UserFactory {
   /**
    * This function assigns roles to a user and returns the instance of
    * that user.
+   *
+   * Some roles (e.g. Blog Post Editor, Translation Reviewer) are granted via
+   * the shared super admin instance. For those, `superAdminInstance.username`
+   * must be non-null; this function throws 'Super admin username is null.'
+   * if it is null.
    * @param {TUser} user - The user to assign roles to.
    * @param {TRoles} roles - The roles to assign to the user.
    * @param {Browser} browser - The Playwright browser instance.
@@ -246,6 +266,33 @@ export class UserFactory {
             user.username,
             ROLES.TOPIC_MANAGER,
             args as string
+          );
+          break;
+        case ROLES.TRANSLATION_COORDINATOR:
+          if (
+            !Array.isArray(args) ||
+            args.length === 0 ||
+            !args.every(language => typeof language === 'string')
+          ) {
+            throw new Error(
+              'Language code(s) are required to assign the translation coordinator role.'
+            );
+          }
+          await superAdminInstance.assignRoleToUser(
+            user.username,
+            ROLES.TRANSLATION_COORDINATOR,
+            args
+          );
+          break;
+        case ROLES.VOICEOVER_SUBMITTER:
+          if (typeof args !== 'string') {
+            throw new Error(
+              'Exploration ID is required to assign a voiceover submitter.'
+            );
+          }
+          await superAdminInstance.addVoiceoverArtistToExplorationWithID(
+            args,
+            user.username
           );
           break;
         case ROLES.TRANSLATION_REVIEWER: {
@@ -335,10 +382,12 @@ export class UserFactory {
       ExplorationEditorFactory(page),
       CurriculumAdminFactory(page),
       TopicManagerFactory(page),
+      VoiceoverSubmitterFactory(page),
       ContributorFactory(page),
       ContributorAdminFactory(page),
       PracticeQuestionSubmitterFactory(page),
       PracticeQuestionReviewerFactory(page),
+      TranslationSubmitterFactory(page),
     ]);
 
     user.username = username;
@@ -418,6 +467,16 @@ export class UserFactory {
       TranslationAdminFactory(user.page),
     ]);
 
+    // The super admin must also have the voiceover-admin role because
+    // assigning a voiceover submitter to an exploration is role-gated.
+    await superAdminInstance.assignRoleToUser(
+      superAdminInstance.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
+    await superAdminInstance.expectUserToHaveRole(
+      superAdminInstance.username as string,
+      ROLES.VOICEOVER_ADMIN
+    );
     await superAdminInstance.assignRoleToUser(
       'superAdm',
       ROLES.TRANSLATION_ADMIN
