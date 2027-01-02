@@ -253,7 +253,8 @@ class EntityTranslationsModelGenerationOneOffJobTests(
         self.assertEqual(len(entity_translation_models), 0)
         raise_swap = mock.patch.object(
             state_domain.State,
-            'generate_old_content_id_to_new_content_id_in_v54_states', side_effect=Exception,
+            'generate_old_content_id_to_new_content_id_in_v54_states',
+            side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -280,7 +281,9 @@ class EntityTranslationsModelGenerationOneOffJobTests(
 
         self.assertEqual(len(entity_translation_models), 0)
         raise_swap = mock.patch.object(
-            translation_models.EntityTranslationsModel, 'create_new', side_effect=Exception,
+            translation_models.EntityTranslationsModel,
+            'create_new',
+            side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -376,7 +379,8 @@ class AuditEntityTranslationsModelGenerationOneOffJobTests(
         self.assertEqual(len(entity_translation_models), 0)
         raise_swap = mock.patch.object(
             state_domain.State,
-            'generate_old_content_id_to_new_content_id_in_v54_states',side_effect=Exception
+            'generate_old_content_id_to_new_content_id_in_v54_states',
+            side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -403,7 +407,9 @@ class AuditEntityTranslationsModelGenerationOneOffJobTests(
 
         self.assertEqual(len(entity_translation_models), 0)
         raise_swap = mock.patch.object(
-            translation_models.EntityTranslationsModel, 'create_new', side_effect=Exception,
+            translation_models.EntityTranslationsModel,
+            'create_new',
+            side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(

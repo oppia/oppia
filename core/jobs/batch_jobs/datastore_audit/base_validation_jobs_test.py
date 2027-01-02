@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs.datastore_audit import base_validation_jobs
@@ -26,7 +27,6 @@ from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
 from typing import Callable, Iterator, List, Type
-from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -209,7 +209,9 @@ class BaseValidationJobTests(job_test_utils.JobTestBase):
 
         self.put_multi([model1, model2, model3])
 
-        with mock.patch.object(base_validation_jobs, 'ERROR_TRUNCATION_LIMIT', 2):
+        with mock.patch.object(
+            base_validation_jobs, 'ERROR_TRUNCATION_LIMIT', 2
+        ):
             self.assert_job_output_is(
                 [
                     {

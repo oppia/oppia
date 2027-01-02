@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import classroom_migration_jobs
@@ -25,7 +27,6 @@ from core.jobs.types import job_run_result
 from core.platform import models
 
 from typing import Type
-from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover

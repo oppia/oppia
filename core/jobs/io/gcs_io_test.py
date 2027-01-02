@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import utils
 from core.domain import user_services
 from core.jobs import job_test_utils
@@ -26,7 +28,6 @@ from core.platform import models
 
 import apache_beam as beam
 import result
-from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover

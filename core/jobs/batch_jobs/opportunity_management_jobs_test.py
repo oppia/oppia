@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.constants import constants
 from core.domain import opportunity_services, state_domain
@@ -25,7 +27,6 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import opportunity_management_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
-from unittest import mock
 
 from typing import Final, Type
 

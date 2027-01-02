@@ -18,11 +18,12 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core.domain import beam_job_services
 from core.jobs import job_test_utils
 from core.jobs.io import job_io
 from core.jobs.types import job_run_result
-from unittest import mock
 
 import apache_beam as beam
 

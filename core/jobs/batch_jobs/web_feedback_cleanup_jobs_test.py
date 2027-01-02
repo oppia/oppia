@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core import feconf, utils
 from core.domain import fs_services
@@ -28,7 +29,6 @@ from core.jobs.types import job_run_result
 from core.platform import models
 
 from typing import Final, List, Type, cast
-from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover

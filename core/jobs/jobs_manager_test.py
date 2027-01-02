@@ -162,7 +162,9 @@ class RefreshStateOfBeamJobRunModelTests(test_utils.GenericTestBase):
         self.exit_stack = contextlib.ExitStack()
         self.exit_stack.enter_context(
             mock.patch.object(
-                dataflow, 'JobsV1Beta3Client', return_value=self.dataflow_client_mock
+                dataflow,
+                'JobsV1Beta3Client',
+                return_value=self.dataflow_client_mock,
             )
         )
 
@@ -246,7 +248,9 @@ class CancelJobTests(test_utils.GenericTestBase):
         self.exit_stack = contextlib.ExitStack()
         self.exit_stack.enter_context(
             mock.patch.object(
-                dataflow, 'JobsV1Beta3Client', return_value=self.dataflow_client_mock
+                dataflow,
+                'JobsV1Beta3Client',
+                return_value=self.dataflow_client_mock,
             )
         )
 

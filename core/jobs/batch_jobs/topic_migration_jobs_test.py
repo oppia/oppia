@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 from unittest import mock
+
 from core import feconf, utils
 from core.domain import topic_domain, translation_fetchers
 from core.jobs import job_test_utils

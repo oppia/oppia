@@ -61,10 +61,12 @@ class GetIdReferencingPropertiesByKindOfPossessorTests(test_utils.TestBase):
         return cls.unique_obj
 
     def test_returns_value_from_decorator(self) -> None:
-        get_id_referencing_properties_by_kind_of_possessor_swap = mock.patch.object(
-            validation_decorators.RelationshipsOf,
-            'get_id_referencing_properties_by_kind_of_possessor',
-            self.get_id_referencing_properties_by_kind_of_possessor_mock,
+        get_id_referencing_properties_by_kind_of_possessor_swap = (
+            mock.patch.object(
+                validation_decorators.RelationshipsOf,
+                'get_id_referencing_properties_by_kind_of_possessor',
+                self.get_id_referencing_properties_by_kind_of_possessor_mock,
+            )
         )
 
         with get_id_referencing_properties_by_kind_of_possessor_swap:

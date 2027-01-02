@@ -18,13 +18,14 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.domain import user_services
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import remove_profile_picture_data_url_field_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
-from unittest import mock
 
 MYPY = False
 if MYPY:  # pragma: no cover

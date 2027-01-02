@@ -18,10 +18,11 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core.domain import caching_services
 from core.jobs import job_test_utils
 from core.jobs.io import cache_io
-from unittest import mock
 
 import apache_beam as beam
 

@@ -19,12 +19,12 @@
 from __future__ import annotations
 
 from collections import abc
+from unittest import mock
 
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import user_auth_details_repair_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
-from unittest import mock
 
 import apache_beam as beam
 from typing import Dict, Generic, List, Tuple, TypeVar

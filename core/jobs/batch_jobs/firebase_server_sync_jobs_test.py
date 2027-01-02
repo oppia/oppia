@@ -319,7 +319,7 @@ class AuditFirebaseServerSyncJobTests(FirebaseServerSyncJobTestBase):
     JOB_CLASS = firebase_server_sync_jobs.AuditFirebaseServerSyncJob
 
     def test_prod_mode_job_is_ok(self) -> None:
-        with  mock.patch.object(
+        with mock.patch.object(
             feature_flag_domain,
             'get_server_mode',
             return_value=feature_flag_domain.ServerMode.PROD,

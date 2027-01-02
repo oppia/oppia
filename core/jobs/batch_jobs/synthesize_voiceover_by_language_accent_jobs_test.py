@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import constants, feconf
 from core.domain import (
     exp_domain,
@@ -34,7 +36,6 @@ from core.jobs.batch_jobs import synthesize_voiceover_by_language_accent_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
 from core.tests import test_utils
-from unittest import mock
 
 from typing import Dict, List, Optional, Type, Union
 
