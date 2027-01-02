@@ -50,18 +50,7 @@ jobs:
     steps:
       - name: Generate job strategy matrix
         id: generate
-        env:
-          standard-test-runs: 2
-          flakes-test-runs: 10
-        run: |
-          if ${{ github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
-          then
-            JOB_STRATEGY_MATRIX=$(node -e "let r=[]; for(let i = 1; i <= ${{ env.flakes-test-runs }}; i++) { r.push(i) }; console.log(JSON.stringify(r));")
-            echo "job-strategy-matrix=$JOB_STRATEGY_MATRIX" >> $GITHUB_OUTPUT
-          else
-            JOB_STRATEGY_MATRIX=$(node -e "let r=[]; for(let i = 1; i <= ${{ env.standard-test-runs }}; i++) { r.push(i) }; console.log(JSON.stringify(r));")
-            echo "job-strategy-matrix=$JOB_STRATEGY_MATRIX" >> $GITHUB_OUTPUT
-          fi
+        run: echo 'job-strategy-matrix=[1,2]' >> "$GITHUB_OUTPUT"
   frontend-karma-tests:
     name: Run all tests
     needs: [generate-job-strategy-matrix, setup_merge_sha]

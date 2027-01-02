@@ -105,18 +105,17 @@ test.describe('Topic Manager', function () {
 
   test('should be able to modify chapter details, preview the chapter card, add skills, and save the changes.', async function () {
     test.setTimeout(DEFAULT_SPEC_TIMEOUT_MSECS);
-    // Navigate to topics page.
-    await topicManager.openChapterEditor(
-      'Quadratic Equations Basics',
+    await topicManager.openStoryEditorInTopicEditorPage(
       'Journey into Quadratic Equations',
       'Algebra II'
     );
+    await topicManager.openChapterEditor('Quadratic Equations Basics');
 
     // Update story with mobile supported exploration.
     await topicManager.editChapterDetails(
       'Intro to Quadratic Equations',
       'Introductory chapter on Quadratic Equations',
-      explorationId2 as string,
+      {explorationId: explorationId2 as string},
       testConstants.data.curriculumAdminThumbnailImage
     );
     await topicManager.saveStoryDraft();
