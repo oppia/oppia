@@ -58,7 +58,7 @@ describe('NewAudioBarComponent', () => {
 
   let mockOnTranslationLanguageChanged: EventEmitter<void>;
   let mockOnActiveVoiceoverChanged: EventEmitter<void>;
-  let mockOnAutoplayAudio: EventEmitter<void>;
+  let mockOnAutoplayAudio: AudioPlayerService['onAutoplayAudio'];
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -87,7 +87,7 @@ describe('NewAudioBarComponent', () => {
 
     mockOnTranslationLanguageChanged = new EventEmitter<void>();
     mockOnActiveVoiceoverChanged = new EventEmitter<void>();
-    mockOnAutoplayAudio = new EventEmitter<void>();
+    mockOnAutoplayAudio = new EventEmitter();
 
     spyOnProperty(
       voiceoverPlayerService,

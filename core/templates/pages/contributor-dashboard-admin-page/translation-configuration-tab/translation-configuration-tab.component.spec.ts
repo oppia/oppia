@@ -216,9 +216,7 @@ describe('TranslationConfigurationTabComponent', () => {
   });
 
   it('should fall back to language code if description is not available', () => {
-    mockLanguageUtilService.getAudioLanguageDescription.and.returnValue(
-      undefined
-    );
+    mockLanguageUtilService.getAudioLanguageDescription.and.returnValue('');
     expect(component.getLanguageName('fr')).toBe('fr');
   });
 

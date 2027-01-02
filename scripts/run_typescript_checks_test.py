@@ -40,7 +40,9 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         process = subprocess.Popen(
-            ['test'], stdout=subprocess.PIPE, encoding='utf-8'
+            [sys.executable, '-c', 'raise SystemExit(0)'],
+            stdout=subprocess.PIPE,
+            encoding='utf-8',
         )
 
         def mock_popen(  # pylint: disable=unused-argument
@@ -112,31 +114,11 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
                 os.path.exists(os.path.dirname(MOCK_COMPILED_JS_DIR))
             )
 
-    def test_compiled_js_dir_is_deleted_before_temp_compilation(self) -> None:
-        """Test that compiled_js_dir is deleted before a fresh temp
-        compilation.
-        """
-
-        def mock_validate_compiled_js_dir() -> None:
-            pass
-
-        compiled_js_dir_swap = self.swap(
-            run_typescript_checks, 'COMPILED_JS_DIR', MOCK_COMPILED_JS_DIR
-        )
-        validate_swap = self.swap(
-            run_typescript_checks,
-            'validate_compiled_js_dir',
-            mock_validate_compiled_js_dir,
-        )
-        with self.popen_swap, compiled_js_dir_swap, validate_swap:
-            if not os.path.exists(os.path.dirname(MOCK_COMPILED_JS_DIR)):
-                os.mkdir(os.path.dirname(MOCK_COMPILED_JS_DIR))
-
-            run_typescript_checks.compile_temp_strict_tsconfig(
-                run_typescript_checks.STRICT_TSCONFIG_FILEPATH, []
-            )
-            self.assertFalse(
-                os.path.exists(os.path.dirname(MOCK_COMPILED_JS_DIR))
+    def test_puppeteer_strict_compilation_succeeds(self) -> None:
+        """Test successful Puppeteer strict compilation."""
+        with self.popen_swap:
+            run_typescript_checks.compile_and_check_typescript(
+                run_typescript_checks.PUPPETEER_STRICT_TSCONFIG_FILEPATH
             )
 
     def test_no_error_for_valid_compilation_of_tsconfig(self) -> None:
@@ -173,29 +155,28 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
     def test_error_is_raised_for_invalid_compilation_of_strict_tsconfig(
         self,
     ) -> None:
-        """Test that error is produced if stdout is not empty."""
-        empty_process = subprocess.Popen(
-            ['echo', ''], stdout=subprocess.PIPE, encoding='utf-8'
-        )
-        non_empty_process = subprocess.Popen(
-            [
-                'echo',
-                'core/new_directory/new_file.ts\ncore/new_directory/fake_excluded_file.ts',
-            ],
+        """Test that frontend strict compilation errors are not ignored."""
+        process = subprocess.Popen(
+            ['echo', 'core/example.ts: error'],
             stdout=subprocess.PIPE,
             encoding='utf-8',
         )
 
-        def mock_popen_for_errors(  # pylint: disable=unused-argument
-            cmd_tokens: List[str], stdout: str, encoding: str
+        def mock_popen_for_errors(
+            cmd_tokens: List[str], stdout: int, encoding: str
         ) -> subprocess.Popen[str]:
-            if cmd_tokens == [
-                './node_modules/typescript/bin/tsc',
-                '--project',
-                run_typescript_checks.STRICT_TSCONFIG_FILEPATH,
-            ]:
-                return non_empty_process
-            return empty_process
+            self.assertEqual(stdout, subprocess.PIPE)
+            self.assertEqual(encoding, 'utf-8')
+            self.assertEqual(
+                cmd_tokens,
+                [
+                    './node_modules/typescript/bin/tsc',
+                    '--project',
+                    run_typescript_checks.STRICT_TSCONFIG_FILEPATH,
+                    '--noEmit',
+                ],
+            )
+            return process
 
         with self.swap(subprocess, 'Popen', mock_popen_for_errors):
             with self.assertRaisesRegex(SystemExit, '1'):
@@ -203,43 +184,64 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
                     run_typescript_checks.STRICT_TSCONFIG_FILEPATH
                 )
 
-    def test_error_is_raised_for_invalid_compilation_of_temp_strict_tsconfig(
-        self,
-    ) -> None:
-        """Test that error is produced if stdout is not empty."""
+    def test_puppeteer_strict_compilation_failure_exits(self) -> None:
+        """Test that Puppeteer strict compilation errors are not ignored."""
+        process = subprocess.Popen(
+            ['echo', 'Puppeteer strict compilation error'],
+            stdout=subprocess.PIPE,
+            encoding='utf-8',
+        )
 
-        class MockOutput:
-            """This class simulates a process stdout."""
+        def mock_popen_for_errors(
+            cmd_tokens: List[str], stdout: int, encoding: str
+        ) -> subprocess.Popen[str]:
+            self.assertEqual(stdout, subprocess.PIPE)
+            self.assertEqual(encoding, 'utf-8')
+            self.assertEqual(
+                cmd_tokens,
+                [
+                    './node_modules/typescript/bin/tsc',
+                    '--project',
+                    run_typescript_checks.PUPPETEER_STRICT_TSCONFIG_FILEPATH,
+                    '--noEmit',
+                ],
+            )
+            return process
 
-            def __init__(self, call_counter: int = 0) -> None:
-                self.call_counter = call_counter
-
-            def readline(self) -> str:
-                """This mocks the readline() method which reads and returns
-                a single line. It stops when it hits the EOF or an empty
-                string.
-
-                Returns:
-                    str. A single line of process output.
-                """
-                self.call_counter = self.call_counter + 1
-                return_values = {1: 'core/new_directory/new_file.ts', 2: ''}
-                return return_values[self.call_counter]
-
-        class MockProcess:
-            stdout = MockOutput()
-
-        def mock_popen_for_errors(  # pylint: disable=unused-argument
-            unused_cmd: str, stdout: str, encoding: str
-        ) -> MockProcess:  # pylint: disable=unsubscriptable-object
-            return MockProcess()
-
-        swap_path_exists = self.swap(os.path, 'exists', lambda _: False)
         with self.swap(subprocess, 'Popen', mock_popen_for_errors):
-            with self.assertRaisesRegex(SystemExit, '1'), swap_path_exists:
-                run_typescript_checks.compile_temp_strict_tsconfig(
+            with self.assertRaisesRegex(SystemExit, '1'):
+                run_typescript_checks.compile_and_check_typescript(
+                    run_typescript_checks.PUPPETEER_STRICT_TSCONFIG_FILEPATH
+                )
+
+    def test_nonzero_compiler_exit_without_output_fails(self) -> None:
+        """Test that silent compiler failures cannot pass strict checks."""
+        process = subprocess.Popen(
+            [sys.executable, '-c', 'raise SystemExit(2)'],
+            stdout=subprocess.PIPE,
+            encoding='utf-8',
+        )
+
+        def mock_popen_for_errors(
+            cmd_tokens: List[str], stdout: int, encoding: str
+        ) -> subprocess.Popen[str]:
+            self.assertEqual(stdout, subprocess.PIPE)
+            self.assertEqual(encoding, 'utf-8')
+            self.assertEqual(
+                cmd_tokens,
+                [
+                    './node_modules/typescript/bin/tsc',
+                    '--project',
                     run_typescript_checks.STRICT_TSCONFIG_FILEPATH,
-                    ['core/new_directory/new_file.ts'],
+                    '--noEmit',
+                ],
+            )
+            return process
+
+        with self.swap(subprocess, 'Popen', mock_popen_for_errors):
+            with self.assertRaisesRegex(SystemExit, '1'):
+                run_typescript_checks.compile_and_check_typescript(
+                    run_typescript_checks.STRICT_TSCONFIG_FILEPATH
                 )
 
     def test_run_ngcc_succeeds(self) -> None:
@@ -694,35 +696,45 @@ class TypescriptChecksTests(test_utils.GenericTestBase):
                 run_typescript_checks.main(args=[])
 
     def test_config_path_when_strict_checks_arg_is_used(self) -> None:
-        """Test if the config path is correct when strict checks arg is used."""
+        """Test that all strict checks execute in the expected order."""
+        calls: List[str] = []
 
         def mock_compile_and_check_typescript(config_path: str) -> None:
-            self.assertEqual(
-                config_path, run_typescript_checks.STRICT_TSCONFIG_FILEPATH
-            )
+            calls.append(config_path)
 
-        def mock_compile_and_check_angular_templates(config_path: str) -> None:
-            self.assertEqual(
-                config_path,
-                run_typescript_checks.TEMPLATE_STRICT_TSCONFIG_FILEPATH,
-            )
-
-        compile_and_check_typescript_swap = self.swap(
-            run_typescript_checks,
-            'compile_and_check_typescript',
-            mock_compile_and_check_typescript,
-        )
-        compile_and_check_angular_templates_swap = self.swap(
-            run_typescript_checks,
-            'compile_and_check_angular_templates',
-            mock_compile_and_check_angular_templates,
-        )
+        def mock_compile_and_check_angular_templates(
+            config_path: str,
+        ) -> None:
+            calls.append(config_path)
 
         with (
-            compile_and_check_typescript_swap,
-            compile_and_check_angular_templates_swap,
+            self.swap(
+                run_typescript_checks,
+                'run_typescript_type_tests',
+                lambda: calls.append('type_tests'),
+            ),
+            self.swap(
+                run_typescript_checks,
+                'compile_and_check_typescript',
+                mock_compile_and_check_typescript,
+            ),
+            self.swap(
+                run_typescript_checks,
+                'compile_and_check_angular_templates',
+                mock_compile_and_check_angular_templates,
+            ),
         ):
             run_typescript_checks.main(args=['--strict_checks'])
+
+        self.assertEqual(
+            calls,
+            [
+                'type_tests',
+                run_typescript_checks.STRICT_TSCONFIG_FILEPATH,
+                run_typescript_checks.PUPPETEER_STRICT_TSCONFIG_FILEPATH,
+                run_typescript_checks.TEMPLATE_STRICT_TSCONFIG_FILEPATH,
+            ],
+        )
 
     def test_run_typescript_type_tests_passed(self) -> None:
         """Test that type tests pass successfully without exiting."""

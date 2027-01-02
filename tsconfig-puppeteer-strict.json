@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig-strict.json",
+  "compilerOptions": {
+    "types": [
+      "jest",
+      "node",
+      "jest-image-snapshot"
+    ]
+  },
+  "exclude": [
+    "core/tests/playwright-acceptance-tests"
+  ],
+  "include": [
+    "core/tests/puppeteer-acceptance-tests",
+    "typings"
+  ]
+}

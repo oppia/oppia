@@ -46,11 +46,12 @@ _PARSER.add_argument(
 COMPILED_JS_DIR = os.path.join('local_compiled_js_for_test', '')
 TSCONFIG_FILEPATH = 'tsconfig.json'
 STRICT_TSCONFIG_FILEPATH = 'tsconfig-strict.json'
-TEMP_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-strict.json'
+# Puppeteer imports Jest types transitively, so it needs a separate compilation
+# from the Jasmine-based frontend tests.
+PUPPETEER_STRICT_TSCONFIG_FILEPATH = 'tsconfig-puppeteer-strict.json'
 TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'tsconfig-template-strict.json'
 TEMP_TEMPLATE_STRICT_TSCONFIG_FILEPATH = 'temp-tsconfig-template-strict.json'
 TYPE_TESTS_TSCONFIG_FILEPATH = os.path.join('typings', 'tests', 'tsconfig.json')
-PREFIXES = ('core', 'extensions', 'typings')
 TEMPLATE_ERROR_FILEPATH_REGEX = re.compile(
     r'((?:core/templates|extensions)/[^\n:]+\.ts)'
 )
@@ -66,72 +67,6 @@ def validate_compiled_js_dir() -> None:
             'COMPILED_JS_DIR: %s does not match the output directory '
             'in %s: %s' % (COMPILED_JS_DIR, TSCONFIG_FILEPATH, out_dir)
         )
-
-
-# TODO(#28561): Remove this temp strict-tsconfig recompile once a full strict
-# compile passes. It is still needed because tsconfig-strict.json has no
-# "types" field, so @types/jest clashes with @types/jasmine in a full compile.
-def compile_temp_strict_tsconfig(
-    config_path: str, error_messages: List[str]
-) -> None:
-    """Compiles temporary strict TS config with files that have errors.
-
-    Args:
-        config_path: str. The config that should be used to run the typescript
-            checks.
-        error_messages: List[str]. A list of error messages produced by
-            compiling the strict typescript config.
-    """
-    # Generate file names from the error messages.
-    errors = [x.strip() for x in error_messages]
-    # Remove the empty lines and error explanation lines.
-    errors = [x for x in errors if x.startswith(PREFIXES)]
-    # Remove error explanation lines.
-    errors = [x.split('(', 1)[0] for x in errors]
-    # Remove the duplicate occurrences of the file names.
-    files_with_errors = sorted(set(errors))
-
-    # Add "typings" folder to get global imports while compiling.
-    files_with_errors.append('typings')
-
-    # Update "include" field of temp-tsconfig-strict.json with files that
-    # have errors.
-    with open(STRICT_TSCONFIG_FILEPATH, 'r', encoding='utf-8') as f:
-        strict_ts_config = yaml.safe_load(f)
-        strict_ts_config['include'] = files_with_errors
-
-    with open(TEMP_STRICT_TSCONFIG_FILEPATH, 'w', encoding='utf-8') as f:
-        json.dump(strict_ts_config, f, indent=2, sort_keys=True)
-        f.write('\n')
-
-    # Compile temp-tsconfig-strict.json with files that have errors.
-    os.environ['PATH'] = '%s/bin:' % common.NODE_PATH + os.environ['PATH']
-    validate_compiled_js_dir()
-
-    if os.path.exists(COMPILED_JS_DIR):
-        shutil.rmtree(COMPILED_JS_DIR)
-
-    cmd = ['./node_modules/typescript/bin/tsc', '--project', config_path]
-    process = subprocess.Popen(cmd, stdout=subprocess.PIPE, encoding='utf-8')
-
-    # The value of `process.stdout` should not be None since we passed
-    # the `stdout=subprocess.PIPE` argument to `Popen`.
-    assert process.stdout is not None
-    error_messages = list(iter(process.stdout.readline, ''))
-
-    # Remove temporary strict TS config.
-    if os.path.exists(TEMP_STRICT_TSCONFIG_FILEPATH):
-        os.remove(TEMP_STRICT_TSCONFIG_FILEPATH)
-
-    if error_messages:
-        print('\n%s' % '\n'.join(error_messages))
-        print(
-            '%s Errors found during compilation.\n'
-            % (len([x for x in error_messages if x.startswith(PREFIXES)]))
-        )
-        sys.exit(1)
-    else:
-        print('Compilation successful!')
 
 
 def run_ngcc() -> None:
@@ -237,43 +172,33 @@ def compile_and_check_typescript(config_path: str) -> None:
     # We need to create an empty hashes.json file for the build so that
     # we don't get the error "assets/hashes.json file doesn't exist".
     common.write_hashes_json_file({})
-    # Set strict TS config include property to ["core", "extensions", "typings"]
-    # This make sure to restore include property to its original value after the
-    # checks get aborted mid-way.
-    with open(STRICT_TSCONFIG_FILEPATH, 'r', encoding='utf-8') as f:
-        strict_ts_config = yaml.safe_load(f)
-        strict_ts_config['include'] = PREFIXES
-
-    with open(STRICT_TSCONFIG_FILEPATH, 'w', encoding='utf-8') as f:
-        json.dump(strict_ts_config, f, indent=2, sort_keys=True)
-        f.write('\n')
-
     os.environ['PATH'] = '%s/bin:' % common.NODE_PATH + os.environ['PATH']
     validate_compiled_js_dir()
 
     if os.path.exists(COMPILED_JS_DIR):
         shutil.rmtree(COMPILED_JS_DIR)
 
-    print('Compiling and testing typescript...')
+    print('Compiling and testing typescript using %s...' % config_path)
     cmd = ['./node_modules/typescript/bin/tsc', '--project', config_path]
+
+    if config_path in (
+        STRICT_TSCONFIG_FILEPATH,
+        PUPPETEER_STRICT_TSCONFIG_FILEPATH,
+    ):
+        cmd.append('--noEmit')
+
     process = subprocess.Popen(cmd, stdout=subprocess.PIPE, encoding='utf-8')
 
-    # The value of `process.stdout` should not be None since we passed
-    # the `stdout=subprocess.PIPE` argument to `Popen`.
     assert process.stdout is not None
     error_messages = list(iter(process.stdout.readline, ''))
+    return_code = process.wait()
 
-    if config_path == STRICT_TSCONFIG_FILEPATH:
-        compile_temp_strict_tsconfig(
-            TEMP_STRICT_TSCONFIG_FILEPATH, error_messages
-        )
-    else:
-        if error_messages:
-            print('Errors found during compilation\n')
-            print('\n'.join(error_messages))
-            sys.exit(1)
-        else:
-            print('Compilation successful!')
+    if error_messages or return_code != 0:
+        print('Errors found during compilation\n')
+        print('\n'.join(error_messages))
+        sys.exit(1)
+
+    print('Compilation successful!')
 
 
 def compile_and_check_angular_templates(config_path: str) -> None:
@@ -349,6 +274,7 @@ def main(args: Optional[Sequence[str]] = None) -> None:
     # Then run the main TypeScript compilation checks.
     if parsed_args.strict_checks:
         compile_and_check_typescript(STRICT_TSCONFIG_FILEPATH)
+        compile_and_check_typescript(PUPPETEER_STRICT_TSCONFIG_FILEPATH)
         compile_and_check_angular_templates(TEMPLATE_STRICT_TSCONFIG_FILEPATH)
     else:
         compile_and_check_typescript(TSCONFIG_FILEPATH)

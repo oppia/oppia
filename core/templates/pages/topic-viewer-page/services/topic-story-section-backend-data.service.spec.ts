@@ -295,7 +295,8 @@ describe('TopicStorySectionBackendDataService', () => {
   it('should return empty module groups when arcs are null', () => {
     const node1 = createStoryNodeSpy('Lesson 1', 'Desc', 'exp_1', 'node_1');
     const storySummary = createStorySummarySpy(['Lesson 1'], [node1]);
-    storySummary.getArcs.and.returnValue(null);
+    // Simulate an unexpected runtime value outside the model contract.
+    storySummary.getArcs.and.returnValue(null as never);
 
     const groups = service.buildModuleGroups([node1], storySummary, []);
 

@@ -599,7 +599,7 @@ export class CurriculumAdmin extends TopicManager {
    * @param {string} skillName - The description of the skill.
    * @param {string} reviewMaterial - The review material text content.
    */
-  async createSkillFromSkillsDashboard(
+  async createSkillInSkillsDashboardPage(
     skillName: string,
     reviewMaterial: string
   ): Promise<void> {

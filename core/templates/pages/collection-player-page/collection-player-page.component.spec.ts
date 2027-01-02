@@ -230,7 +230,7 @@ describe('Collection player page component', () => {
       })
     );
     spyOn(urlService, 'getCollectionIdFromUrl').and.returnValue('collectionId');
-    alertsSpy = spyOn(alertsService, 'addWarning').and.returnValue(null);
+    alertsSpy = spyOn(alertsService, 'addWarning').and.stub();
     spyOn(i18nLanguageCodeService, 'isCurrentLanguageRTL').and.returnValue(
       true
     );

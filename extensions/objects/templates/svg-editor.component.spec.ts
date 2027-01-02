@@ -1014,7 +1014,7 @@ describe('SvgEditor', () => {
   });
 
   it('should handle undefined shape on selection', () => {
-    spyOn(component.canvas, 'getActiveObject').and.returnValue(undefined);
+    spyOn(component.canvas, 'getActiveObject').and.stub();
     component.canvas.fire('selection:created');
   });
 

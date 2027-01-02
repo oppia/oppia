@@ -208,7 +208,9 @@ describe('Contributions and review component', () => {
     translationTopicService = TestBed.inject(TranslationTopicService);
     snackBar = TestBed.inject(MatSnackBar);
     snackBarRefMock = TestBed.inject(MatSnackBarRef);
-    spyOn(snackBarRefMock, 'onAction').and.returnValue(of({}).pipe(delay(1)));
+    spyOn(snackBarRefMock, 'onAction').and.returnValue(
+      of(undefined).pipe(delay(1))
+    );
 
     snackBarSpy = spyOn(snackBar, 'openFromComponent').and.returnValue(
       new MockMatSnackBarRef() as unknown as MatSnackBarRef<unknown>
@@ -294,16 +296,16 @@ describe('Contributions and review component', () => {
         suggestionIdToDetails: {
           suggestion_1: {
             suggestion: {
-              target_type: null,
-              author_name: null,
-              last_updated_msecs: null,
+              target_type: 'exploration',
+              author_name: 'author',
+              last_updated_msecs: 0,
               suggestion_id: 'suggestion_1',
               target_id: '1',
               suggestion_type: 'translate_content',
               change_cmd: {
-                state_name: null,
-                new_value: null,
-                old_value: null,
+                state_name: '',
+                new_value: {html: ''},
+                old_value: {html: ''},
                 content_html: 'Translation',
                 translation_html: 'Tradução',
                 skill_id: 'skill_id',
@@ -328,16 +330,16 @@ describe('Contributions and review component', () => {
         suggestionIdToDetails: {
           suggestion_1: {
             suggestion: {
-              target_type: null,
-              author_name: null,
-              last_updated_msecs: null,
+              target_type: 'exploration',
+              author_name: 'author',
+              last_updated_msecs: 0,
               suggestion_id: 'suggestion_1',
               target_id: '1',
               suggestion_type: 'translate_content',
               change_cmd: {
-                state_name: null,
-                new_value: null,
-                old_value: null,
+                state_name: '',
+                new_value: {html: ''},
+                old_value: {html: ''},
                 skill_id: 'skill1',
                 content_id: 'content_id',
                 question_dict: {
@@ -416,7 +418,7 @@ describe('Contributions and review component', () => {
             },
             details: {
               skill_description: 'Skill description',
-              skill_id: null,
+              skill_id: 'skill1',
             },
           },
         },
@@ -431,16 +433,16 @@ describe('Contributions and review component', () => {
         suggestionIdToDetails: {
           suggestion_1: {
             suggestion: {
-              target_type: null,
-              author_name: null,
-              last_updated_msecs: null,
+              target_type: 'exploration',
+              author_name: 'author',
+              last_updated_msecs: 0,
               suggestion_id: 'suggestion_1',
               target_id: '1',
               suggestion_type: 'add_question',
               change_cmd: {
-                state_name: null,
-                new_value: null,
-                old_value: null,
+                state_name: '',
+                new_value: {html: ''},
+                old_value: {html: ''},
                 skill_id: 'skill1',
                 content_id: 'content_id',
                 question_dict: {
@@ -566,8 +568,8 @@ describe('Contributions and review component', () => {
           next_misconception_id: 0,
           superseding_skill_id: '',
         }),
-        assignedSkillTopicData: null,
-        groupedSkillSummaries: null,
+        assignedSkillTopicData: {},
+        groupedSkillSummaries: {},
       })
     );
     getReviewableTranslationSuggestionsAsyncSpy = spyOn(
@@ -578,16 +580,16 @@ describe('Contributions and review component', () => {
         suggestionIdToDetails: {
           suggestion_1: {
             suggestion: {
-              target_type: null,
-              author_name: null,
-              last_updated_msecs: null,
+              target_type: 'exploration',
+              author_name: 'author',
+              last_updated_msecs: 0,
               suggestion_id: 'suggestion_1',
               target_id: '1',
               suggestion_type: 'translate_content',
               change_cmd: {
-                state_name: null,
-                new_value: null,
-                old_value: null,
+                state_name: '',
+                new_value: {html: ''},
+                old_value: {html: ''},
                 content_html: 'Translation',
                 translation_html: 'Tradução',
                 skill_id: 'skill_id',
@@ -633,7 +635,7 @@ describe('Contributions and review component', () => {
         ) => {
           callBackfunction();
           tick();
-          return null;
+          return Promise.resolve();
         }
       );
       spyOn(ngbModal, 'open').and.returnValue({
@@ -1070,7 +1072,7 @@ describe('Contributions and review component', () => {
         ) => {
           callBackfunction();
           tick();
-          return null;
+          return Promise.resolve();
         }
       );
       spyOn(component, 'openQuestionSuggestionModal').and.stub();
@@ -2861,7 +2863,7 @@ describe('Contributions and review component', () => {
         'getActiveTopicId'
       );
 
-      getActiveTopicIdSpy.and.returnValue(null);
+      getActiveTopicIdSpy.and.returnValue('');
       mockActiveTopicEventEmitter.emit();
       tick();
 
@@ -3195,7 +3197,7 @@ describe('Contributions and review component', () => {
       const removeSpy = spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
       const commitTimeoutSpy = spyOn(component, 'startCommitTimeout');
       const undoSnackbarSpy = spyOn(component, 'showUndoSnackbar');
 
@@ -3348,7 +3350,7 @@ describe('Contributions and review component', () => {
       const removeSpy = spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
 
       component.commitQueuedSuggestion();
       expect(component.queuedSuggestionSummary).toBeNull();
@@ -3380,7 +3382,7 @@ describe('Contributions and review component', () => {
       spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
 
       component.commitQueuedSuggestion();
       expect(
@@ -3421,7 +3423,7 @@ describe('Contributions and review component', () => {
       const removeSpy = spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
 
       component.commitQueuedSuggestion();
 
@@ -3483,7 +3485,7 @@ describe('Contributions and review component', () => {
       const removeSpy = spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
 
       component.commitQueuedSuggestion();
 
@@ -3528,7 +3530,7 @@ describe('Contributions and review component', () => {
       const removeSpy = spyOn(
         contributionOpportunitiesService.removeOpportunitiesEventEmitter,
         'emit'
-      ).and.returnValue(null);
+      ).and.stub();
 
       component.commitQueuedSuggestion();
       expect(component.queuedSuggestionSummary).toBeNull();

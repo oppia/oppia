@@ -291,7 +291,7 @@ describe('Rule Editor Component', () => {
     'should change rule type when user selects' +
       ' new rule type and answer choice is not present',
     fakeAsync(() => {
-      spyOn(responsesService, 'getAnswerChoices').and.returnValue(undefined);
+      spyOn(responsesService, 'getAnswerChoices').and.returnValue(null);
       let componentRule = new Rule(
         'Equals',
         {x: 'TranslatableSetOfNormalizedString'},
@@ -312,7 +312,7 @@ describe('Rule Editor Component', () => {
     'should change rule type when user selects' +
       ' new rule type and answer choice is not present 2',
     fakeAsync(() => {
-      spyOn(responsesService, 'getAnswerChoices').and.returnValue(undefined);
+      spyOn(responsesService, 'getAnswerChoices').and.returnValue(null);
       component.rule = new Rule(
         'MatchesExactlyWith',
         {x: 'AlgebraicExpression'},

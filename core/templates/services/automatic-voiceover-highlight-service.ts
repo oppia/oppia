@@ -74,7 +74,7 @@ export class AutomaticVoiceoverHighlightService {
     this.removeSpacesAndTransformMathSymbols();
   }
 
-  getUnmodifiedSentenceByHighlightId(highlightId: string): string {
+  getUnmodifiedSentenceByHighlightId(highlightId: string): string | undefined {
     return this.highlightIdToSentenceMap[highlightId];
   }
 

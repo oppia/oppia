@@ -55,11 +55,13 @@ describe('Translation topic selector', () => {
     },
   ];
 
-  let contributionOpportunitiesBackendApiServiceStub: Partial<ContributionOpportunitiesBackendApiService> =
-    {
-      fetchTranslatableTopicsPerClassroomAsync: async () =>
-        Promise.resolve(topicsPerClassroom),
-    };
+  let contributionOpportunitiesBackendApiServiceStub: Pick<
+    ContributionOpportunitiesBackendApiService,
+    'fetchTranslatableTopicsPerClassroomAsync'
+  > = {
+    fetchTranslatableTopicsPerClassroomAsync: async () =>
+      Promise.resolve(topicsPerClassroom),
+  };
 
   let clickDropdown: () => void;
   let getDropdownOptionsContainer: () => HTMLElement;

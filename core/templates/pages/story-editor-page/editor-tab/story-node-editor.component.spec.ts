@@ -976,9 +976,7 @@ describe('Story node editor component', () => {
           throw new Error('Given skill is already a prerequisite skill');
         }
       );
-      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
-      );
+      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.stub();
       modalRef.result = Promise.resolve({
         summary: {
           id: 'id',
@@ -1016,9 +1014,7 @@ describe('Story node editor component', () => {
       spyOn(storyUpdateService, 'addAcquiredSkillIdToNode').and.callFake(() => {
         throw new Error('skill id already exist.');
       });
-      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
-      );
+      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.stub();
       spyOn(ngbModal, 'open').and.callFake(() => modalRef);
 
       component.addAcquiredSkillId();
@@ -1231,9 +1227,7 @@ describe('Story node editor component', () => {
       spyOn(storyEditorStateService, 'isStoryPublished').and.returnValue(false);
       Promise.resolve(false);
       spyOn(storyUpdateService, 'setStoryNodeExplorationId');
-      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.returnValue(
-        null
-      );
+      let alertsSpy = spyOn(alertsService, 'addInfoMessage').and.stub();
 
       component.explorationIdEditorIsShown = true;
 
@@ -1279,7 +1273,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.stub();
 
     component.ngOnInit();
     flush();
@@ -1297,7 +1291,7 @@ describe('Story node editor component', () => {
     let focusSpy = spyOn(
       focusManagerService,
       'setFocusWithoutScroll'
-    ).and.returnValue(null);
+    ).and.stub();
 
     component.ngOnInit();
     flush();

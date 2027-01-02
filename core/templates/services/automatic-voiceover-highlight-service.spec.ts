@@ -142,6 +142,16 @@ describe('Automatic voiceover highlight service', () => {
     ).toBe('This is a sentence with no special characters.');
   });
 
+  it('should return undefined for an unrecognized highlight ID', () => {
+    automaticVoiceoverHighlightService.highlightIdToSentenceMap = {};
+
+    expect(
+      automaticVoiceoverHighlightService.getUnmodifiedSentenceByHighlightId(
+        'missingId'
+      )
+    ).toBeUndefined();
+  });
+
   it('should get sentence to highlight interval list', () => {
     let automatedVoiceoversAudioOffsetsMsecs = {
       content0: [
