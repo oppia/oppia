@@ -338,6 +338,51 @@ interface ChapterExplorationIdChange {
 }
 
 export class TopicManager extends BaseUser {
+  /** Starts the first question from the skill editor. */
+  async clickOnCreateNewQuestionButtonInSkillEditor(): Promise<void> {
+    if (this.isViewportAtMobileWidth()) {
+      await this.navigateToSkillQuestionEditorTab();
+      await this.clickOnAddQuestionButton();
+    } else {
+      await this.page.locator(createQuestionButton).click();
+    }
+    await expect(
+      this.page.locator(questionDifficultyHeaderSelector)
+    ).toBeVisible();
+  }
+
+  /** Opens the question editor from the questions tab. */
+  async clickOnAddQuestionButton(): Promise<void> {
+    await this.page.locator(addQuestionButton).click();
+    await expect(this.page.locator(saveQuestionButton)).toBeVisible();
+  }
+
+  /** Saves the question and waits for the editor to close. */
+  async saveQuestion(): Promise<void> {
+    const save = this.page.locator(saveQuestionButton);
+    await save.click();
+    // Wait for the save and list refreshes before checking the editor has closed.
+    await this.waitForAngularStability();
+    await expect(save).toBeHidden();
+  }
+
+  /** Changes the selected difficulty in the question editor. */
+  async selectQuestionDifficultyInQuestionEditor(
+    difficulty: 'Easy' | 'Medium' | 'Hard'
+  ): Promise<void> {
+    const container = this.page.locator(
+      '.e2e-test-question-difficulty-container'
+    );
+    if (this.isViewportAtMobileWidth() && !(await container.isVisible())) {
+      await this.page.locator(questionDifficultyHeaderSelector).click();
+    }
+    const radio = container.locator(
+      `.e2e-test-skill-difficulty-${difficulty.toLowerCase()}`
+    );
+    await radio.click();
+    await expect(radio).toHaveClass(/mat-radio-checked/);
+  }
+
   /**
    * Adds a prerequisite or acquired skill to a chapter in chapter editor.
    * @param {'prerequisite' | 'acquired'} skillType - The type of the skill.
@@ -2184,6 +2229,14 @@ export class TopicManager extends BaseUser {
     await this.page.keyboard.press('Enter');
 
     await this.expectElementValueToBe(questionTextInput, questionText);
+  }
+
+  /** Selects a question from the list in the skill preview tab. */
+  async selectQuestionInPreviewTab(questionText: string): Promise<void> {
+    await this.page
+      .locator('.e2e-test-preview-question')
+      .getByText(questionText, {exact: true})
+      .click();
   }
 
   /**
