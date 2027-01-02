@@ -192,3 +192,27 @@ class ModelMutatedDuringJobErrorTests(
             'id="validblogid1"): last_updated=%r is later than the audit job\'s'
             ' start time' % (model.last_updated),
         )
+
+
+class InconsistentBlogPostSummaryErrorTests(
+    base_validation_errors_test.AuditErrorsTestBase
+):
+    def test_message(self) -> None:
+        model = blog_models.BlogPostSummaryModel(
+            id='validblogid1',
+            title='Old Title',
+            summary='Hello',
+            author_id='user',
+            url_fragment='url_fragment_1',
+        )
+
+        error = blog_validation_errors.InconsistentBlogPostSummaryError(
+            model, 'title', 'Old Title', 'New Title'
+        )
+
+        self.assertEqual(
+            error.stderr,
+            'InconsistentBlogPostSummaryError in BlogPostSummaryModel('
+            'id="validblogid1"): title=\'Old Title\' does not match'
+            ' \'New Title\' in the BlogPostModel',
+        )

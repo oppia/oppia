@@ -19,7 +19,8 @@
 from __future__ import annotations
 
 from core import utils
-from core.domain import blog_domain, blog_services
+from core.constants import constants
+from core.domain import blog_domain, blog_domain_errors, blog_services
 from core.platform import models
 from core.tests import test_utils
 
@@ -779,6 +780,140 @@ class BlogPostSummaryUnitTests(test_utils.GenericTestBase):
         self._assert_valid_tag_elements(
             'Expected each tag in \'tags\' to be a string, received: \'123\''
         )
+
+    def test_each_invalid_property_raises_its_own_error_type(self) -> None:
+        max_title_length = constants.MAX_CHARS_IN_BLOG_POST_TITLE
+        max_url_length = blog_domain.MAX_CHARS_IN_BLOG_POST_URL_FRAGMENT
+        for property_name, value, error_class, message in (
+            (
+                'title',
+                123,
+                blog_domain_errors.InvalidTitleTypeError,
+                'Expected title',
+            ),
+            (
+                'title',
+                'a' * (max_title_length + 1),
+                blog_domain_errors.TitleTooLongError,
+                'should at most have',
+            ),
+            (
+                'title',
+                '',
+                blog_domain_errors.EmptyTitleError,
+                'Title should not be empty',
+            ),
+            (
+                'tags',
+                [123],
+                blog_domain_errors.InvalidTagTypeError,
+                'Expected each tag',
+            ),
+            (
+                'tags',
+                [''],
+                blog_domain_errors.EmptyTagError,
+                'Tag should not be empty',
+            ),
+            (
+                'tags',
+                ['a@'],
+                blog_domain_errors.InvalidTagCharactersError,
+                'alphanumeric characters',
+            ),
+            (
+                'tags',
+                [' a'],
+                blog_domain_errors.TagSurroundingWhitespaceError,
+                'start or end with whitespace',
+            ),
+            (
+                'tags',
+                ['a  b'],
+                blog_domain_errors.TagAdjacentWhitespaceError,
+                'Adjacent whitespace',
+            ),
+            (
+                'tags',
+                [],
+                blog_domain_errors.MissingTagsError,
+                'Atleast one tag',
+            ),
+            (
+                'tags',
+                ['a', 'a'],
+                blog_domain_errors.DuplicateTagsError,
+                'duplicate each other',
+            ),
+            (
+                'url_fragment',
+                123,
+                blog_domain_errors.InvalidUrlFragmentTypeError,
+                'Expected url fragment',
+            ),
+            (
+                'url_fragment',
+                '',
+                blog_domain_errors.EmptyUrlFragmentError,
+                'should not be empty',
+            ),
+            (
+                'url_fragment',
+                'a' * (max_url_length + 1),
+                blog_domain_errors.UrlFragmentTooLongError,
+                'should not exceed',
+            ),
+            (
+                'url_fragment',
+                'a#',
+                blog_domain_errors.InvalidUrlFragmentCharactersError,
+                'invalid characters',
+            ),
+            (
+                'thumbnail_filename',
+                123,
+                blog_domain_errors.InvalidThumbnailFilenameTypeError,
+                'Expected thumbnail',
+            ),
+            (
+                'thumbnail_filename',
+                '',
+                blog_domain_errors.EmptyThumbnailFilenameError,
+                'should not be empty',
+            ),
+            (
+                'thumbnail_filename',
+                '.name',
+                blog_domain_errors.InvalidThumbnailFilenameError,
+                'start with a dot',
+            ),
+            (
+                'summary',
+                123,
+                blog_domain_errors.InvalidSummaryTypeError,
+                'Expected summary',
+            ),
+            (
+                'summary',
+                '',
+                blog_domain_errors.EmptySummaryError,
+                'Summary can not be empty',
+            ),
+        ):
+            with self.subTest(error_class.__name__):
+                blog_post_summary = blog_domain.BlogPostSummary(
+                    self.blog_post_id,
+                    self.user_id_a,
+                    'Sample Title',
+                    'Hello',
+                    'sample-title',
+                    ['tag'],
+                    'thumbnail.svg',
+                )
+                blog_post_summary.validate(strict=True)
+                setattr(blog_post_summary, property_name, value)
+                with self.assertRaisesRegex(error_class, message):
+                    blog_post_summary.validate(strict=True)
 
 
 class BlogAuthorDetailsTests(test_utils.GenericTestBase):
