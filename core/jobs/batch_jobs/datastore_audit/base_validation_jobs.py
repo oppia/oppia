@@ -25,7 +25,7 @@ from core.jobs.types import base_validation_errors, job_run_result
 from core.platform import models
 
 import apache_beam as beam
-from typing import Callable, Dict, Iterator, List
+from typing import Callable, Iterator, List
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -68,12 +68,13 @@ This class must implement the following methods:
 class BaseValidationJob(base_jobs.JobBase):
     """Base class for all validation jobs."""
 
-    def run(self) -> beam.PCollection[Dict[str, List[str]]]:
+    def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
         """Runs the validation job.
 
         Returns:
-            PCollection. A PCollection of dictionaries, where keys are error
-            types and values are lists of truncated model IDs.
+            PCollection. A PCollection of JobRunResults, one for each error
+            type found. The stderr of each result is a dictionary that maps
+            the error type to a list of its truncated error messages.
         """
         all_models = self.pipeline | 'Get all models' >> (
             ndb_io.GetModels(datastore_services.query_everything())
@@ -113,6 +114,12 @@ class BaseValidationJob(base_jobs.JobBase):
                     ]
                 }
             )
+            # The job framework stores job output through
+            # JobRunResult.accumulate, which only accepts JobRunResults. If
+            # the dictionaries above were returned directly, the job would
+            # crash whenever it found an error.
+            | 'Convert to JobRunResult'
+            >> beam.Map(job_run_result.JobRunResult.as_stderr)
         )
 
     def get_validation_fns(
