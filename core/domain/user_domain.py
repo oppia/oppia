@@ -1836,3 +1836,72 @@ class TranslationCoordinatorStats:
             'coordinator_ids': self.coordinator_ids,
             'coordinators_count': self.coordinators_count,
         }
+
+
+class PseudonymizedUserDict(TypedDict):
+    """Dict representation of PseudonymizedUser domain object."""
+
+    id: str
+
+
+class PseudonymizedUser:
+    """Domain object for the PseudonymizedUserModel."""
+
+    def __init__(self, pseudonymized_user_id: str) -> None:
+        """Constructs a PseudonymizedUser domain object.
+
+        Args:
+            pseudonymized_user_id: str. The pseudonymized user ID.
+        """
+        self.id = pseudonymized_user_id
+
+    def to_dict(self) -> PseudonymizedUserDict:
+        """Returns a dict representation of PseudonymizedUser.
+
+        Returns:
+            dict. The dict representation.
+        """
+        return {'id': self.id}
+
+    @classmethod
+    def from_dict(
+        cls, pseudonymized_user_dict: PseudonymizedUserDict
+    ) -> PseudonymizedUser:
+        """Returns a PseudonymizedUser domain object from a dict.
+
+        Args:
+            pseudonymized_user_dict: dict. Dictionary representing
+                a PseudonymizedUser object.
+
+        Returns:
+            PseudonymizedUser. The corresponding domain object.
+        """
+        return cls(pseudonymized_user_dict['id'])
+
+    def validate(self) -> None:
+        """Validates various properties of the PseudonymizedUser.
+
+        Raises:
+            ValidationError. One or more attributes of the
+                PseudonymizedUser are invalid.
+        """
+        if not isinstance(self.id, str):
+            raise utils.ValidationError(
+                'Expected id to be a string, received %s' % self.id
+            )
+        if not self.id.startswith('pid_'):
+            raise utils.ValidationError(
+                'Expected id to start with pid_, received %s' % self.id
+            )
+        random_part = self.id[4:]
+        if len(random_part) != feconf.USER_ID_RANDOM_PART_LENGTH:
+            raise utils.ValidationError(
+                'Expected the random part of id to have length %s, '
+                'received %s'
+                % (feconf.USER_ID_RANDOM_PART_LENGTH, len(random_part))
+            )
+        if not random_part.isalpha() or not random_part.islower():
+            raise utils.ValidationError(
+                'Expected the random part of id to contain lowercase '
+                'letters only, received %s' % random_part
+            )

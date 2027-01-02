@@ -33,6 +33,7 @@ from core.domain import (
     rights_manager,
     taskqueue_services,
     topic_services,
+    user_domain,
     user_services,
     wipeout_domain,
 )
@@ -862,6 +863,17 @@ def remove_user_from_activities_with_associated_rights_models(
     )
 
 
+def _get_new_pseudonymized_user() -> user_domain.PseudonymizedUser:
+    """Returns a new PseudonymizedUser domain object with a unique ID.
+
+    Returns:
+        PseudonymizedUser. The new domain object.
+    """
+    return user_domain.PseudonymizedUser(
+        user_models.PseudonymizedUserModel.get_new_id('')
+    )
+
+
 def _generate_entity_to_pseudonymized_ids_mapping(
     entity_ids: List[str],
 ) -> Dict[str, str]:
@@ -879,8 +891,7 @@ def _generate_entity_to_pseudonymized_ids_mapping(
         user ID.
     """
     return {
-        entity_id: user_models.PseudonymizedUserModel.get_new_id('')
-        for entity_id in entity_ids
+        entity_id: _get_new_pseudonymized_user().id for entity_id in entity_ids
     }
 
 
@@ -905,7 +916,7 @@ def _save_pseudonymizable_entity_mappings_to_same_pseudonym(
         entity_category.value
         not in pending_deletion_request.pseudonymizable_entity_mappings
     ):
-        pseudonymized_id = user_models.PseudonymizedUserModel.get_new_id('')
+        pseudonymized_id = _get_new_pseudonymized_user().id
         pending_deletion_request.pseudonymizable_entity_mappings[
             entity_category.value
         ] = {entity_id: pseudonymized_id for entity_id in entity_ids}
