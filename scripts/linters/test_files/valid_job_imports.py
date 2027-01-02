@@ -33,6 +33,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import  # isort: sk
     exp_end_state_normalization_jobs,
     exploration_voiceover_sync_jobs,
     firebase_server_sync_jobs,
+    learner_playlist_deletion_jobs,
     legacy_feedback_migration_jobs,
     math_interactions_audit_jobs,
     model_validation_jobs,
