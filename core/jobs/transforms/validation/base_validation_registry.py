@@ -43,6 +43,7 @@ from core.jobs.transforms.validation import (  # pylint: disable=unused-import
     subtopic_validation,
     topic_validation,
     user_validation,
+    voiceover_validation,
 )
 from core.jobs.types import model_property
 

@@ -18,10 +18,12 @@
 
 from __future__ import annotations
 
+import hashlib
+import math
 import re
 
 from core import feconf, utils
-from core.domain import state_domain
+from core.domain import state_domain, voiceover_domain_errors
 
 from typing import Dict, List, Optional, Tuple, TypedDict, Union
 
@@ -416,3 +418,100 @@ class EntityVoiceovers:
             voiceovers_mapping={},
             automated_voiceovers_audio_offsets_msecs={},
         )
+
+
+class CachedAutomaticVoiceover:
+    """Domain object for CachedAutomaticVoiceoversModel."""
+
+    def __init__(
+        self,
+        cached_voiceover_id: str,
+        language_accent_code: str,
+        provider: str,
+        hash_code: str,
+        plaintext: str,
+        voiceover_filename: str,
+        audio_offset_list: List[Dict[str, Union[str, float]]],
+    ) -> None:
+        self.id = cached_voiceover_id
+        self.language_accent_code = language_accent_code
+        self.provider = provider
+        self.hash_code = hash_code
+        self.plaintext = plaintext
+        self.voiceover_filename = voiceover_filename
+        self.audio_offset_list = audio_offset_list
+
+    def validate(self) -> None:
+        """Validates the cached automatic voiceover.
+
+        Raises:
+            InvalidCachedVoiceoverFieldError. A required field is empty.
+            InvalidCachedVoiceoverProviderError. Provider is unsupported.
+            InvalidCachedVoiceoverHashError. Hash does not match plaintext.
+            InvalidCachedVoiceoverIdError. ID does not match its fields.
+            InvalidAudioOffsetListError. Audio offset list is malformed.
+        """
+        for field_name, value in [
+            ('language_accent_code', self.language_accent_code),
+            ('voiceover_filename', self.voiceover_filename),
+        ]:
+            if not isinstance(value, str) or not value:
+                raise voiceover_domain_errors.InvalidCachedVoiceoverFieldError(
+                    'Expected %s to be a non-empty string, received %r.'
+                    % (field_name, value)
+                )
+        if not isinstance(self.plaintext, str):
+            raise voiceover_domain_errors.InvalidCachedVoiceoverFieldError(
+                'Expected plaintext to be a string, received %r.'
+                % (self.plaintext,)
+            )
+        if self.provider != feconf.OPPIA_AUTOMATIC_VOICEOVER_PROVIDER:
+            raise (
+                voiceover_domain_errors.InvalidCachedVoiceoverProviderError(
+                    'Expected provider to be %s, received %r.'
+                    % (feconf.OPPIA_AUTOMATIC_VOICEOVER_PROVIDER, self.provider)
+                )
+            )
+        expected_hash = hashlib.sha256(self.plaintext.encode()).hexdigest()
+        if self.hash_code != expected_hash:
+            raise voiceover_domain_errors.InvalidCachedVoiceoverHashError(
+                'Expected hash_code %s for plaintext, received %r.'
+                % (expected_hash, self.hash_code)
+            )
+        expected_id = '%s:%s:%s' % (
+            self.language_accent_code,
+            self.hash_code,
+            self.provider,
+        )
+        if self.id != expected_id:
+            raise voiceover_domain_errors.InvalidCachedVoiceoverIdError(
+                'Expected id %s, received %r.' % (expected_id, self.id)
+            )
+        if not isinstance(self.audio_offset_list, list):
+            raise voiceover_domain_errors.InvalidAudioOffsetListError(
+                'Expected audio_offset_list to be a list, received %r.'
+                % (self.audio_offset_list,)
+            )
+        previous_offset = 0.0
+        for entry in self.audio_offset_list:
+            if not isinstance(entry, dict) or set(entry.keys()) != {
+                'token',
+                'audio_offset_msecs',
+            }:
+                raise voiceover_domain_errors.InvalidAudioOffsetListError(
+                    'Expected each audio offset entry to have token and '
+                    'audio_offset_msecs keys, received %r.' % (entry,)
+                )
+            offset = entry['audio_offset_msecs']
+            if (
+                not isinstance(entry['token'], str)
+                or isinstance(offset, bool)
+                or not isinstance(offset, (int, float))
+                or not math.isfinite(offset)
+                or offset < previous_offset
+            ):
+                raise voiceover_domain_errors.InvalidAudioOffsetListError(
+                    'Expected non-decreasing numeric audio offsets with '
+                    'string tokens, received %r.' % (entry,)
+                )
+            previous_offset = float(offset)
