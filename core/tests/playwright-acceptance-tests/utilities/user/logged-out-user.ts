@@ -2888,11 +2888,33 @@ export class LoggedOutUser extends BaseUser {
   }
 
   /**
+   * Collapses the mobile editor bottom navigation overlay if it is open so
+   * footer controls underneath (lesson info, hints, solutions) are clickable.
+   */
+  private async dismissMobileEditorNavbarOverlayIfOpen(): Promise<void> {
+    if (!this.isViewportAtMobileWidth()) {
+      return;
+    }
+    const navBar = this.page.locator(
+      '.e2e-test-mobile-navigation-bar-container'
+    );
+    if (await navBar.isVisible()) {
+      await this.page.locator('i.e2e-test-mobile-options').click();
+      await navBar.waitFor({state: 'hidden'});
+    }
+  }
+
+  /**
    * Opens the lesson info modal.
    */
   async openLessonInfoModal(): Promise<void> {
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
     await this.expectElementToBeVisible(lessonInfoButton);
-    await this.clickOnElementWithSelector(lessonInfoButton);
+    const button = this.page.locator(lessonInfoButton);
+    await button.evaluate(el =>
+      el.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    await button.click();
     await this.expectElementToBeVisible(lessonInfoCardSelector);
   }
 
@@ -3567,7 +3589,13 @@ export class LoggedOutUser extends BaseUser {
       this.page,
       80000
     );
-    await this.clickOnElementWithSelector(hintButtonSelector);
+
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
+    const hintButton = this.page.locator(hintButtonSelector).first();
+    await hintButton.evaluate(el =>
+      el.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    await hintButton.click();
 
     await this.expectElementToBeVisible(gotItButtonSelector);
   }
@@ -3583,7 +3611,13 @@ export class LoggedOutUser extends BaseUser {
       this.page,
       timeout
     );
-    await this.clickOnElementWithSelector(viewSolutionButton);
+
+    await this.dismissMobileEditorNavbarOverlayIfOpen();
+    const solutionButton = this.page.locator(viewSolutionButton);
+    await solutionButton.evaluate(el =>
+      el.scrollIntoView({block: 'center', inline: 'center'})
+    );
+    await solutionButton.click();
     await this.clickOnElementWithSelector(continueToSolutionButton);
     await this.expectElementToBeVisible(closeSolutionModalButton);
   }
