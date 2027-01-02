@@ -177,6 +177,63 @@ describe('Exploration data service', function () {
     expect(errorCallback).not.toHaveBeenCalled();
   }));
 
+  it('should not remove a newer local draft when an older autosave finishes', fakeAsync(() => {
+    eds.data = sampleDataResults;
+    eds.draftChangeListId = 1;
+    const saveDraftSpy = spyOn(lss, 'saveExplorationDraft');
+    const removeDraftSpy = spyOn(lss, 'removeExplorationDraft');
+    const editA = [
+      {
+        cmd: 'edit_exploration_property' as const,
+        property_name: 'title' as const,
+        old_value: 'Start',
+        new_value: 'A',
+      },
+    ];
+    const editB = [
+      {
+        cmd: 'edit_exploration_property' as const,
+        property_name: 'title' as const,
+        old_value: 'Start',
+        new_value: 'B',
+      },
+    ];
+
+    eds.autosaveChangeListAsync(
+      editA,
+      () => {},
+      () => {}
+    );
+    const reqA = httpTestingController.expectOne(
+      '/createhandler/autosave_draft/0'
+    );
+    expect(saveDraftSpy).toHaveBeenCalledWith('0', editA, 1);
+
+    // Queue B locally while A is still in flight.
+    eds.saveDraftLocally(editB);
+    expect(saveDraftSpy).toHaveBeenCalledWith('0', editB, 1);
+
+    // A settling must not delete B's local recovery snapshot.
+    reqA.flush({...sampleDataResults, draft_change_list_id: 2});
+    flushMicrotasks();
+    expect(eds.draftChangeListId).toBe(2);
+    expect(removeDraftSpy).not.toHaveBeenCalled();
+
+    // Once B is sent and succeeds, its snapshot can be removed.
+    eds.autosaveChangeListAsync(
+      editB,
+      () => {},
+      () => {}
+    );
+    const reqB = httpTestingController.expectOne(
+      '/createhandler/autosave_draft/0'
+    );
+    expect(saveDraftSpy).toHaveBeenCalledWith('0', editB, 2);
+    reqB.flush({...sampleDataResults, draft_change_list_id: 3});
+    flushMicrotasks();
+    expect(removeDraftSpy).toHaveBeenCalledOnceWith('0');
+  }));
+
   it('should trigger errorcallback handler when auto save fails', fakeAsync(() => {
     eds.data = sampleDataResults;
     const errorCallback = jasmine.createSpy('error');

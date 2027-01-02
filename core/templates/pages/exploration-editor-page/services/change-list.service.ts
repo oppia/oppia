@@ -193,6 +193,9 @@ export class ChangeListService {
       !this.internetConnectivityService.isOnline()
     ) {
       this.draftSavePending = true;
+      this.explorationDataService.saveDraftLocally(
+        explorationChangeList as ExplorationChange[]
+      );
       return;
     }
     this.draftRequestInProgress = true;
@@ -422,6 +425,7 @@ export class ChangeListService {
       !this.internetConnectivityService.isOnline()
     ) {
       this.draftSavePending = true;
+      this.explorationDataService.saveDraftLocally(this.explorationChangeList);
     } else {
       this.autosaveChangeListOnChange(this.explorationChangeList);
     }

@@ -87,6 +87,15 @@ export class ExplorationDataService {
     }
   }
 
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    this.latestDraftSaveId++;
+    this.localStorageService.saveExplorationDraft(
+      this.explorationId,
+      changeList,
+      this.draftChangeListId
+    );
+  }
+
   private async _autosaveChangeListAsync(
     changeList: ExplorationChange[]
   ): Promise<DraftAutoSaveResponse> {

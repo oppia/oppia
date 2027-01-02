@@ -94,6 +94,10 @@ class MockExplorationDataService1 {
     });
   }
 
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
+  }
+
   discardDraftAsync() {
     return;
   }
@@ -112,6 +116,10 @@ class MockExplorationDataService2 {
     });
   }
 
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
+  }
+
   discardDraftAsync() {
     return;
   }
@@ -125,6 +133,10 @@ class MockExplorationDataService3 {
     errorCb: () => void
   ) {
     errorCb();
+  }
+
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
   }
 
   discardDraftAsync() {
@@ -784,18 +796,24 @@ describe('Change List Service when changes are mergable', () => {
 
   it('should serialize draft writes and send the latest list after the in-flight write finishes', fakeAsync(() => {
     const drafts = holdDraftSaves();
+    const saveLocalSpy = spyOn(mockExplorationDataService, 'saveDraftLocally');
     changeListService.editStateProperty('Card', 'content', 'first', 'start');
     tick(delayForAutosave());
     changeListService.editStateProperty('Card', 'content', 'second', 'first');
     tick(delayForAutosave());
 
-    // Only one draft write should be in flight at a time.
+    // Only one draft write should be in flight at a time, and the deferred
+    // edit must still be persisted locally before write A settles.
     expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith(
+      changeListService.getChangeList()
+    );
 
     expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
       true
     );
     expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith([]);
 
     drafts.succeed(0);
 
@@ -805,6 +823,7 @@ describe('Change List Service when changes are mergable', () => {
 
   it('should defer the Cancel rewrite while offline and send it on reconnect', fakeAsync(() => {
     const drafts = holdDraftSaves();
+    const saveLocalSpy = spyOn(mockExplorationDataService, 'saveDraftLocally');
     changeListService.editStateProperty('Card', 'content', 'edited', 'start');
     tick(delayForAutosave());
     drafts.succeed(0);
@@ -814,6 +833,7 @@ describe('Change List Service when changes are mergable', () => {
       true
     );
     expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledOnceWith([]);
 
     (internetConnectivityService.isOnline as jasmine.Spy).and.returnValue(true);
     internetConnectivityService.onInternetStateChange.emit(true);
