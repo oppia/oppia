@@ -997,6 +997,7 @@ class ExplorationCreateAndDeleteUnitTests(ExplorationServicesUnitTests):
             user_id: str, *, strict: bool = True
         ) -> Optional[user_domain.UserSettings]:
             if user_id == self.editor_id:
+                self.assertFalse(strict)
                 return None
             if strict:
                 return original_get_user_settings(user_id, strict=True)
