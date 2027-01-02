@@ -511,6 +511,21 @@ export class RteHelperModalComponent {
     }
   }
 
+  getCustomizationArgDescription(
+    spec: CustomizationArgsSpecsType[number]
+  ): string {
+    const formatsOverride =
+      this.pageContextService.getRteImageFormatsOverride();
+    if (
+      formatsOverride &&
+      this.componentId === this.COMPONENT_ID_IMAGE &&
+      spec.name === 'filepath'
+    ) {
+      return `The image (Allowed extensions: ${formatsOverride.join(', ')})`;
+    }
+    return spec.description;
+  }
+
   /**
    * Checks if the HTML content length exceeds the character limit for the specified component.
    * @param content The HTML content to check

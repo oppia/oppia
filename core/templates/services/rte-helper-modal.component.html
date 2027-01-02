@@ -7,7 +7,7 @@
     <form *ngIf="customizationArgsForm" [formGroup]="customizationArgsForm">
       <div *ngFor="let customizationArgSpec of customizationArgSpecs;let ind = index"
            class="oppia-customization-arg-editor e2e-test-arg-editor-{{ ind }}">
-        <strong>{{ customizationArgSpec.description }}</strong>
+        <strong>{{ getCustomizationArgDescription(customizationArgSpec) }}</strong>
         <div class="oppia-customization-arg-editor-inner e2e-test-arg-editor-inner-{{ ind }}">
           <schema-based-editor [formControlName]="ind"
                                [schema]="customizationArgSpec.schema">

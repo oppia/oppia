@@ -79,6 +79,7 @@ beforeEach(() => {
   PageContextService.customEntityContext = null;
   PageContextService.imageSaveDestination =
     AppConstants.IMAGE_SAVE_DESTINATION_SERVER;
+  PageContextService.rteImageFormatsOverride = null;
 });
 
 // Load all spec files from core/templates and extensions.

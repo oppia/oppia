@@ -149,6 +149,23 @@ export class ImageReceiverComponent {
     return `Is in ${formats.slice(0, -1).join(', ')} or ${formats[formats.length - 1]} format`;
   }
 
+  // Returns the file picker's accept filter, e.g. ".svg" or ".png,.jpeg,.jpg".
+  getAcceptedFileExtensions(): string {
+    // The template renders before the input is bound.
+    if (!this.allowedImageFormats) {
+      return '';
+    }
+    const extensions = new Set<string>();
+    for (const format of this.allowedImageFormats) {
+      // A JPEG may be named .jpg or .jpeg (see validateUploadedFile), so
+      // allowing either format must show both extensions in the picker.
+      const formatExtensions =
+        format === 'jpeg' || format === 'jpg' ? ['jpeg', 'jpg'] : [format];
+      formatExtensions.forEach(ext => extensions.add(`.${ext}`));
+    }
+    return [...extensions].join(',');
+  }
+
   validateUploadedFile(file: File, filename: string): string | null {
     if (!file || !file.size || !file.type.match('image.*')) {
       return 'This file is not recognized as an image';

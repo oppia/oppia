@@ -194,6 +194,23 @@ describe('ImageReceiverComponent', () => {
     expect(formatString).toBe('Is in .jpeg format');
   });
 
+  it('should return an empty accept filter before formats are bound', () => {
+    expect(component.getAcceptedFileExtensions()).toBe('');
+  });
+
+  it('should build the file picker accept filter from allowed formats', () => {
+    component.allowedImageFormats = ['svg'];
+    expect(component.getAcceptedFileExtensions()).toBe('.svg');
+
+    component.allowedImageFormats = ['png', 'jpeg'];
+    expect(component.getAcceptedFileExtensions()).toBe('.png,.jpeg,.jpg');
+
+    component.allowedImageFormats = ['svg', 'png', 'jpeg', 'jpg', 'gif'];
+    expect(component.getAcceptedFileExtensions()).toBe(
+      '.svg,.png,.jpeg,.jpg,.gif'
+    );
+  });
+
   it('should emit fileChanged event if validation passes', () => {
     const validFile = new File(['image'], 'image.jpg', {type: 'image/jpg'});
     component.imageInputRef.nativeElement = {

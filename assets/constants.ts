@@ -450,6 +450,8 @@ export default {
   "CHAPTER_PUBLICATION_NOTICE_PERIOD_IN_DAYS": 14,
 
   "ALLOWED_IMAGE_FORMATS": ["svg", "png", "jpeg", "jpg", "gif"],
+  // Image formats that translators can upload in the Contributor Dashboard.
+  "ALLOWED_TRANSLATION_IMAGE_FORMATS": ["svg"],
   "MAX_ALLOWED_IMAGE_SIZE_IN_KB_FOR_BLOG": 1024,
 
   "TASK_TYPE_HIGH_BOUNCE_RATE": "high_bounce_rate",
