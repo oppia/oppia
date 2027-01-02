@@ -112,22 +112,12 @@ const topicSelector = '.e2e-test-classroom-topic-selector-choice';
 const addTopicFormFieldInput =
   '.mat-select-search-input:not(.mat-select-search-hidden)';
 const classroomTileNameSpan = '.e2e-test-classroom-tile-name';
-const newChapterErrorMessageSelector =
-  '.acceptance-restricted-interaction-error';
-const chapterTitleSelector = '.e2e-test-chapter-title';
-const chapterTitleField = '.e2e-test-chapter-title-field';
-const chapterDescriptionField = '.e2e-test-add-chapter-description';
-const chapterPhotoBoxButton = '.e2e-test-photo-button';
 const editExplorationIdButton = '.e2e-test-edit-exploration-id-button';
 const explorationIdInput = '.e2e-test-exploration-id-input';
 const explorationIdSaveButton = '.e2e-test-exploration-id-save-button';
 const explorationIdLink = '.e2e-test-exploration-id-link';
-const resetChapterThumbnailButton = '.e2e-test-thumbnail-reset-button';
-const showChapterPreviewButton = '.show-chapter-preview-button';
-const chapterPreviewContainerSelector = '.e2e-test-thumbnail-container';
 const titleSelector = '.oppia-thumbnail-preview-title';
 const descriptionSelector = '.oppia-thumbnail-preview-description';
-const chapterEditorContainerSelector = '.e2e-test-chapter-editor';
 const questionContainerSelector = '.e2e-test-skill-questions-container';
 const skillPreviewContainerSelector = '.e2e-test-skill-preview-container';
 const questionPreviewTab = '.e2e-test-question-preview-tab';
@@ -1339,24 +1329,35 @@ export class TopicManager extends BaseUser {
    * Edits the details of a chapter.
    * @param {string} chapterName - The name of the chapter.
    * @param {string} description - The description of the chapter.
-   * @param {string} outline - The outline content for the chapter.
+   * @param change - The new outline or linked exploration ID.
    * @param {string} thumbnailImage - The thumbnail image of the chapter.
    */
   async editChapterDetails(
     chapterName: string,
     description: string,
-    outline: string,
+    change: {outline: string} | {explorationId: string},
     thumbnailImage: string
   ): Promise<void> {
     await this.clearAllTextFrom(chapterTitleField);
     await this.typeInInputField(chapterTitleField, chapterName);
     await this.typeInInputField(chapterDescriptionField, description);
 
-    // Update outline.
-    const outlineEditorSelector = `${chapterOutlineEditorContainer} ${richTextAreaField}`;
-    await this.clickOnElementWithSelector(outlineEditorSelector);
-    await this.typeInInputField(outlineEditorSelector, outline);
-    await this.clickOnElementWithSelector(nodeOutlineSaveButton);
+    if ('outline' in change) {
+      const outlineEditorSelector = `${chapterOutlineEditorContainer} ${richTextAreaField}`;
+      await this.clickOnElementWithSelector(outlineEditorSelector);
+      await this.typeInInputField(outlineEditorSelector, change.outline);
+      await this.clickOnElementWithSelector(nodeOutlineSaveButton);
+    } else {
+      await this.clickOnElementWithSelector(editExplorationIdButton);
+      const expIdInputLocator = this.page.locator(explorationIdInput);
+      await expIdInputLocator.fill(change.explorationId);
+      await expIdInputLocator.press('Tab');
+      await this.page.waitForSelector(
+        `${explorationIdSaveButton}:not([disabled])`
+      );
+      await this.clickOnElementWithSelector(explorationIdSaveButton);
+      await this.expectElementToBeVisible(explorationIdLink);
+    }
 
     await this.clickOnElementWithSelector(chapterPhotoBoxButton);
     await this.clickOnElementWithSelector(resetChapterThumbnailButton);
@@ -1547,12 +1548,13 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Expect create new chapter to have error.
+   * Verifies that the Add Chapter modal displays the expected error prefix.
    */
   async expectNewChapterErrorSpan(errorSpan: string): Promise<void> {
-    await this.expectTextContentToContain(
-      newChapterErrorMessageSelector,
-      errorSpan
+    const error = this.page.locator(newChapterErrorMessageSelector);
+    await expect(error).toBeVisible();
+    await expect(error).toHaveText(
+      new RegExp(`^\\s*${this.escapeRegExp(errorSpan)}`)
     );
   }
 
@@ -1735,11 +1737,14 @@ export class TopicManager extends BaseUser {
       await this.expectElementToBeVisible(storyEditorContainerSelector);
     }
     await this.expandChapterListInMobile();
-    await this.clickOnElementWithSelectorAndText(
-      chapterTitleSelector,
-      chapterName
-    );
-    await this.expectElementToBeVisible(chapterEditorContainerSelector);
+    const chapter = this.page.locator(chapterTitleSelector, {
+      hasText: new RegExp(`^\\s*${this.escapeRegExp(chapterName)}\\s*$`),
+    });
+    await chapter.click({timeout: 60000});
+    await this.page.waitForSelector(chapterEditorContainerSelector, {
+      state: 'visible',
+      timeout: 60000,
+    });
     showMessage(`Chapter ${chapterName} opened in chapter editor.`);
 
     if (this.isViewportAtMobileWidth()) {
@@ -2136,88 +2141,6 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Ensures the chapter list is visible in the story editor.
-   */
-  async expectChapterListIsVisible(): Promise<void> {
-    if (this.isViewportAtMobileWidth()) {
-      const chapterListVisible = await this.isElementVisible(
-        chapterTitleSelector,
-        true,
-        1000
-      );
-      if (chapterListVisible) {
-        return;
-      }
-      const addChapterButtonElement = await this.page.$(addChapterButton);
-      if (!addChapterButtonElement) {
-        await this.clickOnElementWithSelector(mobileChapterCollapsibleCard);
-      }
-    }
-    await this.page.waitForSelector(chapterTitleSelector, {
-      state: 'visible',
-      timeout: 60000,
-    });
-  }
-
-  /**
-   * Opens the chapter editor for a given chapter, story, and topic.
-   * @param {string} chapterName - The name of the chapter.
-   * @param {string} storyName - The name of the story.
-   * @param {string} topicName - The name of the topic.
-   */
-  async openChapterEditor(
-    chapterName: string,
-    storyName?: string,
-    topicName?: string
-  ): Promise<void> {
-    if (storyName) {
-      await this.openStoryEditorInTopicEditorPage(storyName, topicName);
-    }
-
-    await this.expectChapterListIsVisible();
-
-    const chapterTitles = this.page.locator(chapterTitleSelector);
-    const count = await chapterTitles.count();
-    const availableChapterNames: string[] = [];
-
-    for (let i = 0; i < count; i++) {
-      const titleLocator = chapterTitles.nth(i);
-      const title = (await titleLocator.textContent())?.trim() ?? '';
-      availableChapterNames.push(title);
-
-      if (title === chapterName) {
-        await titleLocator.scrollIntoViewIfNeeded();
-        await titleLocator.click();
-        await this.page.waitForSelector(chapterEditorContainerSelector, {
-          state: 'visible',
-          timeout: 60000,
-        });
-        showMessage(`Chapter ${chapterName} opened in chapter editor.`);
-
-        // Collapsing all collapsible cards of chapter editor in mobile viewport.
-        if (this.isViewportAtMobileWidth()) {
-          await this.page.waitForSelector(mobileCollapsibleCardHeaderSelector);
-          const elements = await this.page.$$(
-            mobileCollapsibleCardHeaderSelector
-          );
-          if (elements.length < 5) {
-            throw new Error('Not enough collapsible headers found.');
-          }
-          await elements[4].click();
-          await elements[3].click();
-          await elements[2].click();
-          await elements[1].click();
-        }
-        return;
-      }
-    }
-
-    throw new Error(
-      `Chapter with name ${chapterName} not found in story ${storyName} and topic ${topicName}. Available chapters: ${availableChapterNames.join(', ')}`
-    );
-  }
-
-  /**
    * Navigates to the skill's question preview tab.
    */
   async navigateToQuestionPreviewTab(): Promise<void> {
@@ -2267,42 +2190,6 @@ export class TopicManager extends BaseUser {
   }
 
   /**
-   * Edits the details of a chapter.
-   * @param {string} chapterName - The name of the chapter.
-   * @param {string} description - The description of the chapter.
-   * @param {string} outline - The outline content for the chapter.
-   * @param {string} thumbnailImage - The thumbnail image of the chapter.
-   */
-  async editChapterDetails(
-    chapterName: string,
-    description: string,
-    explorationId: string,
-    thumbnailImage: string
-  ): Promise<void> {
-    await this.clearAllTextFrom(chapterTitleField);
-    await this.typeInInputField(chapterTitleField, chapterName);
-    await this.typeInInputField(chapterDescriptionField, description);
-
-    // Update exploration ID.
-    await this.clickOnElementWithSelector(editExplorationIdButton);
-    const expIdInputLocator = this.page.locator(explorationIdInput);
-    await expIdInputLocator.fill(explorationId);
-    await expIdInputLocator.press('Tab');
-    await this.page.waitForSelector(
-      `${explorationIdSaveButton}:not([disabled])`
-    );
-    await this.clickOnElementWithSelector(explorationIdSaveButton);
-    await this.expectElementToBeVisible(explorationIdLink);
-
-    await this.clickOnElementWithSelector(chapterPhotoBoxButton);
-    await this.clickOnElementWithSelector(resetChapterThumbnailButton);
-    await this.uploadFile(thumbnailImage);
-    await this.page.waitForSelector(`${uploadPhotoButton}:not([disabled])`);
-    await this.clickOnElementWithSelector(uploadPhotoButton);
-    await this.expectElementToBeVisible(uploadPhotoButton, false);
-  }
-
-  /**
    * Verifies that the chapter's displayed Exploration ID matches the expected ID.
    */
   async expectChapterExplorationIdToBe(explorationId: string): Promise<void> {
@@ -2315,21 +2202,6 @@ export class TopicManager extends BaseUser {
         `Expected chapter exploration ID to be "${explorationId}", but found "${actualExplorationId}".`
       );
     }
-  }
-
-  /**
-   * Previews the chapter card.
-   */
-  async previewChapterCard(): Promise<void> {
-    const elementHandle = await this.page.waitForSelector(
-      showChapterPreviewButton
-    );
-    if (!elementHandle) {
-      throw new Error('Chapter preview button not found');
-    }
-    await elementHandle.click();
-
-    await this.expectElementToBeVisible(chapterPreviewContainerSelector);
   }
 
   /**
@@ -2620,26 +2492,6 @@ export class TopicManager extends BaseUser {
       },
       {selector: skillLinkageDescriptionSelector, expectedText: skillName}
     );
-  }
-
-  /**
-   * Verifies that the Add Chapter modal displays the expected error message.
-   * @param {string} errorSpan - The expected error prefix.
-   */
-  async expectNewChapterErrorSpan(errorSpan: string): Promise<void> {
-    await this.page.waitForSelector(newChapterErrorMessageSelector);
-    const errorMessage = await this.page.$eval(
-      newChapterErrorMessageSelector,
-      el => el.textContent?.trim() ?? ''
-    );
-
-    if (!errorMessage.startsWith(errorSpan)) {
-      throw new Error(
-        `Expected error message to be ${errorSpan} but found ${errorMessage}`
-      );
-    }
-
-    showMessage(`Found expected error message: ${errorMessage}`);
   }
 
   /**
