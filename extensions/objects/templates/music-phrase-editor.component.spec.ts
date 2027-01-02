@@ -50,10 +50,6 @@ describe('MusicPhraseEditorComponent', () => {
     ];
   });
 
-  it('should initialise component when user add interaction', () => {
-    component.ngOnInit();
-  });
-
   it('should return proxy when called', () => {
     let proxy = component.localValue;
 

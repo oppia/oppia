@@ -33,7 +33,6 @@ import {
   EventEmitter,
   forwardRef,
   Input,
-  OnChanges,
   OnDestroy,
   Output,
   SimpleChange,
@@ -176,12 +175,7 @@ interface ObjectEditor<T = SchemaDefaultValue> {
   ],
 })
 export class ObjectEditorComponent
-  implements
-    AfterViewInit,
-    OnChanges,
-    OnDestroy,
-    ControlValueAccessor,
-    Validator
+  implements AfterViewInit, OnDestroy, ControlValueAccessor, Validator
 {
   private _value!: SchemaDefaultValue;
   @Input() alwaysEditable!: boolean;
@@ -357,10 +351,6 @@ export class ObjectEditorComponent
     return Object.keys(this.componentErrors).length > 0
       ? this.componentErrors
       : null;
-  }
-
-  ngOnChanges(changes: SimpleChanges): void {
-    // This is left empty on purpose. See NOTE at the top.
   }
 
   ngOnDestroy(): void {

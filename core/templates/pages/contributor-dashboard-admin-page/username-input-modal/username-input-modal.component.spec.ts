@@ -50,7 +50,6 @@ describe('UsernameInputModal', () => {
     ngbActiveModal = TestBed.inject(NgbActiveModal);
     signupPageBackendApiService = TestBed.inject(SignupPageBackendApiService);
     fixture.detectChanges();
-    component.ngOnInit();
   });
 
   it('should throw error when entered username is invaid', fakeAsync(() => {

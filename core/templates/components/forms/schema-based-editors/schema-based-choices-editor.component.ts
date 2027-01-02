@@ -16,7 +16,7 @@
  * @fileoverview Component for a schema-based editor for multiple choice.
  */
 
-import {Component, forwardRef, Input, OnInit} from '@angular/core';
+import {Component, forwardRef, Input} from '@angular/core';
 import {
   NG_VALUE_ACCESSOR,
   NG_VALIDATORS,
@@ -44,7 +44,7 @@ import {Schema} from 'services/schema-default-value.service';
   ],
 })
 export class SchemaBasedChoicesEditorComponent
-  implements ControlValueAccessor, OnInit, Validator
+  implements ControlValueAccessor, Validator
 {
   // These properties are initialized using Angular lifecycle hooks
   // and we need to do non-null assertion. For more information, see
@@ -83,6 +83,4 @@ export class SchemaBasedChoicesEditorComponent
     this.localValue = val;
     this.onChange(val);
   }
-
-  ngOnInit(): void {}
 }

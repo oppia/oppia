@@ -44,8 +44,6 @@ describe('Schema Based Choices Editor Component', () => {
   beforeEach(() => {
     fixture = TestBed.createComponent(SchemaBasedChoicesEditorComponent);
     component = fixture.componentInstance;
-
-    component.ngOnInit();
   });
 
   it('should set component properties on initialization', fakeAsync(() => {

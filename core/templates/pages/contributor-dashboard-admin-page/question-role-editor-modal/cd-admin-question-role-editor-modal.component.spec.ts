@@ -40,7 +40,6 @@ describe('CdAdminQuestionRoleEditorModal', () => {
     fixture = TestBed.createComponent(CdAdminQuestionRoleEditorModal);
     component = fixture.componentInstance;
     ngbActiveModal = TestBed.inject(NgbActiveModal);
-    component.ngOnInit();
   });
 
   it('should properly toggle Question Submitter checkbox', () => {

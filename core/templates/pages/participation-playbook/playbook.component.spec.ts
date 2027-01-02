@@ -106,7 +106,6 @@ describe('Playbook Page', () => {
       'registerApplyToTeachWithOppiaEvent'
     ).and.callThrough();
 
-    component.ngOnInit();
     spyOnProperty(windowRef, 'nativeWindow').and.returnValue({
       location: {
         hash: '',

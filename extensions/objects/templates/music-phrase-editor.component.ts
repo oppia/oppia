@@ -17,7 +17,7 @@
  */
 
 // This component is always editable.
-import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {Component, EventEmitter, Input, Output} from '@angular/core';
 import {AlertsService} from 'services/alerts.service';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
@@ -36,7 +36,7 @@ interface MusicPhraseSchema {
   templateUrl: './music-phrase-editor.component.html',
   styleUrls: [],
 })
-export class MusicPhraseEditorComponent implements OnInit {
+export class MusicPhraseEditorComponent {
   @Input() modalId!: symbol;
   @Input() value!: SchemaDefaultValue;
 
@@ -91,8 +91,6 @@ export class MusicPhraseEditorComponent implements OnInit {
   constructor(private alertsService: AlertsService) {
     this._createProxy();
   }
-
-  ngOnInit(): void {}
 
   private _createProxy(): void {
     this._proxy = new Proxy(this._localValue, {
