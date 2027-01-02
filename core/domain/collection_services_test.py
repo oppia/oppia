@@ -72,23 +72,15 @@ class CollectionServicesUnitTests(test_utils.GenericTestBase):
     COLLECTION_1_ID: Final = 'A_collection_1_id'
 
     def setUp(self) -> None:
-        """Before each individual test, create dummy users."""
+        """Before each individual test, create the owner of the collections."""
         super().setUp()
 
+        # Only the owner is created here, because every test needs one and
+        # signing up users is expensive. Subclasses that need editor or viewer
+        # users sign them up in their own setUp or test.
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
-        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
 
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
-        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
-        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
-
-        self.set_curriculum_admins([self.CURRICULUM_ADMIN_USERNAME])
-        self.user_id_admin = self.get_user_id_from_email(
-            self.CURRICULUM_ADMIN_EMAIL
-        )
-
         self.owner = user_services.get_user_actions_info(self.owner_id)
 
 
@@ -147,9 +139,11 @@ class CollectionQueriesUnitTests(CollectionServicesUnitTests):
         self.assertEqual(summaries[0].id, 'A')
         self.assertEqual(summaries[0].title, 'TitleA')
 
+        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
         self.assertEqual(
             collection_services.get_collection_summaries_where_user_has_role(
-                self.viewer_id
+                viewer_id
             ),
             [],
         )
@@ -2413,8 +2407,12 @@ class CollectionSummaryTests(CollectionServicesUnitTests):
 
     def setUp(self) -> None:
         super().setUp()
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
         self.signup(self.BOB_EMAIL, self.BOB_NAME)
+        self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        self.viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.bob_id = self.get_user_id_from_email(self.BOB_EMAIL)
 
