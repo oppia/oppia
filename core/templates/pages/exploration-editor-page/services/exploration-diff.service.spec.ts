@@ -13,6 +13,7 @@
 // limitations under the License.
 
 import {State} from 'domain/state/state.model';
+import {States} from 'domain/exploration/states.model';
 import {
   ExplorationDiffService,
   ExplorationGraphChangeList,
@@ -59,8 +60,8 @@ describe('Exploration Diff Service', () => {
 
       expect(() => {
         explorationDiffService.getDiffGraphData(
-          {newState: newState},
-          {oldState: oldState},
+          new States({newState: newState}),
+          new States({oldState: oldState}),
           explorationGraphChangeList
         );
       }).toThrowError('Invalid change command: invalidCommand');

@@ -102,7 +102,7 @@ export class Exploration extends BaseTranslatableObject {
   }
 
   getTranslatableObjects(): BaseTranslatableObject[] {
-    return Object.values(this.states.getStateObjects());
+    return this.states.getStates();
   }
 
   // ---- Instance methods ----

@@ -576,15 +576,15 @@ describe('Content translation manager service', () => {
   });
 
   it('should preload concept cards when exploration states have linked skill IDs', () => {
-    const mockStateObjects = {
-      State1: {linkedSkillId: 'skill_1'},
-      State2: {linkedSkillId: 'skill_2'},
-      State3: {linkedSkillId: 'skill_1'},
-      State4: {linkedSkillId: null},
-    };
+    const mockStates = [
+      {linkedSkillId: 'skill_1'},
+      {linkedSkillId: 'skill_2'},
+      {linkedSkillId: 'skill_1'},
+      {linkedSkillId: null},
+    ];
     (audioPreloaderService as {exploration?: unknown}).exploration = {
       states: {
-        getStateObjects: () => mockStateObjects,
+        getStates: () => mockStates,
       },
     };
     spyOn(conceptCardBackendApiService, 'loadConceptCardsAsync');
@@ -597,12 +597,10 @@ describe('Content translation manager service', () => {
   });
 
   it('should not preload concept cards when no states have linked skill IDs', () => {
-    const mockStateObjects = {
-      State1: {linkedSkillId: null},
-    };
+    const mockStates = [{linkedSkillId: null}];
     (audioPreloaderService as {exploration?: unknown}).exploration = {
       states: {
-        getStateObjects: () => mockStateObjects,
+        getStates: () => mockStates,
       },
     };
     spyOn(conceptCardBackendApiService, 'loadConceptCardsAsync');

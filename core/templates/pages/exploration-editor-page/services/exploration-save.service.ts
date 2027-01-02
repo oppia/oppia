@@ -303,12 +303,8 @@ export class ExplorationSaveService {
       }
 
       this.explorationDataService.getLastSavedDataAsync().then(data => {
-        const oldStates = States.createFromBackendDict(
-          data.states
-        ).getStateObjects();
-        const newStates = this.explorationStatesService
-          .getStates()
-          .getStateObjects();
+        const oldStates = States.createFromBackendDict(data.states);
+        const newStates = this.explorationStatesService.getStates();
         const diffGraphData = this.explorationDiffService.getDiffGraphData(
           oldStates,
           newStates,

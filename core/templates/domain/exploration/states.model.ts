@@ -47,14 +47,6 @@ export class States {
     return this._states[stateName];
   }
 
-  // TODO(#20441): Remove getStateObjects() and replace calls
-  // with an object to represent data to be manipulated inside
-  // ExplorationDiffService.
-
-  getStateObjects(): StateObjectsDict {
-    return this._states;
-  }
-
   addState(
     newStateName: string,
     contentIdForContent: string,

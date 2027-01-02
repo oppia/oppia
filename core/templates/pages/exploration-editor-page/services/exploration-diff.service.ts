@@ -32,7 +32,7 @@ import {
   ExplorationChangeRenameState,
   ExplorationChangeEditStateProperty,
 } from 'domain/exploration/exploration-draft.model';
-import {StateObjectsDict} from 'domain/exploration/states.model';
+import {States} from 'domain/exploration/states.model';
 
 export interface ExplorationGraphChangeList {
   changeList: ExplorationChange[];
@@ -101,9 +101,7 @@ export class ExplorationDiffService {
     return this._maxId;
   }
 
-  _generateInitialStateIdsAndData(
-    statesDict: StateObjectsDict
-  ): StateIdsAndData {
+  _generateInitialStateIdsAndData(states: States): StateIdsAndData {
     let result: ResultInterface = {
       stateIds: {},
       stateData: {},
@@ -111,7 +109,7 @@ export class ExplorationDiffService {
 
     this._resetMaxId();
 
-    for (let stateName in statesDict) {
+    for (let stateName of states.getStateNames()) {
       let stateId = this._generateNewId();
       result.stateData[stateId] = {
         newestStateName: stateName,
@@ -127,18 +125,18 @@ export class ExplorationDiffService {
     originalStateIds: StateIds,
     stateIds: StateIds,
     stateData: StateData,
-    v1States: StateObjectsDict,
-    v2States: StateObjectsDict
+    v1States: States,
+    v2States: States
   ): ProcessedStateIdsAndData {
     // Ignore changes that were canceled out by later changes.
     for (let stateId in stateData) {
       if (
         stateData[stateId].stateProperty === this.STATE_PROPERTY_CHANGED &&
-        v1States.hasOwnProperty(stateData[stateId].originalStateName) &&
-        v2States.hasOwnProperty(stateData[stateId].newestStateName) &&
+        v1States.hasState(stateData[stateId].originalStateName) &&
+        v2States.hasState(stateData[stateId].newestStateName) &&
         isEqual(
-          v1States[stateData[stateId].originalStateName],
-          v2States[stateData[stateId].newestStateName]
+          v1States.getState(stateData[stateId].originalStateName),
+          v2States.getState(stateData[stateId].newestStateName)
         )
       ) {
         stateData[stateId].stateProperty = this.STATE_PROPERTY_UNCHANGED;
@@ -148,8 +146,8 @@ export class ExplorationDiffService {
     // Delete states not present in both v1 and v2.
     for (let stateId in stateData) {
       if (
-        !v1States.hasOwnProperty(stateData[stateId].originalStateName) &&
-        !v2States.hasOwnProperty(stateData[stateId].newestStateName)
+        !v1States.hasState(stateData[stateId].originalStateName) &&
+        !v2States.hasState(stateData[stateId].newestStateName)
       ) {
         delete stateData[stateId];
       }
@@ -159,8 +157,8 @@ export class ExplorationDiffService {
     // TODO(bhenning): Could show changes to terminal nodes in diff.
     let finalStateIds = [];
     for (let stateId in stateData) {
-      let oldState = v1States[stateData[stateId].originalStateName];
-      let newState = v2States[stateData[stateId].newestStateName];
+      let oldState = v1States.getState(stateData[stateId].originalStateName);
+      let newState = v2States.getState(stateData[stateId].newestStateName);
       let oldStateIsTerminal = false;
       let newStateIsTerminal = false;
       if (oldState) {
@@ -221,8 +219,8 @@ export class ExplorationDiffService {
    * number, and false if changes are compared in decreasing version number.
    */
   _getDiffGraphData(
-    v1States: StateObjectsDict,
-    v2States: StateObjectsDict,
+    v1States: States,
+    v2States: States,
     changeListData: ExplorationGraphChangeList[]
   ): ProcessedStateIdsAndData {
     let v1Info = this._generateInitialStateIdsAndData(v1States);
@@ -347,11 +345,7 @@ export class ExplorationDiffService {
    *     ids.
    * - maxId: the maximum id in states and stateIds.
    */
-  _getAdjMatrix(
-    states: StateObjectsDict,
-    stateIds: StateIds,
-    maxId: number
-  ): AdjMatrix {
+  _getAdjMatrix(states: States, stateIds: StateIds, maxId: number): AdjMatrix {
     let adjMatrix: AdjMatrix = {};
     for (let stateId = 1; stateId <= maxId; stateId++) {
       adjMatrix[stateId] = {};
@@ -361,8 +355,8 @@ export class ExplorationDiffService {
         adjMatrix[state1Id][state2Id] = false;
       }
     }
-    for (let stateName in states) {
-      let interaction = states[stateName].interaction;
+    for (let stateName of states.getStateNames()) {
+      let interaction = states.getState(stateName).interaction;
       let groups = interaction.answerGroups;
       for (let h = 0; h < groups.length; h++) {
         let dest = groups[h].outcome.dest;
@@ -384,9 +378,9 @@ export class ExplorationDiffService {
    *  - 'linkProperty': 'added', 'deleted' or 'unchanged'
    */
   _compareLinks(
-    v1States: StateObjectsDict,
+    v1States: States,
     originalStateIds: StateIds,
-    v2States: StateObjectsDict,
+    v2States: States,
     newestStateIds: StateIds
   ): StateLink[] {
     let links = [];
@@ -418,8 +412,8 @@ export class ExplorationDiffService {
   }
 
   getDiffGraphData(
-    oldStates: StateObjectsDict,
-    newStates: StateObjectsDict,
+    oldStates: States,
+    newStates: States,
     changeListData: ExplorationGraphChangeList[]
   ): ProcessedStateIdsAndData {
     return this._getDiffGraphData(oldStates, newStates, changeListData);
