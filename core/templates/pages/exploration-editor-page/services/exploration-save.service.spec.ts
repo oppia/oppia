@@ -930,16 +930,20 @@ describe('Exploration save service ' + 'while saving changes', () => {
     let startLoadingCb = jasmine.createSpy('startLoadingCb');
     let endLoadingCb = jasmine.createSpy('endLoadingCb');
     let sampleStates = States.createFromBackendDict(statesBackendDict);
-    const savePendingChanges = spyOn(routerService, 'savePendingChanges');
+    const callOrder: string[] = [];
+    spyOn(routerService, 'savePendingChanges').and.callFake(() => {
+      callOrder.push('savePendingChanges');
+    });
     let finishTranslationReview!: (canSave: boolean) => void;
-    const translationReview = spyOn(
+    spyOn(
       explorationStatesService,
       'reviewDraftContentTranslations'
-    ).and.returnValue(
-      new Promise<boolean>(resolve => {
+    ).and.callFake(() => {
+      callOrder.push('reviewDraftContentTranslations');
+      return new Promise<boolean>(resolve => {
         finishTranslationReview = resolve;
-      })
-    );
+      });
+    });
     spyOn(explorationStatesService, 'getStates').and.returnValue(sampleStates);
     spyOn(pageContextService, 'isExplorationLinkedToStory').and.returnValue(
       true
@@ -983,7 +987,10 @@ describe('Exploration save service ' + 'while saving changes', () => {
     explorationSaveService.saveChangesAsync(startLoadingCb, endLoadingCb);
 
     flush();
-    expect(savePendingChanges).toHaveBeenCalledBefore(translationReview);
+    expect(callOrder).toEqual([
+      'savePendingChanges',
+      'reviewDraftContentTranslations',
+    ]);
     expect(modalSpy).not.toHaveBeenCalled();
     finishTranslationReview(true);
     flush();
