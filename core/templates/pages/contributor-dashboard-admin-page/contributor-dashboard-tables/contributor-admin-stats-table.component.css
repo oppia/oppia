@@ -197,105 +197,102 @@ select {
   padding: 0 5px 0;
 }
 
-@media only screen and (max-width: 800px) {
-  .dashboard-list-footer {
-    color: #333;
-    justify-content: center;
-    padding: 10px 10px;
-    width: -webkit-fill-available;
-  }
-  .dashboard-list-header {
-    padding: 10px 10px;
-    width: -webkit-fill-available;
-  }
-  .mobile-chevron {
-    padding-left: 50%;
-  }
-  .mobile-edit-role {
-    align-items: center;
-  }
-  .chevron {
-    padding-left: 50%;
-  }
-  .attribute-value {
-    left: 153px;
-    min-width: 50%;
-  }
-  .details-container {
-    padding-left: 20px;
-  }
-  .attribute-container {
-    height: fit-content;
-  }
-  tr.example-detail-row {
-    height: auto;
-  }
-  .attribute-sub-container {
-    width: 300px;
-  }
-  .example-element-detail {
-    align-items: baseline;
-    display: flex;
-    justify-content: space-around;
-    overflow: hidden;
-    width: 100%;
-  }
-  .mat-header-row {
-    display: none;
-  }
+.oppia-contributor-dashboard-mobile-mode .dashboard-list-footer {
+  color: #333;
+  justify-content: center;
+  padding: 10px 10px;
+  width: -webkit-fill-available;
+}
+.oppia-contributor-dashboard-mobile-mode .dashboard-list-header {
+  padding: 10px 10px;
+  width: -webkit-fill-available;
+}
+.oppia-contributor-dashboard-mobile-mode .mobile-chevron {
+  padding-left: 50%;
+}
+.oppia-contributor-dashboard-mobile-mode .mobile-edit-role {
+  align-items: center;
+}
+.oppia-contributor-dashboard-mobile-mode .chevron {
+  padding-left: 50%;
+}
+.oppia-contributor-dashboard-mobile-mode .attribute-value {
+  left: 153px;
+  min-width: 50%;
+}
+.oppia-contributor-dashboard-mobile-mode .details-container {
+  padding-left: 20px;
+}
+.oppia-contributor-dashboard-mobile-mode .attribute-container {
+  height: fit-content;
+}
+.oppia-contributor-dashboard-mobile-mode tr.example-detail-row {
+  height: auto;
+}
+.oppia-contributor-dashboard-mobile-mode .attribute-sub-container {
+  width: 300px;
+}
+.oppia-contributor-dashboard-mobile-mode .example-element-detail {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-around;
+  overflow: hidden;
+  width: 100%;
+}
+.oppia-contributor-dashboard-mobile-mode .mat-header-row {
+  display: none;
+}
 
-  .example-container {
-    align-items: baseline;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-around;
-  }
+.example-container.oppia-contributor-dashboard-mobile-mode {
+  align-items: baseline;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-around;
+}
 
-  .mat-row {
-    align-items: start;
-    display: flex;
-    flex-direction: column;
-    height: auto;
-    padding: 8px 24px;
-  }
-  td.mat-cell {
-    margin-bottom: 2px;
-    text-align: start;
-  }
+.oppia-contributor-dashboard-mobile-mode .mat-row {
+  align-items: start;
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  padding: 8px 24px;
+}
+.oppia-contributor-dashboard-mobile-mode td.mat-cell {
+  margin-bottom: 2px;
+  text-align: start;
+}
 
-  td.mat-cell:first-of-type {
-    padding-left: 0;
-    text-align: start;
-  }
+.oppia-contributor-dashboard-mobile-mode td.mat-cell:first-of-type {
+  padding-left: 0;
+  text-align: start;
+}
 
-  td.mat-cell:last-of-type {
-    padding-right: 0;
-  }
-  .mobile-label {
-    display: inline-block;
-    font-weight: bold;
-    width: 150px;
-  }
+.oppia-contributor-dashboard-mobile-mode td.mat-cell:last-of-type {
+  padding-right: 0;
+}
+.oppia-contributor-dashboard-mobile-mode .mobile-label {
+  display: inline-block;
+  font-weight: bold;
+  width: 150px;
+}
 
-  th.mat-header-row {
-    display: none;
-  }
+.oppia-contributor-dashboard-mobile-mode th.mat-header-row {
+  display: none;
+}
 
-  th.mat-row {
-    align-items: start;
-    display: flex;
-    flex-direction: column;
-    padding: 8px 24px;
-  }
+.oppia-contributor-dashboard-mobile-mode th.mat-row {
+  align-items: start;
+  display: flex;
+  flex-direction: column;
+  padding: 8px 24px;
+}
 
-  table {
-    align-items: baseline;
-    display: flex;
-    justify-content: space-around;
-  }
+.oppia-contributor-dashboard-mobile-mode table {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-around;
+}
 
-  .attribute-key {
-    min-width: 50%;
-  }
-
+.oppia-contributor-dashboard-mobile-mode .attribute-key {
+  min-width: 50%;
 }

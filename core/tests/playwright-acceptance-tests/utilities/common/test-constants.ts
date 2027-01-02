@@ -50,6 +50,8 @@ export default {
     CreatorGuidelines: 'http://localhost:8181/creator-guidelines',
     Donate: 'http://localhost:8181/donate',
     DonatePageThanksModalURL: 'http://localhost:8181/donate?thanks=',
+    DonatePageThanksModalWatchAVideoUrl:
+      'https://www.facebook.com/oppiaorg/videos/189487953721583/',
     AboutPageThanksModalURL: 'http://localhost:8181/about?thanks=',
     EmbeddingAnExploration: 'https://oppia.github.io/#/EmbeddingAnExploration',
     ExplorationDesignTips: 'http://oppia.github.io/#/DesignTips',
@@ -70,6 +72,8 @@ export default {
       'https://drive.google.com/file/d/1lPu2g3HXpMDrKJu-Nssh67ynxpWxxfw9/view',
     ImpactReport2024Url:
       'https://drive.google.com/file/d/1NMc0VYDCRwNuteYQovTZ38pxgxBqYOHR/view?usp=drive_link',
+    ImpactReport2025Url:
+      'https://drive.google.com/file/d/1ivdiZmr6RyL4ecNwwcwxUTsgIt8uR-Wk/view',
     LearnerDashboard: 'http://localhost:8181/learner-dashboard',
     Login: 'http://localhost:8181/login',
     Logout: 'http://localhost:8181/logout',
@@ -87,6 +91,10 @@ export default {
     PendingAccountDeletion: 'http://localhost:8181/pending-account-deletion',
     PrivacyPolicy: 'http://localhost:8181/privacy-policy',
     ReleaseCoordinator: 'http://localhost:8181/release-coordinator',
+    RobotsTxt: 'http://localhost:8181/robots.txt',
+    SitemapXml: 'http://localhost:8181/sitemap.xml',
+    Teachers: 'http://localhost:8181/teachers',
+    Parents: 'http://localhost:8181/parents',
     VoiceoverAdmin: 'http://localhost:8181/voiceover-admin',
     splash: 'http://localhost:8181/splash',
     Teach: 'http://localhost:8181/teach',

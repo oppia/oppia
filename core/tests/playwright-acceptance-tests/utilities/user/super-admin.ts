@@ -16,7 +16,7 @@
  * @fileoverview Super Admin users utility file.
  */
 
-import {Page} from '@playwright/test';
+import {expect, Page} from '@playwright/test';
 import {LoggedInUser} from './logged-in-user';
 import testConstants from '../common/test-constants';
 import {showMessage} from '../common/show-message';
@@ -25,6 +25,25 @@ const adminPageRolesTab = testConstants.URLs.AdminPageRolesTab;
 const adminPageActivitiesTab = testConstants.URLs.AdminPageActivitiesTab;
 const generateBlogPostButton = '.e2e-test-generate-blog-post';
 const actionStatusMessageSelector = '.e2e-test-status-message';
+const adminPageMiscTab = testConstants.URLs.AdminPageMiscTab;
+
+// Dummy data controls in the Admin Page Activities Tab (development mode).
+const reloadExplorationRowSelector = '.e2e-test-reload-exploration-row';
+const reloadExplorationTitleSelector = '.e2e-test-reload-exploration-title';
+const reloadExplorationButtonSelector = '.e2e-test-reload-exploration-button';
+const reloadCollectionRowSelector = '.e2e-test-reload-collection-row';
+const reloadCollectionTitleSelector = '.e2e-test-reload-collection-title';
+const reloadCollectionButtonSelector = '.e2e-test-reload-collection-button';
+const numDummyExplorationsToGenerateInput =
+  '#label-target-explorations-to-generate';
+const numDummyExplorationsToPublishInput =
+  '#label-target-explorations-to-publish';
+const loadDummyNewStructuresDataButton =
+  '.load-dummy-new-structures-data-button';
+const numDummyClassroomsToGenerateInput =
+  '#label-target-number-of-classrooms-to-generate';
+const generateDummyMathClassroomsButton = '.load-dummy-math-classroom';
+const prodModeActivitiesTabSelector = 'oppia-admin-prod-mode-activities-tab';
 
 const topicManagerRole = testConstants.Roles.TOPIC_MANAGER;
 
@@ -47,6 +66,26 @@ const selectTopicForAssignmentSelector = '.e2e-test-select-topic';
 
 const justifyContentDiv = 'div.justify-content-between';
 const userRoleDescriptionSelector = '.oppia-user-role-description';
+const userRolesTabContainerSelector = 'oppia-admin-roles-tab';
+
+// Roles and actions visualizer.
+const userRolesVisualizationContainerSelector =
+  'oppia-roles-and-actions-visualizer';
+const roleNameInVisualizerSelector = '.oppia-role-name-lable';
+const selectedRoleHeadingSelector = '.e2e-test-active-role';
+const visualizerTabButtonSelector = '.oppia-option-list .nav-link';
+const roleActionsListItemSelector = '.oppia-actions-container .mt-3 li';
+const assignedUsersContainerSelector = '.oppia-actions-container .container';
+const assignedUsersLoadingSpinnerSelector = '.oppia-usernames-loading-spinner';
+
+const saveAutogenerationToggleButtonSelector =
+  '.e2e-test-save-autogeneration-toggle-button';
+const enableAutogenerationToggleSelector =
+  '.e2e-test-cloud-service-autogeneration-toggle';
+const regenerateTopicSummariesButton =
+  '.e2e-test-regenerate-topic-summaries-button';
+const getPendingDeletionRequestsCountButton =
+  '.e2e-test-get-deletion-request-button';
 
 export class SuperAdmin extends LoggedInUser {
   /**
@@ -131,6 +170,181 @@ export class SuperAdmin extends LoggedInUser {
       }
     }
     throw new Error(`User does not have the "${role}" role!`);
+  }
+
+  /**
+   * Navigates to the Admin Page Roles Tab.
+   */
+  async navigateToAdminPageRolesTab(): Promise<void> {
+    await this.goto(adminPageRolesTab);
+    await this.expectElementToBeVisible(userRolesTabContainerSelector);
+  }
+
+  /**
+   * Checks that the roles and actions visualizer is visible.
+   */
+  async expectUserRolesVisualizerToBeVisible(): Promise<void> {
+    await this.expectElementToBeVisible(
+      userRolesVisualizationContainerSelector
+    );
+  }
+
+  /**
+   * Unassigns a role from a user.
+   * @param {string} username - The username of the user.
+   * @param {string} role - The role to unassign.
+   */
+  async unassignRoleFromUser(username: string, role: string): Promise<void> {
+    const removeRoleButtonContainerSelector = `.e2e-test-${role.replace(
+      / /g,
+      '-'
+    )}-remove-button-container`;
+    await this.goto(adminPageRolesTab);
+    await this.typeInInputField(roleEditorInputField, username);
+    await this.clickOnElementWithSelector(roleEditorButtonSelector);
+    await this.expectElementToBeVisible(justifyContentDiv);
+
+    await this.expectElementToBeVisible(
+      `${removeRoleButtonContainerSelector} button`
+    );
+    await this.clickOnElementWithSelector(
+      `${removeRoleButtonContainerSelector} button`
+    );
+
+    // The remove button's container is replaced by a spinner as soon as the
+    // request starts, so wait for the role's entry itself, which is only
+    // removed from the list once the backend request has finished.
+    const escapedRole = role.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    await expect(
+      this.page.locator(userRoleDescriptionSelector, {
+        hasText: new RegExp(`^\\s*${escapedRole}\\s*$`, 'i'),
+      })
+    ).toHaveCount(0);
+    showMessage(`Role ${role} has been removed from user ${username}.`);
+  }
+
+  /**
+   * Selects a role in the roles and actions visualizer.
+   * @param {string} role - The role to select.
+   */
+  async selectRole(role: string): Promise<void> {
+    await this.navigateToAdminPageRolesTab();
+    role = role.replace(/\b\w/g, char => char.toUpperCase());
+    await this.clickOnElementWithSelectorAndText(
+      roleNameInVisualizerSelector,
+      role
+    );
+
+    await this.expectTextContentToContain(selectedRoleHeadingSelector, role);
+  }
+
+  /**
+   * Checks that the selected role has the given allocated actions.
+   * @param {string[]} actions - The actions to check for.
+   */
+  async expectRoleToHaveAllocatedActions(actions: string[]): Promise<void> {
+    const actionItems = this.page.locator(roleActionsListItemSelector);
+    for (const action of actions) {
+      await expect(actionItems.filter({hasText: action})).not.toHaveCount(0);
+    }
+    showMessage(`"${actions}" is/are allocated to the role.`);
+  }
+
+  /**
+   * Checks if the given users are assigned to the selected role.
+   * @param {string[]} users - The usernames to check.
+   * @param {boolean} present - Whether the users should be assigned or not.
+   */
+  async expectRoleToHaveAssignedUsers(
+    users: string[],
+    present: boolean = true
+  ): Promise<void> {
+    await this.clickOnElementWithSelectorAndText(
+      visualizerTabButtonSelector,
+      'Assigned users'
+    );
+    await this.expectElementToBeVisible(assignedUsersContainerSelector);
+    await this.expectElementToBeVisible(
+      assignedUsersLoadingSpinnerSelector,
+      false
+    );
+
+    const assignedUsers = this.page.locator(
+      `${assignedUsersContainerSelector} li`
+    );
+    for (const user of users) {
+      const userItem = assignedUsers.filter({
+        hasText: new RegExp(`^\\s*${user}\\s*$`),
+      });
+      if (present) {
+        await expect(userItem).toHaveCount(1);
+      } else {
+        await expect(userItem).toHaveCount(0);
+      }
+    }
+    showMessage(
+      `"${users}" is/are ${present ? '' : 'not '}assigned to the role.`
+    );
+  }
+
+  /**
+   * Navigates to the Admin Page Misc Tab.
+   */
+  async navigateToAdminPageMiscTab(): Promise<void> {
+    await this.goto(adminPageMiscTab);
+  }
+
+  /**
+   * Enables text-to-speech synthesis for Oppia voiceovers using a cloud
+   * service.
+   */
+  async enableTextToSpeechSynthesisUsingCloudService(): Promise<void> {
+    await this.navigateToAdminPageMiscTab();
+    await this.scrollToBottomOfPage();
+    await this.expectElementToBeVisible(enableAutogenerationToggleSelector);
+    await this.expectElementToBeVisible(saveAutogenerationToggleButtonSelector);
+    if (this.isViewportAtMobileWidth()) {
+      // On mobile, the Azure controls card intercepts pointer events, so
+      // click the toggle's checkbox input and the save button via the DOM.
+      await this.page
+        .locator(`${enableAutogenerationToggleSelector} input`)
+        .evaluate(element => (element as HTMLElement).click());
+      await this.page
+        .locator(saveAutogenerationToggleButtonSelector)
+        .evaluate(element => (element as HTMLElement).click());
+    } else {
+      await this.clickOnElementWithSelector(enableAutogenerationToggleSelector);
+      await this.clickOnElementWithSelector(
+        saveAutogenerationToggleButtonSelector
+      );
+    }
+  }
+
+  /**
+   * Regenerates the topic summaries from the Admin Page Misc Tab.
+   */
+  async regenerateTopicSummaries(): Promise<void> {
+    await this.expectElementToBeVisible(regenerateTopicSummariesButton);
+    await this.clickOnElementWithSelector(regenerateTopicSummariesButton);
+
+    await this.expectActionStatusMessageToBe(
+      'Successfully regenerated all topic summaries.'
+    );
+  }
+
+  /**
+   * Gets the number of pending account deletion requests from the Admin
+   * Page Misc Tab.
+   */
+  async getNumberOfPendingDeletionRequests(): Promise<void> {
+    await this.expectElementToBeVisible(getPendingDeletionRequestsCountButton);
+    await this.clickOnElementWithSelector(
+      getPendingDeletionRequestsCountButton
+    );
+
+    await this.expectActionStatusMessageToBe(
+      'The number of users that are being deleted is:'
+    );
   }
 
   /**
@@ -269,6 +483,17 @@ export class SuperAdmin extends LoggedInUser {
   }
 
   /**
+   * Expects the action status message to be exactly the given text, apart
+   * from leading and trailing whitespace.
+   * @param {string} expectedMessage - The expected status message.
+   */
+  async expectActionSuccessMessage(expectedMessage: string): Promise<void> {
+    await expect(this.page.locator(actionStatusMessageSelector)).toHaveText(
+      expectedMessage
+    );
+  }
+
+  /**
    * Generates a single dummy blog post from the admin activities tab.
    */
   async generateDummyBlogPost(): Promise<void> {
@@ -295,6 +520,126 @@ export class SuperAdmin extends LoggedInUser {
     for (let i = 0; i < numBlogs; i++) {
       await this.generateDummyBlogPost();
     }
+  }
+
+  /**
+   * Reloads a demo exploration from the admin activities tab.
+   * @param {string} explorationName - The name of the exploration, as shown
+   *     in the "Reload a single exploration" list.
+   */
+  async reloadExploration(explorationName: string): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    const explorationRow = this.page
+      .locator(reloadExplorationRowSelector)
+      .filter({
+        has: this.page.locator(reloadExplorationTitleSelector, {
+          hasText: explorationName,
+        }),
+      });
+    await explorationRow.locator(reloadExplorationButtonSelector).click();
+
+    await this.expectActionStatusMessageToBe('Data reloaded successfully.');
+    showMessage(`Reloaded exploration ${explorationName}.`);
+  }
+
+  /**
+   * Reloads a demo collection from the admin activities tab.
+   * @param {string} collectionName - The name of the collection, as shown in
+   *     the "Reload a single collection" list.
+   */
+  async reloadCollection(collectionName: string): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    const collectionRow = this.page
+      .locator(reloadCollectionRowSelector)
+      .filter({
+        has: this.page.locator(reloadCollectionTitleSelector, {
+          hasText: collectionName,
+        }),
+      });
+    await collectionRow.locator(reloadCollectionButtonSelector).click();
+
+    await this.expectActionStatusMessageToBe('Data reloaded successfully.');
+    showMessage(`Reloaded collection ${collectionName}.`);
+  }
+
+  /**
+   * Generates dummy explorations from the admin activities tab, and
+   * publishes some of them.
+   * @param {number} numToGenerate - The number of explorations to generate.
+   * @param {number} numToPublish - How many of them to publish.
+   */
+  async generateAndPublishDummyExplorations(
+    numToGenerate: number,
+    numToPublish: number
+  ): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page
+      .locator(numDummyExplorationsToGenerateInput)
+      .fill(numToGenerate.toString());
+    await this.page
+      .locator(numDummyExplorationsToPublishInput)
+      .fill(numToPublish.toString());
+    await this.page
+      .getByRole('button', {name: 'Generate Explorations', exact: true})
+      .click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy explorations generated successfully.'
+    );
+  }
+
+  /**
+   * Loads the dummy topic, story, skills and questions from the admin
+   * activities tab.
+   */
+  async loadDummyNewStructuresData(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page.locator(loadDummyNewStructuresDataButton).click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new structures data generated successfully.'
+    );
+  }
+
+  /**
+   * Generates a dummy skill with questions from the admin activities tab.
+   */
+  async generateDummySkill(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page
+      .getByRole('button', {name: 'Generate Data', exact: true})
+      .click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new skill and questions generated successfully.'
+    );
+  }
+
+  /**
+   * Generates one dummy math classroom from the admin activities tab.
+   */
+  async generateDummyMathClassroom(): Promise<void> {
+    await this.navigateToAdminPageActivitiesTab();
+    await this.page.locator(numDummyClassroomsToGenerateInput).fill('1');
+    await this.page.locator(generateDummyMathClassroomsButton).click();
+
+    await this.expectActionStatusMessageToBe(
+      'Dummy new classroom generated successfully.'
+    );
+  }
+
+  /**
+   * Checks that the admin activities tab has no dummy data controls, which is
+   * the case in production mode.
+   */
+  async expectActivitiesTabToBeUnavailable(): Promise<void> {
+    await this.expectTextContentToContain(
+      prodModeActivitiesTabSelector,
+      "The 'Activities' tab is not available in the production environment."
+    );
+    await expect(
+      this.page.locator(loadDummyNewStructuresDataButton)
+    ).toHaveCount(0);
   }
 }
 

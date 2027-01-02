@@ -164,12 +164,22 @@ describe('Contributor stats component', () => {
     Object.defineProperty($window.nativeWindow, 'innerWidth', {
       get: () => undefined,
     });
+    // Components detect mobile view via Math.min(innerWidth, screen.width),
+    // so screen.width is pinned high to keep the mocked innerWidth
+    // deterministic regardless of the test display size.
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 2000,
+      configurable: true,
+    });
 
     component.ngOnInit();
   }));
 
   afterEach(() => {
     fixture.destroy();
+    // Remove the own 'width' accessor defined on screen in beforeEach so the
+    // original browser accessor is restored for other specs.
+    delete ($window.nativeWindow.screen as {width?: number}).width;
   });
 
   describe('when user navigates to contributor admin page on desktop', () => {
@@ -532,6 +542,7 @@ describe('Contributor stats component', () => {
       Promise.resolve({
         can_submit_questions: false,
         can_review_questions: false,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: [],
         can_review_voiceover_for_language_codes: [],
       })
@@ -591,6 +602,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -638,6 +650,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -741,6 +754,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: true,
           can_review_questions: false,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -788,6 +802,7 @@ describe('Contributor stats component', () => {
         Promise.resolve({
           can_submit_questions: false,
           can_review_questions: true,
+          can_submit_translation_for_language_codes: [],
           can_review_translation_for_language_codes: [],
           can_review_voiceover_for_language_codes: [],
         })
@@ -828,6 +843,7 @@ describe('Contributor stats component', () => {
       Promise.resolve({
         can_submit_questions: false,
         can_review_questions: true,
+        can_submit_translation_for_language_codes: [],
         can_review_translation_for_language_codes: [],
         can_review_voiceover_for_language_codes: [],
       })
@@ -842,6 +858,55 @@ describe('Contributor stats component', () => {
     tick();
 
     expect(modalSpy).toHaveBeenCalledWith(CdAdminTranslationRoleEditorModal);
+  }));
+
+  it('should apply the mobile layout class when the screen is narrow but the viewport is wide', () => {
+    // Screen width 700 and innerWidth 900 gives a minimum of 700, below
+    // the 800px breakpoint, so isMobileView() selects the mobile layout
+    // even though the CSS media query would not match a wider viewport.
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 700,
+      configurable: true,
+    });
+    spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
+
+    expect(component.isMobileView()).toBeTrue();
+
+    fixture.detectChanges();
+
+    const container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeTrue();
+  });
+
+  it('should update the mobile layout class on window resize without manual change detection', fakeAsync(() => {
+    spyOnProperty($window.nativeWindow, 'innerWidth').and.returnValue(900);
+
+    fixture.detectChanges();
+    let container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeFalse();
+
+    Object.defineProperty($window.nativeWindow.screen, 'width', {
+      get: () => 700,
+      configurable: true,
+    });
+    $window.nativeWindow.dispatchEvent(new Event('resize'));
+    tick();
+    expect(component.isMobileView()).toBeTrue();
+
+    container = fixture.nativeElement.querySelector(
+      '.example-container'
+    ) as HTMLElement;
+    expect(
+      container.classList.contains('oppia-contributor-dashboard-mobile-mode')
+    ).toBeTrue();
   }));
 
   describe('when displaying the stats table', () => {

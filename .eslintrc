@@ -67,6 +67,20 @@
       }
     },
     {
+      // We exclude test files from the no-direct-dom-manipulation check
+      // because tests commonly build DOM fixtures directly in their setup.
+      "files": ["*.js", "*.ts"],
+      "excludedFiles": [
+        "*Spec.js",
+        "*.spec.js",
+        "*.spec.ts",
+        "core/tests/**"
+      ],
+      "rules": {
+        "oppia/no-direct-dom-manipulation": "error"
+      }
+    },
+    {
       "files": ["*.ts"],
       "rules": {
         "@angular-eslint/component-class-suffix": "warn",
