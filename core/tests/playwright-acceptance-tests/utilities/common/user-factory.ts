@@ -45,6 +45,10 @@ import {BlogPostEditorFactory} from '../user/blog-post-editor';
 import {TopicManager, TopicManagerFactory} from '../user/topic-manager';
 import {Contributor, ContributorFactory} from '../user/contributor';
 import {
+  ContributorAdmin,
+  ContributorAdminFactory,
+} from '../user/contributor-admin';
+import {
   PracticeQuestionSubmitter,
   PracticeQuestionSubmitterFactory,
 } from '../user/practice-question-submitter';
@@ -54,19 +58,16 @@ import {
 } from '../user/practice-question-reviewer';
 import {QuestionAdminFactory} from '../user/question-admin';
 import {
-  ContributorAdmin,
-  ContributorAdminFactory,
-} from '../user/contributor-admin';
-import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
-import {
   TranslationAdmin,
   TranslationAdminFactory,
 } from '../user/translation-admin';
+import {TranslationCoordinatorFactory} from '../user/translation-coordinator';
 import {TranslationReviewerFactory} from '../user/translation-reviewer';
 import {
   TranslationSubmitter,
   TranslationSubmitterFactory,
 } from '../user/translation-submitter';
+import {QuestionCoordinatorFactory} from '../user/practice-question-coordinator';
 
 const ROLES = testConstants.Roles;
 const cookieBannerAcceptButton =
@@ -79,6 +80,7 @@ const VIDEO_RECORDING_DIR = `../oppia_full_stack_test_video_recordings/acceptanc
  * Mapping of user roles to their respective factory functions.
  */
 const USER_ROLE_MAPPING = {
+  [ROLES.BLOG_ADMIN]: BlogAdminFactory,
   [ROLES.BLOG_POST_EDITOR]: BlogPostEditorFactory,
   [ROLES.CURRICULUM_ADMIN]: CurriculumAdminFactory,
   [ROLES.MODERATOR]: ModeratorFactory,
@@ -90,6 +92,7 @@ const USER_ROLE_MAPPING = {
   [ROLES.TRANSLATION_REVIEWER]: TranslationReviewerFactory,
   [ROLES.TRANSLATION_SUBMITTER]: TranslationSubmitterFactory,
   [ROLES.QUESTION_ADMIN]: QuestionAdminFactory,
+  [ROLES.TRANSLATION_COORDINATOR]: TranslationCoordinatorFactory,
 } as const;
 
 // Roles that are not reflected on the admin page after assignment.
@@ -202,6 +205,11 @@ export class UserFactory {
   /**
    * This function assigns roles to a user and returns the instance of
    * that user.
+   *
+   * Some roles (e.g. Blog Post Editor, Translation Reviewer) are granted via
+   * the shared super admin instance. For those, `superAdminInstance.username`
+   * must be non-null; this function throws 'Super admin username is null.'
+   * if it is null.
    * @param {TUser} user - The user to assign roles to.
    * @param {TRoles} roles - The roles to assign to the user.
    * @param {Browser} browser - The Playwright browser instance.
@@ -260,6 +268,22 @@ export class UserFactory {
             user.username,
             ROLES.TOPIC_MANAGER,
             args as string
+          );
+          break;
+        case ROLES.TRANSLATION_COORDINATOR:
+          if (
+            !Array.isArray(args) ||
+            args.length === 0 ||
+            !args.every(language => typeof language === 'string')
+          ) {
+            throw new Error(
+              'Language code(s) are required to assign the translation coordinator role.'
+            );
+          }
+          await superAdminInstance.assignRoleToUser(
+            user.username,
+            ROLES.TRANSLATION_COORDINATOR,
+            args
           );
           break;
         case ROLES.VOICEOVER_SUBMITTER:

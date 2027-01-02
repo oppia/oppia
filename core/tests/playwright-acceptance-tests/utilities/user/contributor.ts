@@ -161,6 +161,7 @@ export class Contributor extends ExplorationEditor {
    * @param {string} topicName - The name of the topic to filter by.
    */
   async filterContentByTopic(topicName: string): Promise<void> {
+    await this.waitForOpportunityListToStabilize();
     await this.clickOnElementWithSelector(topicSelector);
 
     await this.expectElementToBeVisible(topicOptionSelector);
@@ -181,9 +182,82 @@ export class Contributor extends ExplorationEditor {
       throw new Error(`Option ${topicName} not found.`);
     }
 
-    await optionElement.click();
+    // Track the two-stage reload sequence triggered when selecting an uncached
+    // topic: TranslationTopicService.setActiveTopicId() first requests
+    // /gettranslatabletopicnames, then emits onActiveTopicChanged which starts
+    // the opportunities fetch (/opportunitiessummaryhandler/ or
+    // /getreviewableopportunities). Track both sequentially so we never return
+    // while either the lookup or the subsequent reload is still in flight.
+    const pendingTopicLookups = new Set<object>();
+    const pendingOpportunityLoads = new Set<object>();
+    let sawTopicLookup = false;
+    let sawOpportunityLoad = false;
 
-    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+    const isTopicLookupRequest = (url: string): boolean =>
+      url.includes('/gettranslatabletopicnames');
+    const isOpportunitiesRequest = (url: string): boolean =>
+      url.includes('/opportunitiessummaryhandler/') ||
+      url.includes('/getreviewableopportunities');
+
+    const onRequest = (request: {url: () => string}): void => {
+      const url = request.url();
+      if (isTopicLookupRequest(url)) {
+        sawTopicLookup = true;
+        pendingTopicLookups.add(request);
+      } else if (isOpportunitiesRequest(url)) {
+        sawOpportunityLoad = true;
+        pendingOpportunityLoads.add(request);
+      }
+    };
+    const onRequestFinished = (request: {url: () => string}): void => {
+      pendingTopicLookups.delete(request);
+      pendingOpportunityLoads.delete(request);
+    };
+
+    const waitForPendingSet = async (
+      pendingSet: Set<object>,
+      stageLabel: string
+    ): Promise<void> => {
+      const deadline = Date.now() + 30000;
+      while (pendingSet.size > 0 && Date.now() < deadline) {
+        await this.page.waitForTimeout(50);
+      }
+      if (pendingSet.size > 0) {
+        throw new Error(
+          `Timed out waiting for ${stageLabel} after selecting topic "${topicName}".`
+        );
+      }
+    };
+
+    this.page.on('request', onRequest);
+    this.page.on('requestfinished', onRequestFinished);
+    this.page.on('requestfailed', onRequestFinished);
+
+    try {
+      await optionElement.click();
+
+      await this.expectTextContentToBe(selectedTopicSelector, topicName);
+
+      await waitForPendingSet(pendingTopicLookups, 'topic names lookup');
+
+      // Flush one browser macrotask turn after the lookup resolves so
+      // TranslationTopicService's .then() callback can emit
+      // onActiveTopicChanged and dispatch the opportunities request before we
+      // inspect pendingOpportunityLoads.
+      if (sawTopicLookup && !sawOpportunityLoad) {
+        await this.page.evaluate(
+          () => new Promise<void>(resolve => setTimeout(resolve, 0))
+        );
+      }
+
+      await waitForPendingSet(pendingOpportunityLoads, 'opportunities reload');
+    } finally {
+      this.page.off('request', onRequest);
+      this.page.off('requestfinished', onRequestFinished);
+      this.page.off('requestfailed', onRequestFinished);
+    }
+
+    await this.waitForOpportunityListToStabilize();
   }
 
   /**
@@ -715,110 +789,6 @@ export class Contributor extends ExplorationEditor {
           `(${previousElementIds.length} items currently rendered).`
       );
     }
-  }
-
-  /**
-   * Filters content by topic.
-   * @param {string} topicName - The name of the topic to filter by.
-   */
-  async filterContentByTopic(topicName: string): Promise<void> {
-    await this.waitForOpportunityListToStabilize();
-    await this.clickOnElementWithSelector(topicSelector);
-
-    await this.expectElementToBeVisible(topicOptionSelector);
-    const optionElements = await this.page.$$(topicOptionSelector);
-    let optionElement: ElementHandle<Element> | null = null;
-
-    for (const option of optionElements) {
-      const optionText = await option.evaluate(el =>
-        el.querySelector('.e2e-test-topic-name')?.textContent?.trim()
-      );
-      if (optionText === topicName) {
-        optionElement = option;
-        break;
-      }
-    }
-
-    if (!optionElement) {
-      throw new Error(`Option ${topicName} not found.`);
-    }
-
-    // Track the two-stage reload sequence triggered when selecting an uncached
-    // topic: TranslationTopicService.setActiveTopicId() first requests
-    // /gettranslatabletopicnames, then emits onActiveTopicChanged which starts
-    // the opportunities fetch (/opportunitiessummaryhandler/ or
-    // /getreviewableopportunities). Track both sequentially so we never return
-    // while either the lookup or the subsequent reload is still in flight.
-    const pendingTopicLookups = new Set<object>();
-    const pendingOpportunityLoads = new Set<object>();
-    let sawTopicLookup = false;
-    let sawOpportunityLoad = false;
-
-    const isTopicLookupRequest = (url: string): boolean =>
-      url.includes('/gettranslatabletopicnames');
-    const isOpportunitiesRequest = (url: string): boolean =>
-      url.includes('/opportunitiessummaryhandler/') ||
-      url.includes('/getreviewableopportunities');
-
-    const onRequest = (request: {url: () => string}): void => {
-      const url = request.url();
-      if (isTopicLookupRequest(url)) {
-        sawTopicLookup = true;
-        pendingTopicLookups.add(request);
-      } else if (isOpportunitiesRequest(url)) {
-        sawOpportunityLoad = true;
-        pendingOpportunityLoads.add(request);
-      }
-    };
-    const onRequestFinished = (request: {url: () => string}): void => {
-      pendingTopicLookups.delete(request);
-      pendingOpportunityLoads.delete(request);
-    };
-
-    const waitForPendingSet = async (
-      pendingSet: Set<object>,
-      stageLabel: string
-    ): Promise<void> => {
-      const deadline = Date.now() + 30000;
-      while (pendingSet.size > 0 && Date.now() < deadline) {
-        await this.page.waitForTimeout(50);
-      }
-      if (pendingSet.size > 0) {
-        throw new Error(
-          `Timed out waiting for ${stageLabel} after selecting topic "${topicName}".`
-        );
-      }
-    };
-
-    this.page.on('request', onRequest);
-    this.page.on('requestfinished', onRequestFinished);
-    this.page.on('requestfailed', onRequestFinished);
-
-    try {
-      await optionElement.click();
-
-      await this.expectTextContentToBe(selectedTopicSelector, topicName);
-
-      await waitForPendingSet(pendingTopicLookups, 'topic names lookup');
-
-      // Flush one browser macrotask turn after the lookup resolves so
-      // TranslationTopicService's .then() callback can emit
-      // onActiveTopicChanged and dispatch the opportunities request before we
-      // inspect pendingOpportunityLoads.
-      if (sawTopicLookup && !sawOpportunityLoad) {
-        await this.page.evaluate(
-          () => new Promise<void>(resolve => setTimeout(resolve, 0))
-        );
-      }
-
-      await waitForPendingSet(pendingOpportunityLoads, 'opportunities reload');
-    } finally {
-      this.page.off('request', onRequest);
-      this.page.off('requestfinished', onRequestFinished);
-      this.page.off('requestfailed', onRequestFinished);
-    }
-
-    await this.waitForOpportunityListToStabilize();
   }
 
   /**
