@@ -731,11 +731,11 @@ export class LoggedOutUser extends BaseUser {
   ): Promise<void> {
     await this.expectElementToBeVisible(progressRemainderModalSelector);
     await this.expectElementToBeVisible(restartExplorationButton);
-    await this.expectElementToBeVisible(resumeExplorationButton);
 
     if (action === 'Restart') {
       await this.clickAndWaitForNavigation(restartExplorationButton, true);
     } else if (action === 'Resume') {
+      await this.expectElementToBeVisible(resumeExplorationButton);
       await this.clickOnElementWithSelector(resumeExplorationButton);
       // Closing checkpoint modal if appears.
       const closeLessonInfoTooltipElement = await this.page.$(

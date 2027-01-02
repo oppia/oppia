@@ -45,6 +45,7 @@ import {CheckpointCelebrationUtilityService} from 'pages/exploration-player-page
 import {ConversationFlowService} from 'pages/exploration-player-page/services/conversation-flow.service';
 import {OppiaNoninteractiveSkillreviewConceptCardModalComponent} from '../../../../../../extensions/rich_text_components/Skillreview/directives/oppia-noninteractive-skillreview-concept-card-modal.component';
 import {ConceptCardManagerService} from '../../services/concept-card-manager.service';
+import {CheckpointProgressService} from 'pages/exploration-player-page/services/checkpoint-progress.service';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {QuestionPlayerEngineService} from 'pages/exploration-player-page/services/question-player-engine.service';
 
@@ -101,7 +102,8 @@ export class ExplorationFooterComponent {
     private urlInterpolationService: UrlInterpolationService,
     private windowRef: WindowRef,
     private checkpointCelebrationUtilityService: CheckpointCelebrationUtilityService,
-    private conceptCardManagerService: ConceptCardManagerService
+    private conceptCardManagerService: ConceptCardManagerService,
+    private checkpointProgressService: CheckpointProgressService
   ) {}
 
   ngOnInit(): void {
@@ -202,8 +204,14 @@ export class ExplorationFooterComponent {
   showProgressReminderModal(): void {
     const mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
+    const isLessonCompleted =
+      this.checkpointProgressService.getIsExplorationCompleted() &&
+      mostRecentlyReachedCheckpointIndex === this.checkpointCount &&
+      this.checkpointCount > 1;
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    this.completedCheckpointsCount = isLessonCompleted
+      ? this.checkpointCount
+      : mostRecentlyReachedCheckpointIndex - 1;
 
     if (this.completedCheckpointsCount === 0) {
       this.conversationFlowService.onShowProgressModal.emit();
@@ -253,13 +261,35 @@ export class ExplorationFooterComponent {
         this.completedCheckpointsCount += 1;
       }
     }
+    if (this.checkpointCount > 0) {
+      this.completedCheckpointsCount = Math.min(
+        this.completedCheckpointsCount,
+        this.checkpointCount
+      );
+    }
 
+    const isLessonCompleted =
+      this.completedCheckpointsCount === this.checkpointCount;
     modalRef.componentInstance.checkpointCount = this.checkpointCount;
     modalRef.componentInstance.completedCheckpointsCount =
       this.completedCheckpointsCount;
+    modalRef.componentInstance.isLessonCompleted = isLessonCompleted;
     modalRef.componentInstance.explorationTitle = this.expInfo
       ? this.expInfo.title
       : '';
+    if (isLessonCompleted) {
+      modalRef.componentInstance.isLoadingStoryUrls = true;
+      this.checkpointProgressService
+        .getStoryNavigationUrlsAsync()
+        .then(({nextLessonUrl, storyViewerUrl}) => {
+          if (!modalRef.componentInstance) {
+            return;
+          }
+          modalRef.componentInstance.nextLessonUrl = nextLessonUrl;
+          modalRef.componentInstance.storyViewerUrl = storyViewerUrl;
+          modalRef.componentInstance.isLoadingStoryUrls = false;
+        });
+    }
 
     modalRef.result.then(
       () => {
@@ -288,7 +318,14 @@ export class ExplorationFooterComponent {
     let mostRecentlyReachedCheckpointIndex =
       this.getMostRecentlyReachedCheckpointIndex();
 
-    this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    if (
+      this.checkpointProgressService.getIsExplorationCompleted() &&
+      mostRecentlyReachedCheckpointIndex === this.checkpointCount
+    ) {
+      this.completedCheckpointsCount = this.checkpointCount;
+    } else {
+      this.completedCheckpointsCount = mostRecentlyReachedCheckpointIndex - 1;
+    }
 
     let displayedCardIndex = this.playerPositionService.getDisplayedCardIndex();
     if (displayedCardIndex > 0) {
@@ -299,6 +336,12 @@ export class ExplorationFooterComponent {
       if (stateCard.isTerminal()) {
         this.completedCheckpointsCount += 1;
       }
+    }
+    if (this.checkpointCount > 0) {
+      this.completedCheckpointsCount = Math.min(
+        this.completedCheckpointsCount,
+        this.checkpointCount
+      );
     }
 
     if (this.completedCheckpointsCount === this.checkpointCount) {

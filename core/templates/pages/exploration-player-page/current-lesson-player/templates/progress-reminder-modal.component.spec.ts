@@ -82,6 +82,10 @@ describe('Progress reminder modal component', () => {
     component.completedCheckpointsCount = 2;
 
     expect(component.getCompletedProgressBarWidth()).toEqual(75);
+
+    component.completedCheckpointsCount = 3;
+
+    expect(component.getCompletedProgressBarWidth()).toEqual(100);
   });
 
   it('should get progress in fractional form as a string', () => {

@@ -52,6 +52,15 @@ class MockPlayerPositionService {
     return this.newCardOpenedSubject.asObservable();
   }
 
+  private loadedMostRecentCheckpointSubject = new Subject<void>();
+  get onLoadedMostRecentCheckpoint() {
+    return this.loadedMostRecentCheckpointSubject.asObservable();
+  }
+
+  emitLoadedMostRecentCheckpoint(): void {
+    this.loadedMostRecentCheckpointSubject.next();
+  }
+
   getDisplayedCardIndex = jasmine
     .createSpy('getDisplayedCardIndex')
     .and.returnValue(0);
@@ -83,6 +92,9 @@ class MockCheckpointProgressService {
   getCheckpointStates = jasmine
     .createSpy('getCheckpointStates')
     .and.returnValue([0, 5, 10, 15]);
+  getIsExplorationCompleted = jasmine
+    .createSpy('getIsExplorationCompleted')
+    .and.returnValue(false);
 }
 
 describe('CheckpointBarComponent', () => {
@@ -468,6 +480,23 @@ describe('CheckpointBarComponent', () => {
     ).not.toHaveBeenCalled();
   });
 
+  it('should not set displayed card index when clicking completion marker', () => {
+    component.checkpointIndexes = [0, 10, 20, 30];
+    component.checkpointStatusArray = [
+      'completed',
+      'completed',
+      'completed',
+      'completed',
+      'completed',
+    ];
+
+    component.returnToCheckpointIfCompleted(4);
+
+    expect(
+      mockPlayerPositionService.setDisplayedCardIndex
+    ).not.toHaveBeenCalled();
+  });
+
   it('should not navigate when isReadOnly is true', () => {
     component.isReadOnly = true;
     component.checkpointIndexes = [0, 10, 20, 30];
@@ -626,5 +655,36 @@ describe('CheckpointBarComponent', () => {
     expect(() => {
       component.updateLessonProgressBar();
     }).not.toThrowError();
+  });
+
+  it('should show 100% progress and all completed nodes when completed chapter is revisited', () => {
+    mockPlayerPositionService.getDisplayedCardIndex.and.returnValue(0);
+    mockExplorationEngineService.getState.and.returnValue({name: 'testState'});
+    mockExplorationEngineService.getStateCardByName.and.returnValue({
+      isTerminal: jasmine.createSpy('isTerminal').and.returnValue(false),
+    });
+    component.ngOnInit();
+
+    component.checkpointCount = 3;
+    component.checkpointIndexes = [0, 5, 10];
+    component.expEnded = false;
+    mockCheckpointProgressService.getIsExplorationCompleted.and.returnValue(
+      true
+    );
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      3
+    );
+
+    mockPlayerPositionService.emitLoadedMostRecentCheckpoint();
+
+    expect(component.progressBarWidth).toBe(100);
+    expect(component.completedCheckpointsCount).toBe(3);
+    expect(component.expEnded).toBe(true);
+    expect(component.checkpointStatusArray).toEqual([
+      'completed',
+      'completed',
+      'completed',
+      'completed',
+    ]);
   });
 });

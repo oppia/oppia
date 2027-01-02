@@ -83,6 +83,12 @@ class MockCheckpointProgressService {
   getMostRecentlyReachedCheckpointIndex = jasmine
     .createSpy('getMostRecentlyReachedCheckpointIndex')
     .and.returnValue(3);
+  getIsExplorationCompleted = jasmine
+    .createSpy('getIsExplorationCompleted')
+    .and.returnValue(false);
+  getStoryNavigationUrlsAsync = jasmine
+    .createSpy('getStoryNavigationUrlsAsync')
+    .and.returnValue(Promise.resolve({nextLessonUrl: '', storyViewerUrl: ''}));
 }
 
 class MockConversationFlowService {
@@ -389,5 +395,101 @@ describe('ProgressTrackerComponent', () => {
 
     component.userIsLoggedIn = false;
     expect(component.userIsLoggedIn).toBe(false);
+  });
+
+  it('should set completedCheckpointsCount to checkpointCount when exploration is completed', () => {
+    spyOn(component, 'openProgressReminderModal');
+    component.checkpointCount = 3;
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      3
+    );
+    mockCheckpointProgressService.getIsExplorationCompleted.and.returnValue(
+      true
+    );
+
+    component.showProgressReminderModal();
+
+    expect(component.completedCheckpointsCount).toBe(3);
+    expect(component.openProgressReminderModal).toHaveBeenCalled();
+  });
+
+  it('should populate story navigation URLs when opening modal for completed lesson', fakeAsync(() => {
+    const modalRef = {
+      componentInstance: {},
+      result: Promise.reject(),
+    } as NgbModalRef;
+    mockNgbModal.open.and.returnValue(modalRef);
+    mockCheckpointProgressService.getStoryNavigationUrlsAsync.and.returnValue(
+      Promise.resolve({
+        nextLessonUrl: '/explore/exp2',
+        storyViewerUrl: '/learn/math/topic/story/story',
+      })
+    );
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+
+    component.checkpointCount = 3;
+    component.completedCheckpointsCount = 3;
+    component.openProgressReminderModal();
+    tick();
+
+    expect(modalRef.componentInstance.isLessonCompleted).toBe(true);
+    expect(modalRef.componentInstance.nextLessonUrl).toBe('/explore/exp2');
+    expect(modalRef.componentInstance.storyViewerUrl).toBe(
+      '/learn/math/topic/story/story'
+    );
+  }));
+
+  it('should not throw when modal closes before story URLs resolve', fakeAsync(() => {
+    let resolveStoryUrls!: (urls: {
+      nextLessonUrl: string;
+      storyViewerUrl: string;
+    }) => void;
+    let modalComponentInstance: Partial<NewProgressReminderModalComponent> | null =
+      {};
+    const modalRef = {
+      get componentInstance(): Partial<NewProgressReminderModalComponent> | null {
+        return modalComponentInstance;
+      },
+      result: Promise.reject(),
+    } as NgbModalRef;
+    mockNgbModal.open.and.returnValue(modalRef);
+    mockCheckpointProgressService.getStoryNavigationUrlsAsync.and.returnValue(
+      new Promise(resolve => {
+        resolveStoryUrls = resolve;
+      })
+    );
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+
+    component.checkpointCount = 3;
+    component.completedCheckpointsCount = 3;
+    component.openProgressReminderModal();
+
+    modalComponentInstance = null;
+    expect(() => {
+      resolveStoryUrls({
+        nextLessonUrl: '/explore/exp2',
+        storyViewerUrl: '/learn/math/topic/story/story',
+      });
+      tick();
+    }).not.toThrowError();
+  }));
+
+  it('should not open progress reminder modal when checkpointCount is 1', () => {
+    spyOn(component, 'openProgressReminderModal');
+    spyOn(mockConversationFlowService.onShowProgressModal, 'emit');
+    component.checkpointCount = 1;
+    mockCheckpointProgressService.getMostRecentlyReachedCheckpointIndex.and.returnValue(
+      1
+    );
+    mockCheckpointProgressService.getIsExplorationCompleted.and.returnValue(
+      true
+    );
+
+    component.showProgressReminderModal();
+
+    expect(component.openProgressReminderModal).not.toHaveBeenCalled();
+    expect(
+      mockConversationFlowService.onShowProgressModal.emit
+    ).toHaveBeenCalled();
   });
 });
