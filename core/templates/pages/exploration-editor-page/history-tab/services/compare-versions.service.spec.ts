@@ -163,9 +163,31 @@ describe('Compare versions service', () => {
     };
     return {
       exploration: {
+        init_state_name: 'Introduction',
+        param_changes: [],
+        param_specs: {},
+        title: 'Exploration',
+        language_code: 'en',
+        next_content_id_index: 0,
         states: statesData,
       },
       exploration_metadata: explorationMetadataDict,
+      exploration_id: '0',
+      can_edit: true,
+      is_logged_in: true,
+      session_id: 'session_id',
+      version: 1,
+      preferred_audio_language_code: 'en',
+      preferred_language_codes: [],
+      auto_tts_enabled: false,
+      record_playthrough_probability: 1,
+      draft_change_list_id: 0,
+      has_viewed_lesson_info_modal_once: false,
+      furthest_reached_checkpoint_exp_version: 0,
+      furthest_reached_checkpoint_state_name: '',
+      most_recently_reached_checkpoint_state_name: '',
+      most_recently_reached_checkpoint_exp_version: 0,
+      displayable_language_codes: [],
     };
   };
 

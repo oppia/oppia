@@ -60,7 +60,7 @@ import {StoryViewerDomainConstants} from 'domain/story_viewer/story-viewer-domai
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {StoryViewerBackendApiService} from 'domain/story_viewer/story-viewer-backend-api.service';
-import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {StateObjectsDict} from 'domain/exploration/states.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {CheckpointProgressService} from './checkpoint-progress.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
@@ -870,13 +870,13 @@ export class ConversationFlowService {
    * Used when the learner resumes an in-progress exploration with checkpoints.
    */
   private _navigateToMostRecentlyReachedCheckpoint(): void {
-    let states: StateObjectsBackendDict;
+    let states: StateObjectsDict;
     let pidInUrl = this.urlService.getPidFromUrl();
     let explorationId = this.pageContextService.getExplorationId();
     this.readOnlyExplorationBackendApiService
       .loadLatestExplorationAsync(explorationId, pidInUrl)
       .then(response => {
-        states = response.exploration.states;
+        states = response.exploration.states.getStateObjects();
 
         let mostRecentlyReachedCheckpoint: string | null = null;
         try {
@@ -886,7 +886,7 @@ export class ConversationFlowService {
         mostRecentlyReachedCheckpoint =
           mostRecentlyReachedCheckpoint ||
           response.most_recently_reached_checkpoint_state_name ||
-          response.exploration.init_state_name;
+          response.exploration.initStateName;
 
         this.checkpointProgressService.setMostRecentlyReachedCheckpoint(
           mostRecentlyReachedCheckpoint

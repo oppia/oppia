@@ -97,7 +97,7 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
           explorationId,
           'exploration',
           response.version,
-          response.exploration.language_code
+          response.exploration.languageCode
         );
 
         this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {
@@ -113,7 +113,7 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
           {
             propertyType: 'itemprop',
             propertyValue: 'description',
-            content: response.exploration.objective,
+            content: response.exploration_metadata.getObjective(),
           },
           {
             propertyType: 'property',
@@ -123,7 +123,7 @@ export class ExplorationPlayerPageComponent implements OnDestroy {
           {
             propertyType: 'property',
             propertyValue: 'og:description',
-            content: response.exploration.objective,
+            content: response.exploration_metadata.getObjective(),
           },
         ]);
       })

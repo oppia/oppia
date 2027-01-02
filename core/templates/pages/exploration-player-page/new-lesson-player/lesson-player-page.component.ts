@@ -113,7 +113,7 @@ export class NewLessonPlayerPageComponent implements OnDestroy {
           {
             propertyType: 'itemprop',
             propertyValue: 'description',
-            content: response.exploration.objective,
+            content: response.exploration_metadata.getObjective(),
           },
           {
             propertyType: 'property',
@@ -123,7 +123,7 @@ export class NewLessonPlayerPageComponent implements OnDestroy {
           {
             propertyType: 'property',
             propertyValue: 'og:description',
-            content: response.exploration.objective,
+            content: response.exploration_metadata.getObjective(),
           },
         ]);
       })

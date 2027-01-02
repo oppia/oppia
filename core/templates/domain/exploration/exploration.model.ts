@@ -44,7 +44,7 @@ import {InteractionSpecsKey} from 'pages/interaction-specs.constants';
 import {ExplorationChange} from './exploration-draft.model';
 import {BaseTranslatableObject} from 'domain/objects/BaseTranslatableObject.model';
 import {ExplorationMetadataBackendDict} from './exploration-metadata.model';
-import {FetchExplorationBackendResponse} from './read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
 
 export interface ExplorationBackendDict {
   auto_tts_enabled: boolean;
@@ -217,7 +217,7 @@ export class Exploration extends BaseTranslatableObject {
   }
 
   static createFromExplorationBackendResponse(
-    explorationBackendResponse: FetchExplorationBackendResponse,
+    explorationBackendResponse: RawFetchExplorationBackendResponse,
     logger: LoggerService,
     urlInterpolationService: UrlInterpolationService
   ): Exploration {

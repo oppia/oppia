@@ -36,9 +36,12 @@ import {ExplorationModeService} from './exploration-mode.service';
 import {StatsReportingService} from './stats-reporting.service';
 import {PlaythroughService} from '../../../services/playthrough.service';
 import {
+  createDomainResponseFromRawBackendResponse,
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from '../../../domain/exploration/read-only-exploration-backend-api.service';
+import {LoggerService} from '../../../services/contextual/logger.service';
+import {UrlInterpolationService} from '../../../domain/utilities/url-interpolation.service';
 import {CurrentEngineService} from './current-engine.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
 import {EntityTranslation} from 'domain/translation/entity-translation.model';
@@ -77,6 +80,43 @@ describe('ExplorationInitializationService', () => {
     auto_tts_enabled: true,
     edits_allowed: true,
   };
+
+  const createReadOnlyExplorationResponse = (
+    sessionId: string = 'session'
+  ): FetchExplorationBackendResponse =>
+    createDomainResponseFromRawBackendResponse(
+      {
+        can_edit: false,
+        exploration: {
+          init_state_name: 'Intro',
+          param_changes: [],
+          param_specs: {},
+          states: {},
+          title: 'Test Exploration',
+          language_code: 'en',
+          objective: '',
+          next_content_id_index: 0,
+        },
+        exploration_metadata: explorationMetadata,
+        exploration_id: 'exp123',
+        is_logged_in: false,
+        session_id: sessionId,
+        version: 1,
+        preferred_audio_language_code: 'en',
+        preferred_language_codes: [],
+        auto_tts_enabled: true,
+        record_playthrough_probability: 1,
+        draft_change_list_id: 1,
+        has_viewed_lesson_info_modal_once: false,
+        furthest_reached_checkpoint_exp_version: 1,
+        furthest_reached_checkpoint_state_name: 'Intro',
+        most_recently_reached_checkpoint_state_name: 'Intro',
+        most_recently_reached_checkpoint_exp_version: 1,
+        displayable_language_codes: [],
+      },
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
@@ -258,35 +298,7 @@ describe('ExplorationInitializationService', () => {
     pageContextService.getExplorationId.and.returnValue('exp123');
     pageContextService.getExplorationVersion.and.returnValue(null);
 
-    const mockExplorationData: FetchExplorationBackendResponse = {
-      can_edit: false,
-      exploration: {
-        title: 'Story Mode Exploration',
-        init_state_name: 'Intro',
-        param_changes: [],
-        param_specs: {},
-        states: {},
-        language_code: 'en',
-        objective: '',
-        next_content_id_index: 0,
-      },
-      exploration_id: 'exp123',
-      is_logged_in: false,
-      version: 1,
-      session_id: 'session_story',
-      auto_tts_enabled: true,
-      preferred_audio_language_code: null,
-      preferred_language_codes: [],
-      displayable_language_codes: [],
-      draft_change_list_id: 1,
-      record_playthrough_probability: 1.0,
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'Intro',
-      most_recently_reached_checkpoint_state_name: 'Intro',
-      most_recently_reached_checkpoint_exp_version: 1,
-      exploration_metadata: explorationMetadata,
-    };
+    const mockExplorationData = createReadOnlyExplorationResponse();
 
     spyOn(
       readOnlyExplorationBackendApiService,
@@ -314,7 +326,7 @@ describe('ExplorationInitializationService', () => {
     expect(explorationEngineService.init).toHaveBeenCalledWith(
       jasmine.anything(),
       1,
-      null,
+      'en',
       true,
       [],
       [],
@@ -332,35 +344,8 @@ describe('ExplorationInitializationService', () => {
     );
     spyOn(urlService, 'getUrlParams').and.returnValue({});
 
-    const mockExplorationData: FetchExplorationBackendResponse = {
-      can_edit: false,
-      exploration: {
-        title: 'Test Exploration',
-        init_state_name: 'Intro',
-        param_changes: [],
-        param_specs: {},
-        states: {},
-        language_code: 'en',
-        objective: '',
-        next_content_id_index: 0,
-      },
-      exploration_id: 'exp123',
-      is_logged_in: false,
-      version: 1,
-      session_id: 'session_123',
-      auto_tts_enabled: true,
-      preferred_audio_language_code: null,
-      preferred_language_codes: [],
-      displayable_language_codes: [],
-      draft_change_list_id: 1,
-      record_playthrough_probability: 1.0,
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'Intro',
-      most_recently_reached_checkpoint_state_name: 'Intro',
-      most_recently_reached_checkpoint_exp_version: 1,
-      exploration_metadata: explorationMetadata,
-    };
+    const mockExplorationData =
+      createReadOnlyExplorationResponse('session_123');
 
     spyOn(
       readOnlyExplorationBackendApiService,
@@ -397,12 +382,9 @@ describe('ExplorationInitializationService', () => {
     );
 
     expect(explorationEngineService.init).toHaveBeenCalledWith(
-      jasmine.objectContaining({
-        title: 'Test Exploration',
-        states: {},
-      }),
+      mockExplorationData.exploration,
       1,
-      null,
+      'en',
       true,
       [],
       [],

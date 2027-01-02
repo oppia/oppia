@@ -107,6 +107,10 @@ export class ExplorationMetadata {
     };
   }
 
+  getObjective(): string {
+    return this._objective;
+  }
+
   static createFromBackendDict(
     explorationMetadataBackendDict: ExplorationMetadataBackendDict
   ): ExplorationMetadata {

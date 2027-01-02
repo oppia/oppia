@@ -22,17 +22,19 @@ import {
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
-import {
-  ReadOnlyExplorationBackendApiService,
-  FetchExplorationBackendResponse,
-} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {Exploration} from 'domain/exploration/exploration.model';
+import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {VersionedExplorationCachingService} from 'pages/exploration-editor-page/services/versioned-exploration-caching.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
 
 describe('Read only exploration backend API service', () => {
   let roebas: ReadOnlyExplorationBackendApiService;
   let httpTestingController: HttpTestingController;
   let versionedExplorationCachingService: VersionedExplorationCachingService;
-  let sampleDataResults: FetchExplorationBackendResponse = {
+  let sampleDataResults: RawFetchExplorationBackendResponse = {
     exploration_id: '0',
     is_logged_in: true,
     session_id: 'KERH',
@@ -120,6 +122,20 @@ describe('Read only exploration backend API service', () => {
     );
   });
 
+  const getExpectedResponse = () => {
+    return {
+      ...sampleDataResults,
+      exploration: Exploration.createFromExplorationBackendResponse(
+        sampleDataResults,
+        TestBed.inject(LoggerService),
+        TestBed.inject(UrlInterpolationService)
+      ),
+      exploration_metadata: ExplorationMetadata.createFromBackendDict(
+        sampleDataResults.exploration_metadata
+      ),
+    };
+  };
+
   afterEach(() => {
     httpTestingController.verify();
   });
@@ -135,7 +151,10 @@ describe('Read only exploration backend API service', () => {
     req.flush(sampleDataResults);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
+    const response = successHandler.calls.mostRecent().args[0];
+    expect(response.exploration).toBeInstanceOf(Exploration);
+    expect(response.exploration_metadata).toBeInstanceOf(ExplorationMetadata);
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -157,11 +176,11 @@ describe('Read only exploration backend API service', () => {
       req.flush(sampleDataResults);
       flushMicrotasks();
 
-      expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+      expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
       expect(failHandler).not.toHaveBeenCalled();
       expect(
         versionedExplorationCachingService.cacheVersionedExplorationData
-      ).toHaveBeenCalledWith('0', 1, sampleDataResults);
+      ).toHaveBeenCalledWith('0', 1, getExpectedResponse());
     })
   );
 
@@ -175,7 +194,7 @@ describe('Read only exploration backend API service', () => {
       versionedExplorationCachingService.cacheVersionedExplorationData(
         '0',
         1,
-        sampleDataResults
+        getExpectedResponse()
       );
       roebas.fetchExplorationAsync('0', 1).then(successHandler, failHandler);
 
@@ -210,7 +229,7 @@ describe('Read only exploration backend API service', () => {
       req.flush(sampleDataResults);
       flushMicrotasks();
 
-      expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+      expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
       expect(failHandler).not.toHaveBeenCalled();
     })
   );
@@ -226,7 +245,7 @@ describe('Read only exploration backend API service', () => {
     req.flush(sampleDataResults);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -267,7 +286,7 @@ describe('Read only exploration backend API service', () => {
     req.flush(sampleDataResults);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
     expect(failHandler).not.toHaveBeenCalled();
 
     // The exploration should now be cached.
@@ -275,7 +294,7 @@ describe('Read only exploration backend API service', () => {
 
     // The exploration should be loadable from the cache.
     roebas.loadLatestExplorationAsync('0').then(successHandler, failHandler);
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
     expect(failHandler).not.toHaveBeenCalled();
 
     // Resetting the cache will cause another fetch from the backend.
@@ -289,7 +308,7 @@ describe('Read only exploration backend API service', () => {
     req.flush(sampleDataResults);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -301,49 +320,7 @@ describe('Read only exploration backend API service', () => {
     expect(roebas.isCached('0')).toBe(false);
 
     // Cache a exploration.
-    roebas.cacheExploration('0', {
-      can_edit: true,
-      exploration: {
-        init_state_name: 'state_name',
-        param_changes: [],
-        param_specs: {},
-        states: {},
-        title: '',
-        language_code: '',
-        objective: '',
-        next_content_id_index: 1,
-      },
-      exploration_metadata: {
-        title: '',
-        category: '',
-        objective: '',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: '',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      exploration_id: '0',
-      is_logged_in: true,
-      session_id: 'sessionId',
-      version: 1,
-      preferred_audio_language_code: 'en',
-      auto_tts_enabled: false,
-      displayable_language_codes: [],
-      record_playthrough_probability: 1,
-      draft_change_list_id: 0,
-      preferred_language_codes: [],
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'State B',
-      most_recently_reached_checkpoint_state_name: 'State A',
-      most_recently_reached_checkpoint_exp_version: 1,
-    });
+    roebas.cacheExploration('0', getExpectedResponse());
 
     // It should now be cached.
     expect(roebas.isCached('0')).toBe(true);
@@ -353,98 +330,14 @@ describe('Read only exploration backend API service', () => {
     roebas.loadLatestExplorationAsync('0').then(successHandler, failHandler);
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith({
-      can_edit: true,
-      exploration: {
-        init_state_name: 'state_name',
-        param_changes: [],
-        param_specs: {},
-        states: {},
-        title: '',
-        language_code: '',
-        objective: '',
-        next_content_id_index: 1,
-      },
-      exploration_metadata: {
-        title: '',
-        category: '',
-        objective: '',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: '',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      exploration_id: '0',
-      is_logged_in: true,
-      session_id: 'sessionId',
-      version: 1,
-      preferred_audio_language_code: 'en',
-      auto_tts_enabled: false,
-      record_playthrough_probability: 1,
-      draft_change_list_id: 0,
-      displayable_language_codes: [],
-      preferred_language_codes: [],
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'State B',
-      most_recently_reached_checkpoint_state_name: 'State A',
-      most_recently_reached_checkpoint_exp_version: 1,
-    });
+    expect(successHandler).toHaveBeenCalledWith(getExpectedResponse());
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
   it('should delete a exploration from cache', fakeAsync(() => {
     expect(roebas.isCached('0')).toBe(false);
 
-    roebas.cacheExploration('0', {
-      can_edit: true,
-      exploration: {
-        init_state_name: 'state_name',
-        param_changes: [],
-        param_specs: {},
-        states: {},
-        title: '',
-        language_code: '',
-        objective: '',
-        next_content_id_index: 1,
-      },
-      exploration_metadata: {
-        title: '',
-        category: '',
-        objective: '',
-        language_code: 'en',
-        tags: [],
-        blurb: '',
-        author_notes: '',
-        states_schema_version: 50,
-        init_state_name: '',
-        param_specs: {},
-        param_changes: [],
-        auto_tts_enabled: false,
-        edits_allowed: true,
-      },
-      exploration_id: '0',
-      is_logged_in: true,
-      session_id: 'sessionId',
-      version: 1,
-      preferred_audio_language_code: 'en',
-      auto_tts_enabled: false,
-      record_playthrough_probability: 1,
-      draft_change_list_id: 0,
-      preferred_language_codes: [],
-      has_viewed_lesson_info_modal_once: false,
-      furthest_reached_checkpoint_exp_version: 1,
-      furthest_reached_checkpoint_state_name: 'State B',
-      most_recently_reached_checkpoint_state_name: 'State A',
-      most_recently_reached_checkpoint_exp_version: 1,
-      displayable_language_codes: [],
-    });
+    roebas.cacheExploration('0', getExpectedResponse());
     expect(roebas.isCached('0')).toBe(true);
 
     roebas.deleteExplorationFromCache('0');

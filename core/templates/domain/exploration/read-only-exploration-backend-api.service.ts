@@ -21,45 +21,38 @@ import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 
 import {AppConstants} from 'app.constants';
-import {ParamChangeBackendDict} from 'domain/exploration/param-change.model';
-import {ParamSpecsBackendDict} from 'domain/exploration/param-specs.model';
-import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {Exploration} from 'domain/exploration/exploration.model';
+import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {ExplorationMetadataBackendDict} from './exploration-metadata.model';
-import {VersionedExplorationCachingService} from 'pages/exploration-editor-page/services/versioned-exploration-caching.service';
+import {LoggerService} from 'services/contextual/logger.service';
 import {UrlService} from 'services/contextual/url.service';
+import {
+  FetchExplorationBackendResponse,
+  RawFetchExplorationBackendResponse,
+} from 'domain/exploration/exploration-backend-response.model';
+export {
+  FetchExplorationBackendResponse,
+  ReadOnlyExplorationBackendDict,
+} from 'domain/exploration/exploration-backend-response.model';
+import {VersionedExplorationCachingService} from 'pages/exploration-editor-page/services/versioned-exploration-caching.service';
 
-export interface ReadOnlyExplorationBackendDict {
-  init_state_name: string;
-  param_changes: ParamChangeBackendDict[];
-  param_specs: ParamSpecsBackendDict;
-  states: StateObjectsBackendDict;
-  title: string;
-  language_code: string;
-  objective: string;
-  next_content_id_index: number;
-}
-
-export interface FetchExplorationBackendResponse {
-  can_edit: boolean;
-  exploration: ReadOnlyExplorationBackendDict;
-  exploration_metadata: ExplorationMetadataBackendDict;
-  exploration_id: string;
-  is_logged_in: boolean;
-  session_id: string;
-  version: number;
-  preferred_audio_language_code: string | null;
-  preferred_language_codes: string[];
-  auto_tts_enabled: boolean;
-  record_playthrough_probability: number;
-  draft_change_list_id: number;
-  has_viewed_lesson_info_modal_once: boolean;
-  furthest_reached_checkpoint_exp_version: number;
-  furthest_reached_checkpoint_state_name: string;
-  most_recently_reached_checkpoint_state_name: string;
-  most_recently_reached_checkpoint_exp_version: number;
-  displayable_language_codes: string[];
-}
+export const createDomainResponseFromRawBackendResponse = (
+  response: RawFetchExplorationBackendResponse,
+  loggerService: LoggerService,
+  urlInterpolationService: UrlInterpolationService
+): FetchExplorationBackendResponse => {
+  return {
+    ...response,
+    exploration: Exploration.createFromExplorationBackendResponse(
+      response,
+      loggerService,
+      urlInterpolationService
+    ),
+    exploration_metadata: ExplorationMetadata.createFromBackendDict(
+      response.exploration_metadata
+    ),
+  };
+};
 
 @Injectable({
   providedIn: 'root',
@@ -72,8 +65,19 @@ export class ReadOnlyExplorationBackendApiService {
     private http: HttpClient,
     private urlInterpolationService: UrlInterpolationService,
     private versionedExplorationCachingService: VersionedExplorationCachingService,
-    private urlService: UrlService
+    private urlService: UrlService,
+    private loggerService: LoggerService
   ) {}
+
+  private _convertBackendResponseToDomainObjects(
+    response: RawFetchExplorationBackendResponse
+  ): FetchExplorationBackendResponse {
+    return createDomainResponseFromRawBackendResponse(
+      response,
+      this.loggerService,
+      this.urlInterpolationService
+    );
+  }
 
   private async _fetchExplorationAsync(
     explorationId: string,
@@ -102,20 +106,22 @@ export class ReadOnlyExplorationBackendApiService {
         );
       } else {
         this.http
-          .get<FetchExplorationBackendResponse>(explorationDataUrl)
+          .get<RawFetchExplorationBackendResponse>(explorationDataUrl)
           .toPromise()
           .then(
             response => {
-              // If version is not null, then cache the fetched
-              // exploration data (response) for the given version.
+              const domainResponse =
+                this._convertBackendResponseToDomainObjects(response);
+
+              // If version is not null, cache the converted exploration data.
               if (version) {
                 this.versionedExplorationCachingService.cacheVersionedExplorationData(
                   explorationId,
                   version,
-                  response
+                  domainResponse
                 );
               }
-              resolve(response);
+              resolve(domainResponse);
             },
             errorResponse => {
               reject(errorResponse.error.error);

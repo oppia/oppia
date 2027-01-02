@@ -24,7 +24,10 @@ import {
   ExplorationChange,
   ExplorationChangeAddState,
 } from 'domain/exploration/exploration-draft.model';
+import {Exploration} from 'domain/exploration/exploration.model';
 import {StateObjectsBackendDict, States} from 'domain/exploration/states.model';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {AlertsService} from 'services/alerts.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {EditabilityService} from 'services/editability.service';
@@ -834,10 +837,41 @@ describe('Exploration save service ' + 'while saving changes', () => {
           provide: ExplorationDataService,
           useValue: {
             getLastSavedDataAsync() {
-              return Promise.resolve({
-                states: statesBackendDict,
-                init_state_name: 'Hola',
-              });
+              return Promise.resolve(
+                Exploration.createFromBackendDict(
+                  {
+                    auto_tts_enabled: false,
+                    draft_changes: [],
+                    is_version_of_draft_valid: false,
+                    init_state_name: 'Hola',
+                    param_changes: [],
+                    param_specs: {},
+                    states: statesBackendDict,
+                    title: 'Test exploration',
+                    language_code: 'en',
+                    draft_change_list_id: 0,
+                    version: 1,
+                    next_content_id_index: 1,
+                    exploration_metadata: {
+                      title: 'Test exploration',
+                      category: 'Test category',
+                      objective: 'Test objective',
+                      language_code: 'en',
+                      tags: [],
+                      blurb: '',
+                      author_notes: '',
+                      states_schema_version: 50,
+                      init_state_name: 'Hola',
+                      param_specs: {},
+                      param_changes: [],
+                      auto_tts_enabled: false,
+                      edits_allowed: true,
+                    },
+                  },
+                  TestBed.inject(LoggerService),
+                  TestBed.inject(UrlInterpolationService)
+                )
+              );
             },
             save(
               changeList: string[],

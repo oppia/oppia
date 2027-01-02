@@ -17,12 +17,15 @@
  */
 
 import {TestBed} from '@angular/core/testing';
-import {FetchExplorationBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {createDomainResponseFromRawBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
+import {LoggerService} from 'services/contextual/logger.service';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {VersionedExplorationCachingService} from './versioned-exploration-caching.service';
 
 describe('Versioned exploration caching service', () => {
   let versionedExplorationCachingService: VersionedExplorationCachingService;
-  const testVersionedExplorationData: FetchExplorationBackendResponse = {
+  const rawTestVersionedExplorationData: RawFetchExplorationBackendResponse = {
     exploration_id: 'exp_1',
     is_logged_in: true,
     session_id: 'KERH',
@@ -98,8 +101,16 @@ describe('Versioned exploration caching service', () => {
     most_recently_reached_checkpoint_state_name: 'State A',
     most_recently_reached_checkpoint_exp_version: 1,
   };
+  let testVersionedExplorationData: ReturnType<
+    typeof createDomainResponseFromRawBackendResponse
+  >;
 
   beforeEach(() => {
+    testVersionedExplorationData = createDomainResponseFromRawBackendResponse(
+      rawTestVersionedExplorationData,
+      TestBed.inject(LoggerService),
+      TestBed.inject(UrlInterpolationService)
+    );
     versionedExplorationCachingService = TestBed.inject(
       VersionedExplorationCachingService
     );

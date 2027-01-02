@@ -34,9 +34,11 @@ import {
   ParamChange,
 } from 'domain/exploration/param-change.model';
 import {
+  createDomainResponseFromRawBackendResponse,
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
 } from 'domain/exploration/read-only-exploration-backend-api.service';
+import {RawFetchExplorationBackendResponse} from 'domain/exploration/exploration-backend-response.model';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {State} from 'domain/state/state.model';
 import {ExpressionInterpolationService} from 'expressions/expression-interpolation.service';
@@ -323,7 +325,7 @@ describe('Exploration engine service ', () => {
       name: 'answer',
     };
 
-    explorationBackendResponse = {
+    const rawExplorationBackendResponse: RawFetchExplorationBackendResponse = {
       can_edit: true,
       draft_change_list_id: 0,
       exploration: {
@@ -366,6 +368,11 @@ describe('Exploration engine service ', () => {
       most_recently_reached_checkpoint_state_name: 'State A',
       most_recently_reached_checkpoint_exp_version: 1,
     };
+    explorationBackendResponse = createDomainResponseFromRawBackendResponse(
+      rawExplorationBackendResponse,
+      loggerService,
+      urlInterpolationService
+    );
 
     answerClassificationResult = new AnswerClassificationResult(
       new Outcome(

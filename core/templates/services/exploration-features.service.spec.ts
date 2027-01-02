@@ -43,6 +43,14 @@ describe('ExplorationFeatureService', () => {
       explorationIsCurated: true,
       alwaysAskLearnersForAnswerDetails: false,
     };
+    testParamChange = {
+      name: 'param_1',
+      generator_id: 'test_id',
+      customization_args: {
+        parse_with_jinja: true,
+        value: '1',
+      },
+    };
     explorationData = {
       param_changes: [testParamChange],
       states: {},
@@ -86,14 +94,6 @@ describe('ExplorationFeatureService', () => {
           card_is_checkpoint: false,
           inapplicable_skill_misconception_ids: [],
         },
-      },
-    };
-    testParamChange = {
-      name: 'param_1',
-      generator_id: 'test_id',
-      customization_args: {
-        parse_with_jinja: true,
-        value: '1',
       },
     };
   });

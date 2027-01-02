@@ -44,10 +44,13 @@ export class CheckpointCelebrationUtilityService {
   ) {}
 
   getStateListForCheckpointMessages(
-    statesbackendDict: StateObjectsBackendDict,
+    statesBackendDict: StateObjectsBackendDict | States,
     initStateName: string
   ): string[] {
-    const states = States.createFromBackendDict(statesbackendDict);
+    const states =
+      statesBackendDict instanceof States
+        ? statesBackendDict
+        : States.createFromBackendDict(statesBackendDict);
     const bfsStateList = this.computeGraphService.computeBfsTraversalOfStates(
       initStateName,
       states,
@@ -55,7 +58,7 @@ export class CheckpointCelebrationUtilityService {
     );
     let stateListForCheckpointMessages: string[] = [];
     bfsStateList.forEach(state => {
-      if (statesbackendDict[state].card_is_checkpoint) {
+      if (states.getState(state).cardIsCheckpoint) {
         stateListForCheckpointMessages.push(state);
       }
     });

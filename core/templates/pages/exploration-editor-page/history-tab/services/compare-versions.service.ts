@@ -20,7 +20,7 @@ import {Injectable} from '@angular/core';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
-import {StateObjectsDict, States} from 'domain/exploration/states.model';
+import {StateObjectsDict} from 'domain/exploration/states.model';
 import {ExplorationDataService} from 'pages/exploration-editor-page/services/exploration-data.service';
 import {
   ExplorationDiffService,
@@ -128,18 +128,16 @@ export class CompareVersionsService {
         ),
       },
     ]).then(async response => {
-      let v1StatesDict = (await response[0].v1Data).exploration.states;
-      let v2StatesDict = (await response[0].v2Data).exploration.states;
-      let v1MetadataDict = (await response[0].v1Data).exploration_metadata;
-      let v2MetadataDict = (await response[0].v2Data).exploration_metadata;
+      let v1Exploration = (await response[0].v1Data).exploration;
+      let v2Exploration = (await response[0].v2Data).exploration;
+      let v1Metadata = (await response[0].v1Data).exploration_metadata;
+      let v2Metadata = (await response[0].v2Data).exploration_metadata;
 
       // Track changes from v1 to LCA, and then from LCA to v2.
       let lca = this.versionTreeService.findLCA(v1, v2);
 
-      let v1States =
-        States.createFromBackendDict(v1StatesDict).getStateObjects();
-      let v2States =
-        States.createFromBackendDict(v2StatesDict).getStateObjects();
+      let v1States = v1Exploration.states.getStateObjects();
+      let v2States = v2Exploration.states.getStateObjects();
 
       let diffGraphData = this.explorationDiffService.getDiffGraphData(
         v1States,
@@ -156,23 +154,13 @@ export class CompareVersionsService {
         ]
       );
 
-      let v1Metadata =
-        ExplorationMetadata.createFromBackendDict(v1MetadataDict);
-      let v2Metadata =
-        ExplorationMetadata.createFromBackendDict(v2MetadataDict);
-
       return {
         nodes: diffGraphData.nodes,
         links: diffGraphData.links,
         finalStateIds: diffGraphData.finalStateIds,
         v1InitStateId:
-          diffGraphData.originalStateIds[
-            (await response[0].v1Data).exploration.init_state_name
-          ],
-        v2InitStateId:
-          diffGraphData.stateIds[
-            (await response[0].v2Data).exploration.init_state_name
-          ],
+          diffGraphData.originalStateIds[v1Exploration.initStateName],
+        v2InitStateId: diffGraphData.stateIds[v2Exploration.initStateName],
         v1States: v1States,
         v2States: v2States,
         v1Metadata: v1Metadata,
