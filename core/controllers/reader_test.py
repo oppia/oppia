@@ -80,6 +80,21 @@ def _get_change_list(
     ]
 
 
+def _create_checkpoint_test_exploration(
+    test_case: test_utils.GenericTestBase, exp_id: str, owner_id: str
+) -> None:
+    """Creates a published exploration with the states used by checkpoint
+    tests, instead of loading a demo exploration from disk.
+    """
+    test_case.save_new_linear_exp_with_state_names_and_interactions(
+        exp_id,
+        owner_id,
+        ['Welcome!', 'What language', 'End'],
+        ['TextInput'],
+    )
+    test_case.publish_exploration(owner_id, exp_id)
+
+
 class ReaderPermissionsTest(test_utils.GenericTestBase):
     """Test permissions for readers to view explorations."""
 
@@ -146,10 +161,10 @@ class FeedbackIntegrationTest(test_utils.GenericTestBase):
         """Test giving feedback handler."""
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        self.save_new_valid_exploration(
+            exp_id, self.get_user_id_from_email(self.VIEWER_EMAIL)
+        )
         exp_models.ExplorationContextModel(id='0', story_id='story1').put()
 
         # Viewer opens exploration.
@@ -446,7 +461,10 @@ class RatingsIntegrationTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        exp_services.load_demo(self.EXP_ID)
+        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
+        self.save_new_valid_exploration(self.EXP_ID, editor_id)
+        self.publish_exploration(editor_id, self.EXP_ID)
 
     def test_assign_and_read_ratings(self) -> None:
         """Test the PUT and GET methods for ratings."""
@@ -569,14 +587,42 @@ class RecommendationsHandlerTests(test_utils.EmailTestBase):
         self.signup(self.NEW_USER_EMAIL, self.NEW_USER_USERNAME)
         self.new_user_id = self.get_user_id_from_email(self.NEW_USER_EMAIL)
 
-        # Login and create activities.
-        self.login(self.EDITOR_EMAIL)
-        exp_services.load_demo(self.EXP_ID_0)
-        exp_services.load_demo(self.EXP_ID_1)
-        exp_services.load_demo(self.EXP_ID_7)
-        exp_services.load_demo(self.EXP_ID_9)
-        collection_services.load_demo(self.COL_ID)
-        self.logout()
+        # Create lightweight published explorations instead of loading the
+        # demo data from disk. These tests only depend on the exploration IDs
+        # and their membership in the collection, not on the demo content.
+        exploration_ids = [
+            self.EXP_ID_0,
+            self.EXP_ID_1,
+            self.EXP_ID_7,
+            self.EXP_ID_9,
+            self.EXP_ID_19,
+            self.EXP_ID_20,
+            self.EXP_ID_21,
+        ]
+        for exploration_id in exploration_ids:
+            self.save_new_valid_exploration(exploration_id, self.editor_id)
+            self.publish_exploration(self.editor_id, exploration_id)
+
+        # Create a collection with the same node order as the demo collection.
+        self.save_new_default_collection(self.COL_ID, self.editor_id)
+        collection_services.update_collection(
+            self.editor_id,
+            self.COL_ID,
+            [
+                {
+                    'cmd': collection_domain.CMD_ADD_COLLECTION_NODE,
+                    'exploration_id': exploration_id,
+                }
+                for exploration_id in [
+                    self.EXP_ID_19,
+                    self.EXP_ID_20,
+                    self.EXP_ID_21,
+                    self.EXP_ID_0,
+                ]
+            ],
+            'Added explorations to the collection.',
+        )
+        self.publish_collection(self.editor_id, self.COL_ID)
 
     def _get_exploration_ids_from_summaries(
         self, summaries: List[Dict[str, str]]
@@ -1963,9 +2009,10 @@ class StorePlaythroughHandlerTest(test_utils.GenericTestBase):
         self.exp_id = '15'
 
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
         self.login(self.VIEWER_EMAIL)
 
-        exp_services.load_demo(self.exp_id)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
         self.exploration = exp_fetchers.get_exploration_by_id(self.exp_id)
         playthrough_id = stats_models.PlaythroughModel.create(
             self.exp_id,
@@ -2288,9 +2335,10 @@ class StatsEventHandlerTest(test_utils.GenericTestBase):
         super().setUp()
         self.exp_id = '15'
 
-        self.login(self.VIEWER_EMAIL)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
-        exp_services.load_demo(self.exp_id)
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.login(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
         exploration = exp_fetchers.get_exploration_by_id(self.exp_id)
 
         self.exp_version = exploration.version
@@ -2502,14 +2550,14 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
     """Tests for the answer submitted event handler."""
 
     def test_submit_answer_for_exploration(self) -> None:
-        # Load demo exploration.
         exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
         version = 1
 
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(
+            exp_id, self.get_user_id_from_email(self.VIEWER_EMAIL)
+        )
 
         exploration_dict = self.get_json(
             '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, exp_id)
@@ -2549,14 +2597,16 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
     ) -> None:
         """Test that a decimal answer does not cause a schema validation error."""
 
-        # Load demo exploration.
         exp_id = '1'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
         version = 1
 
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(
+            exp_id,
+            self.get_user_id_from_email(self.VIEWER_EMAIL),
+            interaction_id='NumericInput',
+        )
 
         exploration_dict = self.get_json(
             '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, exp_id)
@@ -2584,11 +2634,12 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
         self,
     ) -> None:
         exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
 
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(
+            exp_id, self.get_user_id_from_email(self.VIEWER_EMAIL)
+        )
 
         exploration_dict = self.get_json(
             '%s/%s' % (feconf.EXPLORATION_INIT_URL_PREFIX, exp_id)
@@ -2622,12 +2673,16 @@ class AnswerSubmittedEventHandlerTest(test_utils.GenericTestBase):
         self,
     ) -> None:
         exp_id = '16'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
         version = 1
 
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
+        self.save_new_linear_exp_with_state_names_and_interactions(
+            exp_id,
+            self.get_user_id_from_email(self.VIEWER_EMAIL),
+            ['Algebraic Expression Input', 'End'],
+            ['AlgebraicExpressionInput'],
+        )
 
         response = self.post_json(
             '/explorehandler/answer_submitted_event/%s' % exp_id,
@@ -2657,13 +2712,13 @@ class StateHitEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_hitting_new_state(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         exploration_version = 1
 
         all_models = stats_models.StateHitEventLogEntryModel.get_all()
@@ -2700,10 +2755,7 @@ class StateHitEventHandlerTests(test_utils.GenericTestBase):
 
     def test_cannot_hit_new_state_with_no_exploration_version(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
 
         all_models = stats_models.StateHitEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 0)
@@ -2730,11 +2782,7 @@ class StateHitEventHandlerTests(test_utils.GenericTestBase):
 
     def test_cannot_hit_new_state_with_no_new_state_name(self) -> None:
         self.login(self.VIEWER_EMAIL)
-
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         exploration_version = 1
 
         all_models = stats_models.StateHitEventLogEntryModel.get_all()
@@ -2766,13 +2814,13 @@ class StateCompleteEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_completing_a_state(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         exp_version = 1
 
         all_models = stats_models.StateCompleteEventLogEntryModel.get_all()
@@ -2807,10 +2855,7 @@ class StateCompleteEventHandlerTests(test_utils.GenericTestBase):
 
     def test_cannot_complete_state_with_no_exploration_version(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
 
         all_models = stats_models.StateCompleteEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 0)
@@ -2839,13 +2884,13 @@ class LeaveForRefresherExpEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_leaving_an_exploration(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         exp_version = 1
 
         all_models = stats_models.LeaveForRefresherExplorationEventLogEntryModel.get_all()
@@ -2886,12 +2931,15 @@ class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
         super().setUp()
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_cannot_fetch_exploration_with_invalid_version(self) -> None:
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         self.login(self.VIEWER_EMAIL)
 
@@ -2907,10 +2955,8 @@ class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
-
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        _create_checkpoint_test_exploration(self, exp_id, owner_id)
         self.login(self.VIEWER_EMAIL)
 
         exploration_dict = self.get_json(
@@ -2992,10 +3038,7 @@ class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
 
     def test_starting_a_state(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         version = 1
 
         all_models = stats_models.StartExplorationEventLogEntryModel.get_all()
@@ -3031,10 +3074,7 @@ class ExplorationStartEventHandlerTests(test_utils.GenericTestBase):
 
     def test_cannot_start_a_state_with_no_exploration_version(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
 
         all_models = stats_models.StartExplorationEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 0)
@@ -3063,13 +3103,13 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_actually_starting_a_state(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         version = 1
 
         all_models = (
@@ -3108,10 +3148,7 @@ class ExplorationActualStartEventHandlerTests(test_utils.GenericTestBase):
         self,
     ) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
 
         all_models = (
             stats_models.ExplorationActualStartEventLogEntryModel.get_all()
@@ -3138,13 +3175,13 @@ class SolutionHitEventHandlerTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
+        self.exp_id = '6'
+        viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
+        self.save_new_valid_exploration(self.exp_id, viewer_id)
 
     def test_viewing_solution(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
         version = 1
 
         all_models = stats_models.SolutionHitEventLogEntryModel.get_all()
@@ -3179,10 +3216,7 @@ class SolutionHitEventHandlerTests(test_utils.GenericTestBase):
 
     def test_cannot_view_solution_with_no_exploration_version(self) -> None:
         self.login(self.VIEWER_EMAIL)
-        # Load demo exploration.
-        exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        exp_id = self.exp_id
 
         all_models = stats_models.SolutionHitEventLogEntryModel.get_all()
         self.assertEqual(all_models.count(), 0)
@@ -3213,8 +3247,12 @@ class LearnerAnswerDetailsSubmissionHandlerTests(test_utils.GenericTestBase):
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
         exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        self.save_new_linear_exp_with_state_names_and_interactions(
+            exp_id,
+            self.get_user_id_from_email(self.VIEWER_EMAIL),
+            ['Sentence', 'End'],
+            ['TextInput'],
+        )
         entity_type = feconf.ENTITY_TYPE_EXPLORATION
 
         csrf_token = self.get_new_csrf_token()
@@ -3317,8 +3355,12 @@ class LearnerAnswerDetailsSubmissionHandlerTests(test_utils.GenericTestBase):
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         self.login(self.VIEWER_EMAIL)
         exp_id = '6'
-        exp_services.delete_demo(exp_id)
-        exp_services.load_demo(exp_id)
+        self.save_new_linear_exp_with_state_names_and_interactions(
+            exp_id,
+            self.get_user_id_from_email(self.VIEWER_EMAIL),
+            ['Sentence', 'End'],
+            ['TextInput'],
+        )
         entity_type = feconf.ENTITY_TYPE_EXPLORATION
 
         csrf_token = self.get_new_csrf_token()
@@ -3472,13 +3514,11 @@ class CheckpointReachedEventHandlerTests(test_utils.GenericTestBase):
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        _create_checkpoint_test_exploration(self, exp_id, owner_id)
 
         self.login(self.VIEWER_EMAIL)
-        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
 
         # Viewer opens exploration.
@@ -3590,9 +3630,11 @@ class CheckpointReachedEventHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
     def test_checkpoint_reached_for_logged_out_user(self) -> None:
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         csrf_token = self.get_new_csrf_token()
         self.put_json(
@@ -3614,10 +3656,10 @@ class ExplorationRestartEventHandlerTests(test_utils.GenericTestBase):
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         self.login(self.VIEWER_EMAIL)
         viewer_id = self.get_user_id_from_email(self.VIEWER_EMAIL)
@@ -3693,9 +3735,11 @@ class ExplorationRestartEventHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
     def test_restart_handler_for_logged_out_user(self) -> None:
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         csrf_token = self.get_new_csrf_token()
         self.put_json(
@@ -3709,8 +3753,9 @@ class ExplorationRestartEventHandlerTests(test_utils.GenericTestBase):
     ) -> None:
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.VIEWER_EMAIL)
+        )
 
         self.login(self.VIEWER_EMAIL)
         csrf_token = self.get_new_csrf_token()
@@ -3733,9 +3778,11 @@ class ExplorationRestartEventHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
     def test_restart_handler_for_logged_out_user_with_none_state(self) -> None:
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         csrf_token = self.get_new_csrf_token()
         self.put_json(
@@ -3755,10 +3802,8 @@ class SaveTransientCheckpointProgressHandlerTests(test_utils.GenericTestBase):
 
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(self, exp_id, owner_id)
 
         # Logged out user opens exploration.
         exploration_dict = self.get_json(
@@ -3867,10 +3912,10 @@ class TransientCheckpointUrlPageTests(test_utils.GenericTestBase):
     ) -> None:
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         # Logged out user opens exploration.
         exploration_dict = self.get_json(
@@ -3951,10 +3996,8 @@ class TransientCheckpointUrlPageTests(test_utils.GenericTestBase):
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(self, exp_id, owner_id)
 
         # Logged out user opens exploration.
         exploration_dict = self.get_json(
@@ -4049,10 +4092,10 @@ class SyncLoggedOutLearnerProgressHandlerTests(test_utils.GenericTestBase):
         self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.signup(self.VIEWER_EMAIL, self.VIEWER_USERNAME)
 
-        # Load demo exploration.
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         # Use a dummy unique_progress_url_id.
         pid = 'pidABC'
@@ -4096,9 +4139,11 @@ class SyncLoggedOutLearnerProgressHandlerTests(test_utils.GenericTestBase):
         self.logout()
 
     def test_sync_handler_for_logged_out_user(self) -> None:
+        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
         exp_id = '0'
-        exp_services.delete_demo('0')
-        exp_services.load_demo('0')
+        _create_checkpoint_test_exploration(
+            self, exp_id, self.get_user_id_from_email(self.OWNER_EMAIL)
+        )
 
         csrf_token = self.get_new_csrf_token()
         self.post_json(
