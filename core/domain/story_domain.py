@@ -2814,30 +2814,34 @@ class Story:
             to_index: int. The index at which to insert the moved node.
 
         Raises:
-            Exception. Invalid input.
+            ValidationError. Invalid input.
         """
         if not isinstance(from_index, int):
-            raise Exception(
+            raise utils.ValidationError(
                 'Expected from_index value to be a number, '
                 'received %s' % from_index
             )
 
         if not isinstance(to_index, int):
-            raise Exception(
+            raise utils.ValidationError(
                 'Expected to_index value to be a number, received %s' % to_index
             )
 
         if from_index == to_index:
-            raise Exception(
+            raise utils.ValidationError(
                 'Expected from_index and to_index values to be different.'
             )
 
         story_content_nodes = self.story_contents.nodes
         if from_index >= len(story_content_nodes) or from_index < 0:
-            raise Exception('Expected from_index value to be with-in bounds.')
+            raise utils.ValidationError(
+                'Expected from_index value to be with-in bounds.'
+            )
 
         if to_index >= len(story_content_nodes) or to_index < 0:
-            raise Exception('Expected to_index value to be with-in bounds.')
+            raise utils.ValidationError(
+                'Expected to_index value to be with-in bounds.'
+            )
 
         story_node_to_move = copy.deepcopy(story_content_nodes[from_index])
         if from_index == 0:

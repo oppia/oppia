@@ -136,6 +136,9 @@ export class StoryEditorComponent implements OnInit, OnDestroy {
   }
 
   rearrangeNodeInList(fromIndex: number, toIndex: number): void {
+    if (fromIndex === toIndex) {
+      return;
+    }
     moveItemInArray(this.linearNodesList, fromIndex, toIndex);
     if (fromIndex === 0) {
       this.storyUpdateService.setInitialNodeId(
@@ -167,6 +170,9 @@ export class StoryEditorComponent implements OnInit, OnDestroy {
   }
 
   drop(event: CdkDragDrop<StoryNode[]>): void {
+    if (event.previousIndex === event.currentIndex) {
+      return;
+    }
     if (this.linearNodesList[event.currentIndex].getStatus() === 'Published') {
       this.publishedChaptersDropErrorIsShown = true;
       setTimeout(() => {
