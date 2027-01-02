@@ -2426,6 +2426,213 @@ class CategorizedSkills:
         return result_categorized_skills_dict
 
 
+class SkillCommitLogEntryDict(TypedDict):
+    """Dictionary representing the SkillCommitLogEntry object."""
+
+    skill_id: str
+    user_id: str
+    commit_type: str
+    commit_message: Optional[str]
+    commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]]
+    version: int
+    post_commit_status: str
+    post_commit_community_owned: bool
+    post_commit_is_private: bool
+    created_on: datetime.datetime
+    last_updated: datetime.datetime
+
+
+class SkillCommitLogEntry:
+    """Domain object for one entry in the commit log of a skill."""
+
+    # SkillModel sets ALLOW_REVERT to False, so a skill commit is never a
+    # revert commit.
+    SUPPORTED_COMMIT_TYPES: Final[List[str]] = [
+        feconf.COMMIT_TYPE_CREATE,
+        feconf.COMMIT_TYPE_EDIT,
+        feconf.COMMIT_TYPE_DELETE,
+    ]
+
+    def __init__(
+        self,
+        skill_id: str,
+        user_id: str,
+        commit_type: str,
+        commit_message: Optional[str],
+        commit_cmds: List[Dict[str, change_domain.AcceptableChangeDictTypes]],
+        version: int,
+        post_commit_status: str,
+        post_commit_community_owned: bool,
+        post_commit_is_private: bool,
+        created_on: datetime.datetime,
+        last_updated: datetime.datetime,
+    ) -> None:
+        """Constructs a SkillCommitLogEntry domain object.
+
+        Args:
+            skill_id: str. The ID of the skill.
+            user_id: str. The user ID of the committer. This can also be a
+                system user ID, or a pseudonymous ID after wipeout.
+            commit_type: str. The type of the commit: create, edit or delete.
+            commit_message: str|None. The commit message, or None.
+            commit_cmds: list(dict). The commands describing the changes made
+                in this commit.
+            version: int. The version of the skill after the commit.
+            post_commit_status: str. The status of the skill after the commit.
+            post_commit_community_owned: bool. Whether the skill is
+                community-owned after the commit.
+            post_commit_is_private: bool. Whether the skill is private after
+                the commit.
+            created_on: datetime.datetime. When the entry was created.
+            last_updated: datetime.datetime. When the entry was last updated.
+        """
+        self.skill_id = skill_id
+        self.user_id = user_id
+        self.commit_type = commit_type
+        self.commit_message = commit_message
+        self.commit_cmds = commit_cmds
+        self.version = version
+        self.post_commit_status = post_commit_status
+        self.post_commit_community_owned = post_commit_community_owned
+        self.post_commit_is_private = post_commit_is_private
+        self.created_on = created_on
+        self.last_updated = last_updated
+
+    def to_dict(self) -> SkillCommitLogEntryDict:
+        """Returns a dict representing this SkillCommitLogEntry domain object.
+
+        Returns:
+            SkillCommitLogEntryDict. A dict, mapping all fields of
+            SkillCommitLogEntry instance.
+        """
+        return {
+            'skill_id': self.skill_id,
+            'user_id': self.user_id,
+            'commit_type': self.commit_type,
+            'commit_message': self.commit_message,
+            'commit_cmds': self.commit_cmds,
+            'version': self.version,
+            'post_commit_status': self.post_commit_status,
+            'post_commit_community_owned': self.post_commit_community_owned,
+            'post_commit_is_private': self.post_commit_is_private,
+            'created_on': self.created_on,
+            'last_updated': self.last_updated,
+        }
+
+    def validate(self) -> None:
+        """Validates various properties of the SkillCommitLogEntry object.
+
+        Raises:
+            ValidationError. One or more attributes of the SkillCommitLogEntry
+                are invalid.
+        """
+        Skill.require_valid_skill_id(self.skill_id)
+
+        if not isinstance(self.user_id, str) or not utils.is_user_id_valid(
+            self.user_id,
+            allow_system_user_id=True,
+            allow_pseudonymous_id=True,
+        ):
+            raise utils.ValidationError(
+                'Expected user_id to be a valid user ID, received %s'
+                % self.user_id
+            )
+
+        if self.commit_type not in self.SUPPORTED_COMMIT_TYPES:
+            raise utils.ValidationError(
+                'Expected commit_type to be one of %s, received %s'
+                % (self.SUPPORTED_COMMIT_TYPES, self.commit_type)
+            )
+
+        if self.commit_message is not None and not isinstance(
+            self.commit_message, str
+        ):
+            raise utils.ValidationError(
+                'Expected commit_message to be a string or None, received %s'
+                % self.commit_message
+            )
+
+        if not isinstance(self.commit_cmds, list):
+            raise utils.ValidationError(
+                'Expected commit_cmds to be a list, received %s'
+                % self.commit_cmds
+            )
+        for commit_cmd in self.commit_cmds:
+            if not isinstance(commit_cmd, dict):
+                raise utils.ValidationError(
+                    'Expected each commit command to be a dict, received %s'
+                    % commit_cmd
+                )
+            # Empty commands are skipped to stay consistent with the
+            # ValidateSkillCommitLogEntryModel validation job.
+            if not commit_cmd:
+                continue
+            try:
+                SkillChange(commit_cmd)
+            except Exception as e:
+                raise utils.ValidationError(
+                    'Commit command %s is not valid: %s' % (commit_cmd, e)
+                ) from e
+
+        # The bool type is a subclass of int in Python, so it has to be
+        # rejected explicitly.
+        if not isinstance(self.version, int) or isinstance(self.version, bool):
+            raise utils.ValidationError(
+                'Expected version to be an int, received %s' % self.version
+            )
+        if self.version <= 0:
+            raise utils.ValidationError(
+                'Expected version to be greater than 0, received %s'
+                % self.version
+            )
+
+        # Skill commits are always saved as public and not community-owned.
+        # See SkillModel.compute_models_to_commit().
+        if self.post_commit_status != constants.ACTIVITY_STATUS_PUBLIC:
+            raise utils.ValidationError(
+                'Expected post_commit_status to be %s, received %s'
+                % (constants.ACTIVITY_STATUS_PUBLIC, self.post_commit_status)
+            )
+        if self.post_commit_community_owned is not False:
+            raise utils.ValidationError(
+                'Expected post_commit_community_owned to be False, received %s'
+                % self.post_commit_community_owned
+            )
+        if self.post_commit_is_private is not False:
+            raise utils.ValidationError(
+                'Expected post_commit_is_private to be False, received %s'
+                % self.post_commit_is_private
+            )
+
+        if not isinstance(self.created_on, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected created_on to be a datetime, received %s'
+                % self.created_on
+            )
+        if not isinstance(self.last_updated, datetime.datetime):
+            raise utils.ValidationError(
+                'Expected last_updated to be a datetime, received %s'
+                % self.last_updated
+            )
+        # Both fields are always read from the datastore as timezone-aware
+        # datetimes. Naive datetimes are rejected because comparing them with
+        # aware ones raises a TypeError.
+        for field_name, value in (
+            ('created_on', self.created_on),
+            ('last_updated', self.last_updated),
+        ):
+            if value.utcoffset() is None:
+                raise utils.ValidationError(
+                    'Expected %s to be a timezone-aware datetime, received %s'
+                    % (field_name, value)
+                )
+        if self.last_updated < self.created_on:
+            raise utils.ValidationError(
+                'Expected last_updated %s to not be earlier than created_on %s'
+                % (self.last_updated, self.created_on)
+            )
+
+
 class ShortSkillSummaryDict(TypedDict):
     """Dictionary representing the ShortSkillSummary object."""
 
