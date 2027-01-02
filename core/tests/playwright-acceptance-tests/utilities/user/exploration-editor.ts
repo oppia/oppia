@@ -2432,13 +2432,30 @@ export class ExplorationEditor extends BaseUser {
   async expectNodeWariningSignToBeVisible(
     visible: boolean = true
   ): Promise<void> {
-    // Nodes are not rendered in the mobile viewport, and the mobile state
-    // graph modal does not pass showWarningSign/showTranslationWarnings to
-    // its state-graph-visualization, so warning signs never render there.
     if (this.isViewportAtMobileWidth()) {
-      showMessage(
-        'Skipping node warning sign check on mobile viewport because warning signs are not rendered in the state graph modal.'
+      const wasModalAlreadyOpen = Boolean(
+        await this.page.$(explorationStateGraphModalSelector)
       );
+      if (!wasModalAlreadyOpen) {
+        await this.openExplorationStateGraphInMobileView();
+      }
+      try {
+        await this.expectElementToBeVisible(
+          `${explorationStateGraphModalSelector} ${nodeWarningSignSelector}`,
+          visible
+        );
+      } finally {
+        if (!wasModalAlreadyOpen) {
+          const closeBtn = await this.page.$(closeModalButtonSelector);
+          if (closeBtn) {
+            await this.clickOnElementWithSelector(closeModalButtonSelector);
+          }
+          await this.expectElementToBeVisible(
+            explorationStateGraphModalSelector,
+            false
+          );
+        }
+      }
       return;
     }
 
