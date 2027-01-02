@@ -28,6 +28,7 @@ jobs:
   setup_merge_sha:
     name: Capture develop SHA
     runs-on: ubuntu-22.04
+    if: ${{ github.event.action != 'closed' && github.event.action != 'destroyed' }}
     outputs:
       develop_sha: ${{ steps.get_sha.outputs.sha }}
     steps:
@@ -53,7 +54,6 @@ jobs:
         with:
           merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
       - name: Check that all acceptance test files are captured in core/tests/ci-test-suite-configs
-
         run: python -m scripts.check_tests_are_captured_in_ci
       - name: Report failure if failed on oppia/oppia develop branch
         if: ${{ failure() && github.event_name == 'push' && github.repository == 'oppia/oppia' && github.ref == 'refs/heads/develop'}}
@@ -62,7 +62,7 @@ jobs:
           message: "The acceptance coverage test failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   check_test_suites_to_run:
-    name: Compute which tests to run
+    name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel suite selection' || 'Compute which tests to run' }}
     needs: setup_merge_sha
     runs-on: ubuntu-22.04
     # Skip the job if we were only launched to cancel running jobs via the concurrency key above.
@@ -71,7 +71,7 @@ jobs:
         || (github.event_name == 'pull_request' && github.event.action == 'closed')
       ) }}
     outputs:
-      TEST_SUITES_TO_RUN: ${{ steps.compute_test_suites.outputs.TEST_SUITES_TO_RUN }}
+      plan: ${{ steps.plan.outputs.plan }}
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
@@ -89,7 +89,15 @@ jobs:
           SHOULD_OUTPUT_ALL_TESTS: ${{ github.event_name != 'pull_request' || vars.RUN_SUITES_ON_CHANGED_FILES == 'false' }}
         # Note that the script also writes the output to $GITHUB_OUTPUT.
         run: |
-          TEST_SUITES_TO_RUN=$(python -m scripts.check_ci_test_suites_to_run --github_head_ref="HEAD" --github_base_ref="${{ needs.setup_merge_sha.outputs.develop_sha }}" ${{ env.SHOULD_OUTPUT_ALL_TESTS == 'true' && '--output_all_test_suites' || '' }})
+          python -m scripts.check_ci_test_suites_to_run \
+            --github_head_ref=HEAD \
+            --github_base_ref="${{ needs.setup_merge_sha.outputs.develop_sha }}" \
+            ${{ env.SHOULD_OUTPUT_ALL_TESTS == 'true' && '--output_all_test_suites' || '' }}
+      - name: Record the selected matrices and intentional exclusions
+        id: plan
+        env:
+          TEST_SUITES_TO_RUN: ${{ steps.compute_test_suites.outputs.TEST_SUITES_TO_RUN }}
+        run: python -m scripts.verify_full_stack_tests select
       - name: Upload root files mapping as a GitHub artifact
         uses: actions/upload-artifact@v4
         with:
@@ -100,8 +108,8 @@ jobs:
     name: Build the app, and store build files as an artifact
     needs: [check_test_suites_to_run, setup_merge_sha]
     runs-on: ubuntu-22.04
-    if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).lighthouse.count > 0 ||
-            fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).acceptance.count > 0 }}
+    if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0 ||
+            fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     steps:
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
@@ -114,28 +122,14 @@ jobs:
   acceptance_test:
     needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
-    if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).acceptance.count > 0 }}
+    if: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.count > 0 }}
     strategy:
       # Fast fail only if it's a merge queue.
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        suite: ${{ github.event_name == 'merge_group' && fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).acceptance_playwright.suites || fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).acceptance.suites }}
+        suite: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).acceptance.suites }}
     name: Acceptance (${{ matrix.suite.name }})
     steps:
-      - name: Check for broken suites
-        id: check_skip
-        # TODO(#22448): Remove once all suites are fixed.
-        run: |
-          broken_suites=("exploration-editor/manage-exploration-misconceptions" "exploration-editor/modify-translations-through-modal" "exploration-editor/publish-the-exploration-with-an-interaction" "practice-question-submitter/submit-practice-questions-with-different-interactions-and-difficulties")
-          for suite in "${broken_suites[@]}"; do
-            if [[ "${{ matrix.suite.name }}" == "$suite" ]]; then
-              echo "Suite '${{ matrix.suite.name }}' is marked to be skipped."
-              echo "SKIP_SUITE=true" >> $GITHUB_OUTPUT
-              break
-            fi
-          done
-
-      # Checkout repository, merge develop, and generate build files.
       - name: Checkout repository so that local actions can be used
         uses: actions/checkout@v4
       - name: Merge develop and set up dependencies
@@ -155,8 +149,6 @@ jobs:
       # Desktop Test
       - name: Run Desktop Acceptance Test ${{ matrix.suite.name }}
         id: desktop-test
-        # TODO(#22448): Remove once all suites are fixed.
-        if: ${{ steps.check_skip.outputs.SKIP_SUITE != 'true' }}
         timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
@@ -166,11 +158,7 @@ jobs:
           modified-suite-name-for-uploads: ${{ steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME }}_desktop_original
 
       - name: Re-run Desktop Acceptance Test to check flakiness for ${{ matrix.suite.name }}
-        # We need to pass always() because if not, GitHub will implicitly use success(),
-        # which requires all previous jobs/steps to have succeeded. This is not what we want.
-        # Reference: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
-        # Quote: “A default status check of success() is applied unless you *include* one of these functions.”
-        if: ${{ always() && steps.desktop-test.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.desktop-test.outcome == 'failure' }}
         timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
@@ -181,10 +169,9 @@ jobs:
       # Mobile Test
       - name: Run Mobile Acceptance Test ${{ matrix.suite.name }}
         id: mobile-test
-        # We are using always() to prevent the job step from being skipped if desktop test fails.
-        # TODO(#22448): Remove steps.check_skip.outputs.SKIP_SUITE != 'true' check,
-        # once all suites are fixed. Please don't remove the always() check.
-        if: ${{ steps.check_skip.outputs.SKIP_SUITE != 'true' && always() }}
+        # Still collect mobile results after a desktop failure, but never
+        # start a second viewport after setup failure or cancellation.
+        if: ${{ !cancelled() && (steps.desktop-test.outcome == 'success' || steps.desktop-test.outcome == 'failure') }}
         timeout-minutes: 60
         # TODO(#23106): Currently, video recording failure interfares with
         # acceptance tests, making acceptance test suite fail even if sub-tests
@@ -198,11 +185,7 @@ jobs:
           modified-suite-name-for-uploads: ${{ steps.generate_suite_name_for_artifacts.outputs.MODIFIED_SUITE_NAME }}_mobile_original
 
       - name: Re-run Mobile Acceptance Test to check flakiness for ${{ matrix.suite.name }}
-        # We need to pass always() because if not, GitHub will implicitly use success(),
-        # which requires all previous jobs/steps to have succeeded. This is not what we want.
-        # Reference: https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions
-        # Quote: “A default status check of success() is applied unless you *include* one of these functions.”
-        if: ${{ always() && steps.mobile-test.outcome == 'failure' }}
+        if: ${{ !cancelled() && steps.mobile-test.outcome == 'failure' }}
         timeout-minutes: 60
         uses: ./.github/actions/run-a-specific-acceptance-test
         with:
@@ -243,12 +226,12 @@ jobs:
     needs: [check_test_suites_to_run, build, setup_merge_sha]
     runs-on: ubuntu-22.04
     if: ${{
-        fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).lighthouse.count > 0
+        fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.count > 0
       }}
     strategy:
       fail-fast: ${{ github.event_name == 'merge_group' }}
       matrix:
-        suite: ${{ fromJSON(needs.check_test_suites_to_run.outputs.TEST_SUITES_TO_RUN).lighthouse.suites }}
+        suite: ${{ fromJSON(needs.check_test_suites_to_run.outputs.plan).lighthouse.suites }}
     name: Lighthouse tests (shard ${{ matrix.suite.name }})
     steps:
       - name: Checkout repository so that local actions can be used
@@ -260,7 +243,6 @@ jobs:
       - name: Generate build files
         uses: ./.github/actions/generate-build-files
       - name: Install Chrome
-        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
         uses: ./.github/actions/install-chrome
       - name: Generate modified suite name for artifacts
         id: generate_suite_name_for_artifacts
@@ -269,7 +251,6 @@ jobs:
           SUITE_NAME=${{ matrix.suite.name }}
           echo "MODIFIED_SUITE_NAME=${SUITE_NAME//\//_}" >> $GITHUB_OUTPUT
       - name: Run Lighthouse checks (shard ${{ matrix.suite.name }})
-        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
         run: python -m scripts.run_lighthouse_tests --skip_build --record_screen --pages ${{ join(matrix.suite.pages_to_run, ',') }} --shard ${{ matrix.suite.name }}
         timeout-minutes: 45
       - name: Uploading puppeteer video as artifact
@@ -286,50 +267,41 @@ jobs:
           message: "A Lighthouse test failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
   check_workflow_statuses:
-    # This job is needed because we cannot make each acceptance/lighthouse
-    # task a "required" check via GitHub, since different tasks may execute
-    # depending on which files are modified in the PR.
-    name: Check that all necessary tests pass
+    # Give skipped cleanup jobs a different name because GitHub accepts a
+    # skipped required check. Evaluate failed and cancelled dependencies too.
+    # Matrix results alone cannot tell us which suites or test steps ran.
+    name: ${{ (github.event.action == 'closed' || github.event.action == 'destroyed') && 'Cancel full-stack tests' || 'Check that all necessary tests pass' }}
     needs:
+      - setup_merge_sha
+      - acceptance_coverage
       - check_test_suites_to_run
+      - build
       - acceptance_test
       - lighthouse_test
-      - setup_merge_sha
-    if: always()
+    if: ${{ always() && github.event.action != 'closed' && github.event.action != 'destroyed' }}
     runs-on: ubuntu-22.04
-    steps:
-      - name: Checkout repository so that local actions can be used
-        if: github.event_name != 'merge_group'
-        uses: actions/checkout@v4
-      - name: Merge develop and set up dependencies
-        if: github.event_name != 'merge_group'
-        uses: ./.github/actions/merge-develop-and-set-up-dependencies
-        with:
-          merge_sha: ${{ needs.setup_merge_sha.outputs.develop_sha }}
-      - name: Check workflow status
-        if: github.event_name != 'merge_group'
-        uses: ./.github/actions/check-workflow-status
-        id: check_workflow_status
-        with:
-          jobs: ${{ toJson(needs) }}
-      - name: Fail if workflow status is failure
-        if: ${{ 
-            github.event_name != 'merge_group'
-            && steps.check_workflow_status.outputs.WORKFLOW_STATUS == 'failure' 
-          }}
-        run: |
-          echo ""
-          echo "NOTE TO DEVELOPERS: This CI check is failing because another acceptance/lighthouse full-stack test workflow has failed. Please see that other workflow for the relevant logs to investigate. When all full-stack workflows pass, this CI check will automatically pass."
-          echo ""
-          echo "If all other full-stack workflows have passed and this is the only failure, please file an issue on our issue tracker and link to this log. Thanks!"
-          echo ""
-          exit 1
-        shell: bash
-      - name: Pass if we are in the merge group and therefore skipping previous jobs
-        if: github.event_name == 'merge_group'
-        run: echo "Pass even though tests were skipped because we are in the merge queue"
+    timeout-minutes: 5
     permissions:
-      pull-requests: write
+      actions: read
+      contents: read
+    steps:
+      - name: Reject cancelled runs
+        if: cancelled()
+        run: exit 1
+      - name: Check out the verifier
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: scripts/verify_full_stack_tests.py
+          sparse-checkout-cone-mode: false
+      - name: Verify selected suites and required dependencies
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEEDS: ${{ toJSON(needs) }}
+          # The jobs API identifies PR runs by the head SHA, while the
+          # plan records the workflow event SHA.
+          RUN_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: python3 -I scripts/verify_full_stack_tests.py
   trigger_build_and_deploy:
     name: Trigger build and deploy
     needs: [check_workflow_statuses]
