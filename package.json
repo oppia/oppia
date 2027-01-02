@@ -157,7 +157,7 @@
     "default-passive-events": "^2.0.0",
     "dequeue": "^1.0.5",
     "diff_match_patch": "^0.1.1",
-    "fabric": "^4.1.0",
+    "fabric": "4.6.0-browser",
     "firebase": "9.12.0",
     "gif-frames": "^1.0.1",
     "gifshot": "^0.4.5",
