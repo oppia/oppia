@@ -895,10 +895,58 @@ describe('Topic Editor Navbar', () => {
       componentInstance.publishTopic();
       tick(100);
 
+      expect(topicRightsBackendApiService.sendMailAsync).toHaveBeenCalledWith(
+        'topic_1',
+        'Topic name loading'
+      );
       expect(alertsService.addSuccessMessage).toHaveBeenCalledWith(
         'Mail Sent.',
         1000
       );
+    })
+  );
+
+  it('should show the backend error when the review request mail fails to send', fakeAsync(() => {
+    componentInstance.topicId = 'topic_1';
+    componentInstance.topic = topic;
+    spyOn(topicRightsBackendApiService, 'sendMailAsync').and.returnValue(
+      Promise.reject('Backend error')
+    );
+    spyOn(ngbModal, 'open').and.returnValue({
+      result: Promise.resolve(),
+    } as NgbModalRef);
+    spyOn(alertsService, 'addSuccessMessage');
+    spyOn(alertsService, 'addWarning');
+
+    componentInstance.publishTopic();
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith('Backend error');
+    expect(alertsService.addSuccessMessage).not.toHaveBeenCalled();
+  }));
+
+  it(
+    'should show a default warning when the review request mail fails to send' +
+      ' without a reason',
+    fakeAsync(() => {
+      componentInstance.topicId = 'topic_1';
+      componentInstance.topic = topic;
+      spyOn(topicRightsBackendApiService, 'sendMailAsync').and.returnValue(
+        Promise.reject()
+      );
+      spyOn(ngbModal, 'open').and.returnValue({
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      spyOn(alertsService, 'addSuccessMessage');
+      spyOn(alertsService, 'addWarning');
+
+      componentInstance.publishTopic();
+      tick();
+
+      expect(alertsService.addWarning).toHaveBeenCalledWith(
+        'There was an error when sending the mail.'
+      );
+      expect(alertsService.addSuccessMessage).not.toHaveBeenCalled();
     })
   );
 
