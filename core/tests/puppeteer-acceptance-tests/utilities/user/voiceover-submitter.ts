@@ -52,10 +52,10 @@ const TRANSLATION_TAB_SELECTORS = {
 };
 
 const ACCESSIBLE_TAB_SELECTORS = {
-  Content: '.e2e-test-accessibility-translation-content',
-  Feedback: '.e2e-test-accessibility-translation-feedback',
-  Hints: '.e2e-test-accessibility-translation-hint',
-  Solution: '.e2e-test-accessibility-translation-solution',
+  Content: '.e2e-test-translation-content-tab',
+  Feedback: '.e2e-test-translation-feedback-tab',
+  Hints: '.e2e-test-translation-hints-tab',
+  Solution: '.e2e-test-translation-solution-tab',
 };
 
 export class VoiceoverSubmitter extends BaseUser {
