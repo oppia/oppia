@@ -40,6 +40,8 @@ import {NumberAttemptsService} from './number-attempts.service';
 import {PlayerTranscriptService} from './player-transcript.service';
 import {ExplorationModeService} from './exploration-mode.service';
 import {EntityTranslationsService} from 'services/entity-translations.services';
+import {AlertsService} from 'services/alerts.service';
+import {LoaderService} from 'services/loader.service';
 
 @Injectable({
   providedIn: 'root',
@@ -58,7 +60,9 @@ export class ExplorationInitializationService {
     private numberAttemptsService: NumberAttemptsService,
     private playerTranscriptService: PlayerTranscriptService,
     private explorationModeService: ExplorationModeService,
-    private entityTranslationsService: EntityTranslationsService
+    private entityTranslationsService: EntityTranslationsService,
+    private alertsService: AlertsService,
+    private loaderService: LoaderService
   ) {}
 
   private initExplorationPreviewPlayer(
@@ -73,35 +77,41 @@ export class ExplorationInitializationService {
       this.explorationFeaturesBackendApiService.fetchExplorationFeaturesAsync(
         explorationId
       ),
-    ]).then(combinedData => {
-      let explorationData = combinedData[0];
-      let featuresData: ExplorationFeatures = combinedData[1];
+    ]).then(
+      combinedData => {
+        let explorationData = combinedData[0];
+        let featuresData: ExplorationFeatures = combinedData[1];
 
-      this.explorationFeaturesService.init(
-        {
-          param_changes: explorationData.param_changes,
-          states: explorationData.states,
-        },
-        featuresData
-      );
-      const explorationLanguageCode = explorationData.language_code;
-      const displayableLanguageCodes =
-        this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
-          explorationData.displayable_language_codes || [],
-          explorationLanguageCode
+        this.explorationFeaturesService.init(
+          {
+            param_changes: explorationData.param_changes,
+            states: explorationData.states,
+          },
+          featuresData
         );
+        const explorationLanguageCode = explorationData.language_code;
+        const displayableLanguageCodes =
+          this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
+            explorationData.displayable_language_codes || [],
+            explorationLanguageCode
+          );
 
-      this.explorationEngineService.init(
-        explorationData,
-        0,
-        null,
-        explorationData.auto_tts_enabled,
-        explorationData.preferred_language_codes || [],
-        displayableLanguageCodes,
-        callback
-      );
-      this.numberAttemptsService.reset();
-    });
+        this.explorationEngineService.init(
+          explorationData,
+          0,
+          null,
+          explorationData.auto_tts_enabled,
+          explorationData.preferred_language_codes || [],
+          displayableLanguageCodes,
+          callback
+        );
+        this.numberAttemptsService.reset();
+      },
+      () => {
+        this.loaderService.hideLoadingScreen();
+        this.alertsService.addWarning('Failed to load the exploration.');
+      }
+    );
   }
 
   private initExplorationPlayer(
@@ -122,25 +132,31 @@ export class ExplorationInitializationService {
       this.explorationFeaturesBackendApiService.fetchExplorationFeaturesAsync(
         explorationId
       ),
-    ]).then(combinedData => {
-      let explorationData: FetchExplorationBackendResponse = combinedData[0];
-      let featuresData = combinedData[1];
-      this.explorationFeaturesService.init(
-        {
-          ...explorationData.exploration,
-        },
-        featuresData
-      );
-      if (
-        this.urlService.getUrlParams().hasOwnProperty('story_url_fragment') &&
-        this.urlService.getUrlParams().hasOwnProperty('node_id')
-      ) {
-        this.explorationModeService.setStoryChapterMode();
-      } else {
-        this.explorationModeService.setExplorationMode();
+    ]).then(
+      combinedData => {
+        let explorationData: FetchExplorationBackendResponse = combinedData[0];
+        let featuresData = combinedData[1];
+        this.explorationFeaturesService.init(
+          {
+            ...explorationData.exploration,
+          },
+          featuresData
+        );
+        if (
+          this.urlService.getUrlParams().hasOwnProperty('story_url_fragment') &&
+          this.urlService.getUrlParams().hasOwnProperty('node_id')
+        ) {
+          this.explorationModeService.setStoryChapterMode();
+        } else {
+          this.explorationModeService.setExplorationMode();
+        }
+        this.initializeExplorationServices(explorationData, callback);
+      },
+      () => {
+        this.loaderService.hideLoadingScreen();
+        this.alertsService.addWarning('Failed to load the exploration.');
       }
-      this.initializeExplorationServices(explorationData, callback);
-    });
+    );
   }
 
   initializePlayer(

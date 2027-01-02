@@ -41,6 +41,7 @@ import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {WindowDimensionsService} from '../../../services/contextual/window-dimensions.service';
 import {FeedbackModalComponent} from '../../../base-components/feedback-modal.component';
 import {FeedbackModalType} from '../../../domain/feedback/feedback.model';
+import {AlertsService} from 'services/alerts.service';
 /**
  * @fileoverview Unit tests for exploration player page component.
  */
@@ -200,6 +201,42 @@ describe('Exploration Player Page', () => {
       keyboardShortcutService.bindExplorationPlayerShortcuts
     ).toHaveBeenCalled();
     expect(componentInstance.explorationIsUnpublished).toBe(true);
+  }));
+
+  it('should show a warning if the exploration cannot be loaded', fakeAsync(() => {
+    const alertsService = TestBed.inject(AlertsService);
+    spyOn(pageContextService, 'getExplorationId').and.returnValue('exp_id');
+    spyOn(
+      readOnlyExplorationBackendApiService,
+      'fetchExplorationAsync'
+    ).and.returnValue(
+      Promise.reject(
+        'Http failure response for /explorehandler/init/exp_id: ' +
+          '500 Internal Server Error'
+      )
+    );
+    spyOn(
+      explorationPermissionsBackendApiService,
+      'getPermissionsAsync'
+    ).and.returnValue(
+      Promise.resolve({canPublish: false} as ExplorationPermissions)
+    );
+    spyOn(entityVoiceoversService, 'fetchEntityVoiceovers');
+    spyOn(componentInstance, 'setPageTitle');
+    spyOn(alertsService, 'addWarning');
+
+    componentInstance.ngOnInit();
+    tick();
+
+    expect(alertsService.addWarning).toHaveBeenCalledWith(
+      'Failed to load the exploration.'
+    );
+    expect(componentInstance.setPageTitle).not.toHaveBeenCalled();
+    expect(
+      entityVoiceoversService.fetchEntityVoiceovers
+    ).not.toHaveBeenCalled();
+    expect(componentInstance.voiceoversAreLoaded).toBe(false);
+    expect(componentInstance.isLoadingExploration).toBe(false);
   }));
 
   it(
