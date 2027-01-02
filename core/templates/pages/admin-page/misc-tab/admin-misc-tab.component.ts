@@ -246,22 +246,6 @@ export class AdminMiscTabComponent implements OnInit {
     );
   }
 
-  deleteStudyGuideModels(): void {
-    this.setStatusMessage.emit(
-      'Starting the deletion of all Study Guide Models...'
-    );
-    this.adminBackendApiService.deleteStudyGuideModelsAsync().then(
-      () => {
-        this.setStatusMessage.emit(
-          'Successfully deleted all study guide models.'
-        );
-      },
-      errorResponse => {
-        this.setStatusMessage.emit('Server error: ' + errorResponse);
-      }
-    );
-  }
-
   verifyStudyGuideModels(): void {
     this.setStatusMessage.emit(
       'Starting the verification of all Study Guide Models...'

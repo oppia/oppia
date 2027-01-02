@@ -465,11 +465,28 @@ class EditableStudyGuideDataHandler(
 
         Args:
             topic_id: str. The ID of the topic.
-            subtopic_id: str. The ID of the subtopic.
+            subtopic_id: int. The ID of the subtopic.
         """
+        try:
+            subtopic_id = int(subtopic_id)
+        except (TypeError, ValueError) as error:
+            raise self.NotFoundException('Invalid subtopic ID.') from error
+
+        topic = topic_fetchers.get_topic_by_id(topic_id, strict=False)
+        if topic is None or not any(
+            subtopic.id == subtopic_id for subtopic in topic.subtopics
+        ):
+            raise self.NotFoundException(
+                'The subtopic does not exist in this topic.'
+            )
         study_guide = study_guide_services.get_study_guide_by_id(
             topic_id, subtopic_id, strict=False
         )
+        if study_guide is None:
+            # The first edit will save this guide alongside the topic.
+            study_guide = study_guide_services.get_legacy_study_guide(
+                topic, subtopic_id
+            )
 
         if study_guide is None:
             raise self.NotFoundException(

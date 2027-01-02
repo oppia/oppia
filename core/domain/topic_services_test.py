@@ -35,6 +35,7 @@ from core.domain import (
     rights_manager,
     skill_domain,
     skill_services,
+    state_domain,
     story_domain,
     story_fetchers,
     story_services,
@@ -2444,6 +2445,105 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
             self.TOPIC_ID, 2, strict=False
         )
         self.assertIsNotNone(subtopic_page)
+
+    def test_edit_legacy_subtopic_creates_study_guide(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.user_id_admin, self.TOPIC_ID, 1, force_deletion=True
+        )
+        page = subtopic_page_services.get_subtopic_page_by_id(self.TOPIC_ID, 1)
+        legacy_html = '<p>Existing lesson</p>'
+        page.update_page_contents_html(
+            state_domain.SubtitledHtml('content', legacy_html)
+        )
+        subtopic_page_services.save_subtopic_page(
+            self.user_id_admin,
+            page,
+            'Update legacy page',
+            [
+                subtopic_page_domain.SubtopicPageChange(
+                    {
+                        'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                        'subtopic_id': 1,
+                        'property_name': 'page_contents_html',
+                        'old_value': '',
+                        'new_value': legacy_html,
+                    }
+                )
+            ],
+        )
+        legacy_guide = study_guide_services.get_legacy_study_guide(
+            topic_fetchers.get_topic_by_id(self.TOPIC_ID), 1
+        )
+        assert legacy_guide is not None
+        old_sections = [section.to_dict() for section in legacy_guide.sections]
+        new_sections = [
+            {
+                'heading': {
+                    'content_id': 'section_heading_0',
+                    'unicode_str': 'Updated heading',
+                },
+                'content': {
+                    'content_id': 'section_content_1',
+                    'html': legacy_html,
+                },
+            }
+        ]
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                study_guide_domain.StudyGuideChange(
+                    {
+                        'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                        'property_name': 'sections',
+                        'subtopic_id': 1,
+                        'old_value': old_sections,
+                        'new_value': new_sections,
+                    }
+                )
+            ],
+            'Edit legacy subtopic',
+        )
+        saved_guide = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(
+            [section.to_dict() for section in saved_guide.sections],
+            new_sections,
+        )
+        self.assertEqual(saved_guide.version, 1)
+
+    def test_edit_without_guide_or_legacy_page_is_rejected(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.user_id_admin, self.TOPIC_ID, 1, force_deletion=True
+        )
+        subtopic_page_services.delete_subtopic_page(
+            self.user_id_admin, self.TOPIC_ID, 1
+        )
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertIsNone(study_guide_services.get_legacy_study_guide(topic, 1))
+        self.assertIsNone(
+            study_guide_services.get_legacy_study_guide(topic, 999)
+        )
+        with self.assertRaisesRegex(
+            ValueError, 'No study guide or legacy page'
+        ):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id_admin,
+                self.TOPIC_ID,
+                [
+                    study_guide_domain.StudyGuideChange(
+                        {
+                            'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                            'property_name': 'sections',
+                            'subtopic_id': 1,
+                            'old_value': [],
+                            'new_value': [],
+                        }
+                    )
+                ],
+                'Edit missing guide',
+            )
 
     def test_update_topic_and_study_guide(self) -> None:
         changelist: List[

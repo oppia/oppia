@@ -27,6 +27,7 @@ from core.domain import (
     story_fetchers,
     story_services,
     study_guide_domain,
+    study_guide_services,
     subtopic_page_services,
     topic_domain,
     topic_fetchers,
@@ -669,6 +670,60 @@ class TopicEditorStoryHandlerTests(BaseTopicEditorControllerTests):
 
 
 class SubtopicPageEditorTests(BaseTopicEditorControllerTests):
+    def test_study_guide_editor_loads_legacy_content_without_saving(
+        self,
+    ) -> None:
+        study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id, 1, force_deletion=True
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        response = self.get_json(
+            '%s/%s/%s'
+            % (feconf.STUDY_GUIDE_EDITOR_DATA_URL_PREFIX, self.topic_id, 1)
+        )
+        self.assertEqual(
+            response['study_guide_dict']['sections'][0]['heading'][
+                'unicode_str'
+            ],
+            'Title',
+        )
+        self.assertEqual(response['study_guide_dict']['version'], 0)
+        self.assertIsNone(
+            study_guide_services.get_study_guide_by_id(
+                self.topic_id, 1, strict=False
+            )
+        )
+        self.logout()
+
+    def test_study_guide_editor_rejects_removed_subtopic(self) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        for subtopic_id in ('invalid', '999'):
+            self.get_json(
+                '%s/%s/%s'
+                % (
+                    feconf.STUDY_GUIDE_EDITOR_DATA_URL_PREFIX,
+                    self.topic_id,
+                    subtopic_id,
+                ),
+                expected_status_int=404,
+            )
+        self.logout()
+
+    def test_study_guide_editor_rejects_missing_content(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id, 1, force_deletion=True
+        )
+        subtopic_page_services.delete_subtopic_page(
+            self.admin_id, self.topic_id, 1
+        )
+        self.login(self.CURRICULUM_ADMIN_EMAIL)
+        self.get_json(
+            '%s/%s/%s'
+            % (feconf.STUDY_GUIDE_EDITOR_DATA_URL_PREFIX, self.topic_id, 1),
+            expected_status_int=404,
+        )
+        self.logout()
+
     def test_get_rejects_invalid_or_missing_subtopic(self) -> None:
         self.login(self.CURRICULUM_ADMIN_EMAIL)
         for subtopic_id in ('invalid', '999'):

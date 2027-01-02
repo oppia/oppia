@@ -786,6 +786,8 @@ def apply_change_list(
     Raises:
         Exception. The incoming changelist had simultaneous creation and
             deletion of subtopics.
+        ValueError. A subtopic update has neither a study guide nor a legacy
+            page from which to create one.
 
     Returns:
         tuple(Topic, dict, dict, list(int), list(int),
@@ -886,9 +888,29 @@ def apply_change_list(
     modified_study_guides_list = study_guide_services.get_study_guides_with_ids(
         topic_id, existing_study_guide_ids_to_be_modified
     )
-    for study_guide in modified_study_guides_list:
-        # Ruling out the possibility of None for mypy type checking.
-        assert study_guide is not None
+    for subtopic_id, study_guide in zip(
+        existing_study_guide_ids_to_be_modified, modified_study_guides_list
+    ):
+        if study_guide is None:
+            study_guide = study_guide_services.get_legacy_study_guide(
+                topic, subtopic_id
+            )
+            if study_guide is None:
+                raise ValueError(
+                    'No study guide or legacy page exists for subtopic %s.'
+                    % subtopic_id
+                )
+            if study_guide.id not in modified_study_guides:
+                modified_study_guide_change_cmds[study_guide.id].insert(
+                    0,
+                    study_guide_domain.StudyGuideChange(
+                        {
+                            'cmd': 'create_new',
+                            'topic_id': topic_id,
+                            'subtopic_id': subtopic_id,
+                        }
+                    ),
+                )
         modified_study_guides[study_guide.id] = study_guide
 
     def _handle_add_subtopic_cmd(change: change_domain.BaseChange) -> None:
