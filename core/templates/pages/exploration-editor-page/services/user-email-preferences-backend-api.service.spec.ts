@@ -16,13 +16,15 @@
  * @fileoverview Unit tests for the UserEmailPreferencesBackendApiService.
  */
 
-import {UserEmailPreferencesBackendApiService} from './user-email-preferences-backend-api.service';
+import {
+  UserEmailPreferencesBackendApiService,
+  EmailPreferencesData,
+} from './user-email-preferences-backend-api.service';
 import {
   HttpClientTestingModule,
   HttpTestingController,
 } from '@angular/common/http/testing';
 import {fakeAsync, TestBed, flushMicrotasks} from '@angular/core/testing';
-import {EmailPreferencesData} from './user-email-preferences.service';
 import {ExplorationDataService} from './exploration-data.service';
 
 describe('User Email Preferences Backend Api Service', () => {

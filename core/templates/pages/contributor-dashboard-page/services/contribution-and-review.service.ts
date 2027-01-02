@@ -21,6 +21,7 @@ import {AppConstants} from 'app.constants';
 import {
   ContributionAndReviewBackendApiService,
   ContributorCertificateResponse,
+  OpportunityDict,
 } from './contribution-and-review-backend-api.service';
 import {SuggestionBackendDict} from 'domain/suggestion/suggestion.model';
 import {StateBackendDict} from 'domain/state/state.model';
@@ -32,11 +33,6 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
 import {States} from 'domain/exploration/states.model';
 import {Exploration} from 'domain/exploration/exploration.model';
 import {ContributorDashboardConstants} from 'pages/contributor-dashboard-page/contributor-dashboard-page.constants';
-
-export interface OpportunityDict {
-  skill_id: string;
-  skill_description: string;
-}
 
 // Encapsulates the state necessary to fetch a particular suggestion from the
 // backend.

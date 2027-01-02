@@ -20,7 +20,7 @@
 import {Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
-import {ContributorStatsSummaryBackendDict} from './contribution-and-review-stats.service';
+import {ContributorStatsSummaryBackendDict} from 'domain/contributor_dashboard/contributor-stats.model';
 
 @Injectable({
   providedIn: 'root',
