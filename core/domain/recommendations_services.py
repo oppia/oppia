@@ -21,6 +21,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 
 from core import feconf, utils
 from core.domain import exp_domain, recommendations_domain, rights_domain
@@ -257,29 +258,36 @@ def validate_topic_similarities(csv_data: str) -> None:
                 % (len(topic_similarities_values[index]), topics_length)
             )
 
-    for row_ind in range(topics_length):
-        for col_ind in range(topics_length):
-            similarity_value = topic_similarities_values[row_ind][col_ind]
+    parsed_similarities: List[List[float]] = []
+    for row in topic_similarities_values:
+        parsed_row: List[float] = []
+        for similarity_value in row:
             try:
-                float(similarity_value)
+                similarity = float(similarity_value)
             except ValueError as e:
                 raise ValueError(
                     'Expected similarity to be a float, received %s'
-                    % (similarity_value)
+                    % similarity_value
                 ) from e
 
-            similarity = float(similarity_value)
+            if not math.isfinite(similarity):
+                raise ValueError(
+                    'Expected similarity to be a finite float, received %s'
+                    % similarity_value
+                )
             if similarity < 0.0 or similarity > 1.0:
                 raise ValueError(
                     'Expected similarity to be between 0.0 and '
                     '1.0, received %s' % similarity
                 )
+            parsed_row.append(similarity)
+        parsed_similarities.append(parsed_row)
 
     for row_ind in range(topics_length):
         for col_ind in range(topics_length):
             if (
-                topic_similarities_values[row_ind][col_ind]
-                != topic_similarities_values[col_ind][row_ind]
+                parsed_similarities[row_ind][col_ind]
+                != parsed_similarities[col_ind][row_ind]
             ):
                 raise Exception('Expected topic similarities to be symmetric.')
 

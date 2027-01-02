@@ -113,6 +113,24 @@ class TopicSimilarityUnitTests(test_utils.GenericTestBase):
             recommendations_services.DEFAULT_TOPIC_SIMILARITIES_STRING
         )
 
+    def test_rejects_non_finite_topic_similarities(self) -> None:
+        invalid_matrices = [
+            'Architecture,Art\n1.0,nan\nnan,1.0',
+            'Architecture,Art\n1.0,inf\ninf,1.0',
+            'Architecture,Art\n1.0,-inf\n-inf,1.0',
+        ]
+
+        for matrix in invalid_matrices:
+            with self.assertRaisesRegex(
+                ValueError, 'Expected similarity to be a finite float'
+            ):
+                recommendations_services.validate_topic_similarities(matrix)
+
+    def test_validate_topic_similarities_compares_numeric_values(self) -> None:
+        recommendations_services.validate_topic_similarities(
+            'Architecture,Art\n1.0,0.5\n0.50,1.0'
+        )
+
     def test_update_topic_similarities(self) -> None:
         recommendations_services.update_topic_similarities(
             'Art,Biology,Chemistry\n1.0,0.2,0.1\n0.2,1.0,0.8\n0.1,0.8,1.0'
