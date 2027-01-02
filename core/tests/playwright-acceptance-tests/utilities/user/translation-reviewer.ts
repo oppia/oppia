@@ -16,7 +16,7 @@
  * @fileoverview Utility class for translation reviewers.
  */
 
-import {expect, Page} from '@playwright/test';
+import {expect, Locator, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
 import {
   getTranslationOpportunityCard,
@@ -36,6 +36,19 @@ const translatedContentSelector = '.e2e-test-translated-content';
 const reviewModalSelector = '.e2e-test-translation-review-modal';
 const updateTranslationButtonSelector = '.e2e-test-update-translation-button';
 
+// How long to wait when checking whether the review modal is still open after
+// a suggestion has been resolved. The modal closes without a request of its
+// own, so this only has to cover a render.
+const reviewModalProbeTimeoutMsecs = 2000;
+
+// How long to wait for an opportunity's action button to finish loading. The
+// button stays hidden while the opportunity data is fetched.
+const opportunityButtonTimeoutMsecs = 10000;
+
+// Default timeout for the in-page waitForFunction polls used while reviewing
+// suggestions, so a stuck modal fails instead of hanging indefinitely.
+const reviewWaitTimeoutMsecs = 30000;
+
 export class TranslationReviewer extends BaseUser {
   /** Verifies that the pin icon is visible in the review dashboard. */
   async expectPinIconToBeVisible(): Promise<void> {
@@ -53,60 +66,20 @@ export class TranslationReviewer extends BaseUser {
     chapterName: string,
     storyName: string
   ): Promise<void> {
-    const initBackToLessonButtonVisible = await this.isElementVisible(
-      backToLessonButtonSelector
-    );
-
     const opportunityItem = await getTranslationOpportunityCard(
       this.page,
       chapterName,
       storyName
     );
-    // Click on translate button in the opportunity item.
-    const translateButton = opportunityItem.locator(
-      opportunityTranslateButtonSelector
-    );
-    await translateButton.waitFor({state: 'visible'});
-    await translateButton.click();
+    await this.clickOnOpportunityActionButton(opportunityItem);
 
-    // Verify that the translation editor is opened.
-    await this.page.waitForFunction(
-      ({
-        backToLessonSelector,
-        modalHeader,
-        translateTextHeader,
-        wasBackToLessonVisible,
-      }: {
-        backToLessonSelector: string;
-        modalHeader: string;
-        translateTextHeader: string;
-        wasBackToLessonVisible: boolean;
-      }) => {
-        const isVisible = (selector: string): boolean => {
-          const element = document.querySelector(selector);
-          if (!element) {
-            return false;
-          }
-          const style = window.getComputedStyle(element);
-          return (
-            style.display !== 'none' &&
-            style.visibility !== 'hidden' &&
-            element.getBoundingClientRect().width > 0 &&
-            element.getBoundingClientRect().height > 0
-          );
-        };
-        return (
-          isVisible(backToLessonSelector) !== wasBackToLessonVisible ||
-          isVisible(modalHeader) ||
-          isVisible(translateTextHeader)
-        );
-      },
-      {
-        backToLessonSelector: backToLessonButtonSelector,
-        modalHeader: modalHeaderSelector,
-        translateTextHeader: translateTextModalHeaderContainerSelector,
-        wasBackToLessonVisible: initBackToLessonButtonVisible,
-      }
+    // Verify that the reviewable translations list or a modal is opened.
+    // Clicking the button expands the opportunity into a list of pending
+    // translations (marked by the back-to-lessons button) when the user is
+    // reviewing, while other opportunities open the translate editor or the
+    // review modal directly.
+    await this.expectElementToBeVisible(
+      `${backToLessonButtonSelector}, ${translateTextModalHeaderContainerSelector}, ${modalHeaderSelector}, ${reviewModalSelector}`
     );
   }
 
@@ -125,17 +98,7 @@ export class TranslationReviewer extends BaseUser {
       content,
       subheading
     );
-
-    if (this.isViewportAtMobileWidth()) {
-      await opportunityItem.click();
-    } else {
-      // Click on translate button in the opportunity item.
-      const translateButton = opportunityItem.locator(
-        opportunityTranslateButtonSelector
-      );
-      await translateButton.waitFor({state: 'visible'});
-      await translateButton.click();
-    }
+    await this.clickOnOpportunityActionButton(opportunityItem);
 
     await this.expectTextContentToContain(
       modalHeaderSelector,
@@ -144,7 +107,8 @@ export class TranslationReviewer extends BaseUser {
   }
 
   /**
-   * Submits a translation review.
+   * Reviews the suggestion the modal is showing, then waits for the modal to
+   * either move on to the next suggestion or close.
    *
    * @param reviewType - The type of the review to submit.
    * @param reviewMessage - The message to add to the review (optional).
@@ -163,28 +127,40 @@ export class TranslationReviewer extends BaseUser {
     }
 
     await this.expectElementToBeVisible(reviewContentContainerSelector);
-    const initialReviewContent = await this.page
+    const contentBeforeReview = await this.page
       .locator(reviewContentContainerSelector)
       .textContent();
 
-    await this.clickOnElementWithSelector(buttonSelector);
+    await this.pressReviewButton(buttonSelector);
 
-    // Verify that the next translation is loaded after submitting the review.
+    const modalIsStillOpen = await this.isElementVisible(
+      reviewModalSelector,
+      true,
+      reviewModalProbeTimeoutMsecs
+    );
+    if (!modalIsStillOpen) {
+      return;
+    }
+
+    // The modal stays on the suggestion just reviewed until the next one has
+    // loaded, and its review buttons stay disabled for that whole time, so
+    // whatever follows waits for the content to change first.
     await this.page.waitForFunction(
       ({
         selector,
-        initialContent,
+        previousContent,
       }: {
         selector: string;
-        initialContent: string;
+        previousContent: string;
       }) => {
         const element = document.querySelector(selector);
-        return element?.textContent !== initialContent;
+        return element === null || element.textContent !== previousContent;
       },
       {
         selector: reviewContentContainerSelector,
-        initialContent: initialReviewContent ?? '',
-      }
+        previousContent: contentBeforeReview ?? '',
+      },
+      {timeout: reviewWaitTimeoutMsecs}
     );
   }
 
@@ -221,6 +197,54 @@ export class TranslationReviewer extends BaseUser {
     await expect(
       this.page.locator(updateTranslationButtonSelector)
     ).toBeHidden();
+  }
+
+  /**
+   * Clicks the action button of an opportunity card. On mobile layouts where
+   * the whole row is a button there is no inner button element, so the row
+   * itself is clicked instead. The button stays hidden while the opportunity
+   * data loads, so this waits for it to become visible before dispatching the
+   * click on the element itself, which prevents the sticky header from
+   * intercepting it.
+   * @param opportunityItem - The opportunity card locator.
+   */
+  private async clickOnOpportunityActionButton(
+    opportunityItem: Locator
+  ): Promise<void> {
+    const innerButton = opportunityItem.locator(
+      opportunityTranslateButtonSelector
+    );
+    const clickable =
+      (await innerButton.count()) > 0 ? innerButton : opportunityItem;
+    await clickable.scrollIntoViewIfNeeded();
+    await clickable.waitFor({
+      state: 'visible',
+      timeout: opportunityButtonTimeoutMsecs,
+    });
+    await clickable.dispatchEvent('click');
+  }
+
+  /**
+   * Presses an accept or reject button in the review modal. The button is
+   * disabled while the previous review is still resolving, so this waits for
+   * it to come back, and dispatches the click on the element so that neither
+   * a toast nor the navigation bar can intercept it.
+   * @param buttonSelector - The review button to press.
+   */
+  private async pressReviewButton(buttonSelector: string): Promise<void> {
+    await this.page.waitForFunction(
+      (selector: string) => {
+        const button = document.querySelector(
+          selector
+        ) as HTMLButtonElement | null;
+        return button !== null && !button.disabled;
+      },
+      buttonSelector,
+      {timeout: reviewWaitTimeoutMsecs}
+    );
+
+    const button = this.page.locator(buttonSelector);
+    await button.dispatchEvent('click');
   }
 }
 

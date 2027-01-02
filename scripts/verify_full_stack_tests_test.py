@@ -1,0 +1,327 @@
+# Copyright 2026 The Oppia Authors. All Rights Reserved.
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#      http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS-IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
+"""Tests for full-stack selection and verification with offline job data."""
+
+from __future__ import annotations
+
+import json
+import os
+import pathlib
+import tempfile
+import unittest
+from unittest import mock
+
+from scripts import verify_full_stack_tests as verifier
+
+import yaml
+
+
+class VerifyFullStackTests(unittest.TestCase):
+    def setUp(self) -> None:
+        super().setUp()
+        directory = pathlib.Path(
+            self.enterContext(tempfile.TemporaryDirectory())
+        )
+        self.output = directory / 'output'
+        self.summary = directory / 'summary'
+        self.enterContext(
+            mock.patch.dict(
+                os.environ,
+                {
+                    'GITHUB_SHA': 'merge',
+                    'RUN_HEAD_SHA': 'head',
+                    'GITHUB_REPOSITORY': 'oppia/oppia',
+                    'GITHUB_RUN_ID': '42',
+                    'GITHUB_RUN_ATTEMPT': '2',
+                    'GITHUB_EVENT_NAME': 'pull_request',
+                    'GITHUB_HEAD_REF': 'feature',
+                    'GITHUB_OUTPUT': str(self.output),
+                    'GITHUB_STEP_SUMMARY': str(self.summary),
+                },
+            )
+        )
+        self.api = self.enterContext(mock.patch('subprocess.check_output'))
+        self.acceptance = {'count': 1, 'suites': [{'name': 'editor'}]}
+        self.lighthouse = {'count': 1, 'suites': [{'name': '1'}]}
+        self.empty = {'count': 0, 'suites': []}
+        self.plan = {
+            'acceptance': self.acceptance,
+            'lighthouse': self.lighthouse,
+            'sha': 'merge',
+            'attempt': 1,
+        }
+        self.desktop = {
+            'name': 'Run Desktop Acceptance Test editor',
+            'conclusion': 'success',
+        }
+        self.mobile = {
+            'name': 'Run Mobile Acceptance Test editor',
+            'conclusion': 'success',
+        }
+        self.editor = {
+            'name': 'Acceptance (editor)',
+            'conclusion': 'success',
+            'head_sha': 'head',
+            'run_attempt': 1,
+            'steps': [self.desktop, self.mobile],
+        }
+        self.shard = dict(
+            self.editor,
+            name='Lighthouse tests (shard 1)',
+            steps=[
+                {
+                    'name': 'Run Lighthouse checks (shard 1)',
+                    'conclusion': 'success',
+                }
+            ],
+        )
+        self._needs(self.plan)
+
+    # Here we use object because tests also supply malformed plans.
+    def _needs(self, plan: object, **results: str) -> None:
+        """Simulate dependency results and the selector output."""
+        jobs = (
+            'setup_merge_sha',
+            'acceptance_coverage',
+            'check_test_suites_to_run',
+            'build',
+            'acceptance_test',
+            'lighthouse_test',
+        )
+        # Here we use object because outputs and results have different types.
+        needs: dict[str, dict[str, object]] = {
+            job: {'result': results.get(job, 'success')} for job in jobs
+        }
+        needs['check_test_suites_to_run']['outputs'] = {
+            'plan': json.dumps(plan)
+        }
+        os.environ['NEEDS'] = json.dumps(needs)
+
+    # Here we use object because the mock accepts arbitrary GitHub job data.
+    def _respond(self, *jobs: object) -> None:
+        """Provide one job per API page."""
+        self.api.return_value = json.dumps(
+            [{'total_count': len(jobs), 'jobs': [job]} for job in jobs]
+        ).encode('utf-8')
+
+    def test_queue_selects_playwright_and_records_exclusions(self) -> None:
+        os.environ['GITHUB_EVENT_NAME'] = 'merge_group'
+        del os.environ['GITHUB_HEAD_REF']
+        suite = {'name': 'story', 'framework': 'playwright'}
+        broken = 'exploration-editor/modify-translations-through-modal'
+        os.environ['TEST_SUITES_TO_RUN'] = json.dumps(
+            {
+                'acceptance': {
+                    'count': 3,
+                    'suites': [suite, {'name': broken}, {'name': 'legacy'}],
+                },
+                'acceptance_playwright': {'count': 1, 'suites': [suite]},
+                'lighthouse': self.lighthouse,
+            }
+        )
+        verifier.select()
+        self.assertEqual(
+            json.loads(
+                self.output.read_text(encoding='utf-8').removeprefix('plan=')
+            ),
+            dict(
+                self.plan, attempt=2, acceptance={'count': 1, 'suites': [suite]}
+            ),
+        )
+        summary = self.summary.read_text(encoding='utf-8')
+        self.assertIn(broken, summary)
+        self.assertIn('https://github.com/oppia/oppia/issues/22448', summary)
+        self.assertIn('legacy', summary)
+        self.assertIn('https://github.com/oppia/oppia/issues/24715', summary)
+
+    def test_queue_rejects_inconsistent_playwright_subset(self) -> None:
+        os.environ['GITHUB_EVENT_NAME'] = 'merge_group'
+        os.environ['TEST_SUITES_TO_RUN'] = json.dumps(
+            dict(self.plan, acceptance_playwright=self.acceptance)
+        )
+        with self.assertRaisesRegex(ValueError, 'Inconsistent Playwright'):
+            verifier.select()
+
+    def test_release_pr_excludes_lighthouse_only(self) -> None:
+        os.environ['GITHUB_HEAD_REF'] = 'update-changelog-for-release-1'
+        os.environ['TEST_SUITES_TO_RUN'] = json.dumps(self.plan)
+        verifier.select()
+        self.assertEqual(
+            json.loads(
+                self.output.read_text(encoding='utf-8').removeprefix('plan=')
+            ),
+            dict(self.plan, attempt=2, lighthouse=self.empty),
+        )
+        self.assertIn(
+            'Lighthouse shard 1', self.summary.read_text(encoding='utf-8')
+        )
+
+    def test_verified_empty_selection_needs_no_api_call(self) -> None:
+        os.environ['TEST_SUITES_TO_RUN'] = json.dumps(
+            {
+                'acceptance': self.empty,
+                'lighthouse': self.empty,
+            }
+        )
+        verifier.select()
+        self._needs(
+            json.loads(
+                self.output.read_text(encoding='utf-8').removeprefix('plan=')
+            ),
+            build='skipped',
+            acceptance_test='skipped',
+            lighthouse_test='skipped',
+        )
+        verifier.verify()
+        self.api.assert_not_called()
+
+    def test_rejects_malformed_or_stale_plan(self) -> None:
+        for plan in (
+            dict(self.plan, sha='other'),
+            dict(self.plan, attempt=3),
+            dict(self.plan, acceptance={'count': '0', 'suites': []}),
+            dict(self.plan, acceptance={'count': 0, 'suites': None}),
+            dict(self.plan, acceptance={'count': False, 'suites': []}),
+            dict(self.plan, acceptance={'count': 0, 'suites': [{'name': 'a'}]}),
+            dict(
+                self.plan,
+                acceptance={'count': 2, 'suites': [{'name': 'a'}] * 2},
+            ),
+            dict(self.plan, lighthouse={'count': 1, 'suites': [{'name': ''}]}),
+        ):
+            with self.subTest(plan=plan), self.assertRaises(ValueError):
+                self._needs(plan)
+                verifier.verify()
+        self._needs({})
+        with self.assertRaises(KeyError):
+            verifier.verify()
+
+    def test_missing_selection_is_not_an_empty_selection(self) -> None:
+        needs = json.loads(os.environ['NEEDS'])
+        needs['check_test_suites_to_run']['outputs'] = {}
+        os.environ['NEEDS'] = json.dumps(needs)
+        with self.assertRaisesRegex(ValueError, 'Missing full-stack'):
+            verifier.verify()
+
+    def test_rejects_unsuccessful_dependencies(self) -> None:
+        for job, result in (
+            ('setup_merge_sha', 'failure'),
+            ('acceptance_coverage', 'failure'),
+            ('check_test_suites_to_run', 'cancelled'),
+            ('build', 'failure'),
+            ('acceptance_test', 'skipped'),
+            ('lighthouse_test', 'unknown'),
+        ):
+            with self.subTest(job=job), self.assertRaisesRegex(ValueError, job):
+                self._needs(self.plan, **{job: result})
+                verifier.verify()
+
+    def test_partial_retry_keeps_successful_siblings_across_pages(self) -> None:
+        failed = dict(self.editor, conclusion='failure')
+        passed = dict(self.editor, run_attempt=2)
+        for jobs in ((failed, passed), (passed, failed)):
+            self._respond(*jobs, self.shard)
+            verifier.verify()
+        self.api.assert_called_with(
+            [
+                'gh',
+                'api',
+                '--paginate',
+                '--slurp',
+                'repos/oppia/oppia/actions/runs/42/jobs'
+                '?filter=all&per_page=100',
+            ]
+        )
+
+    def test_rejects_missing_or_unsuccessful_results(self) -> None:
+        for jobs in (
+            (self.shard,),
+            (
+                self.shard,
+                self.editor,
+                dict(self.editor, run_attempt=2, conclusion='cancelled'),
+            ),
+            (self.shard, dict(self.editor, steps=[self.desktop])),
+            (
+                self.shard,
+                dict(
+                    self.editor,
+                    steps=[
+                        self.desktop,
+                        dict(self.mobile, conclusion='skipped'),
+                    ],
+                ),
+            ),
+            (self.editor, dict(self.shard, steps=[])),
+            (self.shard, self.editor, self.editor),
+            (self.shard, dict(self.editor, head_sha='other')),
+            (self.shard, dict(self.editor, run_attempt=3)),
+        ):
+            with self.subTest(jobs=jobs), self.assertRaises(ValueError):
+                self._respond(*jobs)
+                verifier.verify()
+
+    def test_new_selection_invalidates_earlier_success(self) -> None:
+        self._needs(dict(self.plan, attempt=2))
+        self._respond(self.shard, self.editor)
+        with self.assertRaisesRegex(ValueError, 'Missing'):
+            verifier.verify()
+
+    def test_incomplete_pagination_fails_closed(self) -> None:
+        self.api.return_value = b'[{"total_count": 1, "jobs": []}]'
+        with self.assertRaisesRegex(ValueError, 'Incomplete job list'):
+            verifier.verify()
+
+    def test_required_check_runs_after_failures_but_not_cleanup(self) -> None:
+        workflow = pathlib.Path('.github/workflows/full_stack_tests.yml')
+        jobs = yaml.safe_load(workflow.read_text(encoding='utf-8'))['jobs']
+        summary = jobs['check_workflow_statuses']
+        self.assertIn('Check that all necessary tests pass', summary['name'])
+        self.assertIn('always()', summary['if'])
+        self.assertEqual(
+            set(summary['needs']), set(json.loads(os.environ['NEEDS']))
+        )
+        for action in ('closed', 'destroyed'):
+            self.assertIn(f"action != '{action}'", summary['if'])
+            self.assertIn(f"action == '{action}'", summary['name'])
+        for step in jobs['acceptance_test']['steps']:
+            if step['name'].startswith(('Re-run', 'Run Mobile')):
+                self.assertIn('!cancelled()', step['if'])
+
+    def test_workflow_job_and_step_names_match_verifier(self) -> None:
+        workflow = pathlib.Path('.github/workflows/full_stack_tests.yml')
+        jobs = yaml.safe_load(workflow.read_text(encoding='utf-8'))['jobs']
+        results = []
+        for job_id, suite in (
+            ('acceptance_test', 'editor'),
+            ('lighthouse_test', '1'),
+        ):
+            job = jobs[job_id]
+            placeholder = '${{ matrix.suite.name }}'
+            results.append(
+                dict(
+                    self.editor,
+                    name=job['name'].replace(placeholder, suite),
+                    steps=[
+                        {
+                            'name': step['name'].replace(placeholder, suite),
+                            'conclusion': 'success',
+                        }
+                        for step in job['steps']
+                    ],
+                )
+            )
+        self._respond(*results)
+        verifier.verify()

@@ -14,27 +14,47 @@
 
 /**
  * @fileoverview Utility file for tasks shared by all contributor admin users.
+ * These users include translation coordinators, and question coordinators.
  */
 
 import {expect, Page} from '@playwright/test';
 import {BaseUser} from '../common/playwright-utils';
+import testConstants from '../common/test-constants';
+
+const ContributorDashboardAdminUrl =
+  testConstants.URLs.ContributorDashboardAdmin;
 
 const activeTabInContributorAdminPageSelector = '.dashboard-tabs-active';
 const addContributorButtonSelector = '.e2e-test-add-contributor-button';
 const commonModalTitleSelector = '.e2e-test-modal-header';
 const commonModalContainerSelector = '.e2e-test-modal-container';
 const addRightsButtonSelector = '.e2e-test-add-rights-button';
+const contributorCountSelector = '.e2e-test-contributor-count';
 const lastDatePickerInputSelector = '.e2e-test-last-date-picker-input';
 const mobileLastDatePickerInputSelector =
   '.e2e-test-mobile-last-date-picker-input';
 const statsListItemSelector = '.e2e-test-stats-list-item';
 const statsTableSelector = '.e2e-test-stats-table';
 const tabSelectionDropdownMobileSelector = '.e2e-test-tab-selection-dropdown';
+const newContributorAdminDashboardPageSelector =
+  '.e2e-test-new-contributor-admin-dashboard-page';
+const oldContributorAdminDashboardPageSelector =
+  '.oppia-contributor-dashboard-admin-page-tabs-container';
 
 export class ContributorAdmin extends BaseUser {
   /**
+   * Function for navigating to the contributor dashboard admin page.
+   */
+  async navigateToContributorAdminPage(): Promise<void> {
+    await this.goto(ContributorDashboardAdminUrl);
+    await this.expectElementToBeVisible(
+      `${newContributorAdminDashboardPageSelector}, ${oldContributorAdminDashboardPageSelector}`
+    );
+  }
+
+  /**
    * Switches to the tab in the contributor dashboard admin page.
-   * @param {string} tabName - The name of the tab to switch to.
+   * @param {'Translation Submitters' | 'Translation Reviewers' | 'Question Submitters' | 'Question Reviewers' | 'Translation Coordinators' | 'Question Coordinators'} tabName - The name of the tab to switch to.
    */
   async switchToTabInContributorAdminPage(
     tabName:
@@ -46,6 +66,7 @@ export class ContributorAdmin extends BaseUser {
       | 'Question Coordinators'
   ): Promise<void> {
     if (this.isViewportAtMobileWidth()) {
+      // Remove last 's' from the tab name.
       const modifiedName = tabName.replace(/s$/, '');
       await this.expectElementToBeVisible(tabSelectionDropdownMobileSelector);
       await this.clickOnElementWithSelector(tabSelectionDropdownMobileSelector);
@@ -84,11 +105,23 @@ export class ContributorAdmin extends BaseUser {
    */
   async addUsernameInUsernameInputModal(username: string): Promise<void> {
     await this.expectElementToBeVisible(commonModalContainerSelector);
+
     const usernameInputSelector = `${commonModalContainerSelector} input`;
     await this.typeInInputField(usernameInputSelector, username);
 
     await this.clickOnElementWithSelector(addRightsButtonSelector);
     await this.expectElementToBeVisible(addRightsButtonSelector, false);
+  }
+
+  /**
+   * Checks if the number of contributors is as expected.
+   * @param {number} number - The expected number of contributors.
+   */
+  async expectNumberOfContributorsToBe(number: number): Promise<void> {
+    await this.expectTextContentToBe(
+      contributorCountSelector,
+      number.toString()
+    );
   }
 
   /**
