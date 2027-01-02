@@ -833,7 +833,8 @@ describe('Change List Service when changes are mergable', () => {
       true
     );
     expect(drafts.savedChangeLists.length).toBe(1);
-    expect(saveLocalSpy).toHaveBeenCalledOnceWith([]);
+    expect(saveLocalSpy).toHaveBeenCalledTimes(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith([]);
 
     (internetConnectivityService.isOnline as jasmine.Spy).and.returnValue(true);
     internetConnectivityService.onInternetStateChange.emit(true);
