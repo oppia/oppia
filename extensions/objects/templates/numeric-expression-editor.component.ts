@@ -20,6 +20,7 @@
 // may be additional customization options for the editor that should be passed
 // in via initArgs.
 import {Component, EventEmitter, Input, OnInit, Output} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
 import {ObjectFormValidityChangeEvent} from 'app-events/app-events';
 import {EventBusGroup, EventBusService} from 'app-events/event-bus.service';
 import {AppConstants} from 'app.constants';
@@ -53,7 +54,8 @@ export class NumericExpressionEditorComponent implements OnInit {
     private eventBusService: EventBusService,
     private guppyConfigurationService: GuppyConfigurationService,
     private guppyInitializationService: GuppyInitializationService,
-    private mathInteractionsService: MathInteractionsService
+    private mathInteractionsService: MathInteractionsService,
+    private translateService: TranslateService
   ) {
     this.eventBusGroup = new EventBusGroup(this.eventBusService);
   }
@@ -67,9 +69,12 @@ export class NumericExpressionEditorComponent implements OnInit {
     }
     this.currentValue = this.value;
     this.guppyConfigurationService.init();
+    let translatedPlaceholder = this.translateService.instant(
+      AppConstants.MATH_INTERACTION_PLACEHOLDERS.NumericExpressionInput
+    );
     this.guppyInitializationService.init(
       'guppy-div-creator',
-      AppConstants.MATH_INTERACTION_PLACEHOLDERS.NumericExpressionInput,
+      translatedPlaceholder,
       this.value
     );
 

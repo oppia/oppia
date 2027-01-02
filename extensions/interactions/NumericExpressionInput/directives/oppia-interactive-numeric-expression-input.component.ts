@@ -21,6 +21,8 @@
  */
 
 import {Component, Input, OnInit} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
+import {AppConstants} from 'app.constants';
 import {InteractionAnswer} from 'interactions/answer-defs';
 import {NumericExpressionInputCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -57,7 +59,8 @@ export class InteractiveNumericExpressionInput implements OnInit {
     private guppyConfigurationService: GuppyConfigurationService,
     private guppyInitializationService: GuppyInitializationService,
     private interactionAttributesExtractorService: InteractionAttributesExtractorService,
-    private numericExpressionInputRulesService: NumericExpressionInputRulesService
+    private numericExpressionInputRulesService: NumericExpressionInputRulesService,
+    private translateService: TranslateService
   ) {}
 
   private _getAttributes() {
@@ -133,6 +136,17 @@ export class InteractiveNumericExpressionInput implements OnInit {
         this._getAttributes()
       ) as NumericExpressionInputCustomizationArgs;
 
+    // The screen reader label must be plain text, so it is taken before the
+    // LaTeX escaping below, which is only needed for KaTeX to render the
+    // placeholder. Creators can leave the placeholder empty, in which case a
+    // translated generic instruction is used so the field still has a name.
+    const ariaLabel =
+      placeholder.value.unicode.trim().length > 0
+        ? placeholder.value.unicode
+        : this.translateService.instant(
+            AppConstants.MATH_INTERACTION_PLACEHOLDERS.NumericExpressionInput
+          );
+
     // This represents a list of special characters in LaTeX. These
     // characters have a special meaning in LaTeX and thus need to be
     // escaped.
@@ -159,7 +173,8 @@ export class InteractiveNumericExpressionInput implements OnInit {
     this.guppyInitializationService.init(
       'guppy-div-learner',
       placeholder.value.unicode,
-      this.savedSolution !== undefined ? (this.savedSolution as string) : ''
+      this.savedSolution !== undefined ? (this.savedSolution as string) : '',
+      ariaLabel
     );
 
     this.guppyInitializationService.activate();

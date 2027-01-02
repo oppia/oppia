@@ -18,6 +18,7 @@
  */
 
 import {ComponentFixture, waitForAsync, TestBed} from '@angular/core/testing';
+import {TranslateService} from '@ngx-translate/core';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {
   GuppyInitializationService,
@@ -40,6 +41,9 @@ describe('NumericExpressionInputInteractive', () => {
   let guppyInitializationService: GuppyInitializationService;
   let deviceInfoService: DeviceInfoService;
   let mockCurrentInteractionService: CurrentInteractionService;
+  // The placeholder returned by the mocked customization args. Tests can
+  // change it before calling ngOnInit().
+  let mockPlaceholderUnicode = '2^2';
   let mockGuppyObject = {
     divId: '1',
     guppyInstance: {
@@ -93,10 +97,16 @@ describe('NumericExpressionInputInteractive', () => {
         },
         placeholder: {
           value: {
-            unicode: '2^2',
+            unicode: mockPlaceholderUnicode,
           },
         },
       };
+    }
+  }
+
+  class MockTranslateService {
+    instant(key: string): string {
+      return 'translated:' + key;
     }
   }
 
@@ -104,6 +114,10 @@ describe('NumericExpressionInputInteractive', () => {
     TestBed.configureTestingModule({
       declarations: [InteractiveNumericExpressionInput],
       providers: [
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
         {
           provide: CurrentInteractionService,
           useClass: MockCurrentInteractionService,
@@ -117,6 +131,7 @@ describe('NumericExpressionInputInteractive', () => {
   }));
 
   beforeEach(() => {
+    mockPlaceholderUnicode = '2^2';
     windowRef = TestBed.inject(WindowRef);
     windowRef.nativeWindow.Guppy = MockGuppy as unknown as Guppy;
     guppyInitializationService = TestBed.inject(GuppyInitializationService);
@@ -226,5 +241,34 @@ describe('NumericExpressionInputInteractive', () => {
       mockCurrentInteractionService.updateCurrentAnswer
     ).toHaveBeenCalledOnceWith(asciiDummyValue);
     expect(component.isCurrentAnswerValid).toHaveBeenCalledTimes(1);
+  });
+
+  it('should use the unescaped placeholder as the aria label', () => {
+    spyOn(guppyInitializationService, 'init');
+
+    component.ngOnInit();
+
+    // The mock placeholder '2^2' contains a LaTeX special character, so only
+    // the rendered placeholder is wrapped in \verb.
+    expect(guppyInitializationService.init).toHaveBeenCalledWith(
+      'guppy-div-learner',
+      '\\verb|2^2|',
+      '',
+      '2^2'
+    );
+  });
+
+  it('should use a translated aria label if the placeholder is empty', () => {
+    mockPlaceholderUnicode = ' ';
+    spyOn(guppyInitializationService, 'init');
+
+    component.ngOnInit();
+
+    expect(guppyInitializationService.init).toHaveBeenCalledWith(
+      'guppy-div-learner',
+      ' ',
+      '',
+      'translated:I18N_INTERACTIONS_NUMERIC_EXPR_INSTRUCTION'
+    );
   });
 });

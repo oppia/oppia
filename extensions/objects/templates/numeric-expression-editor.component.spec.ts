@@ -24,6 +24,13 @@ import {
 import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
 import {NumericExpressionEditorComponent} from './numeric-expression-editor.component';
 import {NO_ERRORS_SCHEMA} from '@angular/core';
+import {TranslateService} from '@ngx-translate/core';
+
+class MockTranslateService {
+  instant(key: string): string {
+    return 'translated:' + key;
+  }
+}
 
 describe('NumericExpressionEditor', () => {
   let fixture: ComponentFixture<NumericExpressionEditorComponent>;
@@ -60,6 +67,12 @@ describe('NumericExpressionEditor', () => {
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
       declarations: [NumericExpressionEditorComponent],
+      providers: [
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
+      ],
       schemas: [NO_ERRORS_SCHEMA],
     }).compileComponents;
   }));
@@ -81,6 +94,18 @@ describe('NumericExpressionEditor', () => {
     );
     component.ngOnInit();
     expect(guppyInitializationService.findActiveGuppyObject).toHaveBeenCalled();
+  });
+
+  it('should initialize guppy with a translated placeholder', () => {
+    spyOn(guppyInitializationService, 'init');
+
+    component.ngOnInit();
+
+    expect(guppyInitializationService.init).toHaveBeenCalledWith(
+      'guppy-div-creator',
+      'translated:I18N_INTERACTIONS_NUMERIC_EXPR_INSTRUCTION',
+      ''
+    );
   });
 
   it('should not show warnings if the editor is active', () => {
