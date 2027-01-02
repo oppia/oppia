@@ -3063,7 +3063,10 @@ class AdminRoleHandler(
         if role == feconf.ROLE_ID_TRANSLATION_COORDINATOR:
             user_services.deassign_user_from_all_languages(self.user, user_id)
 
-        user_services.remove_user_role(user_id, role)
+        try:
+            user_services.remove_user_role(user_id, role)
+        except ValueError as e:
+            raise self.InvalidInputException(str(e))
 
         self.render_json({})
 

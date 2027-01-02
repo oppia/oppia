@@ -16,27 +16,42 @@
  * @fileoverview Unit tests for Admin Page Root component.
  */
 
-import {CUSTOM_ELEMENTS_SCHEMA} from '@angular/core';
+import {CUSTOM_ELEMENTS_SCHEMA, EventEmitter} from '@angular/core';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {TranslateModule} from '@ngx-translate/core';
+import {ComponentFixture, TestBed, waitForAsync} from '@angular/core/testing';
+import {TranslateService} from '@ngx-translate/core';
 
 import {AppConstants} from 'app.constants';
 import {PageHeadService} from 'services/page-head.service';
 import {AdminPageRootComponent} from './admin-page-root.component';
 
+class MockTranslateService {
+  onLangChange: EventEmitter<string> = new EventEmitter();
+  instant(key: string): string {
+    return key;
+  }
+}
+
 describe('AdminPageRootComponent', () => {
   let fixture: ComponentFixture<AdminPageRootComponent>;
   let component: AdminPageRootComponent;
 
-  beforeEach(() => {
+  beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [TranslateModule.forRoot(), HttpClientTestingModule],
+      imports: [HttpClientTestingModule],
       declarations: [AdminPageRootComponent],
-      providers: [PageHeadService],
+      providers: [
+        PageHeadService,
+        {
+          provide: TranslateService,
+          useClass: MockTranslateService,
+        },
+      ],
       schemas: [CUSTOM_ELEMENTS_SCHEMA],
     }).compileComponents();
+  }));
 
+  beforeEach(() => {
     fixture = TestBed.createComponent(AdminPageRootComponent);
     component = fixture.componentInstance;
   });
@@ -48,5 +63,13 @@ describe('AdminPageRootComponent', () => {
     expect(component.meta).toEqual(
       AppConstants.PAGES_REGISTERED_WITH_FRONTEND.ADMIN.META
     );
+  });
+
+  it('should render the warnings and alerts component', () => {
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('oppia-warnings-and-alerts')
+    ).not.toBeNull();
   });
 });

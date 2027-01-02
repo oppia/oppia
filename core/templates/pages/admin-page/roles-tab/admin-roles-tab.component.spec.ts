@@ -320,6 +320,223 @@ describe('Admin roles tab component ', function () {
         expect(component.coordinatedLanguageIds).toEqual([]);
       })
     );
+
+    it('should emit status message and preserve roles when removal fails', fakeAsync(() => {
+      const errorMessage =
+        'The user does not have the specified role. Please refresh the page and try again.';
+      component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+      spyOn(component.setStatusMessage, 'emit');
+      (
+        adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+      ).and.returnValue(Promise.reject(errorMessage));
+
+      component.removeRole('MODERATOR');
+      expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+      tick();
+
+      expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+        errorMessage
+      );
+      expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+      expect(component.userRoles).toEqual(['MODERATOR', 'TOPIC_MANAGER']);
+    }));
+
+    it(
+      'should preserve loading indicator for another pending removal when' +
+        ' an earlier removal fails',
+      fakeAsync(() => {
+        const errorMessage =
+          'The user does not have the specified role. Please refresh the page and try again.';
+        let rejectFirst!: (reason: string) => void;
+        let resolveSecond!: () => void;
+        const firstPromise = new Promise<void>((_, reject) => {
+          rejectFirst = reject;
+        });
+        const secondPromise = new Promise<void>(resolve => {
+          resolveSecond = resolve;
+        });
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValues(firstPromise, secondPromise);
+        component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+
+        component.removeRole('MODERATOR');
+        component.removeRole('TOPIC_MANAGER');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'TOPIC_MANAGER'
+        );
+
+        rejectFirst(errorMessage);
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          errorMessage
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'TOPIC_MANAGER'
+        );
+        expect(component.userRoles).toEqual(['MODERATOR', 'TOPIC_MANAGER']);
+
+        resolveSecond();
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual(['MODERATOR']);
+      })
+    );
+
+    it(
+      'should emit fallback status message when removal fails without a' +
+        ' message and allow retry',
+      fakeAsync(() => {
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValues(Promise.reject(undefined), Promise.resolve());
+        component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+
+        component.removeRole('MODERATOR');
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          'Error communicating with server.'
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual(['MODERATOR', 'TOPIC_MANAGER']);
+
+        component.removeRole('MODERATOR');
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith('');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual(['TOPIC_MANAGER']);
+      })
+    );
+
+    it(
+      'should preserve loading indicator when an earlier removal of the' +
+        ' same role for another user fails',
+      fakeAsync(() => {
+        const errorMessage =
+          'The user does not have the specified role. Please refresh the page and try again.';
+        let rejectFirst!: (reason: string) => void;
+        let resolveSecond!: () => void;
+        const firstPromise = new Promise<void>((_, reject) => {
+          rejectFirst = reject;
+        });
+        const secondPromise = new Promise<void>(resolve => {
+          resolveSecond = resolve;
+        });
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValues(firstPromise, secondPromise);
+
+        component.username = 'userA';
+        component.userRoles = ['MODERATOR'];
+        component.removeRole('MODERATOR');
+
+        component.clearEditor();
+        component.username = 'userB';
+        component.userRoles = ['MODERATOR'];
+        component.removeRole('MODERATOR');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+
+        rejectFirst(errorMessage);
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          errorMessage
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe('MODERATOR');
+        expect(component.userRoles).toEqual(['MODERATOR']);
+
+        resolveSecond();
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+        expect(component.userRoles).toEqual([]);
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith('');
+      })
+    );
+
+    it('should not clear a newer removal error when an earlier removal succeeds', fakeAsync(() => {
+      const errorMessage =
+        'The user does not have the specified role. Please refresh the page and try again.';
+      let resolveFirst!: () => void;
+      let rejectSecond!: (reason: string) => void;
+      const firstPromise = new Promise<void>(resolve => {
+        resolveFirst = resolve;
+      });
+      const secondPromise = new Promise<void>((_, reject) => {
+        rejectSecond = reject;
+      });
+      const emitSpy = spyOn(component.setStatusMessage, 'emit');
+      (
+        adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+      ).and.returnValues(firstPromise, secondPromise);
+      component.userRoles = ['MODERATOR', 'TOPIC_MANAGER'];
+
+      component.removeRole('MODERATOR');
+      component.removeRole('TOPIC_MANAGER');
+
+      rejectSecond(errorMessage);
+      tick();
+
+      expect(emitSpy).toHaveBeenCalledWith(errorMessage);
+
+      resolveFirst();
+      tick();
+
+      expect(emitSpy).not.toHaveBeenCalledWith('');
+    }));
+
+    it(
+      'should preserve pending role addition indicator when an earlier' +
+        ' removal fails',
+      fakeAsync(() => {
+        const errorMessage =
+          'The user does not have the specified role. Please refresh the page and try again.';
+        let rejectRemoval!: (reason: string) => void;
+        let resolveAddition!: () => void;
+        const removalPromise = new Promise<void>((_, reject) => {
+          rejectRemoval = reject;
+        });
+        const additionPromise = new Promise<void>(resolve => {
+          resolveAddition = resolve;
+        });
+        spyOn(component.setStatusMessage, 'emit');
+        (
+          adminBackendApiService.removeUserRoleAsync as jasmine.Spy
+        ).and.returnValue(removalPromise);
+        spyOn(adminBackendApiService, 'addUserRoleAsync').and.returnValue(
+          additionPromise
+        );
+        component.userRoles = ['MODERATOR'];
+
+        component.removeRole('MODERATOR');
+        component.addNewRole('RELEASE_COORDINATOR');
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'RELEASE_COORDINATOR'
+        );
+
+        rejectRemoval(errorMessage);
+        tick();
+
+        expect(component.setStatusMessage.emit).toHaveBeenCalledWith(
+          errorMessage
+        );
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBe(
+          'RELEASE_COORDINATOR'
+        );
+
+        resolveAddition();
+        tick();
+
+        expect(component.roleCurrentlyBeingUpdatedInBackend).toBeNull();
+      })
+    );
   });
 
   describe('on calling addNewRole', function () {

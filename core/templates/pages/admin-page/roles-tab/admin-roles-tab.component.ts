@@ -58,6 +58,7 @@ export class AdminRolesTabComponent implements OnInit {
   // spinner next to the role which is currently being updated in the backend.
   // RoleCurrentlyBeingUpdatedInBackend is null when no role is being updated.
   roleCurrentlyBeingUpdatedInBackend: string | null = null;
+  private roleRemovalRequestId = 0;
   bannedStatusChangeInProgress = false;
   userIsBanned = false;
   roleIsCurrentlyBeingEdited = false;
@@ -101,20 +102,42 @@ export class AdminRolesTabComponent implements OnInit {
 
   removeRole(roleToRemove: string): void {
     this.roleCurrentlyBeingUpdatedInBackend = roleToRemove;
+    const requestId = ++this.roleRemovalRequestId;
 
     var roleIndex = this.userRoles.indexOf(roleToRemove);
     this.adminBackendApiService
       .removeUserRoleAsync(roleToRemove, this.username)
-      .then(() => {
-        if (roleToRemove === 'TOPIC_MANAGER') {
-          this.managedTopicIds = [];
+      .then(
+        () => {
+          if (roleToRemove === 'TOPIC_MANAGER') {
+            this.managedTopicIds = [];
+          }
+          if (roleToRemove === 'TRANSLATION_COORDINATOR') {
+            this.coordinatedLanguageIds = [];
+          }
+          this.userRoles.splice(roleIndex, 1);
+          if (
+            this.roleRemovalRequestId === requestId &&
+            this.roleCurrentlyBeingUpdatedInBackend === roleToRemove
+          ) {
+            this.roleCurrentlyBeingUpdatedInBackend = null;
+          }
+          if (this.roleRemovalRequestId === requestId) {
+            this.setStatusMessage.emit('');
+          }
+        },
+        errorResponse => {
+          if (
+            this.roleRemovalRequestId === requestId &&
+            this.roleCurrentlyBeingUpdatedInBackend === roleToRemove
+          ) {
+            this.roleCurrentlyBeingUpdatedInBackend = null;
+          }
+          this.setStatusMessage.emit(
+            errorResponse || 'Error communicating with server.'
+          );
         }
-        if (roleToRemove === 'TRANSLATION_COORDINATOR') {
-          this.coordinatedLanguageIds = [];
-        }
-        this.userRoles.splice(roleIndex, 1);
-        this.roleCurrentlyBeingUpdatedInBackend = null;
-      });
+      );
   }
 
   openTopicManagerRoleEditor(): void {
