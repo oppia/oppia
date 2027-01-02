@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -13,39 +13,37 @@
 // limitations under the License.
 
 /**
- * @fileoverview Acceptance test from CUJv3 Doc
- * https://docs.google.com/document/d/1D7kkFTzg3rxUe3QJ_iPlnxUzBFNElmRkmAWss00nFno/
+ * @fileoverview Acceptance Test for checking Terms of Service and
+ * Privacy Policy pages as an interested parent (logged-out-user)
  *
- * IP.TP. Parent checks the ToS and privacy pages
  */
 
+import {test} from '@playwright/test';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
 
-describe('Interested Parent', function () {
+test.describe.configure({mode: 'serial'});
+
+test.describe('Interested Parent', function () {
   let interestedParent: LoggedOutUser;
 
-  beforeAll(async function () {
-    interestedParent = await UserFactory.createLoggedOutUser();
+  test.beforeAll(async function ({browser}) {
+    interestedParent = await UserFactory.createLoggedOutUser(browser);
   });
 
-  it('should be able to check the terms of service', async function () {
+  test('should be able to check the terms of service ', async function () {
+    await interestedParent.navigateToSplashPageAsLoggedOutUser();
     await interestedParent.clickOnTermsOfServiceLinkInFooter();
-    await interestedParent.expectScreenshotToMatch(
-      'termsOfServicePage',
-      __dirname
-    );
+    await interestedParent.expectScreenshotToMatch('termsOfServicePage');
   });
 
-  it('should be able to check the privacy policy', async function () {
+  test('should be able to check the privacy policy', async function () {
+    await interestedParent.navigateToSplashPageAsLoggedOutUser();
     await interestedParent.clickOnPrivacyPolicyLinkInFooter();
-    await interestedParent.expectScreenshotToMatch(
-      'privacyPolicyPage',
-      __dirname
-    );
+    await interestedParent.expectScreenshotToMatch('privacyPolicyPage');
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
