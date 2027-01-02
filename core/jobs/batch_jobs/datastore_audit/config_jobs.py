@@ -39,9 +39,7 @@ if MYPY:  # pragma: no cover
     [models.Names.BASE_MODEL, models.Names.CONFIG, models.Names.USER]
 )
 
-ACTIVE_FEATURE_NAMES = (
-    feature_flag_list.FEATURE_FLAG_NAME_TO_DESCRIPTION_AND_FEATURE_STAGE
-)
+ACTIVE_FEATURE_NAMES = feature_flag_list.FEATURE_FLAG_NAME_TO_SPEC
 DEPRECATED_FEATURE_NAMES = {
     feature_name.value
     for feature_name in feature_flag_list.DEPRECATED_FEATURE_NAMES
@@ -134,7 +132,7 @@ class FeatureFlagConfigModelValidationJob(
         # as production-stage configs preserves domain validation without
         # rejecting them only because their registry entry was retired.
         feature_stage = (
-            feature_spec[1]
+            feature_spec.feature_stage
             if feature_spec is not None
             else feature_flag_domain.ServerMode.PROD
         )
