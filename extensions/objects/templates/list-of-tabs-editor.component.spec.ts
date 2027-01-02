@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for list of tabs editor.
  */
 
-// @ts-nocheck
-
 import {NO_ERRORS_SCHEMA} from '@angular/core';
 import {waitForAsync, ComponentFixture, TestBed} from '@angular/core/testing';
 import {ListOfTabsEditorComponent} from './list-of-tabs-editor.component';
@@ -44,7 +42,11 @@ describe('ListOfTabsEditorComponent', () => {
 
     component.ngOnInit();
 
-    expect(component.value).toEqual([]);
+    const value = component.value;
+    if (!Array.isArray(value)) {
+      throw new Error('Expected component value to be an array.');
+    }
+    expect(value.length).toBe(0);
     expect(component.valueChanged.emit).toHaveBeenCalledWith([]);
   });
 

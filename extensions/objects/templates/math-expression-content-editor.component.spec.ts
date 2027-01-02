@@ -16,8 +16,6 @@
  * @fileoverview Unit tests for math expression content editor.
  */
 
-// @ts-nocheck
-
 import {EventEmitter, NO_ERRORS_SCHEMA} from '@angular/core';
 import {
   waitForAsync,
@@ -190,17 +188,14 @@ describe('MathExpressionContentEditorComponent', () => {
       svgString,
       'image/svg+xml'
     ).documentElement;
+    const container = document.createElement('div');
+    container.appendChild(svgElement);
+    const svgElements = container.getElementsByTagName('svg');
+
     getElementsByTagNameSpy = spyOn(
       HTMLDivElement.prototype,
       'getElementsByTagName'
-    )
-      // This throws "Argument of type 'HTMLElement[]' is not assignable
-      // to parameter of type 'HTMLCollectionOf<Element>'.
-      // Type 'HTMLElement[]' is missing the following properties from type
-      // 'HTMLCollectionOf<Element>': item, namedItem."
-      // We need to suppress this error because we need to return a mock element
-      // for testing purposes.
-      .and.returnValue([svgElement]);
+    ).and.returnValue(svgElements);
     component.alwaysEditable = true;
   });
 
