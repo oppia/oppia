@@ -624,8 +624,7 @@ describe('StateContentEditorComponent', () => {
       // Reopen, autosave C then back to B, change checkpoint, then Cancel
       // (fallback branch where hasChanged() is false).
       component.openStateContentEditor();
-      component.updateContentHtml('Autosaved C3');
-      tick(500);
+      flushDraftRequest(queueDraftEdit('Autosaved C3'));
       component.updateContentHtml('Saved B');
       tick(500);
       explorationStatesService.saveCardIsCheckpoint(stateName, false);
