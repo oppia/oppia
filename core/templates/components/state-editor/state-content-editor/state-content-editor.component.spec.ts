@@ -620,6 +620,26 @@ describe('StateContentEditorComponent', () => {
       tick();
       expect(reviewPassed).toBeTrue();
       expect(openModal).not.toHaveBeenCalled();
+
+      // Reopen, autosave C then back to B, change checkpoint, then Cancel
+      // (fallback branch where hasChanged() is false).
+      component.openStateContentEditor();
+      component.updateContentHtml('Autosaved C3');
+      tick(500);
+      component.updateContentHtml('Saved B');
+      tick(500);
+      explorationStatesService.saveCardIsCheckpoint(stateName, false);
+      component.cancelEdit();
+      tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
+      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+
+      reviewPassed = false;
+      explorationStatesService
+        .reviewDraftContentTranslations()
+        .then(result => (reviewPassed = result));
+      tick();
+      expect(reviewPassed).toBeTrue();
+      expect(openModal).not.toHaveBeenCalled();
     }));
 
     it('should prompt on Save Content after autosaving the same text', fakeAsync(() => {

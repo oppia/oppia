@@ -257,18 +257,13 @@ export class StateContentEditorComponent
         state.content = editSession.originalContent;
         this.stateContentService.saveDisplayedValue();
         this.explorationStatesService.setState(editSession.stateName, state);
-        if (editSession.wasContentReviewed && restoredContentId !== null) {
-          this.explorationStatesService.markContentReviewedInSession(
-            restoredContentId
-          );
-        }
       } else if (this.stateContentService.hasChanged()) {
         this.saveDisplayedContent(false);
-        if (editSession.wasContentReviewed && restoredContentId !== null) {
-          this.explorationStatesService.markContentReviewedInSession(
-            restoredContentId
-          );
-        }
+      }
+      if (editSession.wasContentReviewed && restoredContentId !== null) {
+        this.explorationStatesService.markContentReviewedInSession(
+          restoredContentId
+        );
       }
     } else {
       this.stateContentService.restoreFromMemento();
