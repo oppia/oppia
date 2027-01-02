@@ -17,6 +17,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 import os
 
 from core import feconf, utils
@@ -321,6 +322,72 @@ class StoryDomainUnitTests(test_utils.GenericTestBase):
             story.to_dict(),
             story_domain.Story.deserialize(story.serialize()).to_dict(),
         )
+
+    def test_serialize_preserves_optional_timestamps(self) -> None:
+        created_on = datetime.datetime(
+            2024, 1, 2, 3, 4, 5, 123456, tzinfo=datetime.timezone.utc
+        )
+        last_updated = datetime.datetime(
+            2025, 6, 7, 8, 9, 10, 654321, tzinfo=datetime.timezone.utc
+        )
+        created_on_string = '01/02/2024, 03:04:05:123456'
+        last_updated_string = '06/07/2025, 08:09:10:654321'
+        cases: tuple[
+            tuple[
+                str,
+                datetime.datetime | None,
+                datetime.datetime | None,
+                dict[str, str],
+            ],
+            ...,
+        ] = (
+            ('neither', None, None, {}),
+            (
+                'created_on only',
+                created_on,
+                None,
+                {'created_on': created_on_string},
+            ),
+            (
+                'last_updated only',
+                None,
+                last_updated,
+                {'last_updated': last_updated_string},
+            ),
+            (
+                'both',
+                created_on,
+                last_updated,
+                {
+                    'created_on': created_on_string,
+                    'last_updated': last_updated_string,
+                },
+            ),
+        )
+        for case, created, updated, timestamps in cases:
+            with self.subTest(case=case):
+                story = story_domain.Story.create_default_story(
+                    self.STORY_ID,
+                    'Timestamp story',
+                    'A recognizable payload',
+                    'topic1234567',
+                    'timestamp-story',
+                )
+                story.version = 7
+                story.created_on = created
+                story.last_updated = updated
+                payload = story.to_dict()
+
+                serialized = story.serialize()
+                self.assertEqual(
+                    serialized, json.dumps({**payload, **timestamps})
+                )
+
+                restored = story_domain.Story.deserialize(serialized)
+                self.assertEqual(restored.to_dict(), payload)
+                self.assertEqual(restored.version, 7)
+                self.assertEqual(restored.created_on, created)
+                self.assertEqual(restored.last_updated, updated)
 
     def test_valid_story_id(self) -> None:
         # TODO(#13059): Here we use MyPy ignore because after we fully type the

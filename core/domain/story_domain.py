@@ -1744,8 +1744,8 @@ class StoryDictForAndroid(TypedDict):
     meta_tag_content: str
 
 
-class SerializableStoryDict(StoryDict):
-    """Dictionary representing the serializable Story object."""
+class StorySerializationTimestampsDict(TypedDict, total=False):
+    """Optional timestamp fields added to a serialized Story."""
 
     created_on: str
     last_updated: str
@@ -2108,14 +2108,7 @@ class Story:
             str. JSON-encoded str encoding all of the information composing
             the object.
         """
-        # Here we use MyPy ignore because to_dict() method returns a general
-        # dictionary representation of domain object (StoryDict) which does not
-        # contain properties like created_on and last_updated but MyPy expecting
-        # story_dict, a dictionary which contain all the properties of domain
-        # object. That's why we explicitly changing the type of story_dict,
-        # here which causes MyPy to throw an error. Thus, to silence the error,
-        # we added an ignore here.
-        story_dict: SerializableStoryDict = self.to_dict()  # type: ignore[assignment]
+        story_dict = self.to_dict()
         # The only reason we add the version parameter separately is that our
         # yaml encoding/decoding of this object does not handle the version
         # parameter.
@@ -2126,17 +2119,18 @@ class Story:
         # to_dict().
         story_dict['version'] = self.version
 
+        timestamps: StorySerializationTimestampsDict = {}
         if self.created_on:
-            story_dict['created_on'] = utils.convert_naive_datetime_to_string(
+            timestamps['created_on'] = utils.convert_naive_datetime_to_string(
                 self.created_on
             )
 
         if self.last_updated:
-            story_dict['last_updated'] = utils.convert_naive_datetime_to_string(
+            timestamps['last_updated'] = utils.convert_naive_datetime_to_string(
                 self.last_updated
             )
 
-        return json.dumps(story_dict)
+        return json.dumps({**story_dict, **timestamps})
 
     @classmethod
     def from_dict(
