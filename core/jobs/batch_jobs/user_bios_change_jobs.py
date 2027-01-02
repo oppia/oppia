@@ -18,7 +18,7 @@
 
 from __future__ import annotations
 
-from core.jobs import base_jobs
+from core.jobs import base_jobs, job_utils
 from core.jobs.io import ndb_io
 from core.jobs.types import job_run_result
 from core.platform import models
@@ -49,13 +49,10 @@ class ChangeUserNullBiosToEmptyStringJob(base_jobs.JobBase):
             | 'Filter users with invalid bios'
             >> beam.Filter(lambda user: not isinstance(user.user_bio, str))
         )
-        # Here we use MyPy ignore because "setattr" does not return a value.
         updated_users = (
             users_with_invalid_bios
             | 'Set invalid bios to empty string'
-            >> beam.Map(
-                lambda user: (setattr(user, 'user_bio', ''), user)[1]  # type: ignore[func-returns-value]
-            )
+            >> beam.Map(lambda user: job_utils.clone_model(user, user_bio=''))
         )
         if self.DATASTORE_UPDATES_ALLOWED:
             unused_saved_users = (
