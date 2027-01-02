@@ -27,8 +27,8 @@ import {
 } from 'domain/topic/subtopic-page-contents.model';
 import {SubtopicBackendDict, Subtopic} from 'domain/topic/subtopic.model';
 
-// Remove null from sections type and deprecate page_contents
-// once study guides become standard.
+// The nullable sections backend field and page_contents payload are retained
+// for legacy consumers, including Android.
 export interface SubtopicDataBackendDict {
   subtopic_title: string;
   sections: StudyGuideSectionBackendDict[] | null;
@@ -44,7 +44,7 @@ export class ReadOnlySubtopicPageData {
   parentTopicId: string;
   parentTopicName: string;
   subtopicTitle: string;
-  sections: StudyGuideSection[] | null;
+  sections: StudyGuideSection[];
   pageContents: SubtopicPageContents | null;
   currentSubtopicId: number;
   nextSubtopic: Subtopic | null;
@@ -57,7 +57,7 @@ export class ReadOnlySubtopicPageData {
     currentSubtopicId: number,
     nextSubtopic: Subtopic | null,
     prevSubtopic: Subtopic | null,
-    sections: StudyGuideSection[] | null,
+    sections: StudyGuideSection[],
     pageContents: SubtopicPageContents | null
   ) {
     this.parentTopicId = parentTopicId;
@@ -86,7 +86,7 @@ export class ReadOnlySubtopicPageData {
     return this.pageContents;
   }
 
-  getSections(): StudyGuideSection[] | null {
+  getSections(): StudyGuideSection[] {
     return this.sections;
   }
 

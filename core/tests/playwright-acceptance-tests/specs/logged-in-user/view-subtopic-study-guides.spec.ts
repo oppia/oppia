@@ -23,7 +23,6 @@ import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
 import {LoggedInUser} from '../../utilities/user/logged-in-user';
 import {LoggedOutUser} from '../../utilities/user/logged-out-user';
-import {ReleaseCoordinator} from '../../utilities/user/release-coordinator';
 
 const ROLES = testConstants.Roles;
 
@@ -41,19 +40,6 @@ test.describe('Logged-in User', function () {
       'curriculumAdmin@example.com',
       browser,
       [ROLES.CURRICULUM_ADMIN]
-    );
-
-    const releaseCoordinator: ReleaseCoordinator =
-      await UserFactory.createNewUser(
-        'releaseCoordinator',
-        'release_coordinator@example.com',
-        browser,
-        [ROLES.RELEASE_COORDINATOR]
-      );
-
-    // Enable the feature flags.
-    await releaseCoordinator.enableFeatureFlag(
-      'show_restructured_study_guides'
     );
 
     await curriculumAdmin.createAndPublishTopicWithSubtopicsAndStudyGuides(

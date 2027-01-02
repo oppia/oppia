@@ -306,7 +306,6 @@ export class CurriculumAdmin extends TopicManager {
    * The first subtopic has two sections (the first one with a worked
    * example) and a skill with 10 questions, and the practice tab is enabled
    * for it. The second subtopic ("Subtracting Numbers") has one section.
-   * This requires the "show_restructured_study_guides" feature flag.
    * @param {string} topicName - The name of the topic.
    * @param {string} subtopicName - The name of the first subtopic.
    * @param {string} skillName - The name of the skill for the first subtopic.
@@ -599,7 +598,7 @@ export class CurriculumAdmin extends TopicManager {
    * @param {string} skillName - The description of the skill.
    * @param {string} reviewMaterial - The review material text content.
    */
-  async createSkillFromSkillsDashboard(
+  async createSkillInTopicAndSkillsDashboardPage(
     skillName: string,
     reviewMaterial: string
   ): Promise<void> {

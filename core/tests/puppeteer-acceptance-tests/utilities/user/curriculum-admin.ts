@@ -106,7 +106,6 @@ const studyGuideSectionDeleteConfirmButton =
   '.e2e-test-confirm-delete-study-guide-section-button';
 const subtopicUrlFragmentField =
   '.e2e-test-create-new-subtopic .e2e-test-url-fragment-field';
-const subtopicDescriptionEditorToggle = 'div.e2e-test-show-schema-editor';
 const createSubtopicButton = '.e2e-test-confirm-subtopic-creation-button';
 const subtopicNameSelector = '.e2e-test-subtopic-name';
 const subtopicReassignHeader = 'div.subtopic-reassign-header';
@@ -985,7 +984,8 @@ export class CurriculumAdmin extends TopicManager {
     });
     await this.page.type(subtopicUrlFragmentField, urlFragment);
 
-    await this.clickOnElementWithSelector(subtopicDescriptionEditorToggle);
+    await this.page.type(subtopicStudyGuideHeadingField, title);
+    await this.clickOnElementWithSelector(subtopicStudyGuideContentField);
     await this.page.waitForSelector(richTextAreaField, {visible: true});
     await this.typeInInputField(
       richTextAreaField,

@@ -35,6 +35,7 @@ from core.domain import (
     rights_manager,
     skill_domain,
     skill_services,
+    state_domain,
     story_domain,
     story_fetchers,
     story_services,
@@ -2064,6 +2065,30 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(topic_summary.name, 'New Name')
         self.assertEqual(topic_summary.version, 4)
 
+    def test_multiple_legacy_content_changes_reuse_study_guide(self) -> None:
+        changes = [
+            subtopic_page_domain.SubtopicPageChange(
+                {
+                    'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                    'property_name': (
+                        subtopic_page_domain.SUBTOPIC_PAGE_PROPERTY_PAGE_CONTENTS_HTML
+                    ),
+                    'subtopic_id': 1,
+                    'old_value': old_value,
+                    'new_value': {'html': new_value, 'content_id': 'content'},
+                }
+            )
+            for old_value, new_value in (
+                ('', '<p>First</p>'),
+                ('<p>First</p>', '<p>Second</p>'),
+            )
+        ]
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin, self.TOPIC_ID, changes, 'Update content twice.'
+        )
+        guide = study_guide_services.get_study_guide_by_id(self.TOPIC_ID, 1)
+        self.assertEqual(guide.sections[0].content.html, '<p>Second</p>')
+
     def test_simultaneous_subtopic_and_subtopic_page_changes(self) -> None:
         # Change the subtopic title first and then the subtopic page contents.
         changelist = [
@@ -2110,7 +2135,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
             self.TOPIC_ID, 1
         )
         study_guide_section = study_guide.sections[0]
-        self.assertEqual(study_guide_section.heading.unicode_str, 'New Title')
+        self.assertEqual(study_guide_section.heading.unicode_str, 'Title')
         self.assertEqual(study_guide_section.content.html, '<p>New Value</p>')
 
         # Change the subtopic page contents first and then the subtopic title.
@@ -2159,9 +2184,7 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
             self.TOPIC_ID, 1
         )
         study_guide_section = study_guide.sections[0]
-        self.assertEqual(
-            study_guide_section.heading.unicode_str, 'Another New Title'
-        )
+        self.assertEqual(study_guide_section.heading.unicode_str, 'Title')
         self.assertEqual(
             study_guide_section.content.html, '<p>Another New Value</p>'
         )
@@ -2324,12 +2347,12 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(topic.subtopics[0].title, 'Title2')
         self.assertEqual(topic.subtopics[0].skill_ids, [self.skill_id_1])
 
-        # Test whether the subtopic page corresponding to the deleted subtopic
+        # Test whether the study guide corresponding to the deleted subtopic
         # was also deleted.
-        subtopic_page = subtopic_page_services.get_subtopic_page_by_id(
+        study_guide = study_guide_services.get_study_guide_by_id(
             self.TOPIC_ID, 1, strict=False
         )
-        self.assertIsNone(subtopic_page)
+        self.assertIsNone(study_guide)
         # Validate the newly created subtopic page.
         subtopic_page = subtopic_page_services.get_subtopic_page_by_id(
             self.TOPIC_ID, 2, strict=False
@@ -2423,9 +2446,105 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         )
         self.assertIsNotNone(subtopic_page)
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
+    def test_edit_legacy_subtopic_creates_study_guide(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.user_id_admin, self.TOPIC_ID, 1, force_deletion=True
+        )
+        page = subtopic_page_services.get_subtopic_page_by_id(self.TOPIC_ID, 1)
+        legacy_html = '<p>Existing lesson</p>'
+        page.update_page_contents_html(
+            state_domain.SubtitledHtml('content', legacy_html)
+        )
+        subtopic_page_services.save_subtopic_page(
+            self.user_id_admin,
+            page,
+            'Update legacy page',
+            [
+                subtopic_page_domain.SubtopicPageChange(
+                    {
+                        'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                        'subtopic_id': 1,
+                        'property_name': 'page_contents_html',
+                        'old_value': '',
+                        'new_value': legacy_html,
+                    }
+                )
+            ],
+        )
+        legacy_guide = study_guide_services.get_legacy_study_guide(
+            topic_fetchers.get_topic_by_id(self.TOPIC_ID), 1
+        )
+        assert legacy_guide is not None
+        old_sections = [section.to_dict() for section in legacy_guide.sections]
+        new_sections = [
+            {
+                'heading': {
+                    'content_id': 'section_heading_0',
+                    'unicode_str': 'Updated heading',
+                },
+                'content': {
+                    'content_id': 'section_content_1',
+                    'html': legacy_html,
+                },
+            }
+        ]
+        topic_services.update_topic_and_subtopic_pages(
+            self.user_id_admin,
+            self.TOPIC_ID,
+            [
+                study_guide_domain.StudyGuideChange(
+                    {
+                        'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                        'property_name': 'sections',
+                        'subtopic_id': 1,
+                        'old_value': old_sections,
+                        'new_value': new_sections,
+                    }
+                )
+            ],
+            'Edit legacy subtopic',
+        )
+        saved_guide = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1
+        )
+        self.assertEqual(
+            [section.to_dict() for section in saved_guide.sections],
+            new_sections,
+        )
+        self.assertEqual(saved_guide.version, 1)
+
+    def test_edit_without_guide_or_legacy_page_is_rejected(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.user_id_admin, self.TOPIC_ID, 1, force_deletion=True
+        )
+        subtopic_page_services.delete_subtopic_page(
+            self.user_id_admin, self.TOPIC_ID, 1
+        )
+        topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
+        self.assertIsNone(study_guide_services.get_legacy_study_guide(topic, 1))
+        self.assertIsNone(
+            study_guide_services.get_legacy_study_guide(topic, 999)
+        )
+        with self.assertRaisesRegex(
+            ValueError, 'No study guide or legacy page'
+        ):
+            topic_services.update_topic_and_subtopic_pages(
+                self.user_id_admin,
+                self.TOPIC_ID,
+                [
+                    study_guide_domain.StudyGuideChange(
+                        {
+                            'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                            'property_name': 'sections',
+                            'subtopic_id': 1,
+                            'old_value': [],
+                            'new_value': [],
+                        }
+                    )
+                ],
+                'Edit missing guide',
+            )
+
     def test_update_topic_and_study_guide(self) -> None:
         changelist: List[
             Union[topic_domain.TopicChange, study_guide_domain.StudyGuideChange]
@@ -3254,19 +3373,17 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
                 }
             )
         ]
-        subtopic_page = subtopic_page_services.get_subtopic_page_by_id(
+        study_guide = study_guide_services.get_study_guide_by_id(
             self.TOPIC_ID, 1, strict=True
         )
-        self.assertEqual(subtopic_page.id, self.TOPIC_ID + '-1')
+        self.assertEqual(study_guide.id, self.TOPIC_ID + '-1')
         topic_services.update_topic_and_subtopic_pages(
             self.user_id_admin, self.TOPIC_ID, changelist, 'Removed 1 subtopic.'
         )
-        subtopic_page_with_none = (
-            subtopic_page_services.get_subtopic_page_by_id(
-                self.TOPIC_ID, 1, strict=False
-            )
+        study_guide_with_none = study_guide_services.get_study_guide_by_id(
+            self.TOPIC_ID, 1, strict=False
         )
-        self.assertIsNone(subtopic_page_with_none)
+        self.assertIsNone(study_guide_with_none)
         topic = topic_fetchers.get_topic_by_id(self.TOPIC_ID)
         self.assertEqual(
             topic.uncategorized_skill_ids, [self.skill_id_1, self.skill_id_2]
@@ -5196,9 +5313,6 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
             page_before.page_contents.to_dict(),
         )
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
     def test_update_study_guide_sections_heading_leaves_guide_as_is(
         self,
     ) -> None:
@@ -5297,9 +5411,6 @@ class TopicServicesUnitTests(test_utils.GenericTestBase):
         self.assertEqual(topic_after.version, topic_before.version + 1)
         self.assertEqual(topic_after.name, topic_before.name)
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
     def test_update_subtopic_title_with_restructured_study_guides(
         self,
     ) -> None:

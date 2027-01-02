@@ -225,6 +225,28 @@ def get_study_guides_with_ids(
     return study_guides
 
 
+def get_legacy_study_guide(
+    topic: topic_domain.Topic, subtopic_id: int
+) -> Optional[study_guide_domain.StudyGuide]:
+    """Build an unsaved guide from a legacy page belonging to this topic."""
+    subtopic = next(
+        (item for item in topic.subtopics if item.id == subtopic_id), None
+    )
+    if subtopic is None:
+        return None
+    page = subtopic_page_services.get_subtopic_page_by_id(
+        topic.id, subtopic_id, strict=False
+    )
+    if page is None:
+        return None
+    return study_guide_domain.StudyGuide.create_study_guide(
+        subtopic_id,
+        topic.id,
+        subtopic.title,
+        page.page_contents.subtitled_html.html,
+    )
+
+
 @overload
 def get_study_guide_sections_by_id(
     topic_id: str, subtopic_id: int
@@ -456,6 +478,7 @@ def verify_study_guide_models(
     study_guide_snapshot_metadata_ids = []
     study_guide_snapshot_content_ids = []
     study_guide_commit_log_entry_ids = []
+    missing_study_guide_ids = []
 
     for subtopic in subtopics:
         if does_study_guide_model_exist(topic_id, subtopic.id):
@@ -470,6 +493,12 @@ def verify_study_guide_models(
 
                 commit_log_id = 'studyguide-%s-%d' % (study_guide_id, version)
                 study_guide_commit_log_entry_ids.append(commit_log_id)
+        else:
+            missing_study_guide_ids.append(
+                study_guide_domain.StudyGuide.get_study_guide_id(
+                    topic_id, subtopic.id
+                )
+            )
 
     snapshot_content_models = (
         subtopic_models.StudyGuideSnapshotContentModel.get_multi(
@@ -488,6 +517,10 @@ def verify_study_guide_models(
     )
 
     issues = []
+    if missing_study_guide_ids:
+        issues.append(
+            'Missing study guides: %s' % ', '.join(missing_study_guide_ids)
+        )
 
     # Check for missing snapshot content models.
     missing_snapshot_content_ids = [

@@ -22,7 +22,7 @@ import operator
 import random
 import string
 
-from core import feature_flag_list, feconf, utils
+from core import feconf, utils
 from core.constants import constants
 from core.controllers import acl_decorators, base
 from core.controllers import domain_objects_validator as validation_method
@@ -36,7 +36,6 @@ from core.domain import (
     exp_domain,
     exp_fetchers,
     exp_services,
-    feature_flag_services,
     fs_services,
     opportunity_services,
     platform_parameter_list,
@@ -1143,32 +1142,12 @@ class AdminHandler(
             topic_1.move_skill_id_to_subtopic(None, 1, skill_id_2)
             topic_1.move_skill_id_to_subtopic(None, 1, skill_id_3)
 
-            if feature_flag_services.is_feature_flag_enabled(
-                feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
-                self.user_id,
-            ):
-                study_guide = study_guide_domain.StudyGuide.create_study_guide(
-                    1,
-                    topic_id_1,
-                    'Dummy Study Guide',
-                    'Lorem Ipsum is simply dummy text.',
-                )
-            else:
-                subtopic_page = subtopic_page_domain.SubtopicPage.create_default_subtopic_page(
-                    1, topic_id_1
-                )
-                # Add dummy content so that the subtopic viewer page renders a
-                # revision card during lighthouse runs.
-                subtopic_page.update_page_contents_html(
-                    state_domain.SubtitledHtml.from_dict(
-                        {
-                            'content_id': (
-                                feconf.DEFAULT_SUBTOPIC_PAGE_CONTENT_ID
-                            ),
-                            'html': '<p>Dummy subtopic page content.</p>',
-                        }
-                    )
-                )
+            study_guide = study_guide_domain.StudyGuide.create_study_guide(
+                1,
+                topic_id_1,
+                'Dummy Study Guide',
+                'Lorem Ipsum is simply dummy text.',
+            )
             # These explorations were chosen since they pass the validations
             # for published stories.
             self._reload_exploration('6')
@@ -1280,41 +1259,21 @@ class AdminHandler(
             skill_services.save_new_skill(self.user_id, skill_3)
             story_services.save_new_story(self.user_id, story)
             topic_services.save_new_topic(self.user_id, topic_1)
-            if feature_flag_services.is_feature_flag_enabled(
-                feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
+            study_guide_services.save_study_guide(
                 self.user_id,
-            ):
-                study_guide_services.save_study_guide(
-                    self.user_id,
-                    study_guide,
-                    'Added study guide',
-                    [
-                        topic_domain.TopicChange(
-                            {
-                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
-                                'subtopic_id': 1,
-                                'title': 'Dummy Subtopic Title',
-                                'url_fragment': 'dummy-fragment',
-                            }
-                        )
-                    ],
-                )
-            else:
-                subtopic_page_services.save_subtopic_page(
-                    self.user_id,
-                    subtopic_page,
-                    'Added subtopic',
-                    [
-                        topic_domain.TopicChange(
-                            {
-                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
-                                'subtopic_id': 1,
-                                'title': 'Dummy Subtopic Title',
-                                'url_fragment': 'dummy-fragment',
-                            }
-                        )
-                    ],
-                )
+                study_guide,
+                'Added study guide',
+                [
+                    topic_domain.TopicChange(
+                        {
+                            'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                            'subtopic_id': 1,
+                            'title': 'Dummy Subtopic Title',
+                            'url_fragment': 'dummy-fragment',
+                        }
+                    )
+                ],
+            )
 
             # Generates translation opportunities for the Contributor Dashboard.
             exp_ids_in_story = story.story_contents.get_all_linked_exp_ids()
@@ -1567,6 +1526,14 @@ class AdminHandler(
                 subtopic_page = subtopic_page_domain.SubtopicPage.create_default_subtopic_page(
                     1, topic_id
                 )
+                # Study guides are required for the subtopic viewer, while
+                # the subtopic page is retained for legacy consumers.
+                study_guide = study_guide_domain.StudyGuide.create_study_guide(
+                    1,
+                    topic_id,
+                    'Dummy Study Guide',
+                    'Lorem Ipsum is simply dummy text.',
+                )
             else:
                 skill = skill_fetchers.get_skill_by_id(skill_id)
                 question_1 = question_services.get_question_by_id(question_id_1)
@@ -1760,6 +1727,21 @@ class AdminHandler(
                     self.user_id,
                     subtopic_page,
                     'Added subtopic',
+                    [
+                        topic_domain.TopicChange(
+                            {
+                                'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                                'subtopic_id': 1,
+                                'title': 'Dummy Subtopic Title',
+                                'url_fragment': 'dummy-subtopic-fragment',
+                            }
+                        )
+                    ],
+                )
+                study_guide_services.save_study_guide(
+                    self.user_id,
+                    study_guide,
+                    'Added study guide',
                     [
                         topic_domain.TopicChange(
                             {
@@ -3833,18 +3815,18 @@ class DeleteStudyGuideModelsHandler(
     @acl_decorators.can_access_admin_page
     def delete(self) -> None:
         """Deletes all study guide models."""
-
-        # Fetched topics are sorted only to make the backend tests pass.
-        topics = sorted(
-            topic_fetchers.get_all_topics(),
-            key=operator.attrgetter('created_on'),
-        )
-
-        for topic in topics:
-            study_guide_services.delete_study_guide_models(
-                topic.id, topic.subtopics
-            )
-
+        # Live guides may contain content and history that cannot be recovered
+        # from legacy pages. Never force-delete them through the bulk action.
+        for topic in topic_fetchers.get_all_topics():
+            if any(
+                study_guide_services.does_study_guide_model_exist(
+                    topic.id, subtopic.id
+                )
+                for subtopic in topic.subtopics
+            ):
+                raise self.InvalidInputException(
+                    'Cannot delete study guides referenced by topics.'
+                )
         self.render_json({})
 
 

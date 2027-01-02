@@ -781,6 +781,9 @@ export class TopicEditorStateService {
             }
           }
           this.undoRedoService.clearChanges();
+          // Saved guides must no longer be treated as newly created when
+          // subsequent subtopics are deleted and their IDs are renumbered.
+          this._newStudyGuideIds.length = 0;
           this._topicIsBeingSaved = false;
           if (successCallback) {
             successCallback();

@@ -764,9 +764,7 @@ def _apply_study_guide_change(
 
 
 def apply_change_list(
-    topic_id: str,
-    change_list: Sequence[change_domain.BaseChange],
-    committer_id: str,
+    topic_id: str, change_list: Sequence[change_domain.BaseChange]
 ) -> Tuple[
     topic_domain.Topic,
     Dict[str, subtopic_page_domain.SubtopicPage],
@@ -784,11 +782,12 @@ def apply_change_list(
         topic_id: str. ID of the given topic.
         change_list: list(TopicChange). A change list to be applied to the given
             topic.
-        committer_id: str. ID of the given committer.
 
     Raises:
         Exception. The incoming changelist had simultaneous creation and
             deletion of subtopics.
+        ValueError. A subtopic update has neither a study guide nor a legacy
+            page from which to create one.
 
     Returns:
         tuple(Topic, dict, dict, list(int), list(int),
@@ -886,19 +885,33 @@ def apply_change_list(
         # Ruling out the possibility of None for mypy type checking.
         assert subtopic_page is not None
         modified_subtopic_pages[subtopic_page.id] = subtopic_page
-    if feature_flag_services.is_feature_flag_enabled(
-        feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
-        committer_id,
+    modified_study_guides_list = study_guide_services.get_study_guides_with_ids(
+        topic_id, existing_study_guide_ids_to_be_modified
+    )
+    for subtopic_id, study_guide in zip(
+        existing_study_guide_ids_to_be_modified, modified_study_guides_list
     ):
-        modified_study_guides_list = (
-            study_guide_services.get_study_guides_with_ids(
-                topic_id, existing_study_guide_ids_to_be_modified
+        if study_guide is None:
+            study_guide = study_guide_services.get_legacy_study_guide(
+                topic, subtopic_id
             )
-        )
-        for study_guide in modified_study_guides_list:
-            # Ruling out the possibility of None for mypy type checking.
-            assert study_guide is not None
-            modified_study_guides[study_guide.id] = study_guide
+            if study_guide is None:
+                raise ValueError(
+                    'No study guide or legacy page exists for subtopic %s.'
+                    % subtopic_id
+                )
+            if study_guide.id not in modified_study_guides:
+                modified_study_guide_change_cmds[study_guide.id].insert(
+                    0,
+                    study_guide_domain.StudyGuideChange(
+                        {
+                            'cmd': 'create_new',
+                            'topic_id': topic_id,
+                            'subtopic_id': subtopic_id,
+                        }
+                    ),
+                )
+        modified_study_guides[study_guide.id] = study_guide
 
     def _handle_add_subtopic_cmd(change: change_domain.BaseChange) -> None:
         # Here we use cast because we are narrowing down the type from
@@ -1183,53 +1196,6 @@ def apply_change_list(
                 update_subtopic_property_cmd.subtopic_id,
                 update_subtopic_property_cmd.new_value,
             )
-            if not feature_flag_services.is_feature_flag_enabled(
-                feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
-                committer_id,
-            ):
-                # Here we use cast because we are narrowing down the
-                # type from TopicChange to a specific change command.
-                update_study_guide_sections_heading_cmd = cast(
-                    study_guide_domain.UpdateStudyGuidePropertySectionsHeadingCmd,  # pylint: disable=line-too-long
-                    change,
-                )
-                study_guide_id = (
-                    study_guide_domain.StudyGuide.get_study_guide_id(
-                        topic_id,
-                        update_study_guide_sections_heading_cmd.subtopic_id,
-                    )
-                )
-
-                # Only update study guide if it exists or can be
-                # fetched.
-                existing_study_guide_id = _ensure_study_guide_exists(
-                    update_study_guide_sections_heading_cmd.subtopic_id
-                )
-
-                if existing_study_guide_id is not None:
-                    modified_study_guide_change_cmds[study_guide_id].append(
-                        study_guide_domain.StudyGuideChange(
-                            {
-                                'cmd': 'update_study_guide_property',
-                                'property_name': 'sections_content',
-                                'new_value': (
-                                    update_study_guide_sections_heading_cmd.new_value
-                                ),
-                                'old_value': 'section_heading_0',
-                                'subtopic_id': (
-                                    update_study_guide_sections_heading_cmd.subtopic_id
-                                ),
-                            }
-                        )
-                    )
-                    (
-                        modified_study_guides[
-                            study_guide_id
-                        ].update_section_heading
-                    )(
-                        (update_study_guide_sections_heading_cmd.new_value),
-                        'section_heading_0',
-                    )
         if (
             update_subtopic_property_cmd.property_name
             == topic_domain.SUBTOPIC_PROPERTY_THUMBNAIL_FILENAME
@@ -1489,10 +1455,10 @@ def update_topic_and_subtopic_pages(
         updated_subtopic_pages_dict,
         updated_study_guides_dict,
         deleted_subtopic_ids,
-        unused_newly_created_subtopic_ids,
+        newly_created_subtopic_ids,
         updated_subtopic_pages_change_cmds_dict,
         updated_study_guides_change_cmds_dict,
-    ) = apply_change_list(topic_id, change_list, committer_id)
+    ) = apply_change_list(topic_id, change_list)
 
     if (
         old_topic.url_fragment != updated_topic.url_fragment
@@ -1510,21 +1476,24 @@ def update_topic_and_subtopic_pages(
         )
 
     _save_topic(committer_id, updated_topic, commit_message, change_list)
-    # The following loop deletes those subtopic pages that are already in the
-    # datastore, which are supposed to be deleted in the current changelist.
-    # A deleted subtopic can't also be newly created here, since
-    # apply_change_list() raises an error for that case.
+    # Legacy pages and guides may coexist during migration.
     for subtopic_id in deleted_subtopic_ids:
-        if not feature_flag_services.is_feature_flag_enabled(
-            feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES.value,
-            committer_id,
-        ):
-            subtopic_page_services.delete_subtopic_page(
-                committer_id, topic_id, subtopic_id
-            )
-        study_guide_services.delete_study_guide(
-            committer_id, topic_id, subtopic_id
-        )
+        if subtopic_id not in newly_created_subtopic_ids:
+            if (
+                subtopic_page_services.get_subtopic_page_by_id(
+                    topic_id, subtopic_id, strict=False
+                )
+                is not None
+            ):
+                subtopic_page_services.delete_subtopic_page(
+                    committer_id, topic_id, subtopic_id
+                )
+            if study_guide_services.does_study_guide_model_exist(
+                topic_id, subtopic_id
+            ):
+                study_guide_services.delete_study_guide(
+                    committer_id, topic_id, subtopic_id
+                )
 
     for (
         subtopic_page_id,
@@ -1997,9 +1966,15 @@ def delete_topic(
 
     topic_model = topic_models.TopicModel.get(topic_id)
     for subtopic in topic_model.subtopics:
-        subtopic_page_services.delete_subtopic_page(
-            committer_id, topic_id, subtopic['id']
-        )
+        if (
+            subtopic_page_services.get_subtopic_page_by_id(
+                topic_id, subtopic['id'], strict=False
+            )
+            is not None
+        ):
+            subtopic_page_services.delete_subtopic_page(
+                committer_id, topic_id, subtopic['id']
+            )
         if study_guide_services.does_study_guide_model_exist(
             topic_id, subtopic['id']
         ):

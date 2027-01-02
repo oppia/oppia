@@ -16,7 +16,7 @@
 
 from __future__ import annotations
 
-from core import feature_flag_list, feconf
+from core import feconf
 from core.domain import (
     state_domain,
     study_guide_domain,
@@ -403,6 +403,109 @@ class BaseSubtopicViewerControllerTests(test_utils.GenericTestBase):
 
 
 class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
+    def test_get_renders_legacy_page_without_study_guide(self) -> None:
+        legacy_html = '<p>Legacy lesson with unique content.</p>'
+        page = subtopic_page_services.get_subtopic_page_by_id(
+            self.topic_id_2, 1
+        )
+        page.update_page_contents_html(
+            state_domain.SubtitledHtml('content', legacy_html)
+        )
+        subtopic_page_services.save_subtopic_page(
+            self.admin_id,
+            page,
+            'Update legacy content',
+            [
+                subtopic_page_domain.SubtopicPageChange(
+                    {
+                        'cmd': subtopic_page_domain.CMD_UPDATE_SUBTOPIC_PAGE_PROPERTY,
+                        'subtopic_id': 1,
+                        'property_name': 'page_contents_html',
+                        'old_value': '',
+                        'new_value': legacy_html,
+                    }
+                )
+            ],
+        )
+        study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id_2, 1
+        )
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee')
+        )
+        self.assertEqual(
+            response['sections'][0]['heading']['unicode_str'], 'Subtopic Title'
+        )
+        self.assertEqual(
+            response['sections'][0]['content']['html'], legacy_html
+        )
+        self.assertEqual(
+            response['page_contents']['subtitled_html']['html'], legacy_html
+        )
+
+    def test_get_renders_guide_only_headings_and_bodies_in_order(self) -> None:
+        sections = [
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_0',
+                'First & <heading>',
+                'section_content_1',
+                '<p>First body</p>',
+            ),
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_2',
+                'Second heading',
+                'section_content_3',
+                '<p>Second body</p>',
+            ),
+        ]
+        guide = study_guide_services.get_study_guide_by_id(self.topic_id_2, 2)
+        old_sections = [section.to_dict() for section in guide.sections]
+        guide.update_sections(sections[:1])
+        guide.add_section('Second heading', '<p>Second body</p>')
+        study_guide_services.save_study_guide(
+            self.admin_id,
+            guide,
+            'Update sections',
+            [
+                study_guide_domain.StudyGuideChange(
+                    {
+                        'cmd': study_guide_domain.CMD_UPDATE_STUDY_GUIDE_PROPERTY,
+                        'subtopic_id': 2,
+                        'property_name': 'sections',
+                        'old_value': old_sections,
+                        'new_value': [
+                            section.to_dict() for section in guide.sections
+                        ],
+                    }
+                )
+            ],
+        )
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-twoo')
+        )
+        self.assertEqual(
+            response['page_contents']['subtitled_html']['html'],
+            '<h3>First &amp; &lt;heading&gt;</h3><p>First body</p>'
+            '<h3>Second heading</h3><p>Second body</p>',
+        )
+
+    def test_get_renders_legacy_html_for_guide_only_subtopic(self) -> None:
+        response = self.get_json(
+            '%s/staging/%s/%s'
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-twoo')
+        )
+        self.assertEqual(
+            response['page_contents']['subtitled_html']['html'],
+            '<h3>%s</h3>%s'
+            % (
+                response['sections'][0]['heading']['unicode_str'],
+                response['sections'][0]['content']['html'],
+            ),
+        )
+        self.assertTrue(response['page_contents']['subtitled_html']['html'])
+
     def test_get_for_only_subtopic_in_topic(self) -> None:
         topic_id = 'single_subtopic_topic_id'
         subtopic_id = 1
@@ -445,6 +548,24 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
             subtopics=[only_subtopic],
             next_subtopic_id=2,
         )
+        study_guide = study_guide_domain.StudyGuide.create_study_guide(
+            subtopic_id, topic_id, 'heading', 'content'
+        )
+        study_guide_services.save_study_guide(
+            self.admin_id,
+            study_guide,
+            'Added study guide',
+            [
+                topic_domain.TopicChange(
+                    {
+                        'cmd': topic_domain.CMD_ADD_SUBTOPIC,
+                        'subtopic_id': subtopic_id,
+                        'title': 'Only Subtopic',
+                        'url_fragment': 'only-subtopic-fragment',
+                    }
+                )
+            ],
+        )
         topic_services.publish_topic(topic_id, self.admin_id)
 
         json_response = self.get_json(
@@ -464,7 +585,7 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         self.save_new_skill(skill_id, self.admin_id, description='Test Skill')
         json_response = self.get_json(
             '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-one'),
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee'),
             params={'skill_ids': '["test_skill_id"]'},
         )
         self.assertEqual(json_response['skill_ids'], ['test_skill_id'])
@@ -472,7 +593,7 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
     def test_get_fails_with_nonexistent_skill_ids(self) -> None:
         response = self.get_json(
             '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-one'),
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee'),
             params={'skill_ids': '["nonexistent_skill"]'},
             expected_status_int=404,
         )
@@ -481,7 +602,7 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
     def test_get_fails_with_invalid_skill_ids_shape(self) -> None:
         response = self.get_json(
             '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-one'),
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee'),
             params={'skill_ids': '[1, 2]'},
             expected_status_int=400,
         )
@@ -506,64 +627,7 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         )
         self.assertEqual(json_response['skill_ids'], ['skill_id_one'])
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
-    def test_get_with_valid_skill_ids_and_study_guides_feature_flag(
-        self,
-    ) -> None:
-        skill_id_one = 'skill_id_one'
-        self.save_new_skill(
-            skill_id_one, self.admin_id, description='Skill One'
-        )
-        json_response = self.get_json(
-            '%s/staging/%s/%s'
-            % (
-                feconf.SUBTOPIC_DATA_HANDLER,
-                'nameone',
-                'sub-url-frag-onee',
-            ),
-            params={'skill_ids': '["skill_id_one"]'},
-        )
-        self.assertEqual(json_response['skill_ids'], ['skill_id_one'])
-
     def test_get_for_first_subtopic_in_topic(self) -> None:
-        json_response = self.get_json(
-            '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-one')
-        )
-        expected_page_contents_dict = {
-            'recorded_voiceovers': self.recorded_voiceovers_dict,
-            'subtitled_html': {
-                'content_id': 'content',
-                'html': '<p>hello world</p>',
-            },
-            'written_translations': self.written_translations_dict,
-        }
-        expected_next_subtopic_dict = {
-            'thumbnail_bg_color': None,
-            'skill_ids': ['skill_id_2'],
-            'id': 2,
-            'thumbnail_filename': None,
-            'thumbnail_size_in_bytes': None,
-            'title': 'Subtopic Title 2',
-            'url_fragment': 'sub-url-frag-two',
-        }
-
-        expected_dict = {
-            'topic_id': 'topic_id',
-            'page_contents': expected_page_contents_dict,
-            'subtopic_title': 'Subtopic Title',
-            'current_subtopic_id': 1,
-            'next_subtopic_dict': expected_next_subtopic_dict,
-            'prev_subtopic_dict': None,
-        }
-        self.assertDictContainsSubset(expected_dict, json_response)
-
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
-    def test_get_for_first_subtopic_with_study_guides_in_topic(self) -> None:
         json_response = self.get_json(
             '%s/staging/%s/%s'
             % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee')
@@ -593,6 +657,14 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         expected_dict = {
             'topic_id': 'topic_id_2',
             'sections': expected_sections_dicts_list,
+            # The stored legacy page remains available to older clients.
+            'page_contents': {
+                'subtitled_html': {'content_id': 'content', 'html': ''},
+                'recorded_voiceovers': {'voiceovers_mapping': {'content': {}}},
+                'written_translations': {
+                    'translations_mapping': {'content': {}}
+                },
+            },
             'subtopic_title': 'Subtopic Title',
             'current_subtopic_id': 1,
             'next_subtopic_dict': expected_next_subtopic_dict,
@@ -600,10 +672,7 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         }
         self.assertDictContainsSubset(expected_dict, json_response)
 
-    @test_utils.enable_feature_flags(
-        [feature_flag_list.FeatureNames.SHOW_RESTRUCTURED_STUDY_GUIDES]
-    )
-    def test_get_for_last_subtopic_with_study_guides_in_topic(self) -> None:
+    def test_get_for_last_subtopic_in_topic(self) -> None:
         json_response = self.get_json(
             '%s/staging/%s/%s'
             % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-twoo')
@@ -633,39 +702,6 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
                     },
                 }
             ],
-            'subtopic_title': 'Subtopic Title 2',
-            'current_subtopic_id': 2,
-            'next_subtopic_dict': None,
-            'prev_subtopic_dict': expected_prev_subtopic_dict,
-        }
-        self.assertDictContainsSubset(expected_dict, json_response)
-
-    def test_get_for_last_subtopic_in_topic(self) -> None:
-        json_response = self.get_json(
-            '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-two')
-        )
-        expected_page_contents_dict = {
-            'recorded_voiceovers': self.recorded_voiceovers_dict,
-            'subtitled_html': {
-                'content_id': 'content',
-                'html': '<p>hello world 2</p>',
-            },
-            'written_translations': self.written_translations_dict,
-        }
-        expected_prev_subtopic_dict = {
-            'thumbnail_bg_color': None,
-            'skill_ids': ['skill_id_1'],
-            'id': 1,
-            'thumbnail_filename': None,
-            'thumbnail_size_in_bytes': None,
-            'title': 'Subtopic Title',
-            'url_fragment': 'sub-url-frag-one',
-        }
-
-        expected_dict = {
-            'topic_id': 'topic_id',
-            'page_contents': expected_page_contents_dict,
             'subtopic_title': 'Subtopic Title 2',
             'current_subtopic_id': 2,
             'next_subtopic_dict': None,
@@ -705,13 +741,16 @@ class SubtopicPageDataHandlerTests(BaseSubtopicViewerControllerTests):
         )
         self.assertIn('Could not find the resource', response['error'])
 
-    def test_cannot_get_with_deleted_subtopic_page(self) -> None:
+    def test_cannot_get_with_deleted_study_guide(self) -> None:
+        study_guide_services.delete_study_guide(
+            self.admin_id, self.topic_id_2, 1
+        )
         subtopic_page_services.delete_subtopic_page(
-            self.admin_id, self.topic_id, 1
+            self.admin_id, self.topic_id_2, 1
         )
         response = self.get_json(
             '%s/staging/%s/%s'
-            % (feconf.SUBTOPIC_DATA_HANDLER, 'name', 'sub-url-frag-one'),
+            % (feconf.SUBTOPIC_DATA_HANDLER, 'nameone', 'sub-url-frag-onee'),
             expected_status_int=404,
         )
         self.assertIn('Could not find the resource', response['error'])

@@ -732,42 +732,6 @@ describe('Admin misc tab component ', () => {
     );
   });
 
-  describe('when deleting study guide models', () => {
-    let studyGuideModelSpy: jasmine.Spy;
-    beforeEach(() => {
-      studyGuideModelSpy = spyOn(
-        adminBackendApiService,
-        'deleteStudyGuideModelsAsync'
-      );
-    });
-    it('should delete all study guide models successfully', fakeAsync(() => {
-      studyGuideModelSpy.and.returnValue(Promise.resolve());
-
-      component.deleteStudyGuideModels();
-      tick();
-
-      expect(studyGuideModelSpy).toHaveBeenCalled();
-      expect(statusMessageSpy).toHaveBeenCalledWith(
-        'Successfully deleted all study guide models.'
-      );
-    }));
-
-    it(
-      'should not delete study guide models in case of ' + 'server error',
-      fakeAsync(() => {
-        studyGuideModelSpy.and.rejectWith('Internal Server Error');
-
-        component.deleteStudyGuideModels();
-        tick();
-
-        expect(studyGuideModelSpy).toHaveBeenCalled();
-        expect(statusMessageSpy).toHaveBeenCalledWith(
-          'Server error: Internal Server Error'
-        );
-      })
-    );
-  });
-
   describe('when verifying study guide models', () => {
     let studyGuideModelSpy: jasmine.Spy;
     beforeEach(() => {
@@ -776,6 +740,19 @@ describe('Admin misc tab component ', () => {
         'verifyStudyGuideModelsAsync'
       );
     });
+    it('should report issues in later topics', fakeAsync(() => {
+      studyGuideModelSpy.and.returnValue(
+        Promise.resolve({issues: [[], ['Missing study guides: topic-1']]})
+      );
+
+      component.verifyStudyGuideModels();
+      tick();
+
+      expect(statusMessageSpy).toHaveBeenCalledWith(
+        'Issues found: Missing study guides: topic-1'
+      );
+    }));
+
     it(
       'should verify all study guide models successfully ' +
         'and return issues if they exist',

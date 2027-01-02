@@ -59,7 +59,7 @@ interface PendingDeletionRequestBackendResponse {
 }
 
 interface StudyGuideModelsIssuesBackendResponse {
-  issues: string[];
+  issues: string[][];
 }
 
 export interface ModelsRelatedToUserBackendResponse {

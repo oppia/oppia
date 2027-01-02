@@ -325,7 +325,8 @@ const chapterTitleSelector = '.e2e-test-chapter-title';
 const oppiaTopicTitleSelector = '.oppia-topic-title';
 const topicPageLessonTabSelector = '.e2e-test-study-tab-link';
 const subTopicTitleInLessTabSelector = '.subtopic-title';
-const reviewCardTitleSelector = '.oppia-subtopic-title';
+const reviewCardTitleSelector = '.content-title';
+const reviewCardSectionContentSelector = '.content-box .card-content';
 const goBackToTopicButton = '.e2e-test-go-back-to-topic-button';
 const goToPracticeSectionButton = '.e2e-test-go-to-practice-section-button';
 const goToNextStudyGuideButton = '.e2e-test-go-to-next-study-guide-button';
@@ -4579,12 +4580,10 @@ export class LoggedOutUser extends BaseUser {
     reviewCardDescription: string
   ): Promise<void> {
     try {
-      const titleElement = await this.page.$(reviewCardTitleSelector);
-
-      // Get the innerText of the title element.
-      const titleText = await this.page.evaluate(
-        el => el.innerText,
-        titleElement
+      await this.page.waitForSelector(reviewCardTitleSelector, {visible: true});
+      const titleText = await this.page.$eval(
+        reviewCardTitleSelector,
+        el => el.textContent || ''
       );
 
       if (titleText.trim() !== reviewCardTitle) {
@@ -4593,11 +4592,19 @@ export class LoggedOutUser extends BaseUser {
         );
       }
 
-      const isDescriptionPresent = await this.isTextPresentOnPage(
-        reviewCardDescription
+      await this.page.waitForSelector(reviewCardSectionContentSelector, {
+        visible: true,
+      });
+      const sectionContents = await this.page.$$eval(
+        reviewCardSectionContentSelector,
+        elements => elements.map(element => element.textContent || '')
       );
 
-      if (!isDescriptionPresent) {
+      if (
+        !sectionContents.some(content =>
+          content.includes(reviewCardDescription)
+        )
+      ) {
         throw new Error(
           'Expected review card description to be present on the page, but it was not found'
         );

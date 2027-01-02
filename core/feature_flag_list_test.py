@@ -69,6 +69,28 @@ class FeatureFlagListTest(test_utils.GenericTestBase):
         body = body_content.group(1)
         return [name for _, name in ENUM_MEMBER_REGEXP.findall(body)]
 
+    def test_retired_study_guide_flag_is_not_used(self) -> None:
+        # Build the name in parts so this check also covers the test file.
+        retired_name = '_'.join(('show', 'restructured', 'study', 'guides'))
+        forbidden_names = (retired_name, retired_name.upper())
+        matching_files = []
+        excluded_dirs = {'node_modules', 'third_party', 'build', 'dist', 'venv'}
+        for directory, subdirectories, filenames in os.walk(os.getcwd()):
+            subdirectories[:] = [
+                name
+                for name in subdirectories
+                if not name.startswith('.') and name not in excluded_dirs
+            ]
+            for filename in filenames:
+                if not filename.endswith('.py'):
+                    continue
+                path = os.path.join(directory, filename)
+                with open(path, 'r', encoding='utf-8') as source:
+                    content = source.read()
+                    if any(name in content for name in forbidden_names):
+                        matching_files.append(os.path.relpath(path))
+        self.assertEqual(matching_files, [])
+
     def test_all_names_in_features_lists_exist(self) -> None:
         missing_names = []
         for feature in self.all_features_set:
