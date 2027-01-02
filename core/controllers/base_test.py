@@ -2468,8 +2468,9 @@ class MockHandlerNormalizedRequestDict(TypedDict):
 
 
 class HandlerClassWithBothRequestAndPayloadTest(test_utils.GenericTestBase):
-    """This test class ensures that SVS architecture validates both request args
-    and payload args if they are present in a single request method."""
+    """This test class ensures that SVS architecture validates both request
+    args and payload args if they are present in a single request method.
+    """
 
     class MockHandler(
         base.BaseHandler[MockHandlerNormalizedRequestDict, Dict[str, str]]
@@ -2737,7 +2738,7 @@ class ImageUploadHandlerTest(test_utils.GenericTestBase):
 
 
 class UrlPathNormalizationTest(test_utils.GenericTestBase):
-    """Tests that ensure url path arguments are normalized"""
+    """Tests that ensure url path arguments are normalized."""
 
     class MockHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
         URL_PATH_ARGS_SCHEMAS = {
@@ -2789,7 +2790,8 @@ class UrlPathNormalizationTest(test_utils.GenericTestBase):
 
 class RaiseErrorOnGetTest(test_utils.GenericTestBase):
     """This test class is to ensure handlers with schema raises error
-    when they use self.request or self.payload."""
+    when they use self.request or self.payload.
+    """
 
     class MockHandlerWithSchema(
         base.BaseHandler[Dict[str, str], Dict[str, str]]

@@ -21,7 +21,7 @@ from core.tests import test_utils
 
 
 class CloudTransactionServicesTests(test_utils.GenericTestBase):
-    """Unit tests for the cloud_transaction_services.py"""
+    """Unit tests for the cloud_transaction_services.py."""
 
     def test_run_in_transaction_wrapper(self) -> None:
         calls_made = {

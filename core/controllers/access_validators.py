@@ -157,7 +157,7 @@ class SubtopicViewerPageRevisionRedirectHandler(
 class SubtopicViewerPageAccessValidationHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
-    """Validates access to the Subtopic Viewer Page"""
+    """Validates access to the Subtopic Viewer Page."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS = {
@@ -826,7 +826,7 @@ class BlogAuthorProfilePageAccessValidationHandler(
 class SkillEditorPageAccessValidationHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
-    """Validates access to skill editor page"""
+    """Validates access to skill editor page."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
 

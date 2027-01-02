@@ -409,7 +409,8 @@ class CronPlatformFeedbackCleanupHandler(
 ):
     """Handler for deleting expired PlatformFeedbackModel entries
     together with their associated FeedbackSessionLogModel
-    entries and uploaded screenshots."""
+    entries and uploaded screenshots.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

@@ -58,7 +58,8 @@ class LearnerDashboardTopicsAndStoriesProgressHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Provides data of the user's topics and stories for the learner
-    dashboard page."""
+    dashboard page.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
@@ -194,7 +195,8 @@ class LearnerDashboardCollectionsProgressHandler(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Provides data of the user's collections for the learner
-    dashboard page."""
+    dashboard page.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

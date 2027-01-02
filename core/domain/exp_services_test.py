@@ -11048,7 +11048,7 @@ class UpdateVersionHistoryUnitTests(ExplorationServicesUnitTests):
 
 
 class LoggedOutUserProgressUpdateTests(test_utils.GenericTestBase):
-    """Tests whether logged-out user progress is updated correctly"""
+    """Tests whether logged-out user progress is updated correctly."""
 
     EXP_ID: Final = 'exp_id0'
     UNIQUE_PROGRESS_URL_ID: Final = 'pid123'
@@ -11439,7 +11439,7 @@ title: Title
 
 
 class SyncLoggedInAndLoggedOutProgressTests(test_utils.GenericTestBase):
-    """Tests whether logged-in user progress is synced correctly"""
+    """Tests whether logged-in user progress is synced correctly."""
 
     EXP_ID: Final = 'exp_id0'
     UNIQUE_PROGRESS_URL_ID: Final = 'pid123'

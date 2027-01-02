@@ -855,7 +855,8 @@ class UserInfoHandler(
     base.BaseHandler[UserInfoHandlerNormalizedPayloadDict, Dict[str, str]]
 ):
     """Provides info about user. If user is not logged in,
-    return dict containing false as logged in status."""
+    return dict containing false as logged in status.
+    """
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}

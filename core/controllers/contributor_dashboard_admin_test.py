@@ -1813,7 +1813,7 @@ class ContributorDashboardAdminStatsHandlerTest(test_utils.GenericTestBase):
 
 
 class CommunityStatsHandlerTest(test_utils.GenericTestBase):
-    """Tests for getting community stats for contributor admin dashboard"""
+    """Tests for getting community stats for contributor admin dashboard."""
 
     def test_get_community_stats(self) -> None:
         self.signup('reviewer@org.com', 'reviewer')

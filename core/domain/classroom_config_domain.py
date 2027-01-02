@@ -457,7 +457,7 @@ class Classroom:
 
 
 class ImageDataDict(TypedDict, total=False):
-    """Dict type for thumbnail and banner image"""
+    """Dict type for thumbnail and banner image."""
 
     filename: str
     bg_color: str

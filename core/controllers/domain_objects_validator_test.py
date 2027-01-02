@@ -300,7 +300,8 @@ class ValidateNewDefaultValueForPlatformParametersTests(
 
 class ValidateChangeDictForBlogPost(test_utils.GenericTestBase):
     """Tests to validate change_dict containing updated values for blog
-    post object coming from API."""
+    post object coming from API.
+    """
 
     # TODO(#13059): Here we use MyPy ignore because after we fully type the
     # codebase we plan to get rid of the tests that intentionally test wrong
@@ -426,7 +427,8 @@ class ValidateChangeDictForBlogPost(test_utils.GenericTestBase):
 
 class ValidateCertificateAssessmentAnswerTests(test_utils.GenericTestBase):
     """Tests to validate answer dicts submitted for a certificate
-    assessment."""
+    assessment.
+    """
 
     # TODO(#13059): Here we use MyPy ignore because after we fully type the
     # codebase we plan to get rid of the tests that intentionally test wrong
@@ -724,7 +726,7 @@ class ValidateSuggestionImagesTests(test_utils.GenericTestBase):
 
 
 class ValidarteTaskEntriesTests(test_utils.GenericTestBase):
-    """Tests to validate task entries"""
+    """Tests to validate task entries."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -931,7 +933,7 @@ class ValidateAggregatedStatsTests(test_utils.GenericTestBase):
 
 
 class ValidateSkillIdsTests(test_utils.GenericTestBase):
-    """Tests to validate skill ids"""
+    """Tests to validate skill ids."""
 
     def test_invalid_skill_ids_raises_exception(self) -> None:
         # The entire skill_ids string is invalid.

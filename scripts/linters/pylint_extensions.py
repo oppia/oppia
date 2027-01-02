@@ -469,6 +469,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
         # Check if the given node has docstring.
         if node.doc_node is None:
             return
+        self.check_docstring_structure(node)
         line_number = node.fromlineno
         # Iterate till the start of docstring.
         while True:
@@ -670,8 +671,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
         )
 
     def check_docstring_style(self, node: astroid.nodes.FunctionDef) -> None:
-        """It fetches a function node and extract the class node from function
-        node if it is inside a class body and passes it to
+        """It fetches a function node and passes it to
         check_docstring_structure which checks whether the docstring has a
         space at the beginning and a period at the end.
 
@@ -679,10 +679,6 @@ class DocstringParameterChecker(checkers.BaseChecker):
             node: astroid.nodes.FunctionDef. Node for a function or
                 method definition in the AST.
         """
-        if node.name in self.constructor_names:
-            class_node = checker_utils.node_frame_class(node)
-            if class_node is not None:
-                self.check_docstring_structure(class_node)
         self.check_docstring_structure(node)
 
     def check_newline_above_args(
@@ -724,8 +720,10 @@ class DocstringParameterChecker(checkers.BaseChecker):
         """
         if node.doc_node:
             docstring = node.doc_node.value.splitlines()
+            if not docstring:
+                return
             # Check for space after """ in docstring.
-            if len(docstring[0]) > 0 and docstring[0][0] == ' ':
+            if docstring[0].startswith(' '):
                 self.add_message('space-after-triple-quote', node=node)
             # Check if single line docstring span two lines.
             if len(docstring) == 2 and docstring[-1].strip() == '':
@@ -735,6 +733,7 @@ class DocstringParameterChecker(checkers.BaseChecker):
             # Check for punctuation at end of a single line docstring.
             elif (
                 len(docstring) == 1
+                and docstring[-1]
                 and docstring[-1][-1] not in ALLOWED_TERMINATING_PUNCTUATIONS
             ):
                 self.add_message('no-period-used', node=node)
@@ -2096,7 +2095,8 @@ class SingleSpaceAfterKeyWordChecker(checkers.BaseTokenChecker):
 
 class ImportStatusDict(TypedDict):
     """This dictionary which contains the variables
-    that tracks the module's import status."""
+    that tracks the module's import status.
+    """
 
     single_line_import: bool
     inside_multi_line_import_scope: bool
@@ -2105,7 +2105,8 @@ class ImportStatusDict(TypedDict):
 
 class TypeStatusDict(TypedDict):
     """The dict containing all the information about the exceptional
-    type that was passed to this method."""
+    type that was passed to this method.
+    """
 
     type_comment_pending: bool
     type_comment_line_num: int

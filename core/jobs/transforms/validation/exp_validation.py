@@ -44,7 +44,7 @@ class ValidateExplorationSnapshotMetadataModel(
         exp_models.ExplorationSnapshotMetadataModel
     ]
 ):
-    """Overrides _get_change_domain_class for exploration models"""
+    """Overrides _get_change_domain_class for exploration models."""
 
     def _get_change_domain_class(
         self,
@@ -112,7 +112,7 @@ class ValidateExplorationRightsSnapshotMetadataModel(
         exp_models.ExplorationRightsSnapshotMetadataModel
     ]
 ):
-    """Overrides _get_change_domain_class for exploration models"""
+    """Overrides _get_change_domain_class for exploration models."""
 
     def _get_change_domain_class(
         self,
@@ -136,7 +136,7 @@ class ValidateExplorationCommitLogEntryModel(
         exp_models.ExplorationCommitLogEntryModel
     ]
 ):
-    """Overrides _get_change_domain_class for exploration models"""
+    """Overrides _get_change_domain_class for exploration models."""
 
     # Here we use MyPy ignore because the signature of this method doesn't
     # match with super class's _get_change_domain_class() method.

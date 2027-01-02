@@ -257,7 +257,7 @@ class PromoBarHandler(
 
 
 class FaviconHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
-    """Handles favicon image redirection·"""
+    """Handles favicon image redirection."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
@@ -270,7 +270,7 @@ class FaviconHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
 
 class RobotsTxtHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
-    """Handles robots.txt redirection·"""
+    """Handles robots.txt redirection."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS: Dict[str, str] = {}
@@ -283,7 +283,7 @@ class RobotsTxtHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
 
 
 class CopyrightImagesHandler(base.BaseHandler[Dict[str, str], Dict[str, str]]):
-    """Handles copyrighted images redirection·"""
+    """Handles copyrighted images redirection."""
 
     GET_HANDLER_ERROR_RETURN_TYPE = feconf.HANDLER_TYPE_JSON
     URL_PATH_ARGS_SCHEMAS = {

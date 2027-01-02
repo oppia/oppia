@@ -2054,7 +2054,7 @@ class TopicEditorPageAccessValidationPage(test_utils.GenericTestBase):
 
 
 class SkillEditorPageAccessValidationHandlerTests(test_utils.EmailTestBase):
-    """Checks the access to the skill editor page and its rendenring"""
+    """Checks the access to the skill editor page and its rendenring."""
 
     def setUp(self) -> None:
         super().setUp()
@@ -2115,7 +2115,7 @@ class SkillEditorPageAccessValidationHandlerTests(test_utils.EmailTestBase):
 
 
 class CollectionEditorAccessValidationPage(test_utils.GenericTestBase):
-    """Test for collection editor page access validation"""
+    """Test for collection editor page access validation."""
 
     COLLECTION_ID: Final = '0'
 

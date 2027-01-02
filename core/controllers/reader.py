@@ -1965,7 +1965,8 @@ class TransientCheckpointUrlPage(
     base.BaseHandler[Dict[str, str], Dict[str, str]]
 ):
     """Responsible for redirecting the learner to the checkpoint
-    last reached on the exploration page as a logged out user."""
+    last reached on the exploration page as a logged out user.
+    """
 
     URL_PATH_ARGS_SCHEMAS = {
         'unique_progress_url_id': {

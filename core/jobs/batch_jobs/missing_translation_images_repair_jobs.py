@@ -43,7 +43,8 @@ if MYPY:  # pragma: no cover
 # cannot subclass 'PTransform' (has type 'Any')), we added an ignore here.
 class CopyMissingTranslationImages(beam.PTransform):  # type: ignore[misc]
     """Plan the copy operation. This is a helper PTransform for
-    CopyMissingTranslationImagesJob."""
+    CopyMissingTranslationImagesJob.
+    """
 
     def expand(
         self, pipeline: beam.Pipeline
@@ -304,7 +305,8 @@ class CopyMissingTranslationImagesJob(base_jobs.JobBase):
     """Job that fills missing translation suggestion images by copying from
     target explorations. PR #20188 ensured that new suggestions would
     automatically have these images copied, so this job is only needed to handle
-    old suggestions from before the fix was deployed."""
+    old suggestions from before the fix was deployed.
+    """
 
     def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
         """Perform the copy operation.
@@ -328,7 +330,8 @@ class CopyMissingTranslationImagesJob(base_jobs.JobBase):
 
 class DebugMissingTranslationImagesJob(base_jobs.JobBase):
     """Return debugging information about files to be copied without making any
-    changes."""
+    changes.
+    """
 
     def run(self) -> beam.PCollection[job_run_result.JobRunResult]:
         """List the copy operations to be performed along with debugging
