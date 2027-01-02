@@ -421,9 +421,9 @@ def _delete_models_with_delete_at_end_policy(user_id: str) -> None:
     """
     for model_class in models.Registry.get_storage_model_classes(
         [
+            models.Names.CERTIFICATE_ASSESSMENT_OFFERING,
             models.Names.AUTH,
             models.Names.USER,
-            models.Names.CERTIFICATE_ASSESSMENT_OFFERING,
         ]
     ):
         policy = model_class.get_deletion_policy()

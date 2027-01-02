@@ -3965,6 +3965,50 @@ class WipeoutServiceDeleteCertificateAssessmentAttemptModelsTests(
             )
         )
 
+    def test_failed_attempt_deletion_can_be_retried(self) -> None:
+        cert_models = certificate_assessment_offering_models
+        attempt_model_class = cert_models.CertificateAssessmentAttemptModel
+        pending_deletion_request = wipeout_service.get_pending_deletion_request(
+            self.user_1_id
+        )
+        wipeout_service.run_user_deletion(pending_deletion_request)
+
+        def fail_deletion(_: str) -> None:
+            raise Exception('Failed')
+
+        with (
+            self.swap(
+                attempt_model_class, 'apply_deletion_policy', fail_deletion
+            ),
+            self.assertRaisesRegex(Exception, 'Failed'),
+        ):
+            wipeout_service.run_user_deletion_completion(
+                pending_deletion_request
+            )
+
+        self.assertIsNotNone(
+            user_models.PendingDeletionRequestModel.get_by_id(self.user_1_id)
+        )
+        self.assertTrue(
+            attempt_model_class.has_reference_to_user_id(self.user_1_id)
+        )
+
+        with self.swap(
+            email_manager, 'send_account_deleted_email', lambda *_: None
+        ):
+            self.assertEqual(
+                wipeout_service.run_user_deletion_completion(
+                    wipeout_service.get_pending_deletion_request(self.user_1_id)
+                ),
+                wipeout_domain.USER_VERIFICATION_SUCCESS,
+            )
+
+        self.assertTrue(
+            wipeout_service.verify_user_deleted(
+                self.user_1_id, include_delete_at_end_models=True
+            )
+        )
+
 
 class WipeoutServiceDeleteStoryModelsTests(test_utils.GenericTestBase):
     """Provides testing of the deletion part of wipeout service."""
