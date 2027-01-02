@@ -650,6 +650,15 @@ describe('Change List Service when changes are mergable', () => {
       },
     ]);
     tick(delayForAutosave());
+    expect(drafts.savedChangeLists[1]).toEqual([
+      {
+        cmd: 'edit_state_property',
+        state_name: 'Card',
+        property_name: 'content',
+        old_value: 'start',
+        new_value: 'second',
+      },
+    ]);
     drafts.succeed(1);
 
     // Must not collapse across an unrelated change.
@@ -666,6 +675,13 @@ describe('Change List Service when changes are mergable', () => {
       false
     );
     expect(changeListService.getChangeList().length).toBe(4);
+
+    tick(delayForAutosave());
+    expect(drafts.savedChangeLists.length).toBe(3);
+    expect(drafts.savedChangeLists[2]).toEqual(
+      changeListService.getChangeList()
+    );
+    drafts.succeed(2);
   }));
 
   it('should keep the draft when the edit session is not only content autosaves', fakeAsync(() => {
