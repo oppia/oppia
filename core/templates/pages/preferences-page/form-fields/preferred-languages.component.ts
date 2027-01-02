@@ -59,7 +59,7 @@ export class PreferredLanguagesComponent
   selectable = true;
   removable = true;
   separatorKeysCodes: number[] = [ENTER];
-  formCtrl = new FormControl();
+  formCtrl = new FormControl('', {nonNullable: true});
   filteredChoices: LanguageIdAndText[] = [];
   searchQuery: string = '';
 

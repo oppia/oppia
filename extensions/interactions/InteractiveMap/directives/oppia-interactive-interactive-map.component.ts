@@ -22,6 +22,10 @@
 
 import {Component, Input, OnDestroy, OnInit} from '@angular/core';
 import {BrowserCheckerService} from 'domain/utilities/browser-checker.service';
+import {
+  KNOWN_CSS,
+  LazyCssLoaderService,
+} from 'services/lazy-css-loader.service';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {InteractiveMapCustomizationArgs} from 'interactions/customization-args-defs';
 import {InteractionAttributesExtractorService} from 'interactions/interaction-attributes-extractor.service';
@@ -91,10 +95,12 @@ export class InteractiveInteractiveMapComponent implements OnInit, OnDestroy {
     private interactionAttributesExtractorService: InteractionAttributesExtractorService,
     private interactiveMapRulesService: InteractiveMapRulesService,
     private playerPositionService: PlayerPositionService,
+    private lazyCssLoaderService: LazyCssLoaderService,
     private urlInterpolationService: UrlInterpolationService
   ) {}
 
   ngOnInit(): void {
+    this.lazyCssLoaderService.loadCss(KNOWN_CSS.LEAFLET);
     this.directiveSubscriptions.add(
       this.playerPositionService.onNewCardAvailable.subscribe(() => {
         this.interactionIsActive = false;

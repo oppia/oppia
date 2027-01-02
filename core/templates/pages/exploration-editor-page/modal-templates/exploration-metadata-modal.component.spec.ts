@@ -27,7 +27,7 @@ import {
   tick,
   waitForAsync,
 } from '@angular/core/testing';
-import {MatChipInputEvent} from '@angular/material/chips';
+import {createChipInputEvent} from 'tests/unit-test-utils';
 import {NgbActiveModal, NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {StateObjectsBackendDict} from 'domain/exploration/states.model';
 import {AlertsService} from 'services/alerts.service';
@@ -167,12 +167,9 @@ describe('Exploration Metadata Modal Component', () => {
     it('should be able to add exploration editor tags', fakeAsync(() => {
       component.explorationTags = [];
       explorationTagsService.displayed = [];
-      component.add({
-        value: 'name',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      const event = createChipInputEvent('name');
+      component.add(event);
+      expect(event.chipInput.inputElement.value).toBe('');
       tick();
 
       expect(explorationTagsService.displayed).toEqual(['name']);
@@ -184,23 +181,13 @@ describe('Exploration Metadata Modal Component', () => {
       fakeAsync(() => {
         component.explorationTags = [];
         explorationTagsService.displayed = [];
-        component.add({
-          value: 'name',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('name'));
         tick();
 
         expect(explorationTagsService.displayed).toEqual(['name']);
 
         // When user try to enter same tag again.
-        component.add({
-          value: 'name',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('name'));
         tick();
         expect(explorationTagsService.displayed).toEqual(['name']);
       })
@@ -212,23 +199,13 @@ describe('Exploration Metadata Modal Component', () => {
       fakeAsync(() => {
         component.explorationTags = [];
         explorationTagsService.displayed = [];
-        component.add({
-          value: 'name',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('name'));
         tick();
 
         expect(explorationTagsService.displayed).toEqual(['name']);
 
         // When user try to enter same tag again.
-        component.add({
-          value: 'NAME',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('NAME'));
         tick();
         expect(explorationTagsService.displayed).toEqual(['name']);
       })
@@ -242,23 +219,13 @@ describe('Exploration Metadata Modal Component', () => {
         explorationTagsService.displayed = [];
 
         // When user try to enter special characters.
-        component.add({
-          value: '!@#$%^&*()',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('!@#$%^&*()'));
         tick();
 
         expect(explorationTagsService.displayed).toEqual([]);
 
         // When user try to enter numbers.
-        component.add({
-          value: '1234567890',
-          input: {
-            value: '',
-          },
-        } as MatChipInputEvent);
+        component.add(createChipInputEvent('1234567890'));
         tick();
         expect(explorationTagsService.displayed).toEqual([]);
       })
@@ -268,28 +235,13 @@ describe('Exploration Metadata Modal Component', () => {
       component.explorationTags = [];
       explorationTagsService.displayed = [];
 
-      component.add({
-        value: 'tagone',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('tagone'));
       tick();
 
-      component.add({
-        value: 'tagtwo',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('tagtwo'));
       tick();
 
-      component.add({
-        value: 'tagthree',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('tagthree'));
       tick();
 
       expect(explorationTagsService.displayed).toEqual([
@@ -316,18 +268,8 @@ describe('Exploration Metadata Modal Component', () => {
       component.explorationTags = [];
       explorationTagsService.displayed = [];
 
-      component.add({
-        value: 'first',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
-      component.add({
-        value: 'second',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('first'));
+      component.add(createChipInputEvent('second'));
 
       component.remove('second');
       tick();
@@ -347,12 +289,7 @@ describe('Exploration Metadata Modal Component', () => {
       component.filterChoices('');
 
       component.explorationTags = [];
-      component.add({
-        value: 'shivam',
-        input: {
-          value: '',
-        },
-      } as MatChipInputEvent);
+      component.add(createChipInputEvent('shivam'));
       component.remove('shivam');
       tick();
 

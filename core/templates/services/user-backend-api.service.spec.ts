@@ -184,7 +184,7 @@ describe('User Backend Api Service', () => {
       default_dashboard: 'learner',
       user_bio: '',
       profile_name_for_certificate: 'test_name',
-      subject_interests: '',
+      subject_interests: [],
       can_receive_email_updates: true,
       can_receive_editor_role_email: true,
       can_receive_feedback_message_email: true,
