@@ -273,7 +273,8 @@ export class TranslationStatusService {
           this.stateWiseStatusColor[stateName] =
             this.getStateGraphColorInVoiceoverMode(
               allContentIds,
-              voiceoverContentIds
+              voiceoverContentIds,
+              stateNeedsUpdate
             );
         } else if (noTranslationCount === 0 && !stateNeedsUpdate) {
           this.stateWiseStatusColor[stateName] =
@@ -293,7 +294,8 @@ export class TranslationStatusService {
 
   getStateGraphColorInVoiceoverMode(
     stateContentIdsNeedingVoiceover: string[],
-    explorationContentIdsWithVoiceover: string[]
+    explorationContentIdsWithVoiceover: string[],
+    stateNeedsUpdate: boolean
   ): string {
     let color = this.NO_ASSETS_AVAILABLE_COLOR;
     let allContentsHaveVoiceover: boolean = true;
@@ -306,7 +308,9 @@ export class TranslationStatusService {
     }
 
     if (allContentsHaveVoiceover) {
-      color = this.ALL_ASSETS_AVAILABLE_COLOR;
+      color = stateNeedsUpdate
+        ? this.FEW_ASSETS_AVAILABLE_COLOR
+        : this.ALL_ASSETS_AVAILABLE_COLOR;
     }
 
     return color;

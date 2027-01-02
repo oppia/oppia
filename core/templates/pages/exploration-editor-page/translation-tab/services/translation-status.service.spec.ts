@@ -830,6 +830,110 @@ describe('Translation status service', () => {
       true
     );
   });
+
+  it(
+    'should return correct status colors for states in voiceover mode when ' +
+      'voiceovers need update or are missing',
+    () => {
+      ttams.activateVoiceoverMode();
+      tss.refresh();
+
+      expect(tss.getAllStateStatusColors()).toEqual({
+        First: ALL_ASSETS_AVAILABLE_COLOR,
+        Second: ALL_ASSETS_AVAILABLE_COLOR,
+        Third: ALL_ASSETS_AVAILABLE_COLOR,
+      });
+
+      entityVoiceoversService.toggleManualVoiceoverByLanguageAccent(
+        'en-US',
+        'content_0'
+      );
+      entityVoiceoversService.toggleManualVoiceoverByLanguageAccent(
+        'en-US',
+        'content_8'
+      );
+      tss.refresh();
+
+      expect(tss.getAllStateStatusColors()).toEqual({
+        First: FEW_ASSETS_AVAILABLE_COLOR,
+        Second: ALL_ASSETS_AVAILABLE_COLOR,
+        Third: FEW_ASSETS_AVAILABLE_COLOR,
+      });
+
+      entityVoiceoversService.toggleManualVoiceoverByLanguageAccent(
+        'en-US',
+        'content_0'
+      );
+      entityVoiceoversService.toggleManualVoiceoverByLanguageAccent(
+        'en-US',
+        'content_8'
+      );
+      let entityVoiceovers =
+        entityVoiceoversService.getActiveEntityVoiceovers();
+      entityVoiceovers.removeVoiceover('feedback_2');
+      entityVoiceovers.removeVoiceover('content_5');
+      entityVoiceoversService.addEntityVoiceovers('en-US', entityVoiceovers);
+      tss.refresh();
+
+      expect(tss.getAllStateStatusColors()).toEqual({
+        First: FEW_ASSETS_AVAILABLE_COLOR,
+        Second: NO_ASSETS_AVAILABLE_COLOR,
+        Third: ALL_ASSETS_AVAILABLE_COLOR,
+      });
+    }
+  );
+
+  it(
+    'should return yellow state color in voiceover mode when automatic ' +
+      'voiceover needs update',
+    () => {
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
+        AutomaticVoiceoverRegenerationFromExp: {
+          isEnabled: true,
+        },
+      } as FeatureStatusChecker);
+
+      const entityVoiceovers = new EntityVoiceovers(
+        'exp_id',
+        'exploration',
+        5,
+        'en-US',
+        {
+          content_0: {
+            manual: new Voiceover('m0.mp3', 1000, false, 10.0),
+            auto: new Voiceover('a0.mp3', 1000, true, 10.0),
+          },
+          feedback_2: {
+            manual: new Voiceover('m2.mp3', 1000, false, 10.0),
+            auto: undefined,
+          },
+          feedback_3: {
+            manual: new Voiceover('m3.mp3', 1000, false, 10.0),
+            auto: undefined,
+          },
+          content_5: {
+            manual: undefined,
+            auto: new Voiceover('a5.mp3', 1000, true, 10.0),
+          },
+          content_8: {
+            manual: undefined,
+            auto: new Voiceover('a8.mp3', 1000, false, 10.0),
+          },
+        },
+        {}
+      );
+      entityVoiceoversService.addEntityVoiceovers('en-US', entityVoiceovers);
+
+      ttams.activateVoiceoverMode();
+      tss.refresh();
+
+      expect(tss.getAllStateStatusColors()).toEqual({
+        First: ALL_ASSETS_AVAILABLE_COLOR,
+        Second: FEW_ASSETS_AVAILABLE_COLOR,
+        Third: ALL_ASSETS_AVAILABLE_COLOR,
+      });
+    }
+  );
 });
 
 describe('Translation status service - initialization', () => {
