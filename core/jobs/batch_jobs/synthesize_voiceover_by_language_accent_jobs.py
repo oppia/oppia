@@ -102,9 +102,7 @@ class GenerateVoiceoversFn(beam.DoFn):  # type: ignore[misc]
                 | Sequence[translation_models.EntityTranslationsModel],
             ],
         ],
-        autogeneration_policy_model: (
-            voiceover_models.VoiceoverAutogenerationPolicyModel
-        ),
+        policy: voiceover_domain.VoiceoverAutogenerationPolicy,
     ) -> Iterator[
         Union[
             voiceover_models.EntityVoiceoversModel,
@@ -118,8 +116,7 @@ class GenerateVoiceoversFn(beam.DoFn):  # type: ignore[misc]
                 is the exploration ID and the second element is a dictionary
                 with keys 'exploration', 'translations' and 'voiceovers' mapping
                 to a list of corresponding models.
-            autogeneration_policy_model: VoiceoverAutogenerationPolicyModel.
-                The voiceover autogeneration policy model.
+            policy: VoiceoverAutogenerationPolicy. The voiceover policy.
 
         Yields:
             EntityVoiceoversModel. The generated entity voiceover models.
@@ -154,7 +151,7 @@ class GenerateVoiceoversFn(beam.DoFn):  # type: ignore[misc]
                 exploration_model=exploration_model,
                 entity_translation_models=entity_translation_models,
                 entity_voiceover_models=entity_voiceover_models,
-                voiceover_policy_model=autogeneration_policy_model,
+                policy=policy,
                 language_accent_code_to_generate=self.language_accent_code,
                 oppia_project_id=self.oppia_project_id,
             )
@@ -208,7 +205,7 @@ class VoiceoverSynthesisByAccentJob(base_jobs.JobBase):
         entity_voiceover_models: Sequence[
             voiceover_models.EntityVoiceoversModel
         ],
-        voiceover_policy_model: voiceover_models.VoiceoverAutogenerationPolicyModel,
+        policy: voiceover_domain.VoiceoverAutogenerationPolicy,
         language_accent_code_to_generate: Optional[str] = None,
         oppia_project_id: Optional[str] = None,
     ) -> Tuple[Optional[voiceover_models.EntityVoiceoversModel], str]:
@@ -222,8 +219,7 @@ class VoiceoverSynthesisByAccentJob(base_jobs.JobBase):
                 existing entity translation models related to the exploration.
             entity_voiceover_models: list(EntityVoiceoversModel). The existing
                 entity voiceover models related to the exploration.
-            voiceover_policy_model: VoiceoverAutogenerationPolicyModel. The
-                voiceover autogeneration policy model.
+            policy: VoiceoverAutogenerationPolicy. The voiceover policy.
             language_accent_code_to_generate: str. The language accent code for which to
                 generate voiceovers.
             oppia_project_id: Optional[str]. The Google Cloud Project ID.
@@ -297,12 +293,7 @@ class VoiceoverSynthesisByAccentJob(base_jobs.JobBase):
                 'entity voiceover domain object.'
             )
 
-            # Extracting language codes mapping from the autogeneration policy
-            # model.
-            language_codes_mapping = (
-                voiceover_policy_model.language_codes_mapping
-            )
-
+        language_codes_mapping = policy.language_codes_mapping
         entity_type = feconf.ENTITY_TYPE_EXPLORATION
         entity_id = exploration.id
         entity_version = exploration.version
@@ -562,11 +553,15 @@ class VoiceoverSynthesisByAccentJob(base_jobs.JobBase):
             'voiceovers': entity_id_to_voiceover_models,
         } | 'Join all by entity ID' >> beam.CoGroupByKey()
 
-        voiceover_policy_model = (
+        voiceover_policy = (
             self.pipeline
-            | 'Get all voiceover autogeneration policy models'
+            | 'Read voiceover autogeneration policy'
             >> ndb_io.GetModels(
-                voiceover_models.VoiceoverAutogenerationPolicyModel.get_all()
+                voiceover_services.get_voiceover_autogeneration_policy_query()
+            )
+            | 'Convert policy to domain object'
+            >> beam.Map(
+                voiceover_services.get_voiceover_autogeneration_policy_from_model
             )
         )
 
@@ -582,7 +577,7 @@ class VoiceoverSynthesisByAccentJob(base_jobs.JobBase):
                     oppia_project_id=oppia_project_id,
                     language_accent_code=language_accent_code,
                 ),
-                beam.pvalue.AsSingleton(voiceover_policy_model),
+                beam.pvalue.AsSingleton(voiceover_policy),
             ).with_outputs('status', main='voiceovers')
         )
 
