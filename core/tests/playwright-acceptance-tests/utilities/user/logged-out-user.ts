@@ -170,6 +170,7 @@ const lessonInfoButton = '.oppia-lesson-info';
 const lessonInfoCardSelector = '.oppia-lesson-info-card';
 const hintButtonSelector = '.e2e-test-view-hint';
 const gotItButtonSelector = '.e2e-test-learner-got-it-button';
+const modalWindowSelector = 'ngb-modal-window';
 const closeSolutionModalButton = '.e2e-test-learner-got-it-button';
 const continueToSolutionButton = '.e2e-test-continue-to-solution-btn';
 const viewSolutionButton = '.e2e-test-view-solution';
@@ -1430,12 +1431,18 @@ export class LoggedOutUser extends BaseUser {
     }
   }
 
+  /**
+   * Checks both the hint dialog title and its contents.
+   * @param {string} expectedHint - The expected text in the hint dialog.
+   */
   async expectHintInHintModalToContain(expectedHint: string): Promise<void> {
-    await this.expectElementToBeVisible(commonModalTitleSelector);
-
-    await this.expectTextContentToBe(commonModalTitleSelector, 'Hint');
-    await this.expectTextContentToContain(
-      commonModalBodySelector,
+    const modal = this.page.locator(modalWindowSelector).filter({
+      has: this.page.locator(gotItButtonSelector),
+    });
+    const title = modal.locator(commonModalTitleSelector);
+    await expect(title).toBeVisible();
+    await expect(title).toHaveText('Hint');
+    await expect(modal.locator(commonModalBodySelector)).toContainText(
       expectedHint
     );
   }
@@ -1719,13 +1726,9 @@ export class LoggedOutUser extends BaseUser {
    * @param {string} expectedFeedback - The expected feedback.
    */
   async expectOppiaFeedbackToBe(expectedFeedback: string): Promise<void> {
-    await this.expectElementToBeVisible(feedbackSelector);
-    const feedbackText = await this.getTextContent(`${feedbackSelector} > p`);
-    if (feedbackText !== expectedFeedback) {
-      throw new Error(
-        `Expected feedback to be '${expectedFeedback}', but got '${feedbackText}'.`
-      );
-    }
+    await expect(this.page.locator(feedbackSelector)).toHaveText(
+      expectedFeedback
+    );
   }
 
   /**
@@ -3466,11 +3469,10 @@ export class LoggedOutUser extends BaseUser {
    * @param {string} answer - The answer to submit.
    */
   async submitAnswer(answer: string): Promise<void> {
-    // Allow input elements to be rendered and ready for interaction.
-    await this.page.waitForTimeout(1000);
-    await this.waitForElementToBeClickable(submitResponseToInteractionInput);
-    await this.clearAllTextFrom(submitResponseToInteractionInput);
-    await this.typeInInputField(submitResponseToInteractionInput, answer);
+    const input = this.page.locator(submitResponseToInteractionInput);
+    await input.fill(answer);
+    await input.blur();
+    await expect(input).toHaveValue(answer);
     await this.clickOnSubmitAnswerButton();
   }
 

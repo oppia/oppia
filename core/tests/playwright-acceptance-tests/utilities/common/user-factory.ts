@@ -353,6 +353,7 @@ export class UserFactory {
    * @param {OptionalRoles<TRoles>} roles - The roles to assign to the user.
    * @param {string | string[]} args - The arguments to pass to the role
    *     assignment function.
+   * @param {TUtilities} utilities - Test utilities to compose onto the user.
    */
   static createNewUser = async function <
     TRoles extends (keyof typeof USER_ROLE_MAPPING)[] = never[],

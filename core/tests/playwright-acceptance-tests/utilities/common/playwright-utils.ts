@@ -48,6 +48,8 @@ const latestFeedbackSelector = '.e2e-test-conversation-feedback-latest';
 const answerFormErrorSelector = '.e2e-test-form-error-container';
 const LABEL_FOR_SUBMIT_BUTTON = 'Submit and start contributing';
 const errorModalSelector = '.oppia-error-modal-window';
+const oskContainerSelector = '.e2e-test-osk-container';
+const oskHideButtonSelector = '.e2e-test-osk-hide-button';
 
 export class BaseUser {
   private _page: Page;
@@ -464,6 +466,17 @@ export class BaseUser {
    */
   isViewportAtMobileWidth(): boolean {
     return this.viewport.width < VIEWPORT_WIDTH_BREAKPOINTS.MOBILE_PX;
+  }
+
+  /** Checks whether the mathematical on-screen keyboard is open. */
+  async isOnScreenKeyboardVisible(): Promise<boolean> {
+    return this.page.locator(oskContainerSelector).isVisible();
+  }
+
+  /** Dismisses the mathematical keyboard before interacting with modal controls. */
+  async hideOSK(): Promise<void> {
+    await this.page.locator(oskHideButtonSelector).click();
+    await expect(this.page.locator(oskContainerSelector)).toBeHidden();
   }
 
   /**

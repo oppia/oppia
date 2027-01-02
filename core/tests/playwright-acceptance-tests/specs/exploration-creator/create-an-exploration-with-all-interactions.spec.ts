@@ -334,7 +334,7 @@ test.describe('Exploration Editor', function () {
     // Add feedback for correct answer.
     await explorationEditor.addResponsesToTheInteraction(
       INTERACTION_TYPES.FRACTION_INPUT,
-      '1/2',
+      '2',
       'Perfect!',
       CARD_NAMES.NINTH,
       true
