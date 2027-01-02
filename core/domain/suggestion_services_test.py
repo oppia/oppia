@@ -4792,6 +4792,53 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         ):
             suggestion_services.get_question_review_stats_models(['invalid_id'])
 
+    def test_remove_translation_contribution_stats_for_exp_ids(
+        self,
+    ) -> None:
+        change_dict = self._set_up_topics_and_stories_for_translations()
+        first_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.author_id,
+            change_dict,
+            'description',
+        )
+        second_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '1',
+            1,
+            self.author_id,
+            self._get_change_with_normalized_string(),
+            'description',
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            first_suggestion
+        )
+        suggestion_services.update_translation_contribution_stats_at_submission(
+            second_suggestion
+        )
+
+        opportunity_services.delete_exploration_opportunities(['0'])
+        # Deleting an already-removed opportunity must not subtract again.
+        opportunity_services.delete_exploration_opportunities(['0'])
+
+        stats_model = suggestion_models.TranslationContributionStatsModel.get(
+            'hi', self.author_id, '0'
+        )
+        assert stats_model is not None
+        self.assertEqual(stats_model.submitted_translations_count, 1)
+
+        opportunity_services.delete_exploration_opportunities(['1'])
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                'hi', self.author_id, '0'
+            )
+        )
+
     def test_update_translation_contribution_stats_when_submitting(
         self,
     ) -> None:
@@ -5729,6 +5776,210 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             next_subtopic_id=1,
         )
         return topic_id
+
+    def _set_suggestion_status(
+        self, suggestion_id: str, status: str, edited_by_reviewer: bool = False
+    ) -> None:
+        """Sets the status of the given suggestion's model."""
+        model = suggestion_models.GeneralSuggestionModel.get_by_id(
+            suggestion_id
+        )
+        model.status = status
+        model.edited_by_reviewer = edited_by_reviewer
+        model.update_timestamps()
+        model.put()
+
+    def test_recompute_question_stats_uses_submission_dates(self) -> None:
+        skill_id = self._create_skill()
+        topic_id = self._create_topic(skill_id, self._create_skill())
+        suggestion = self._create_question_suggestion(skill_id)
+        # Submitted on an earlier day and reviewed today.
+        submitted_on = datetime.datetime(2026, 1, 5, 10, 0, 0)
+        model = suggestion_models.GeneralSuggestionModel.get_by_id(
+            suggestion.suggestion_id
+        )
+        model.created_on = submitted_on
+        model.status = suggestion_models.STATUS_ACCEPTED
+        model.update_timestamps()
+        model.put()
+
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            topic_id, [skill_id], [skill_id]
+        )
+
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            self.author_id, topic_id
+        )
+        assert stats_model is not None
+        self.assertEqual(
+            stats_model.first_contribution_date, submitted_on.date()
+        )
+        self.assertEqual(
+            stats_model.last_contribution_date, submitted_on.date()
+        )
+
+    def test_recompute_question_contribution_stats_for_topic(self) -> None:
+        skill_id = self._create_skill()
+        other_skill_id = self._create_skill()
+        old_topic_id = self._create_topic(skill_id, other_skill_id)
+        new_topic_id = topic_fetchers.get_new_topic_id()
+        accepted_suggestion = self._create_question_suggestion(skill_id)
+        self._create_question_suggestion(skill_id)
+        other_author_suggestion = self._create_question_suggestion(
+            other_skill_id
+        )
+        other_author_model = suggestion_models.GeneralSuggestionModel.get_by_id(
+            other_author_suggestion.suggestion_id
+        )
+        other_author_model.author_id = self.editor_id
+        other_author_model.update_timestamps()
+        other_author_model.put()
+        self._set_suggestion_status(
+            accepted_suggestion.suggestion_id, suggestion_models.STATUS_ACCEPTED
+        )
+        suggestion_services.update_question_contribution_stats_at_submission(
+            accepted_suggestion
+        )
+
+        # The skill leaves the old topic: the author has no other questions
+        # there, so their stats for it are deleted.
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            old_topic_id, [skill_id], [other_skill_id]
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.author_id, old_topic_id
+            )
+        )
+
+        # The skill joins a new topic: stats are created from its questions.
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            new_topic_id, [skill_id], [skill_id, other_skill_id]
+        )
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            self.author_id, new_topic_id
+        )
+        assert stats_model is not None
+        self.assertEqual(stats_model.submitted_questions_count, 2)
+        self.assertEqual(stats_model.accepted_questions_count, 1)
+        self.assertEqual(
+            stats_model.accepted_questions_without_reviewer_edits_count, 1
+        )
+        today = utils.get_current_utc_date()
+        self.assertEqual(stats_model.first_contribution_date, today)
+        self.assertEqual(stats_model.last_contribution_date, today)
+        # Only authors of questions on the changed skill are recomputed.
+        self.assertIsNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.editor_id, new_topic_id
+            )
+        )
+
+        # Recomputing again updates the existing stats in place.
+        self._set_suggestion_status(
+            accepted_suggestion.suggestion_id,
+            suggestion_models.STATUS_ACCEPTED,
+            edited_by_reviewer=True,
+        )
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            new_topic_id, [skill_id], [skill_id]
+        )
+        stats_model = suggestion_models.QuestionContributionStatsModel.get(
+            self.author_id, new_topic_id
+        )
+        assert stats_model is not None
+        self.assertEqual(stats_model.accepted_questions_count, 1)
+        self.assertEqual(
+            stats_model.accepted_questions_without_reviewer_edits_count, 0
+        )
+
+        # A topic the author never had stats for is left without stats.
+        unrelated_topic_id = topic_fetchers.get_new_topic_id()
+        suggestion_services.recompute_question_contribution_stats_for_topic(
+            unrelated_topic_id, [skill_id], []
+        )
+        self.assertIsNone(
+            suggestion_models.QuestionContributionStatsModel.get(
+                self.author_id, unrelated_topic_id
+            )
+        )
+
+    def test_remove_translation_contribution_stats_for_reviewed_translations(
+        self,
+    ) -> None:
+        change_dict = self._set_up_topics_and_stories_for_translations()
+        accepted_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '0',
+            1,
+            self.author_id,
+            change_dict,
+            'description',
+        )
+        edited_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '1',
+            1,
+            self.author_id,
+            self._get_change_with_normalized_string(),
+            'description',
+        )
+        rejected_suggestion = suggestion_services.create_suggestion(
+            feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+            feconf.ENTITY_TYPE_EXPLORATION,
+            '2',
+            1,
+            self.author_id,
+            self._set_up_a_topic_and_stories_for_translations(),
+            'description',
+        )
+        for suggestion in (
+            accepted_suggestion,
+            edited_suggestion,
+            rejected_suggestion,
+        ):
+            suggestion_services.update_translation_contribution_stats_at_submission(
+                suggestion
+            )
+        self._set_suggestion_status(
+            accepted_suggestion.suggestion_id, suggestion_models.STATUS_ACCEPTED
+        )
+        self._set_suggestion_status(
+            edited_suggestion.suggestion_id,
+            suggestion_models.STATUS_ACCEPTED,
+            edited_by_reviewer=True,
+        )
+        self._set_suggestion_status(
+            rejected_suggestion.suggestion_id, suggestion_models.STATUS_REJECTED
+        )
+        # A suggestion whose stats are already gone is skipped.
+        other_topic_id = (
+            suggestion_services._get_topic_id_of_translation_target(  # pylint: disable=protected-access
+                rejected_suggestion
+            )
+        )
+        other_topic_stats = (
+            suggestion_models.TranslationContributionStatsModel.get(
+                'hi', self.author_id, other_topic_id
+            )
+        )
+        assert other_topic_stats is not None
+        other_topic_stats.delete()
+
+        opportunity_services.delete_exploration_opportunities(['0', '1', '2'])
+
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                'hi', self.author_id, '0'
+            )
+        )
+        self.assertIsNone(
+            suggestion_models.TranslationContributionStatsModel.get(
+                'hi', self.author_id, other_topic_id
+            )
+        )
 
     def test_update_question_contribution_stats_when_submitting(self) -> None:
         # Steps required in the setup phase before testing.

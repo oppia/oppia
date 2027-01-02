@@ -1304,9 +1304,15 @@ def delete_exploration_opportunities(exp_ids: List[str]) -> None:
     exp_opportunity_models_to_be_deleted = [
         model for model in exp_opportunity_models if model is not None
     ]
+    # Stats must be updated before the opportunities are deleted, since the
+    # topic of each translation is looked up from its opportunity.
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        [model.id for model in exp_opportunity_models_to_be_deleted]
+    )
     opportunity_models.ExplorationOpportunitySummaryModel.delete_multi(
         exp_opportunity_models_to_be_deleted
     )
+    delete_translation_opportunities({feconf.ENTITY_TYPE_EXPLORATION: exp_ids})
 
 
 def delete_exploration_opportunities_corresponding_to_topic(
@@ -1318,14 +1324,19 @@ def delete_exploration_opportunities_corresponding_to_topic(
     Args:
         topic_id: str. The ID of the topic.
     """
-    exp_opportunity_models = (
+    exp_opportunity_models = list(
         opportunity_models.ExplorationOpportunitySummaryModel.get_by_topic(
             topic_id
         )
     )
-    opportunity_models.ExplorationOpportunitySummaryModel.delete_multi(
-        list(exp_opportunity_models)
+    exp_ids = [model.id for model in exp_opportunity_models]
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        exp_ids
     )
+    opportunity_models.ExplorationOpportunitySummaryModel.delete_multi(
+        exp_opportunity_models
+    )
+    delete_translation_opportunities({feconf.ENTITY_TYPE_EXPLORATION: exp_ids})
 
 
 def update_exploration_opportunities(
@@ -1385,7 +1396,12 @@ def delete_exp_opportunities_corresponding_to_story(story_id: str) -> None:
         .filter(exp_opprtunity_model_class.story_id == story_id)
         .fetch()
     )
+    exp_ids = [model.id for model in exp_opportunity_models]
+    suggestion_services.remove_translation_contribution_stats_for_exp_ids(
+        exp_ids
+    )
     exp_opprtunity_model_class.delete_multi(list(exp_opportunity_models))
+    delete_translation_opportunities({feconf.ENTITY_TYPE_EXPLORATION: exp_ids})
 
 
 def get_translation_opportunities_with_new_models(

@@ -1822,8 +1822,14 @@ class ContributorAllStatsSummariesHandler(
             )
 
         if stats.question_contribution_stats is not None:
+            # Rows with no accepted questions show only zeros, so they are
+            # not shown.
             response['question_contribution_stats'] = _get_client_side_stats(
-                stats.question_contribution_stats
+                [
+                    stat
+                    for stat in stats.question_contribution_stats
+                    if stat.accepted_questions_count > 0
+                ]
             )
 
         if stats.question_review_stats is not None:

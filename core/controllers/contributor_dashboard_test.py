@@ -3071,6 +3071,32 @@ class ContributorStatsSummariesHandlerTest(test_utils.GenericTestBase):
 
         self.logout()
 
+    def test_question_stats_with_no_accepted_questions_are_hidden(
+        self,
+    ) -> None:
+        self._publish_topic('topic_id_2', 'second_topic_name')
+        suggestion_models.QuestionContributionStatsModel.create(
+            contributor_user_id=self.owner_id,
+            topic_id='topic_id_2',
+            submitted_questions_count=2,
+            accepted_questions_count=0,
+            accepted_questions_without_reviewer_edits_count=0,
+            first_contribution_date=datetime.date.fromtimestamp(1616173836),
+            last_contribution_date=datetime.date.fromtimestamp(1616173836),
+        )
+        self.login(self.OWNER_EMAIL)
+
+        response = self.get_json(
+            '/contributorallstatssummaries/%s' % self.OWNER_USERNAME
+        )
+
+        topic_names = [
+            stat['topic_name']
+            for stat in response['question_contribution_stats']
+        ]
+        self.assertEqual(topic_names, ['published_topic_name'])
+        self.logout()
+
     def test_get_stats_without_logging_in_error(self) -> None:
         response = self.get_json(
             '/contributorstatssummaries/question/a/abc', expected_status_int=401

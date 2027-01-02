@@ -1946,6 +1946,61 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
             feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
         ]
     )
+    def test_deleting_exp_opportunities_deletes_translation_opportunity(
+        self,
+    ) -> None:
+        delete_calls = [
+            lambda: opportunity_services.delete_exploration_opportunities(
+                ['exp_1']
+            ),
+            lambda: (
+                opportunity_services.delete_exploration_opportunities_corresponding_to_topic(
+                    'topic_id_1'
+                )
+            ),
+            lambda: (
+                opportunity_services.delete_exp_opportunities_corresponding_to_story(
+                    'story_id_1'
+                )
+            ),
+        ]
+        for delete_call in delete_calls:
+            if (
+                opportunity_models.ExplorationOpportunitySummaryModel.get(
+                    'exp_1', strict=False
+                )
+                is None
+            ):
+                opportunity_services.add_new_exploration_opportunities(
+                    'story_id_1', ['exp_1']
+                )
+            opportunity_services.create_translation_opportunity(
+                {feconf.ENTITY_TYPE_EXPLORATION: ['exp_1']}
+            )
+            self.assertIsNotNone(
+                opportunity_models.TranslationOpportunityModel.get(
+                    'exploration.exp_1', strict=False
+                )
+            )
+
+            delete_call()
+
+            self.assertIsNone(
+                opportunity_models.ExplorationOpportunitySummaryModel.get(
+                    'exp_1', strict=False
+                )
+            )
+            self.assertIsNone(
+                opportunity_models.TranslationOpportunityModel.get(
+                    'exploration.exp_1', strict=False
+                )
+            )
+
+    @test_utils.enable_feature_flags(
+        [
+            feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS
+        ]
+    )
     def test_create_translation_opportunity_with_topic_ids(self) -> None:
         entity_types_and_ids = {
             feconf.ENTITY_TYPE_EXPLORATION: ['exp_1'],
