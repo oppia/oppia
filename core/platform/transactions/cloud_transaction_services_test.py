@@ -22,6 +22,7 @@ from core.platform import models
 from core.platform.transactions import cloud_transaction_services
 from core.tests import test_utils
 
+from google.api_core import exceptions
 from typing import Callable, List
 
 (stats_models,) = models.Registry.import_models([models.Names.STATISTICS])
@@ -125,3 +126,29 @@ class CloudTransactionServicesTests(test_utils.GenericTestBase):
         )
 
         self.assertEqual(calls, ['called'])
+
+    def test_call_on_commit_error_does_not_rerun_transaction(self) -> None:
+        runs: List[str] = []
+        error = exceptions.Aborted('Failed')
+
+        def fail() -> None:
+            raise error
+
+        @cloud_transaction_services.run_in_transaction_wrapper
+        def register_callback() -> None:
+            runs.append('run')
+            stats_models.ExplorationStatsModel.create(
+                'exp_id', len(runs), 0, 0, 0, 0, 0, 0, {}
+            )
+            cloud_transaction_services.call_on_commit(fail)
+
+        with self.assertRaisesRegex(
+            cloud_transaction_services.CommitCallbackError, 'Failed'
+        ) as context:
+            register_callback()
+
+        self.assertIs(context.exception.__cause__, error)
+        self.assertEqual(runs, ['run'])
+        self.assertIsNotNone(
+            stats_models.ExplorationStatsModel.get_model('exp_id', 1)
+        )

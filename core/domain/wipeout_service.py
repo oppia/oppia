@@ -414,13 +414,17 @@ def run_user_deletion_completion(
 
 
 def _delete_models_with_delete_at_end_policy(user_id: str) -> None:
-    """Delete auth and user models with deletion policy 'DELETE_AT_END'.
+    """Delete all user-related models with deletion policy 'DELETE_AT_END'.
 
     Args:
         user_id: str. The unique ID of the user that is being deleted.
     """
     for model_class in models.Registry.get_storage_model_classes(
-        [models.Names.AUTH, models.Names.USER]
+        [
+            models.Names.AUTH,
+            models.Names.USER,
+            models.Names.CERTIFICATE_ASSESSMENT_OFFERING,
+        ]
     ):
         policy = model_class.get_deletion_policy()
         if policy == base_models.DELETION_POLICY.DELETE_AT_END:
@@ -653,6 +657,7 @@ def delete_user(
         _delete_profile_picture(pending_deletion_request)
     _delete_models(user_id, models.Names.EMAIL)
     _delete_models(user_id, models.Names.LEARNER_GROUP)
+    _delete_models(user_id, models.Names.CERTIFICATE_ASSESSMENT_OFFERING)
 
 
 def _verify_profile_picture_is_deleted(username: str) -> bool:

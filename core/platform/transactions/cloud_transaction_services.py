@@ -27,6 +27,12 @@ from typing import Callable, TypeVar
 ReturnType = TypeVar('ReturnType')
 
 
+class CommitCallbackError(Exception):
+    """Raised when a callback passed to call_on_commit() fails."""
+
+    pass
+
+
 def run_in_transaction_wrapper(
     fn: Callable[..., ReturnType],
 ) -> Callable[..., ReturnType]:
@@ -74,7 +80,22 @@ def call_on_commit(callback: Callable[[], None]) -> None:
     if there is no transaction. The callback is not run if the transaction
     fails, and it runs only once even if the transaction is retried.
 
+    If the callback fails, its error is raised as a CommitCallbackError. NDB
+    would otherwise retry the committed transaction for errors like Aborted.
+
     Args:
         callback: Callable[[], None]. The function to run.
     """
-    ndb.get_context().call_on_commit(callback)
+
+    def run_callback() -> None:
+        """Runs the callback and converts any error it raises.
+
+        Raises:
+            CommitCallbackError. The callback failed.
+        """
+        try:
+            callback()
+        except Exception as e:
+            raise CommitCallbackError('Commit callback failed: %s' % e) from e
+
+    ndb.get_context().call_on_commit(run_callback)
