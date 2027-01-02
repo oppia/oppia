@@ -22,7 +22,10 @@ import {
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
-import {ExplorationDataService} from './exploration-data.service';
+import {
+  DraftAutoSaveResponse,
+  ExplorationDataService,
+} from './exploration-data.service';
 import {LocalStorageService} from 'services/local-storage.service';
 import {LoggerService} from 'services/contextual/logger.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
@@ -32,7 +35,12 @@ import {
   ExplorationChange,
   ExplorationDraft,
 } from 'domain/exploration/exploration-draft.model';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
+import {
+  createEditableExplorationFromBackendDict,
+  EditableExplorationBackendDict,
+  EditableExplorationBackendResponse,
+} from 'domain/exploration/editable-exploration.model';
+import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 import {FetchExplorationBackendResponse} from 'domain/exploration/read-only-exploration-backend-api.service';
 
 describe('Exploration data service', function () {
@@ -42,21 +50,24 @@ describe('Exploration data service', function () {
   let ls: LoggerService;
   let httpTestingController: HttpTestingController;
   let csrfService: CsrfTokenService;
-  let sampleDataResults: ExplorationBackendDict = {
-    draft_change_list_id: 3,
-    version: 1,
+  let sampleDataResults: EditableExplorationBackendResponse;
+
+  const sampleEditableExplorationBackendDict: EditableExplorationBackendDict = {
+    exploration_id: '0',
     auto_tts_enabled: false,
     draft_changes: [],
     is_version_of_draft_valid: true,
-    next_content_id_index: 1,
-    init_state_name: 'init',
+    init_state_name: 'Introduction',
     param_changes: [],
-    param_specs: {randomProp: {obj_type: 'randomVal'}},
+    param_specs: {},
     states: {},
     title: 'Test Exploration',
     language_code: 'en',
+    draft_change_list_id: 3,
+    version: 1,
+    next_content_id_index: 1,
     exploration_metadata: {
-      title: 'Exploration',
+      title: 'Test Exploration',
       category: 'Algebra',
       objective: 'To learn',
       language_code: 'en',
@@ -70,7 +81,37 @@ describe('Exploration data service', function () {
       auto_tts_enabled: false,
       edits_allowed: true,
     },
+    category: 'Algebra',
+    objective: 'To learn',
+    tags: [],
+    rights: {
+      owner_names: [],
+      editor_names: [],
+      voice_artist_names: [],
+      viewer_names: [],
+      status: 'private',
+      cloned_from: null,
+      community_owned: false,
+      viewable_if_private: true,
+    },
+    email_preferences: {
+      mute_feedback_notifications: false,
+      mute_suggestion_notifications: false,
+    },
+    exploration_is_linked_to_story: false,
+    show_state_editor_tutorial_on_load: false,
+    show_state_translation_tutorial_on_load: false,
+    displayable_language_codes: [],
+    preferred_language_codes: [],
+    edits_allowed: true,
   };
+
+  const sampleAutosaveResponse: DraftAutoSaveResponse = {
+    draft_change_list_id: 3,
+    is_version_of_draft_valid: true,
+    changes_are_mergeable: true,
+  };
+
   let sampleExploration: FetchExplorationBackendResponse = {
     can_edit: true,
     exploration: {
@@ -103,7 +144,8 @@ describe('Exploration data service', function () {
   } as unknown as FetchExplorationBackendResponse;
   class MockEditableExplorationBackendApiService {
     resolve: boolean = true;
-    async fetchApplyDraftExplorationAsync() {
+    async fetchApplyDraftExplorationAsync():
+      Promise<EditableExplorationBackendResponse> {
       return new Promise((resolve, reject) => {
         if (this.resolve) {
           resolve(sampleDataResults);
@@ -113,7 +155,8 @@ describe('Exploration data service', function () {
       });
     }
 
-    async updateExplorationAsync() {
+    async updateExplorationAsync():
+      Promise<EditableExplorationBackendResponse> {
       return new Promise((resolve, reject) => {
         if (this.resolve) {
           resolve(sampleDataResults);
@@ -150,6 +193,11 @@ describe('Exploration data service', function () {
     eds = TestBed.inject(ExplorationDataService);
     lss = TestBed.inject(LocalStorageService);
     ls = TestBed.inject(LoggerService);
+    sampleDataResults = createEditableExplorationFromBackendDict(
+      sampleEditableExplorationBackendDict,
+      ls,
+      TestBed.inject(UrlInterpolationService)
+    );
     eebas = TestBed.inject(EditableExplorationBackendApiService);
     csrfService = TestBed.inject(CsrfTokenService);
     httpTestingController = TestBed.inject(HttpTestingController);
@@ -171,9 +219,9 @@ describe('Exploration data service', function () {
       '/createhandler/autosave_draft/0'
     );
     expect(req.request.method).toBe('PUT');
-    req.flush(sampleDataResults);
+    req.flush(sampleAutosaveResponse);
     flushMicrotasks();
-    expect(successCallback).toHaveBeenCalledWith(sampleDataResults);
+    expect(successCallback).toHaveBeenCalledWith(sampleAutosaveResponse);
     expect(errorCallback).not.toHaveBeenCalled();
   }));
 
@@ -204,7 +252,7 @@ describe('Exploration data service', function () {
       '/createhandler/autosave_draft/0'
     );
     expect(req.request.method).toBe('PUT');
-    req.flush(sampleDataResults);
+    req.flush(sampleAutosaveResponse);
     flushMicrotasks();
     expect(successCallback).toHaveBeenCalledWith(sampleDataResults);
   }));
@@ -224,7 +272,7 @@ describe('Exploration data service', function () {
       '/createhandler/autosave_draft/0'
     );
     expect(req.request.method).toBe('PUT');
-    req.flush(sampleDataResults);
+    req.flush(sampleAutosaveResponse);
     flushMicrotasks();
     httpTestingController.verify();
 
@@ -332,7 +380,7 @@ describe('Exploration data service', function () {
     const req = httpTestingController.expectOne(
       '/createhandler/autosave_draft/0'
     );
-    req.flush(sampleDataResults);
+    req.flush(sampleAutosaveResponse);
     flushMicrotasks();
     eds.save(changeList, 'Commit Message', successHandler, failHandler);
     flushMicrotasks();
@@ -397,7 +445,7 @@ describe('Exploration data service', function () {
     const req = httpTestingController.expectOne(
       '/createhandler/autosave_draft/0'
     );
-    req.flush(sampleDataResults);
+    req.flush(sampleAutosaveResponse);
     spyOn(eebas, 'updateExplorationAsync').and.callFake(async () => {
       return new Promise((resolve, reject) => {
         reject();

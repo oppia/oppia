@@ -28,7 +28,10 @@ import {ParamChange} from 'domain/exploration/param-change.model';
 import {ParamSpec} from 'domain/exploration/param-spec.model';
 import {ReadOnlyExplorationBackendApiService} from 'domain/exploration/read-only-exploration-backend-api.service';
 import {Outcome} from 'domain/exploration/outcome.model';
-import {StateObjectsBackendDict} from 'domain/exploration/states.model';
+import {
+  StateObjectsBackendDict,
+  StateObjectsDict,
+} from 'domain/exploration/states.model';
 import {State} from 'domain/state/state.model';
 import {StateCard} from 'domain/state_card/state-card.model';
 import {ExpressionInterpolationService} from 'expressions/expression-interpolation.service';
@@ -546,7 +549,7 @@ export class ExplorationEngineService {
    * @throws {Error} If the initial state name is null or the exploration version is not set.
    */
   init(
-    explorationDict: ExplorationBackendDict,
+    explorationDict: ExplorationBackendDict | Exploration,
     explorationVersion: number | null,
     preferredAudioLanguage: string | null,
     autoTtsEnabled: boolean | null,
@@ -554,11 +557,14 @@ export class ExplorationEngineService {
     displayableLanguageCodes: string[],
     successCallback: (stateCard: StateCard, label: string) => void
   ): void {
-    this.exploration = Exploration.createFromBackendDict(
-      explorationDict,
-      this.loggerService,
-      this.urlInterpolationService
-    );
+    this.exploration =
+      explorationDict instanceof Exploration
+        ? explorationDict
+        : Exploration.createFromBackendDict(
+            explorationDict,
+            this.loggerService,
+            this.urlInterpolationService
+          );
     this.answerIsBeingProcessed = false;
     let initStateName = this.exploration.getInitialState().name;
     if (initStateName === null) {
@@ -1032,7 +1038,7 @@ export class ExplorationEngineService {
    *   from the initial state to the destination state.
    */
   getShortestPathToState(
-    allStates: StateObjectsBackendDict,
+    allStates: StateObjectsBackendDict | StateObjectsDict,
     destStateName: string
   ): string[] {
     let stateGraphLinks: {source: string; target: string}[] = [];

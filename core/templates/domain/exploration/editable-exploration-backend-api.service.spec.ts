@@ -23,7 +23,12 @@ import {
 } from '@angular/common/http/testing';
 import {HttpErrorResponse} from '@angular/common/http';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
+import {
+  EditableExplorationBackendDict,
+  EditableExplorationBackendResponse,
+} from 'domain/exploration/editable-exploration.model';
+import {Exploration} from 'domain/exploration/exploration.model';
+import {ExplorationMetadata} from 'domain/exploration/exploration-metadata.model';
 import {
   FetchExplorationBackendResponse,
   ReadOnlyExplorationBackendApiService,
@@ -36,39 +41,106 @@ describe('EditableExplorationBackendApiService', () => {
   let httpTestingController: HttpTestingController;
   let csrfService: CsrfTokenService;
 
-  // Sample exploration object returnable from the backend.
-  const sampleDataResults = {
+  // Sample raw response returned by the editable exploration endpoint.
+  const sampleDataResults: EditableExplorationBackendDict = {
     exploration_id: '0',
+    auto_tts_enabled: false,
+    draft_changes: [],
+    is_version_of_draft_valid: true,
     init_state_name: 'Introduction',
+    param_changes: [],
+    param_specs: {},
+    states: {},
+    title: 'Test Exploration',
     language_code: 'en',
-    states: {
-      Introduction: {
-        param_changes: [],
-        content: {
-          html: '',
-          audio_translations: {},
-        },
-        unresolved_answers: {},
-        interaction: {
-          customization_args: {},
-          answer_groups: [],
-          default_outcome: {
-            param_changes: [],
-            dest: 'Introduction',
-            dest_if_really_stuck: null,
-            feedback: {
-              html: '',
-              audio_translations: {},
-            },
-          },
-          confirmed_unclassified_answers: [],
-          id: null,
-        },
-      },
-    },
-    username: 'test',
-    user_email: 'test@example.com',
+    draft_change_list_id: 0,
     version: 1,
+    next_content_id_index: 1,
+    exploration_metadata: {
+      title: 'Test Exploration',
+      category: 'Algebra',
+      objective: 'To learn',
+      language_code: 'en',
+      tags: [],
+      blurb: '',
+      author_notes: '',
+      states_schema_version: 50,
+      init_state_name: 'Introduction',
+      param_specs: {},
+      param_changes: [],
+      auto_tts_enabled: false,
+      edits_allowed: true,
+    },
+    category: 'Algebra',
+    objective: 'To learn',
+    tags: [],
+    rights: {
+      owner_names: [],
+      editor_names: [],
+      voice_artist_names: [],
+      viewer_names: [],
+      status: 'private',
+      cloned_from: null,
+      community_owned: false,
+      viewable_if_private: true,
+    },
+    email_preferences: {
+      mute_feedback_notifications: false,
+      mute_suggestion_notifications: false,
+    },
+    exploration_is_linked_to_story: false,
+    show_state_editor_tutorial_on_load: false,
+    show_state_translation_tutorial_on_load: false,
+    displayable_language_codes: [],
+    preferred_language_codes: [],
+    edits_allowed: true,
+  };
+
+  const sampleReadOnlyDataResults: FetchExplorationBackendResponse = {
+    can_edit: true,
+    exploration: {
+      init_state_name: 'Introduction',
+      param_changes: [],
+      param_specs: {},
+      states: {},
+      title: 'Test Exploration',
+      language_code: 'en',
+      objective: 'To learn',
+      next_content_id_index: 1,
+    },
+    exploration_metadata: sampleDataResults.exploration_metadata,
+    exploration_id: '0',
+    is_logged_in: true,
+    session_id: 'sample-session',
+    version: 1,
+    preferred_audio_language_code: 'en',
+    preferred_language_codes: [],
+    auto_tts_enabled: false,
+    record_playthrough_probability: 1,
+    draft_change_list_id: 0,
+    has_viewed_lesson_info_modal_once: false,
+    furthest_reached_checkpoint_exp_version: 1,
+    furthest_reached_checkpoint_state_name: 'Introduction',
+    most_recently_reached_checkpoint_state_name: 'Introduction',
+    most_recently_reached_checkpoint_exp_version: 1,
+    displayable_language_codes: [],
+  };
+
+  const expectConvertedResponse = (
+    successHandler: jasmine.Spy,
+    expectedTitle: string,
+    expectedVersion: number
+  ): void => {
+    const response = successHandler.calls.mostRecent()
+      .args[0] as EditableExplorationBackendResponse;
+
+    expect(response.exploration instanceof Exploration).toBe(true);
+    expect(response.exploration.title).toBe(expectedTitle);
+    expect(
+      response.exploration_metadata instanceof ExplorationMetadata
+    ).toBe(true);
+    expect(response.exploration_id).toBe('0');
+    expect(response.version).toBe(expectedVersion);
   };
 
   beforeEach(() => {
@@ -113,7 +185,34 @@ describe('EditableExplorationBackendApiService', () => {
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expectConvertedResponse(successHandler, 'Test Exploration', 1);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should preserve nullable draft fields from the backend', fakeAsync(() => {
+    const successHandler = jasmine.createSpy('success');
+    const failHandler = jasmine.createSpy('fail');
+
+    editableExplorationBackendApiService
+      .fetchExplorationAsync('0')
+      .then(successHandler, failHandler);
+
+    const req = httpTestingController.expectOne('/createhandler/data/0');
+    expect(req.request.method).toEqual('GET');
+    req.flush({
+      ...sampleDataResults,
+      draft_changes: null,
+      is_version_of_draft_valid: null,
+    });
+
+    flushMicrotasks();
+
+    const response = successHandler.calls.mostRecent()
+      .args[0] as EditableExplorationBackendResponse;
+
+    expect(response.draft_changes).toBeNull();
+    expect(response.is_version_of_draft_valid).toBeNull();
+    expect(response.exploration instanceof Exploration).toBe(true);
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -133,7 +232,7 @@ describe('EditableExplorationBackendApiService', () => {
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(sampleDataResults);
+    expectConvertedResponse(successHandler, 'Test Exploration', 1);
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -163,7 +262,7 @@ describe('EditableExplorationBackendApiService', () => {
   it('should update an exploration after fetching it from the backend', fakeAsync(() => {
     const successHandler = jasmine.createSpy('success');
     const failHandler = jasmine.createSpy('fail');
-    let exploration!: ExplorationBackendDict;
+    let exploration!: EditableExplorationBackendResponse;
 
     editableExplorationBackendApiService
       .fetchExplorationAsync('0')
@@ -177,25 +276,25 @@ describe('EditableExplorationBackendApiService', () => {
 
     flushMicrotasks();
 
-    exploration.title = 'New Title';
+    exploration.exploration.title = 'New Title';
     exploration.version = 2;
 
     editableExplorationBackendApiService
       .updateExplorationAsync(
         exploration.exploration_id ?? '',
         exploration.version ?? 0,
-        exploration.title,
+        exploration.exploration.title,
         []
       )
       .then(successHandler, failHandler);
 
     const updateReq = httpTestingController.expectOne('/createhandler/data/0');
     expect(updateReq.request.method).toEqual('PUT');
-    updateReq.flush(exploration);
+    updateReq.flush({...sampleDataResults, title: 'New Title', version: 2});
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(exploration);
+    expectConvertedResponse(successHandler, 'New Title', 2);
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
@@ -212,7 +311,7 @@ describe('EditableExplorationBackendApiService', () => {
 
     const req = httpTestingController.expectOne('/explorehandler/init/0');
     expect(req.request.method).toEqual('GET');
-    req.flush(sampleDataResults);
+    req.flush(sampleReadOnlyDataResults);
 
     flushMicrotasks();
 
@@ -231,11 +330,11 @@ describe('EditableExplorationBackendApiService', () => {
 
     const updateReq = httpTestingController.expectOne('/createhandler/data/0');
     expect(updateReq.request.method).toEqual('PUT');
-    updateReq.flush(exploration);
+    updateReq.flush({...sampleDataResults, version: 2});
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(exploration);
+    expectConvertedResponse(successHandler, 'Test Exploration', 2);
     expect(failHandler).not.toHaveBeenCalled();
     expect(readOnlyExplorationBackendApiService.isCached('0')).toBe(false);
   }));
@@ -243,7 +342,7 @@ describe('EditableExplorationBackendApiService', () => {
   it('should delete exploration from the backend', fakeAsync(() => {
     const successHandler = jasmine.createSpy('success');
     const failHandler = jasmine.createSpy('fail');
-    let exploration!: ExplorationBackendDict;
+    let exploration!: EditableExplorationBackendResponse;
 
     editableExplorationBackendApiService
       .fetchExplorationAsync('0')
@@ -257,7 +356,7 @@ describe('EditableExplorationBackendApiService', () => {
 
     flushMicrotasks();
 
-    exploration.title = 'New Title';
+    exploration.exploration.title = 'New Title';
     exploration.version = 2;
 
     editableExplorationBackendApiService
@@ -271,11 +370,11 @@ describe('EditableExplorationBackendApiService', () => {
 
     const updateReq = httpTestingController.expectOne('/createhandler/data/0');
     expect(updateReq.request.method).toEqual('PUT');
-    updateReq.flush(exploration);
+    updateReq.flush({...sampleDataResults, title: 'New Title', version: 2});
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(exploration);
+    expectConvertedResponse(successHandler, 'New Title', 2);
     expect(failHandler).not.toHaveBeenCalled();
 
     editableExplorationBackendApiService
@@ -484,7 +583,7 @@ describe('EditableExplorationBackendApiService', () => {
     const successHandler = jasmine.createSpy('success');
     const failHandler = jasmine.createSpy('fail');
 
-    let exploration!: ExplorationBackendDict;
+    let exploration!: EditableExplorationBackendResponse;
 
     editableExplorationBackendApiService
       .fetchExplorationAsync('0')

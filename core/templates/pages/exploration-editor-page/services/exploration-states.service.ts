@@ -557,10 +557,13 @@ export class ExplorationStatesService {
   }
 
   init(
-    statesBackendDict: StateObjectsBackendDict,
+    statesBackendDict: StateObjectsBackendDict | States,
     contentChangesCanAffectTranslations: boolean
   ): void {
-    this._states = States.createFromBackendDict(statesBackendDict);
+    this._states =
+      statesBackendDict instanceof States
+        ? statesBackendDict
+        : States.createFromBackendDict(statesBackendDict);
     this.contentChangesCanAffectTranslations =
       contentChangesCanAffectTranslations;
     const states = this._getStates();

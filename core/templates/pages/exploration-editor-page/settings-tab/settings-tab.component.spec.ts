@@ -81,6 +81,7 @@ import {ExplorationParamSpecsService} from '../services/exploration-param-specs.
 import {VersionHistoryBackendApiService} from '../services/version-history-backend-api.service';
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Interaction} from 'domain/exploration/interaction.model';
+import {ParamChange} from 'domain/exploration/param-change.model';
 
 describe('Settings Tab Component', () => {
   let component: SettingsTabComponent;
@@ -156,7 +157,9 @@ describe('Settings Tab Component', () => {
           useValue: {
             explorationId: explorationId,
             data: {
-              param_changes: [],
+              exploration: {
+                paramChanges: [],
+              },
             },
             getDataAsync: () =>
               Promise.resolve({
@@ -1245,7 +1248,9 @@ describe('Settings Tab Component', () => {
     tick(500);
 
     expect(component.areParametersUsed()).toBe(false);
-    explorationDataService.data.param_changes.push(paramChangeBackendDict);
+    explorationDataService.data.exploration.paramChanges.push(
+      ParamChange.createFromBackendDict(paramChangeBackendDict)
+    );
     expect(component.areParametersUsed()).toBe(true);
   }));
 

@@ -153,14 +153,14 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
       this.editableExplorationBackendApiService
         .fetchApplyDraftExplorationAsync(explorationId)
         .then(returnDict => {
-          const explorationLanguageCode = returnDict.language_code;
+          const explorationLanguageCode = returnDict.exploration.languageCode;
           const displayableLanguageCodes =
             this.entityTranslationsService.getDisplayableLanguageCodesForPreview(
               returnDict.displayable_language_codes || [],
               explorationLanguageCode
             );
           this.explorationEngineService.init(
-            returnDict,
+            returnDict.exploration,
             0,
             null,
             returnDict.auto_tts_enabled,
@@ -233,7 +233,7 @@ export class PreviewTabComponent implements OnInit, OnDestroy {
           this.pageContextService.getExplorationId(),
           'exploration',
           explorationData.version as number,
-          explorationData.language_code
+          explorationData.exploration.languageCode
         );
 
         this.entityVoiceoversService.fetchEntityVoiceovers().then(() => {

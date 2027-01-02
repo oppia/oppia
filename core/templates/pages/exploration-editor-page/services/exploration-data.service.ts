@@ -20,7 +20,7 @@
 import {Injectable} from '@angular/core';
 import {EditableExplorationBackendApiService} from 'domain/exploration/editable-exploration-backend-api.service';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
-import {ExplorationBackendDict} from 'domain/exploration/exploration.model';
+import {EditableExplorationBackendResponse} from 'domain/exploration/editable-exploration.model';
 import {
   ReadOnlyExplorationBackendApiService,
   ReadOnlyExplorationBackendDict,
@@ -50,7 +50,7 @@ export class ExplorationDataService {
   explorationDraftAutosaveUrl!: string;
   explorationId!: string;
   resolvedAnswersUrlPrefix!: string;
-  data!: ExplorationBackendDict;
+  data!: EditableExplorationBackendResponse;
 
   constructor(
     private alertsService: AlertsService,
@@ -146,7 +146,7 @@ export class ExplorationDataService {
       explorationId: string,
       lostChanges: ExplorationChange[]
     ) => void | undefined
-  ): Promise<ExplorationBackendDict> {
+  ): Promise<EditableExplorationBackendResponse> {
     if (this.data) {
       this.loggerService.info('Found exploration data in cache.');
       return Promise.resolve(this.data);
@@ -216,8 +216,8 @@ export class ExplorationDataService {
     changeList: ExplorationChange[],
     commitMessage: string,
     successCallback: (
-      isDraftVersionvalid: boolean,
-      draftChanges: ExplorationChange[]
+      isDraftVersionValid: boolean | null,
+      draftChanges: ExplorationChange[] | null
     ) => void,
     errorCallback: (errorResponse?: object) => void
   ): void {
