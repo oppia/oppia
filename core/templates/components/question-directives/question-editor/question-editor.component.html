@@ -1,5 +1,5 @@
 <div class="oppia-editor-cards-container" *ngIf="stateEditorIsInitialized">
-  <oppia-state-editor (onSaveStateContent)="saveStateContent($event)"
+  <oppia-state-editor (onSaveStateContent)="saveStateContent($event.content)"
                       (onSaveInteractionData)="saveInteractionData($event)"
                       (onSaveNextContentIdIndex)="saveNextContentIdIndex()"
                       (onSaveInteractionDefaultOutcome)="saveInteractionDefaultOutcome($event)"

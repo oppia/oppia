@@ -109,6 +109,9 @@ export class ChangeListService {
   // Temporary list of the changes made to the exploration when offline.
   temporaryListOfChanges: ExplorationChange[] = [];
 
+  private draftRequestInProgress = false;
+  private draftSavePending = false;
+
   @Output() autosaveInProgressEventEmitter: EventEmitter<boolean> =
     new EventEmitter<boolean>();
 
@@ -166,11 +169,17 @@ export class ChangeListService {
     );
     this.internetConnectivityService.onInternetStateChange.subscribe(
       internetAccessible => {
-        if (internetAccessible && this.temporaryListOfChanges.length > 0) {
+        if (!internetAccessible) {
+          return;
+        }
+        if (this.temporaryListOfChanges.length > 0) {
           for (let change of this.temporaryListOfChanges) {
             this.addChange(change);
           }
           this.temporaryListOfChanges = [];
+        } else if (this.draftSavePending && !this.draftRequestInProgress) {
+          clearTimeout(this.changeListAddedTimeoutId);
+          this.autosaveChangeListOnChange(this.explorationChangeList);
         }
       }
     );
@@ -179,6 +188,18 @@ export class ChangeListService {
   private autosaveChangeListOnChange(
     explorationChangeList: ExplorationChange[] | LostChange[]
   ) {
+    if (
+      this.draftRequestInProgress ||
+      !this.internetConnectivityService.isOnline()
+    ) {
+      this.draftSavePending = true;
+      this.explorationDataService.saveDraftLocally(
+        explorationChangeList as ExplorationChange[]
+      );
+      return;
+    }
+    this.draftRequestInProgress = true;
+    this.draftSavePending = false;
     // Asynchronously send an autosave request, and check for errors in the
     // response:
     // If error is present -> Check for the type of error occurred
@@ -196,7 +217,7 @@ export class ChangeListService {
             );
           }
         }
-        this.autosaveInProgressEventEmitter.emit(false);
+        this.finishDraftRequest();
         if (
           !response.is_version_of_draft_valid &&
           response.changes_are_mergeable
@@ -212,9 +233,19 @@ export class ChangeListService {
         if (!this.autosaveInfoModalsService.isModalOpen()) {
           this.autosaveInfoModalsService.showNonStrictValidationFailModal();
         }
-        this.autosaveInProgressEventEmitter.emit(false);
+        this.finishDraftRequest();
       }
     );
+  }
+
+  private finishDraftRequest(): void {
+    this.draftRequestInProgress = false;
+    if (!this.draftSavePending) {
+      this.autosaveInProgressEventEmitter.emit(false);
+    } else if (this.internetConnectivityService.isOnline()) {
+      clearTimeout(this.changeListAddedTimeoutId);
+      this.autosaveChangeListOnChange(this.explorationChangeList);
+    }
   }
 
   private addChange(changeDict: ExplorationChange) {
@@ -270,6 +301,8 @@ export class ChangeListService {
   }
 
   discardAllChanges(): Promise<void> {
+    this.draftSavePending = false;
+    clearTimeout(this.changeListAddedTimeoutId);
     this.explorationChangeList = [];
     this.undoneChangeStack = [];
     return this.explorationDataService.discardDraftAsync();
@@ -335,6 +368,68 @@ export class ChangeListService {
 
   getChangeList(): ExplorationChange[] {
     return cloneDeep(this.explorationChangeList);
+  }
+
+  collapseLastStateContentChange(
+    stateName: string,
+    fromIndex: number
+  ): boolean {
+    if (this.explorationChangeList.length < fromIndex + 2) {
+      return false;
+    }
+    const previousChange =
+      this.explorationChangeList[this.explorationChangeList.length - 2];
+    const lastChange =
+      this.explorationChangeList[this.explorationChangeList.length - 1];
+    if (
+      previousChange.cmd !== 'edit_state_property' ||
+      previousChange.property_name !== 'content' ||
+      previousChange.state_name !== stateName ||
+      lastChange.cmd !== 'edit_state_property' ||
+      lastChange.property_name !== 'content' ||
+      lastChange.state_name !== stateName
+    ) {
+      return false;
+    }
+    previousChange.new_value = lastChange.new_value;
+    this.explorationChangeList.pop();
+    return true;
+  }
+
+  discardStateContentChanges(
+    stateName: string,
+    fromIndex: number,
+    autosaveCount: number
+  ): boolean {
+    const sessionChanges = this.explorationChangeList.slice(fromIndex);
+    if (
+      sessionChanges.length === 0 ||
+      this.temporaryListOfChanges.length > 0 ||
+      sessionChanges.some(
+        change =>
+          change.cmd !== 'edit_state_property' ||
+          change.property_name !== 'content' ||
+          change.state_name !== stateName
+      ) ||
+      sessionChanges.length !== autosaveCount
+    ) {
+      return false;
+    }
+
+    this.explorationChangeList = this.explorationChangeList.slice(0, fromIndex);
+    clearTimeout(this.changeListAddedTimeoutId);
+    this.autosaveInProgressEventEmitter.emit(true);
+    // Only keep one draft write in flight, and defer if offline.
+    if (
+      this.draftRequestInProgress ||
+      !this.internetConnectivityService.isOnline()
+    ) {
+      this.draftSavePending = true;
+      this.explorationDataService.saveDraftLocally(this.explorationChangeList);
+    } else {
+      this.autosaveChangeListOnChange(this.explorationChangeList);
+    }
+    return true;
   }
 
   /**

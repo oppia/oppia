@@ -34,7 +34,7 @@
                           [addState]="addState.bind(this)"
                           [interactionIsShown]="interactionIsShown"
                           [explorationIsLinkedToStory]="explorationIsLinkedToStory"
-                          (onSaveStateContent)="saveStateContent($event)"
+                          (onSaveStateContent)="saveStateContent($event.content, $event.checkTranslations)"
                           (onSaveNextContentIdIndex)="saveNextContentIdIndex()"
                           (onSaveInteractionData)="saveInteractionData($event)"
                           (onSaveInteractionDefaultOutcome)="saveInteractionDefaultOutcome($event)"

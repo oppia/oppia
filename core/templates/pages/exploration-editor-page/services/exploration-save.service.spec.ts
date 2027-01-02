@@ -930,7 +930,20 @@ describe('Exploration save service ' + 'while saving changes', () => {
     let startLoadingCb = jasmine.createSpy('startLoadingCb');
     let endLoadingCb = jasmine.createSpy('endLoadingCb');
     let sampleStates = States.createFromBackendDict(statesBackendDict);
-    spyOn(routerService, 'savePendingChanges').and.returnValue();
+    const callOrder: string[] = [];
+    spyOn(routerService, 'savePendingChanges').and.callFake(() => {
+      callOrder.push('savePendingChanges');
+    });
+    let finishTranslationReview!: (canSave: boolean) => void;
+    spyOn(
+      explorationStatesService,
+      'reviewDraftContentTranslations'
+    ).and.callFake(() => {
+      callOrder.push('reviewDraftContentTranslations');
+      return new Promise<boolean>(resolve => {
+        finishTranslationReview = resolve;
+      });
+    });
     spyOn(explorationStatesService, 'getStates').and.returnValue(sampleStates);
     spyOn(pageContextService, 'isExplorationLinkedToStory').and.returnValue(
       true
@@ -971,14 +984,59 @@ describe('Exploration save service ' + 'while saving changes', () => {
       result: Promise.resolve('commitMessage'),
     } as NgbModalRef);
 
+    const explorationDataService = TestBed.inject(ExplorationDataService);
+    const getLastSavedDataSpy = spyOn(
+      explorationDataService,
+      'getLastSavedDataAsync'
+    ).and.callThrough();
+
     explorationSaveService.saveChangesAsync(startLoadingCb, endLoadingCb);
 
+    flush();
+    expect(callOrder).toEqual([
+      'savePendingChanges',
+      'reviewDraftContentTranslations',
+    ]);
+    expect(getLastSavedDataSpy).not.toHaveBeenCalled();
+    expect(modalSpy).not.toHaveBeenCalled();
+    finishTranslationReview(true);
     flush();
     tick();
     flush();
 
+    expect(getLastSavedDataSpy).toHaveBeenCalledTimes(1);
     expect(modalSpy).toHaveBeenCalled();
     expect(regenerateVoiceoverSpy).toHaveBeenCalled();
+  }));
+
+  it('should stop saving when the draft content review is dismissed', fakeAsync(() => {
+    const open = spyOn(ngbModal, 'open');
+    const explorationDataService = TestBed.inject(ExplorationDataService);
+    const getLastSavedDataSpy = spyOn(
+      explorationDataService,
+      'getLastSavedDataAsync'
+    ).and.callThrough();
+    const startLoading = jasmine.createSpy('startLoading');
+    const endLoading = jasmine.createSpy('endLoading');
+    const saveFinished = jasmine.createSpy('saveFinished');
+    spyOn(explorationRightsService, 'isPrivate').and.returnValue(true);
+    spyOn(pageContextService, 'isExplorationLinkedToStory').and.returnValue(
+      true
+    );
+    spyOn(
+      explorationStatesService,
+      'reviewDraftContentTranslations'
+    ).and.resolveTo(false);
+
+    explorationSaveService
+      .saveChangesAsync(startLoading, endLoading)
+      .then(saveFinished);
+    flush();
+
+    expect(getLastSavedDataSpy).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalled();
+    expect(startLoading).not.toHaveBeenCalled();
+    expect(saveFinished).toHaveBeenCalled();
   }));
 
   it(
@@ -1043,6 +1101,10 @@ describe('Exploration save service ' + 'while saving changes', () => {
       } as NgbModalRef);
 
       // Opening modal first time.
+      const translationReview = spyOn(
+        explorationStatesService,
+        'reviewDraftContentTranslations'
+      );
       explorationSaveService.saveChangesAsync(startLoadingCb, endLoadingCb);
       // Opening modal second time.
       explorationSaveService.saveChangesAsync(startLoadingCb, endLoadingCb);
@@ -1050,6 +1112,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       tick();
       flush();
       expect(modalSpy).toHaveBeenCalledTimes(1);
+      expect(translationReview).not.toHaveBeenCalled();
     })
   );
 

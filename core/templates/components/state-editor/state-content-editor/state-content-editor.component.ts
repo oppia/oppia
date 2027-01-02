@@ -17,13 +17,17 @@
  */
 
 import {
+  AfterViewChecked,
   Component,
+  OnDestroy,
   OnInit,
   ChangeDetectorRef,
   Input,
   Output,
   EventEmitter,
 } from '@angular/core';
+import cloneDeep from 'lodash/cloneDeep';
+import debounce from 'lodash/debounce';
 
 import {PageContextService} from 'services/page-context.service';
 import {EditabilityService} from 'services/editability.service';
@@ -33,6 +37,8 @@ import {ExternalSaveService} from 'services/external-save.service';
 import {ExternalRteSaveService} from 'services/external-rte-save.service';
 import {StateContentService} from 'components/state-editor/state-editor-properties-services/state-content.service';
 import {StateEditorService} from 'components/state-editor/state-editor-properties-services/state-editor.service';
+import {ChangeListService} from 'pages/exploration-editor-page/services/change-list.service';
+import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 
 import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {Subscription} from 'rxjs';
@@ -46,14 +52,21 @@ interface HTMLSchema {
   };
 }
 
+export interface StateContentSaveEvent {
+  content: SubtitledHtml;
+  checkTranslations?: boolean;
+}
+
 @Component({
   selector: 'oppia-state-content-editor',
   templateUrl: './state-content-editor.component.html',
   styleUrls: ['./state-content-editor.component.css'],
 })
-export class StateContentEditorComponent implements OnInit {
+export class StateContentEditorComponent
+  implements OnInit, AfterViewChecked, OnDestroy
+{
   @Output() intialize: EventEmitter<void> = new EventEmitter();
-  @Output() saveStateContent = new EventEmitter<SubtitledHtml>();
+  @Output() saveStateContent = new EventEmitter<StateContentSaveEvent>();
 
   @Input() stateContentPlaceholder!: string;
   @Input() stateContentSaveButtonPlaceholder!: string;
@@ -67,6 +80,40 @@ export class StateContentEditorComponent implements OnInit {
 
   cardHeightLimitReached = false;
 
+  private contentEditSession: {
+    stateName: string;
+    initialChangeListLength: number;
+    autosaveCount: number;
+    originalContent: SubtitledHtml;
+    displayedContent: SubtitledHtml;
+    wasContentReviewed: boolean;
+  } | null = null;
+
+  private autosaveContent = debounce((content: SubtitledHtml) => {
+    // The displayed content can be replaced when the state is reinitialized.
+    if (
+      content === this.stateContentService.displayed &&
+      this.stateContentService.hasChanged() &&
+      !this.isCardContentLengthLimitReached()
+    ) {
+      const editSession = this.contentEditSession;
+      const previousLength = this.changeListService.getChangeList().length;
+      this.saveDisplayedContent(false);
+      if (editSession) {
+        const currentLength = this.changeListService.getChangeList().length;
+        const merged =
+          currentLength === previousLength + 1 &&
+          this.changeListService.collapseLastStateContentChange(
+            editSession.stateName,
+            editSession.initialChangeListLength
+          );
+        if (!merged) {
+          editSession.autosaveCount++;
+        }
+      }
+    }
+  }, 500);
+
   constructor(
     private changeDetectorRef: ChangeDetectorRef,
     private pageContextService: PageContextService,
@@ -76,7 +123,9 @@ export class StateContentEditorComponent implements OnInit {
     private externalRteSaveService: ExternalRteSaveService,
     public stateContentService: StateContentService,
     private stateEditorService: StateEditorService,
-    private editabilityService: EditabilityService
+    private editabilityService: EditabilityService,
+    private changeListService: ChangeListService,
+    private explorationStatesService: ExplorationStatesService
   ) {}
 
   ngOnInit(): void {
@@ -132,15 +181,40 @@ export class StateContentEditorComponent implements OnInit {
     this.cardHeightLimitWarningIsShown = false;
   }
 
-  saveContent(): void {
+  private saveDisplayedContent(checkTranslations?: boolean): void {
     this.stateContentService.saveDisplayedValue();
-    this.saveStateContent.emit(this.stateContentService.displayed);
+    this.saveStateContent.emit({
+      content: this.stateContentService.displayed,
+      checkTranslations,
+    });
+  }
+
+  saveContent(): void {
+    this.autosaveContent.cancel();
+    this.contentEditSession = null;
+    this.saveDisplayedContent(true);
     this.contentEditorIsOpen = false;
     this.intialize.emit();
   }
 
   openStateContentEditor(): void {
     this.editorFirstTimeEventsService.registerFirstOpenContentBoxEvent();
+    if (
+      !this.contentEditorIsOpen &&
+      this.pageContextService.isInExplorationEditorPage()
+    ) {
+      const contentId = this.stateContentService.displayed.contentId;
+      this.contentEditSession = {
+        stateName: this.stateContentService.stateName,
+        initialChangeListLength: this.changeListService.getChangeList().length,
+        autosaveCount: 0,
+        originalContent: cloneDeep(this.stateContentService.displayed),
+        displayedContent: this.stateContentService.displayed,
+        wasContentReviewed:
+          contentId !== null &&
+          this.explorationStatesService.isContentReviewedInSession(contentId),
+      };
+    }
     this.contentEditorIsOpen = true;
   }
 
@@ -159,7 +233,41 @@ export class StateContentEditorComponent implements OnInit {
   }
 
   cancelEdit(): void {
-    this.stateContentService.restoreFromMemento();
+    this.autosaveContent.cancel();
+    // Autosave advances the memento, so restore the edit-session snapshot.
+    // The displayed content can be replaced when the state is reinitialized.
+    const editSession = this.contentEditSession;
+    this.contentEditSession = null;
+    if (
+      editSession &&
+      editSession.displayedContent === this.stateContentService.displayed
+    ) {
+      this.stateContentService.displayed = editSession.originalContent;
+      const restoredContentId = editSession.originalContent.contentId;
+      if (
+        this.changeListService.discardStateContentChanges(
+          editSession.stateName,
+          editSession.initialChangeListLength,
+          editSession.autosaveCount
+        )
+      ) {
+        const state = this.explorationStatesService.getState(
+          editSession.stateName
+        );
+        state.content = editSession.originalContent;
+        this.stateContentService.saveDisplayedValue();
+        this.explorationStatesService.setState(editSession.stateName, state);
+      } else if (this.stateContentService.hasChanged()) {
+        this.saveDisplayedContent(false);
+      }
+      if (editSession.wasContentReviewed && restoredContentId !== null) {
+        this.explorationStatesService.markContentReviewedInSession(
+          restoredContentId
+        );
+      }
+    } else {
+      this.stateContentService.restoreFromMemento();
+    }
     this.contentEditorIsOpen = false;
   }
 
@@ -167,12 +275,35 @@ export class StateContentEditorComponent implements OnInit {
     return this.editabilityService.isEditable();
   }
 
+  private normalizeHtmlForAutosave(html: string): HTMLElement {
+    const parsedHtml = new DOMParser().parseFromString(html, 'text/html');
+    // CKEditor's XMLSerializer can add this namespace when the editor opens.
+    parsedHtml
+      .querySelectorAll('[xmlns="http://www.w3.org/1999/xhtml"]')
+      .forEach(element => element.removeAttribute('xmlns'));
+    return parsedHtml.body;
+  }
+
   updateContentHtml(contentHtml: SchemaDefaultValue): void {
-    this.stateContentService.displayed._html =
-      typeof contentHtml === 'string' ? contentHtml : '';
+    const newHtml = typeof contentHtml === 'string' ? contentHtml : '';
+    this.stateContentService.displayed._html = newHtml;
+    if (!this.pageContextService.isInExplorationEditorPage()) {
+      return;
+    }
+    const newContent = this.normalizeHtmlForAutosave(newHtml);
+    const savedContent = this.normalizeHtmlForAutosave(
+      this.stateContentService.savedMemento.html
+    );
+    if (newContent.isEqualNode(savedContent)) {
+      // An earlier edit may still be waiting to autosave after being reverted.
+      this.autosaveContent.cancel();
+      return;
+    }
+    this.autosaveContent(this.stateContentService.displayed);
   }
 
   ngOnDestroy(): void {
+    this.autosaveContent.flush();
     this.directiveSubscriptions.unsubscribe();
   }
 }

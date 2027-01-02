@@ -22,8 +22,12 @@ import {NgbModal, NgbModalRef} from '@ng-bootstrap/ng-bootstrap';
 import {PageContextService} from 'services/page-context.service';
 import {ExplorationStatesService} from './exploration-states.service';
 import {AnswerGroup} from 'domain/exploration/answer-group.model';
+import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {GenerateContentIdService} from 'services/generate-content-id.service';
+import {ExplorationChangeEditStateProperty} from 'domain/exploration/exploration-draft.model';
+import {State} from 'domain/state/state.model';
+import {LEAVE_TRANSLATIONS_AS_IS} from 'components/forms/forms-templates/mark-translations-as-needing-update-modal.component';
 
 class MockNgbModalRef {
   componentInstance = {
@@ -153,6 +157,244 @@ describe('ExplorationStatesService', () => {
       },
       false
     );
+  });
+
+  it('should check translations only for changed content when the flag is omitted', () => {
+    explorationStatesService.contentChangesCanAffectTranslations = true;
+    spyOn(changeListService, 'editStateProperty');
+    spyOn(ngbModal, 'open').and.callThrough();
+    const original = explorationStatesService.getStateContentMemento('Hola');
+
+    explorationStatesService.saveStateContent('Hola', original);
+    expect(ngbModal.open).not.toHaveBeenCalled();
+
+    const edited = new SubtitledHtml('Edited content', 'content');
+    explorationStatesService.saveStateContent('Hola', edited);
+    expect(ngbModal.open).toHaveBeenCalledTimes(1);
+    expect(explorationStatesService.initalContentsMapping.content).toEqual(
+      edited
+    );
+  });
+
+  it('should still review changed feedback separately from card content', async () => {
+    explorationStatesService.contentChangesCanAffectTranslations = true;
+    spyOn(changeListService, 'editStateProperty');
+    const outcome =
+      explorationStatesService.getInteractionDefaultOutcomeMemento('Hola');
+    outcome.feedback.html = 'Updated feedback';
+    const modal = {
+      componentInstance: {contentId: '', contentValue: ''},
+      result: Promise.resolve(LEAVE_TRANSLATIONS_AS_IS),
+    };
+    spyOn(ngbModal, 'open').and.returnValue(modal as NgbModalRef);
+
+    explorationStatesService.saveInteractionDefaultOutcome('Hola', outcome);
+
+    expect(
+      await explorationStatesService.reviewDraftContentTranslations()
+    ).toBeTrue();
+    expect(modal.componentInstance.contentId).toBe('feedback_1');
+    expect(modal.componentInstance.contentValue).toBe('Updated feedback');
+  });
+
+  describe('when reviewing content edits before saving the draft', () => {
+    const reviewDraft = () =>
+      explorationStatesService.reviewDraftContentTranslations();
+
+    const contentEdit = (
+      stateName: string,
+      contentId: string,
+      oldHtml: string,
+      newHtml: string
+    ): ExplorationChangeEditStateProperty => {
+      return {
+        cmd: 'edit_state_property',
+        property_name: 'content',
+        state_name: stateName,
+        old_value: {content_id: contentId, html: oldHtml},
+        new_value: {content_id: contentId, html: newHtml},
+      };
+    };
+
+    const useDraftAppliedState = (stateName: string, html: string): void => {
+      const state = State.createDefaultState(stateName, 'content', 'feedback');
+      state.content.html = html;
+      explorationStatesService.init({[stateName]: state.toBackendDict()}, true);
+    };
+
+    it('should review a renamed card after refresh using the first edit', async () => {
+      useDraftAppliedState('Renamed', 'Draft text');
+      spyOn(changeListService, 'getChangeList').and.returnValue([
+        contentEdit('Hola', 'content', 'Saved text', 'Intermediate text'),
+        {
+          cmd: 'rename_state',
+          old_state_name: 'Hola',
+          new_state_name: 'Renamed',
+        },
+        contentEdit('Renamed', 'content', 'Intermediate text', 'Draft text'),
+      ]);
+      const modal = {
+        componentInstance: {contentId: '', contentValue: ''},
+        result: Promise.resolve(LEAVE_TRANSLATIONS_AS_IS),
+      };
+      const open = spyOn(ngbModal, 'open').and.returnValue(
+        modal as NgbModalRef
+      );
+
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(1);
+      expect(modal.componentInstance.contentId).toBe('content');
+      expect(modal.componentInstance.contentValue).toBe('Draft text');
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(1);
+
+      useDraftAppliedState('Renamed', 'Draft text');
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
+    });
+
+    it('should skip added and deleted cards and content reverted to its saved value', async () => {
+      const added = State.createDefaultState(
+        'Added',
+        'added',
+        'added_feedback'
+      );
+      added.content.html = 'New card';
+      const reverted = State.createDefaultState('Hola', 'content', 'feedback');
+      reverted.content.html = 'Saved text';
+      const untouched = State.createDefaultState(
+        'Untouched',
+        'untouched',
+        'other_feedback'
+      );
+      explorationStatesService.init(
+        {
+          Added: added.toBackendDict(),
+          Hola: reverted.toBackendDict(),
+          Untouched: untouched.toBackendDict(),
+        },
+        true
+      );
+      spyOn(changeListService, 'getChangeList').and.returnValue([
+        contentEdit('Hola', 'content', 'Saved text', 'Draft text'),
+        contentEdit('Hola', 'content', 'Draft text', 'Saved text'),
+        contentEdit('Deleted', 'deleted', 'Old text', 'Deleted edit'),
+        {cmd: 'delete_state', state_name: 'Deleted'},
+        {
+          cmd: 'add_state',
+          state_name: 'Added',
+          content_id_for_state_content: 'added',
+          content_id_for_default_outcome: 'added_feedback',
+        },
+        contentEdit('Added', 'added', '', 'New card'),
+      ]);
+      const open = spyOn(ngbModal, 'open');
+
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).not.toHaveBeenCalled();
+    });
+
+    it('should wait for Leave as is from Save Content and review a later edit', async () => {
+      useDraftAppliedState('Hola', 'Saved text');
+      const edit = contentEdit('Hola', 'content', 'Saved text', 'Draft text');
+      const getChanges = spyOn(
+        changeListService,
+        'getChangeList'
+      ).and.returnValue([edit]);
+      spyOn(changeListService, 'editStateProperty');
+      const open = spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(LEAVE_TRANSLATIONS_AS_IS),
+      } as NgbModalRef);
+      explorationStatesService.saveStateContent(
+        'Hola',
+        new SubtitledHtml('Draft text', 'content')
+      );
+
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(1);
+
+      const laterEdit = contentEdit(
+        'Hola',
+        'content',
+        'Draft text',
+        'Later edit'
+      );
+      getChanges.and.returnValue([edit, laterEdit]);
+      explorationStatesService.saveStateContent(
+        'Hola',
+        new SubtitledHtml('Later edit', 'content'),
+        false
+      );
+
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
+    });
+
+    it('should stop the draft save if the pending Save Content review is dismissed', async () => {
+      useDraftAppliedState('Hola', 'Saved text');
+      spyOn(changeListService, 'editStateProperty');
+      const getChanges = spyOn(changeListService, 'getChangeList');
+      const open = spyOn(ngbModal, 'open').and.returnValue({
+        componentInstance: {},
+        result: Promise.reject('Escape'),
+      } as NgbModalRef);
+      explorationStatesService.saveStateContent(
+        'Hola',
+        new SubtitledHtml('Draft text', 'content')
+      );
+
+      expect(await reviewDraft()).toBeFalse();
+      expect(getChanges).not.toHaveBeenCalled();
+
+      getChanges.and.returnValue([
+        contentEdit('Hola', 'content', 'Saved text', 'Draft text'),
+      ]);
+      open.and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
+    });
+
+    it('should count translation actions only after the latest edit and stop on dismissal', async () => {
+      useDraftAppliedState('Hola', 'Draft text');
+      const edit = contentEdit('Hola', 'content', 'Saved text', 'Draft text');
+      const getChanges = spyOn(
+        changeListService,
+        'getChangeList'
+      ).and.returnValue([
+        edit,
+        {cmd: 'mark_translations_needs_update', content_id: 'content'},
+      ]);
+      const open = spyOn(ngbModal, 'open');
+
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).not.toHaveBeenCalled();
+
+      getChanges.and.returnValue([]);
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).not.toHaveBeenCalled();
+
+      getChanges.and.returnValue([
+        {cmd: 'remove_translations', content_id: 'content'},
+        edit,
+      ]);
+      open.and.returnValue({
+        componentInstance: {},
+        result: Promise.reject('Escape'),
+      } as NgbModalRef);
+      expect(await reviewDraft()).toBeFalse();
+      expect(open).toHaveBeenCalledTimes(1);
+
+      open.and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
+    });
   });
 
   describe('Callback Registration', () => {

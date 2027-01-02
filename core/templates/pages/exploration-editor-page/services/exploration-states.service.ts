@@ -99,6 +99,8 @@ export class ExplorationStatesService {
   stateInteractionSavedCallbacks: ((state: State) => void)[] = [];
   private _states: States | null = null;
   private _refreshGraphEventEmitter: EventEmitter<string> = new EventEmitter();
+  private contentIdsReviewedInSession = new Set<string>();
+  private pendingContentTranslationReview: Promise<boolean> | null = null;
 
   constructor(
     private angularNameService: AngularNameService,
@@ -239,7 +241,8 @@ export class ExplorationStatesService {
   ): void {
     let contents: TranslatableField[];
 
-    if (backendName === 'content') {
+    const isStateContent = backendName === 'content';
+    if (isStateContent) {
       contents = [value as SubtitledHtml];
     } else if (this._CONTENT_EXTRACTORS.hasOwnProperty(backendName)) {
       contents = this._CONTENT_EXTRACTORS[backendName](
@@ -263,28 +266,120 @@ export class ExplorationStatesService {
         continue;
       }
 
-      const modalRef = this.ngbModal.open(
-        MarkTranslationsAsNeedingUpdateModalComponent,
-        {
-          size: 'lg',
-          backdrop: 'static',
-          // TODO(#12768): Remove the backdropClass & windowClass once the
-          // rte-component-modal is migrated to Angular. Currently, the custom
-          // class is used for correctly stacking AngularJS modal on top of
-          // Angular modal.
-          backdropClass: 'forced-modal-stack',
-          windowClass: 'forced-modal-stack',
-        }
+      const review = this.openTranslationReview(
+        contentId,
+        content,
+        isStateContent
       );
-      modalRef.componentInstance.contentId = contentId;
-      modalRef.componentInstance.contentValue =
-        BaseTranslatableObject.getContentValue(content);
-      modalRef.componentInstance.markNeedsUpdateHandler =
-        this.markTranslationAndVoiceoverNeedsUpdate.bind(this);
-      modalRef.componentInstance.removeHandler =
-        this.removeTranslationAndVoiceover.bind(this);
+      if (isStateContent) {
+        // Saving the draft may itself have triggered this Save Content review.
+        this.pendingContentTranslationReview = review.finally(() => {
+          this.pendingContentTranslationReview = null;
+        });
+      }
       this.initalContentsMapping[contentId] = content;
     }
+  }
+
+  private openTranslationReview(
+    contentId: string,
+    content: TranslatableField,
+    isStateContent: boolean
+  ): Promise<boolean> {
+    const modalRef = this.ngbModal.open(
+      MarkTranslationsAsNeedingUpdateModalComponent,
+      {
+        size: 'lg',
+        backdrop: 'static',
+        // TODO(#12768): Remove these classes once the RTE modal is migrated.
+        backdropClass: 'forced-modal-stack',
+        windowClass: 'forced-modal-stack',
+      }
+    );
+    modalRef.componentInstance.contentId = contentId;
+    modalRef.componentInstance.contentValue =
+      BaseTranslatableObject.getContentValue(content);
+    modalRef.componentInstance.markNeedsUpdateHandler =
+      this.markTranslationAndVoiceoverNeedsUpdate.bind(this);
+    modalRef.componentInstance.removeHandler =
+      this.removeTranslationAndVoiceover.bind(this);
+    return modalRef.result.then(
+      () => {
+        // Leave as is closes the modal without calling either action handler.
+        if (isStateContent) {
+          this.contentIdsReviewedInSession.add(contentId);
+        }
+        return true;
+      },
+      () => false
+    );
+  }
+
+  isContentReviewedInSession(contentId: string): boolean {
+    return this.contentIdsReviewedInSession.has(contentId);
+  }
+
+  markContentReviewedInSession(contentId: string): void {
+    this.contentIdsReviewedInSession.add(contentId);
+  }
+
+  async reviewDraftContentTranslations(): Promise<boolean> {
+    if (
+      this.pendingContentTranslationReview &&
+      !(await this.pendingContentTranslationReview)
+    ) {
+      return false;
+    }
+
+    const savedHtmlByContentId = new Map<string, string>();
+    const addedContentIds = new Set<string>();
+    const reviewedContentIds = new Set<string>();
+    for (const change of this.changeListService.getChangeList()) {
+      if (change.cmd === 'add_state') {
+        addedContentIds.add(change.content_id_for_state_content);
+      } else if (
+        change.cmd === 'edit_state_property' &&
+        change.property_name === 'content'
+      ) {
+        const oldContent = change.old_value as SubtitledHtmlBackendDict;
+        const contentId = oldContent.content_id as string;
+        // The first edit predates all autosaved versions of this content.
+        if (!savedHtmlByContentId.has(contentId)) {
+          savedHtmlByContentId.set(contentId, oldContent.html);
+        }
+        reviewedContentIds.delete(contentId);
+      } else if (
+        change.cmd === 'mark_translations_needs_update' ||
+        change.cmd === 'remove_translations'
+      ) {
+        reviewedContentIds.add(change.content_id);
+      }
+    }
+
+    if (savedHtmlByContentId.size === 0) {
+      return true;
+    }
+
+    // The current states include renamed cards and exclude deleted cards.
+    const states = this._getStates();
+    for (const stateName of states.getStateNames()) {
+      const content = states.getState(stateName).content;
+      const contentId = content.contentId as string;
+      const savedHtml = savedHtmlByContentId.get(contentId);
+      if (
+        savedHtml === undefined ||
+        content.html === savedHtml ||
+        addedContentIds.has(contentId) ||
+        this.contentIdsReviewedInSession.has(contentId) ||
+        reviewedContentIds.has(contentId)
+      ) {
+        continue;
+      }
+      if (!(await this.openTranslationReview(contentId, content, true))) {
+        return false;
+      }
+    }
+    return true;
   }
 
   markTranslationAndVoiceoverNeedsUpdate(contentId: string): void {
@@ -416,7 +511,8 @@ export class ExplorationStatesService {
   saveStateProperty(
     stateName: string,
     backendName: 'content',
-    newValue: SubtitledHtml
+    newValue: SubtitledHtml,
+    checkTranslations?: boolean
   ): void;
   saveStateProperty(
     stateName: string,
@@ -481,24 +577,41 @@ export class ExplorationStatesService {
   saveStateProperty(
     stateName: string,
     backendName: StatePropertyNames,
-    newValue: StatePropertyValues
+    newValue: StatePropertyValues,
+    checkTranslations?: boolean
   ): void {
     let oldValue = this.getStatePropertyMemento(stateName, backendName);
     let newBackendValue = this._getBackendValue(backendName, newValue);
     let oldBackendValue = this._getBackendValue(backendName, oldValue);
-    if (!isEqual(oldValue, newValue)) {
+    const valueChanged = !isEqual(oldValue, newValue);
+    if (valueChanged) {
+      if (
+        backendName === 'content' &&
+        this.contentChangesCanAffectTranslations
+      ) {
+        this.contentIdsReviewedInSession.delete(
+          (newValue as SubtitledHtml).contentId as string
+        );
+      }
       this.changeListService.editStateProperty(
         stateName,
         backendName,
         newBackendValue,
         oldBackendValue
       );
+    }
 
+    // A confirmed save can follow an autosave of the same text.
+    if (
+      this.contentChangesCanAffectTranslations &&
+      (checkTranslations ?? valueChanged)
+    ) {
+      this._verifyChangesInitialContents(backendName, newValue);
+    }
+
+    if (valueChanged) {
       let newStateData = this._getStates().getState(stateName);
       let accessorList = this.PROPERTY_REF_DATA[backendName];
-      if (this.contentChangesCanAffectTranslations) {
-        this._verifyChangesInitialContents(backendName, newValue);
-      }
 
       set(newStateData, accessorList, cloneDeep(newValue));
 
@@ -560,6 +673,8 @@ export class ExplorationStatesService {
     statesBackendDict: StateObjectsBackendDict,
     contentChangesCanAffectTranslations: boolean
   ): void {
+    // The editor reinitializes after saving or discarding the draft.
+    this.contentIdsReviewedInSession.clear();
     this._states = States.createFromBackendDict(statesBackendDict);
     this.contentChangesCanAffectTranslations =
       contentChangesCanAffectTranslations;
@@ -671,8 +786,12 @@ export class ExplorationStatesService {
     return this.getStatePropertyMemento(stateName, 'content');
   }
 
-  saveStateContent(stateName: string, newContent: SubtitledHtml): void {
-    this.saveStateProperty(stateName, 'content', newContent);
+  saveStateContent(
+    stateName: string,
+    newContent: SubtitledHtml,
+    checkTranslations?: boolean
+  ): void {
+    this.saveStateProperty(stateName, 'content', newContent, checkTranslations);
   }
 
   getStateParamChangesMemento(stateName: string): ParamChange[] {

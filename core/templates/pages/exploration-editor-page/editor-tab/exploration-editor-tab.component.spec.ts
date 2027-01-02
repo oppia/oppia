@@ -587,6 +587,20 @@ describe('Exploration editor tab component', () => {
     expect(component.interactionIsShown).toBe(true);
   });
 
+  it('should forward the translation check flag when saving state content', () => {
+    stateEditorService.setActiveStateName('First State');
+    spyOn(explorationStatesService, 'saveStateContent');
+    const content = new SubtitledHtml('<p>Autosaved content</p>', 'content');
+
+    component.saveStateContent(content, false);
+
+    expect(explorationStatesService.saveStateContent).toHaveBeenCalledOnceWith(
+      'First State',
+      content,
+      false
+    );
+  });
+
   it(
     'should save state interaction data when customization args' +
       ' are changed',

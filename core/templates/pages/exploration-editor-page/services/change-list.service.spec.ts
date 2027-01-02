@@ -16,9 +16,16 @@
  * @fileoverview Tests for Change List Service.
  */
 
-import {waitForAsync, fakeAsync, flush, TestBed} from '@angular/core/testing';
+import {
+  waitForAsync,
+  fakeAsync,
+  flush,
+  tick,
+  TestBed,
+} from '@angular/core/testing';
 import {HttpClientTestingModule} from '@angular/common/http/testing';
 import {ChangeListService} from './change-list.service';
+import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
 import {LoaderService} from 'services/loader.service';
 import {EventEmitter} from '@angular/core';
 import {InternetConnectivityService} from 'services/internet-connectivity.service';
@@ -63,20 +70,32 @@ class MockWindowRef {
   }
 }
 
+interface DraftSaveResponse {
+  changes_are_mergeable: boolean;
+  is_version_of_draft_valid: boolean;
+}
+
+interface HeldDraftSaves {
+  savedChangeLists: ExplorationChange[][];
+  succeed: (index: number) => void;
+  fail: (index: number) => void;
+}
+
 class MockExplorationDataService1 {
   explorationId!: 0;
   autosaveChangeListAsync(
-    changeList: string[],
-    successCb: (arg0: {
-      changes_are_mergeable: boolean;
-      is_version_of_draft_valid: boolean;
-    }) => void,
+    changeList: ExplorationChange[],
+    successCb: (response: DraftSaveResponse) => void,
     errorCb: () => void
   ) {
     successCb({
       changes_are_mergeable: true,
       is_version_of_draft_valid: false,
     });
+  }
+
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
   }
 
   discardDraftAsync() {
@@ -87,17 +106,18 @@ class MockExplorationDataService1 {
 class MockExplorationDataService2 {
   explorationId!: 0;
   autosaveChangeListAsync(
-    changeList: string[],
-    successCb: (arg0: {
-      changes_are_mergeable: boolean;
-      is_version_of_draft_valid: boolean;
-    }) => void,
+    changeList: ExplorationChange[],
+    successCb: (response: DraftSaveResponse) => void,
     errorCb: () => void
   ) {
     successCb({
       changes_are_mergeable: false,
       is_version_of_draft_valid: false,
     });
+  }
+
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
   }
 
   discardDraftAsync() {
@@ -113,6 +133,10 @@ class MockExplorationDataService3 {
     errorCb: () => void
   ) {
     errorCb();
+  }
+
+  saveDraftLocally(changeList: ExplorationChange[]): void {
+    return;
   }
 
   discardDraftAsync() {
@@ -580,6 +604,272 @@ describe('Change List Service when changes are mergable', () => {
     ];
     expect(changeListService.getSavedStateName('A')).toEqual('B');
   });
+
+  const delayForAutosave = (): number =>
+    changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC;
+
+  const clearChanges = (): void => {
+    changeListService.explorationChangeList = [];
+    changeListService.temporaryListOfChanges = [];
+  };
+
+  const holdDraftSaves = (): HeldDraftSaves => {
+    const savedChangeLists: ExplorationChange[][] = [];
+    const successes: ((response: DraftSaveResponse) => void)[] = [];
+    const errors: (() => void)[] = [];
+    spyOn(mockExplorationDataService, 'autosaveChangeListAsync').and.callFake(
+      (
+        changeList: ExplorationChange[],
+        successCallback: (response: DraftSaveResponse) => void,
+        errorCallback: () => void
+      ) => {
+        savedChangeLists.push(changeList.map(change => ({...change})));
+        successes.push(successCallback);
+        errors.push(errorCallback);
+      }
+    );
+    return {
+      savedChangeLists,
+      succeed: index => {
+        successes[index]({
+          changes_are_mergeable: true,
+          is_version_of_draft_valid: true,
+        });
+      },
+      fail: index => {
+        errors[index]();
+      },
+    };
+  };
+
+  it('should collapse consecutive content edits in one session only', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editStateProperty('Card', 'content', 'first', 'start');
+    tick(delayForAutosave());
+    drafts.succeed(0);
+
+    changeListService.editStateProperty('Card', 'content', 'second', 'first');
+    expect(changeListService.collapseLastStateContentChange('Card', 0)).toBe(
+      true
+    );
+    expect(changeListService.getChangeList()).toEqual([
+      {
+        cmd: 'edit_state_property',
+        state_name: 'Card',
+        property_name: 'content',
+        old_value: 'start',
+        new_value: 'second',
+      },
+    ]);
+    tick(delayForAutosave());
+    expect(drafts.savedChangeLists[1]).toEqual([
+      {
+        cmd: 'edit_state_property',
+        state_name: 'Card',
+        property_name: 'content',
+        old_value: 'start',
+        new_value: 'second',
+      },
+    ]);
+    drafts.succeed(1);
+
+    // Must not collapse across an unrelated change.
+    changeListService.editExplorationProperty('title', 'New title', 'Title');
+    changeListService.editStateProperty('Card', 'content', 'third', 'second');
+    expect(changeListService.collapseLastStateContentChange('Card', 0)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(3);
+
+    // Must not collapse before fromIndex.
+    changeListService.editStateProperty('Card', 'content', 'fourth', 'third');
+    expect(changeListService.collapseLastStateContentChange('Card', 3)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(4);
+
+    tick(delayForAutosave());
+    expect(drafts.savedChangeLists.length).toBe(3);
+    expect(drafts.savedChangeLists[2]).toEqual(
+      changeListService.getChangeList()
+    );
+    drafts.succeed(2);
+  }));
+
+  it('should keep the draft when the edit session is not only content autosaves', fakeAsync(() => {
+    expect(changeListService.discardStateContentChanges('Card', 0, 0)).toBe(
+      false
+    );
+
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+    spyOn(internetConnectivityService, 'isOnline').and.returnValue(false);
+    changeListService.editStateProperty('Card', 'content', 'offline', 'edited');
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(1);
+
+    clearChanges();
+    (internetConnectivityService.isOnline as jasmine.Spy).and.returnValue(true);
+    changeListService.addState('New card', 'content_1', 'default_outcome_1');
+    tick(delayForAutosave());
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
+
+    clearChanges();
+    changeListService.editStateProperty(
+      'Card',
+      'widget_id',
+      'TextInput',
+      'Continue'
+    );
+    tick(delayForAutosave());
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
+
+    clearChanges();
+    changeListService.editStateProperty('Other', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      false
+    );
+
+    clearChanges();
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(1);
+  }));
+
+  it('should drop content autosaves and save the shorter draft', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editExplorationProperty('title', 'New title', 'Title');
+    tick(delayForAutosave());
+    drafts.succeed(0);
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(100);
+
+    expect(drafts.savedChangeLists.length).toBe(1);
+    expect(changeListService.discardStateContentChanges('Card', 1, 1)).toBe(
+      true
+    );
+    expect(changeListService.getChangeList()).toEqual([
+      jasmine.objectContaining({
+        cmd: 'edit_exploration_property',
+        property_name: 'title',
+      }),
+    ]);
+    expect(drafts.savedChangeLists[1]).toEqual(
+      changeListService.getChangeList()
+    );
+
+    tick(delayForAutosave());
+
+    expect(drafts.savedChangeLists.length).toBe(2);
+  }));
+
+  it('should save the shorter draft after the in-flight write finishes', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      true
+    );
+    expect(changeListService.getChangeList()).toEqual([]);
+    expect(drafts.savedChangeLists.length).toBe(1);
+
+    drafts.succeed(0);
+
+    expect(drafts.savedChangeLists[1]).toEqual([]);
+  }));
+
+  it('should serialize draft writes and send the latest list after the in-flight write finishes', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    const saveLocalSpy = spyOn(mockExplorationDataService, 'saveDraftLocally');
+    changeListService.editStateProperty('Card', 'content', 'first', 'start');
+    tick(delayForAutosave());
+    changeListService.editStateProperty('Card', 'content', 'second', 'first');
+    tick(delayForAutosave());
+
+    // Only one draft write should be in flight at a time, and the deferred
+    // edit must still be persisted locally before write A settles.
+    expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith(
+      changeListService.getChangeList()
+    );
+
+    expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
+      true
+    );
+    expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith([]);
+
+    drafts.succeed(0);
+
+    expect(drafts.savedChangeLists.length).toBe(2);
+    expect(drafts.savedChangeLists[1]).toEqual([]);
+  }));
+
+  it('should defer the Cancel rewrite while offline and send it on reconnect', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    const saveLocalSpy = spyOn(mockExplorationDataService, 'saveDraftLocally');
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+    drafts.succeed(0);
+
+    spyOn(internetConnectivityService, 'isOnline').and.returnValue(false);
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      true
+    );
+    expect(drafts.savedChangeLists.length).toBe(1);
+    expect(saveLocalSpy).toHaveBeenCalledTimes(1);
+    expect(saveLocalSpy).toHaveBeenCalledWith([]);
+
+    (internetConnectivityService.isOnline as jasmine.Spy).and.returnValue(true);
+    internetConnectivityService.onInternetStateChange.emit(true);
+
+    expect(drafts.savedChangeLists.length).toBe(2);
+    expect(drafts.savedChangeLists[1]).toEqual([]);
+  }));
+
+  it('should not rewrite the draft if every change is discarded while waiting', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    const progressSpy = spyOn(
+      changeListService.autosaveInProgressEventEmitter,
+      'emit'
+    ).and.callThrough();
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+    changeListService.discardStateContentChanges('Card', 0, 1);
+    changeListService.discardAllChanges();
+
+    drafts.succeed(0);
+
+    expect(drafts.savedChangeLists.length).toBe(1);
+    expect(progressSpy).toHaveBeenCalledWith(false);
+  }));
+
+  it('should save the shorter draft when the in-flight write fails', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+    changeListService.discardStateContentChanges('Card', 0, 1);
+
+    drafts.fail(0);
+
+    expect(drafts.savedChangeLists[1]).toEqual([]);
+  }));
 
   it(
     'should save changes after renaming a state ' +

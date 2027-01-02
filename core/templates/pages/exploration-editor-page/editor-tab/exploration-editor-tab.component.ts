@@ -608,11 +608,15 @@ export class ExplorationEditorTabComponent implements OnInit, OnDestroy {
     this.graphDataService.recompute();
   }
 
-  saveStateContent(displayedValue: SubtitledHtml): void {
+  saveStateContent(
+    displayedValue: SubtitledHtml,
+    checkTranslations?: boolean
+  ): void {
     const activeStateName = this.getValidActiveStateName();
     this.explorationStatesService.saveStateContent(
       activeStateName,
-      cloneDeep(displayedValue)
+      cloneDeep(displayedValue),
+      checkTranslations
     );
     // Show the interaction when the text content is saved, even if no
     // content is entered.
