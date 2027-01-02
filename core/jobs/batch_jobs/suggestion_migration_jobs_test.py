@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.domain import (
     question_domain,
@@ -616,8 +618,8 @@ class MigrateQuestionSuggestionsJobTests(
                 self.author_id, skill_id
             )
         )
-        migrate_state_schema_raise = self.swap_to_always_raise(
-            question_fetchers, 'migrate_state_schema'
+        migrate_state_schema_raise = mock.patch.object(
+            question_fetchers, 'migrate_state_schema', side_effect=Exception
         )
         with migrate_state_schema_raise:
             self.assert_job_output_is(
@@ -699,8 +701,8 @@ class AuditMigrateQuestionSuggestionsJobTests(
                 self.author_id, skill_id
             )
         )
-        migrate_state_schema_raise = self.swap_to_always_raise(
-            question_fetchers, 'migrate_state_schema'
+        migrate_state_schema_raise = mock.patch.object(
+            question_fetchers, 'migrate_state_schema', side_effect=Exception
         )
         with migrate_state_schema_raise:
             self.assert_job_output_is(

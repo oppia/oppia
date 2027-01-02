@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.constants import constants
 from core.domain import opportunity_services, state_domain
@@ -324,7 +326,7 @@ class GenerateSkillOpportunityModelJobTests(job_test_utils.JobTestBase):
         )
         self.assertEqual(len(all_opportunity_models), 0)
 
-        with self.swap(
+        with mock.patch.object(
             opportunity_management_jobs.GenerateSkillOpportunityModelJob,
             '_count_unique_question_ids',
             lambda _: -1,
@@ -1012,10 +1014,10 @@ class GenerateExplorationOpportunitySummariesJobTests(
             [exp_model, story_model, topic_model, topic_rights_model]
         )
 
-        with self.swap_to_always_raise(
+        with mock.patch.object(
             opportunity_services,
             'create_exp_opportunity_summary',
-            Exception('Error generating opportunity'),
+            side_effect=Exception('Error generating opportunity'),
         ):
             error_template = (
                 'ERROR: '

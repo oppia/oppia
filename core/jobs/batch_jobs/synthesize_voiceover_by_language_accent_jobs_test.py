@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import constants, feconf
 from core.domain import (
     exp_domain,
@@ -531,7 +533,7 @@ class VoiceoverSynthesisByAccentJobRunTests(
             'Total content IDs processed: 4. Total characters processed: 0.\n'
         )
 
-        with self.swap(
+        with mock.patch.object(
             voiceover_regeneration_services,
             'synthesize_voiceover_for_html_string',
             mock_synthesize_voiceover_for_html_string,
@@ -574,7 +576,7 @@ class VoiceoverSynthesisByAccentJobRunTests(
             'Total content IDs processed: 4. Total characters processed: 0.\n'
         )
 
-        with self.swap(
+        with mock.patch.object(
             voiceover_regeneration_services,
             'synthesize_voiceover_for_html_string',
             mock_synthesize_voiceover_for_html_string,

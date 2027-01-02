@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 from collections import abc
+from unittest import mock
 
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import user_auth_details_repair_jobs
@@ -106,7 +107,7 @@ class RepairJobTestBase(job_test_utils.JobTestBase):
     """Shared helpers for the repair job tests."""
 
     def run_job(self) -> beam.PCollection[job_run_result.JobRunResult]:
-        with self.swap(beam, 'CoGroupByKey', IterableCoGroupByKey):
+        with mock.patch.object(beam, 'CoGroupByKey', IterableCoGroupByKey):
             return super().run_job()
 
     def put_auth_model(

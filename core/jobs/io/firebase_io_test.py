@@ -532,10 +532,10 @@ class DeleteFirebaseRecordsTests(FirebaseConnectionTestBase):
         self.firebase_sdk_stub.create_user(uid='uid_b', email='b@b.com')
 
         with (
-            self.swap_to_always_raise(
+            mock.patch.object(
                 firebase_auth,
                 'delete_users',
-                firebase_exceptions.InternalError('uh-oh'),
+                side_effect=firebase_exceptions.InternalError('uh-oh'),
             ),
         ):
             self.assert_pcoll_equal(
@@ -569,10 +569,10 @@ class DeleteFirebaseRecordsTests(FirebaseConnectionTestBase):
         self.firebase_sdk_stub.create_user(uid='uid_b', email='b@b.com')
 
         with (
-            self.swap_to_always_raise(
+            mock.patch.object(
                 firebase_auth,
                 'delete_users',
-                MemoryError('uh-oh'),
+                side_effect=MemoryError('uh-oh'),
             ),
             self.assertRaisesRegex(RuntimeError, 'unexpectedly raised!'),
         ):

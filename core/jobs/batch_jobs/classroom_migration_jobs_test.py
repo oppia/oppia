@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.jobs import job_test_utils
 from core.jobs.batch_jobs import classroom_migration_jobs
@@ -46,7 +48,7 @@ class ClassroomFeedbackRecipientEmailJobTestsBase(job_test_utils.JobTestBase):
         )
         del legacy_classroom_properties['feedback_recipient_email']
 
-        with self.swap(
+        with mock.patch.object(
             classroom_model,
             '_properties',
             legacy_classroom_properties,

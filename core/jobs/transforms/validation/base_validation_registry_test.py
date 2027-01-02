@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core.jobs.decorators import validation_decorators
 from core.jobs.transforms.validation import base_validation_registry
 from core.tests import test_utils
@@ -34,7 +36,7 @@ class GetAuditsByKindTests(test_utils.TestBase):
         return cls.unique_obj
 
     def test_returns_value_from_decorator(self) -> None:
-        get_audit_do_fn_types_by_kind_swap = self.swap(
+        get_audit_do_fn_types_by_kind_swap = mock.patch.object(
             validation_decorators.AuditsExisting,
             'get_audit_do_fn_types_by_kind',
             self.get_audit_do_fn_types_by_kind_mock,
@@ -59,10 +61,12 @@ class GetIdReferencingPropertiesByKindOfPossessorTests(test_utils.TestBase):
         return cls.unique_obj
 
     def test_returns_value_from_decorator(self) -> None:
-        get_id_referencing_properties_by_kind_of_possessor_swap = self.swap(
-            validation_decorators.RelationshipsOf,
-            'get_id_referencing_properties_by_kind_of_possessor',
-            self.get_id_referencing_properties_by_kind_of_possessor_mock,
+        get_id_referencing_properties_by_kind_of_possessor_swap = (
+            mock.patch.object(
+                validation_decorators.RelationshipsOf,
+                'get_id_referencing_properties_by_kind_of_possessor',
+                self.get_id_referencing_properties_by_kind_of_possessor_mock,
+            )
         )
 
         with get_id_referencing_properties_by_kind_of_possessor_swap:
@@ -84,7 +88,7 @@ class GetAllModelKindsReferencedByPropertiesTests(test_utils.TestBase):
         return cls.unique_obj
 
     def test_returns_value_from_decorator(self) -> None:
-        get_all_model_kinds_referenced_by_properties_swap = self.swap(
+        get_all_model_kinds_referenced_by_properties_swap = mock.patch.object(
             validation_decorators.RelationshipsOf,
             'get_all_model_kinds_referenced_by_properties',
             self.get_all_model_kinds_referenced_by_properties_mock,

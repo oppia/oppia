@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.domain import user_services
 from core.jobs import job_test_utils
@@ -98,7 +100,7 @@ class RemoveProfilePictureFieldJobTests(job_test_utils.JobTestBase):
         )
 
     def test_removal_of_profile_field(self) -> None:
-        with self.swap(
+        with mock.patch.object(
             user_models,
             'UserSettingsModel',
             MockUserSettingsModelWithProfilePicture,

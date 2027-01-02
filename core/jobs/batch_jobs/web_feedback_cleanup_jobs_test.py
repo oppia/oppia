@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import datetime
+from unittest import mock
 
 from core import feconf, utils
 from core.domain import fs_services
@@ -412,7 +413,7 @@ class PlatformFeedbackCleanupJobTests(PlatformFeedbackCleanupJobTestBase):
             screenshot_entity_id='screenshot_entity_id',
         )
 
-        with self.swap(
+        with mock.patch.object(
             fs_services,
             'GcsFileSystem',
             self.FakeGcsFileSystem,
@@ -456,7 +457,7 @@ class PlatformFeedbackCleanupAuditJobTests(PlatformFeedbackCleanupJobTestBase):
         )
         self.put_multi([expired_feedback_model, expired_session_log_model])
 
-        with self.swap(
+        with mock.patch.object(
             fs_services,
             'GcsFileSystem',
             self.FakeGcsFileSystem,

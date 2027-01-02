@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import re
+from unittest import mock
 
 from core import feature_flag_list, feconf
 from core.constants import constants
@@ -342,7 +343,9 @@ class BackfillExplorationTranslationOpportunityModelJobTests(
         orphaned_model.update_timestamps()
         orphaned_model.put()
 
-        with self.swap(self.JOB_CLASS, 'DATASTORE_UPDATES_ALLOWED', False):
+        with mock.patch.object(
+            self.JOB_CLASS, 'DATASTORE_UPDATES_ALLOWED', False
+        ):
             self.assert_job_output_is(
                 [
                     job_run_result.JobRunResult(
