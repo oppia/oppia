@@ -256,6 +256,58 @@ describe('ItemSelectionInputValidationService', () => {
     );
   });
 
+  it('should return warning when the minimum number of selections is empty', () => {
+    // This throws "Type 'null' is not assignable to type 'number'." We need
+    // to suppress this error because a cleared number field gives null, and
+    // we are testing that case here (#19185). This happens only under strict
+    // checks, so we use ts-ignore rather than ts-expect-error.
+    // @ts-ignore
+    customizationArguments.minAllowableSelectionCount.value = null;
+
+    var warnings = getWarnings();
+    expect(warnings).toContain(
+      jasmine.objectContaining({
+        type: WARNING_TYPES.CRITICAL,
+        message:
+          'Please enter whole numbers for the minimum and maximum number ' +
+          'of selections.',
+      })
+    );
+  });
+
+  it('should return warning when the maximum number of selections is empty', () => {
+    // This throws "Type 'null' is not assignable to type 'number'." We need
+    // to suppress this error because a cleared number field gives null, and
+    // we are testing that case here (#19185). This happens only under strict
+    // checks, so we use ts-ignore rather than ts-expect-error.
+    // @ts-ignore
+    customizationArguments.maxAllowableSelectionCount.value = null;
+
+    var warnings = getWarnings();
+    expect(warnings).toContain(
+      jasmine.objectContaining({
+        type: WARNING_TYPES.CRITICAL,
+        message:
+          'Please enter whole numbers for the minimum and maximum number ' +
+          'of selections.',
+      })
+    );
+  });
+
+  it('should return warning when a number of selections is not a whole number', () => {
+    customizationArguments.minAllowableSelectionCount.value = 1.5;
+
+    var warnings = getWarnings();
+    expect(warnings).toContain(
+      jasmine.objectContaining({
+        type: WARNING_TYPES.CRITICAL,
+        message:
+          'Please enter whole numbers for the minimum and maximum number ' +
+          'of selections.',
+      })
+    );
+  });
+
   it(
     'should throw error if contentId of choice in customizationArguments' +
       ' does not exist',
