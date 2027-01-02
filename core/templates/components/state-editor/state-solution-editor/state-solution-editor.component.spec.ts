@@ -376,4 +376,12 @@ describe('State Solution Editor Component', () => {
 
     expect(component.saveSolution.emit).toHaveBeenCalled();
   });
+
+  it('should not use tablist or tab roles for the solution list', () => {
+    stateSolutionService.savedMemento = solution;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('li[role="tab"]')).toBeNull();
+  });
 });

@@ -1610,4 +1610,15 @@ describe('State Responses Component', () => {
 
     expect(component.activeEditOption).toBeNull();
   });
+
+  it('should not use tablist or tab roles for the answers and responses lists', () => {
+    stateInteractionIdService.savedMemento = 'TextInput';
+    spyOn(responsesService, 'getAnswerGroups').and.returnValue(answerGroups);
+    component.responseCardIsShown = true;
+    component.answerGroups = answerGroups;
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="tablist"]')).toBeNull();
+    expect(fixture.nativeElement.querySelector('[role="tab"]')).toBeNull();
+  });
 });

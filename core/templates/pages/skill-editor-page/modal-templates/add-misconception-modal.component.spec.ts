@@ -210,4 +210,18 @@ describe('Add Misconception Modal Component', function () {
 
     expect(component.misconceptionFeedback).toBe('feedback');
   });
+
+  it('should expose accessible names for the misconception name input and enforcement checkbox', () => {
+    fixture.detectChanges();
+
+    const nameInput = fixture.nativeElement.querySelector(
+      '.e2e-test-misconception-name-field'
+    );
+    const checkbox = fixture.nativeElement.querySelector(
+      '.e2e-test-misconception-optional-check'
+    );
+
+    expect(nameInput.getAttribute('aria-label')).toBe('Misconception Name');
+    expect(checkbox.getAttribute('aria-label')).toBeTruthy();
+  });
 });

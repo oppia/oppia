@@ -13,7 +13,7 @@
         </div>
         <div>
           <input class="form-control e2e-test-misconception-name-field"
-                 type="text" [(ngModel)]="misconceptionName"
+                 type="text" aria-label="Misconception Name" [(ngModel)]="misconceptionName"
                  (change)="checkIfMisconceptionNameIsDuplicate()"
                  maxlength="{{ MAX_CHARS_IN_MISCONCEPTION_NAME }}" autofocus>
           <span *ngIf="misconceptionNameIsDuplicate" class="form-text oppia-form-error-text">
@@ -45,7 +45,7 @@
       </div>
       <div class="oppia-misconception-editor-section">
         <strong>Should a response to this misconception be enforced on every question linked to this skill?</strong>
-        <input type="checkbox" class="e2e-test-misconception-optional-check" [(ngModel)]="misconceptionMustBeAddressed">
+        <input type="checkbox" class="e2e-test-misconception-optional-check" aria-label="Should a response to this misconception be enforced on every question linked to this skill?" [(ngModel)]="misconceptionMustBeAddressed">
       </div>
     </div>
   </div>

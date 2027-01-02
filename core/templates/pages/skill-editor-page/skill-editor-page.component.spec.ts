@@ -745,4 +745,41 @@ describe('Skill editor page', () => {
       ).toHaveBeenCalled();
     }
   );
+
+  it('should render the warnings dropdown header as a list item', () => {
+    const conceptCard = new ConceptCard(
+      SubtitledHtml.createDefault(
+        'review material',
+        AppConstants.COMPONENT_NAME_EXPLANATION
+      ),
+      RecordedVoiceovers.createFromBackendDict({
+        voiceovers_mapping: {
+          COMPONENT_NAME_EXPLANATION: {},
+        },
+      })
+    );
+    component.skill = new Skill(
+      'id1',
+      'description',
+      [],
+      [],
+      conceptCard,
+      'en',
+      1,
+      0,
+      'id1',
+      false,
+      []
+    );
+    spyOn(urlService, 'getSkillIdFromUrl').and.returnValue('skill_1');
+    spyOn(skillEditorStateService, 'loadSkill').and.stub();
+    component.warningsAreShown = true;
+    fixture.detectChanges();
+
+    const header = fixture.nativeElement.querySelector(
+      '.oppia-editor-warnings-header'
+    );
+    expect(header).not.toBeNull();
+    expect(header.tagName).toBe('LI');
+  });
 });

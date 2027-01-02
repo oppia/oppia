@@ -24,10 +24,9 @@
                 {{getWarningsCount()}}
               </span>
             </div>
-            <ul ngbDropdownMenu
-                class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
+            <ul class="dropdown-menu oppia-editor-warnings-box skill-editor-warning-box"
                 *ngIf="warningsAreShown">
-              <span class="oppia-editor-warnings-header">Warnings</span>
+              <li class="oppia-editor-warnings-header">Warnings</li>
               <li class="oppia-editor-warnings-text"
                   *ngFor="let issue of skill.getValidationIssues()">
                 <hr class="oppia-editor-warnings-separator">

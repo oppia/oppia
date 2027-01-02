@@ -1152,6 +1152,32 @@ describe('Questions List Component', () => {
     ]);
   });
 
+  it('should render the remove skill linkage button with an accessible name', () => {
+    fixture.detectChanges();
+    component.editorIsOpen = true;
+    component.difficultyCount = 1;
+    component.newQuestionIsBeingCreated = false;
+    component.linkedSkillsWithDifficulty = [];
+    component.question = question;
+    component.questionStateData = questionStateData;
+    component.associatedSkillSummaries = [
+      ShortSkillSummary.createFromBackendDict({
+        skill_id: '1',
+        skill_description: 'Skill Description',
+      }),
+    ];
+    fixture.detectChanges();
+
+    const removeButton = fixture.nativeElement.querySelector(
+      '.e2e-test-remove-skill-linkage-button'
+    );
+    expect(removeButton).not.toBeNull();
+    expect(removeButton.getAttribute('aria-label')).toBe(
+      'Remove skill linkage'
+    );
+    expect(removeButton.hasAttribute('aria-hidden')).toBe(false);
+  });
+
   it(
     'should check that question is not savable if there are no' + ' changes',
     () => {

@@ -957,4 +957,19 @@ describe('Skill Preview Tab Component', () => {
     expect(component.currentPage).toBe(0);
     expect(component.questions).toEqual([]);
   }));
+
+  it('should expose accessible names for the question filter controls', () => {
+    fixture.detectChanges();
+    component.questionsFetched = true;
+    fixture.detectChanges();
+
+    const textInput = fixture.nativeElement.querySelector(
+      '.e2e-test-question-text-input'
+    );
+    const interactionSelect =
+      fixture.nativeElement.querySelector('select.form-select');
+
+    expect(textInput.getAttribute('aria-label')).toBeTruthy();
+    expect(interactionSelect.getAttribute('aria-label')).toBeTruthy();
+  });
 });

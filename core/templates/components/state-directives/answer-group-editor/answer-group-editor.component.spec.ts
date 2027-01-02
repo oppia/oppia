@@ -672,4 +672,26 @@ describe('Answer Group Editor Component', () => {
       })
     );
   });
+
+  it('should not use the tablist role for the answer rules list', () => {
+    component.rules = [
+      new Rule(
+        'StartsWith',
+        {
+          x: {
+            contentId: 'id1',
+            normalizedStrSet: [],
+          },
+        },
+        {
+          x: 'TranslatableSetOfNormalizedString',
+        }
+      ),
+    ];
+    fixture.detectChanges();
+
+    expect(
+      fixture.nativeElement.querySelector('ul[role="tablist"]')
+    ).toBeNull();
+  });
 });

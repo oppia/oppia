@@ -26,7 +26,7 @@
     <div *ngIf="isEditable && nameEditorIsOpen">
       <div class="oppia-rule-details-header">
         <strong>Misconception Name</strong>
-        <input class="form-control" type="text" [(ngModel)]="container.misconceptionName" maxlength="{{ MAX_CHARS_IN_MISCONCEPTION_NAME }}">
+        <input class="form-control" type="text" aria-label="Misconception Name" [(ngModel)]="container.misconceptionName" maxlength="{{ MAX_CHARS_IN_MISCONCEPTION_NAME }}">
         <span *ngIf="container.misconceptionName.length === MAX_CHARS_IN_MISCONCEPTION_NAME" class="form-text oppia-form-error-text">
           <em>Please use at most {{ MAX_CHARS_IN_MISCONCEPTION_NAME }} characters.</em>
         </span>
@@ -154,6 +154,6 @@
   </div>
   <div class="oppia-misconception-editor-section">
     <strong>Should a response to this misconception be enforced on every question linked to this skill?</strong>
-    <input type="checkbox" (change)="updateMustBeAddressed()" [(ngModel)]="container.misconceptionMustBeAddressed">
+    <input type="checkbox" aria-label="Should a response to this misconception be enforced on every question linked to this skill?" (change)="updateMustBeAddressed()" [(ngModel)]="container.misconceptionMustBeAddressed">
   </div>
 </div>

@@ -266,4 +266,20 @@ describe('Misconception Editor Component', () => {
 
     expect(component.container.misconceptionFeedback).toBe('feedback');
   });
+
+  it('should expose accessible names for the misconception name input and enforcement checkbox', () => {
+    fixture.detectChanges();
+    component.nameEditorIsOpen = true;
+    fixture.detectChanges();
+
+    const nameInput = fixture.nativeElement.querySelector(
+      '.oppia-rule-details-header input[type="text"]'
+    );
+    const checkbox = fixture.nativeElement.querySelector(
+      '.oppia-misconception-editor-section input[type="checkbox"]'
+    );
+
+    expect(nameInput.getAttribute('aria-label')).toBe('Misconception Name');
+    expect(checkbox.getAttribute('aria-label')).toBeTruthy();
+  });
 });
