@@ -118,14 +118,17 @@ describe('OppiaAngularRootComponent', function () {
   });
 
   it('should emit once ngAfterViewInit is called', () => {
-    spyOn(CkEditorInitializerService, 'ckEditorInitializer').and.callFake(
-      () => {}
+    const ckEditorInitializerSpy = spyOn(
+      CkEditorInitializerService,
+      'ckEditorInitializer'
     );
     component.ngOnInit();
     component.ngAfterViewInit();
     TestBed.inject(I18nLanguageCodeService).setI18nLanguageCode('en');
 
     expect(emitSpy).toHaveBeenCalled();
+    // CKEditor is loaded on demand by CkEditorLoaderService, not at startup.
+    expect(ckEditorInitializerSpy).not.toHaveBeenCalled();
   });
 
   it('should detect change in direction', () => {

@@ -61,6 +61,7 @@ import {
   RteHelperService,
   RteComponentSpecs,
 } from './ck-editor-4-widgets.initializer';
+import {CkEditorLoaderService} from './ck-editor-4-loader.service';
 
 interface UiConfig {
   (): UiConfig;
@@ -110,8 +111,13 @@ export class CkEditor4RteComponent
 
   @ViewChild('oppiaRTE') oppiaRTE!: ElementRef;
 
+  // Set when the component is destroyed, so that CKEditor is not set up
+  // on a component that was removed while CKEditor was still loading.
+  private isDestroyed = false;
+
   constructor(
     private ckEditorCopyContentService: CkEditorCopyContentService,
+    private ckEditorLoaderService: CkEditorLoaderService,
     private pageContextService: PageContextService,
     private elementRef: ElementRef,
     private externalRteSaveService: ExternalRteSaveService,
@@ -581,6 +587,27 @@ export class CkEditor4RteComponent
     if (this.configError) {
       return;
     }
+    // Hide the editor until it is fully loaded after `instanceReady`
+    // is fired. This sets the style for `ck-editor-4-rte`. It is done
+    // before CKEditor is loaded, so that the editor is never shown
+    // before it is ready.
+    this.elementRef.nativeElement.setAttribute('style', 'display: None');
+    // Show the loading text.
+    const loadingDiv = document.createElement('div');
+    loadingDiv.innerText = 'Loading...';
+    // This div is placed as a child of `schema-based-editor`.
+    this.elementRef.nativeElement.parentElement.appendChild(loadingDiv);
+
+    this.ckEditorLoaderService.load(this.rteHelperService).then(() => {
+      if (this.isDestroyed) {
+        loadingDiv.remove();
+        return;
+      }
+      this.initializeCkEditor(loadingDiv);
+    });
+  }
+
+  private initializeCkEditor(loadingDiv: HTMLElement): void {
     const {names, icons, componentsThatRequireInternet} =
       this.getEnabledComponents();
     this.componentsThatRequireInternet = componentsThatRequireInternet;
@@ -674,15 +701,6 @@ export class CkEditor4RteComponent
       this.elementRef.nativeElement.children[0].children[1] as HTMLElement,
       ckConfig
     );
-
-    // Hide the editor until it is fully loaded after `instanceReady`
-    // is fired. This sets the style for `ck-editor-4-rte`.
-    this.elementRef.nativeElement.setAttribute('style', 'display: None');
-    // Show the loading text.
-    let loadingDiv = document.createElement('div');
-    loadingDiv.innerText = 'Loading...';
-    // This div is placed as a child of `schema-based-editor`.
-    this.elementRef.nativeElement.parentElement.appendChild(loadingDiv);
 
     ck.on('instanceReady', () => {
       // Show the editor now that it is fully loaded.
@@ -873,6 +891,7 @@ export class CkEditor4RteComponent
   }
 
   ngOnDestroy(): void {
+    this.isDestroyed = true;
     if (this.ck) {
       this.ck.destroy();
     }
