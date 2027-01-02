@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
  * TM.TE Add questions from Topic Editor.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -26,18 +27,25 @@ import {
   ExplorationEditor,
   INTERACTION_TYPES,
 } from '../../utilities/user/exploration-editor';
+import {PracticeQuestionSubmitter} from '../../utilities/user/practice-question-submitter';
 import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
-  let topicManager: TopicManager & ExplorationEditor;
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
+  let topicManager: TopicManager &
+    ExplorationEditor &
+    PracticeQuestionSubmitter;
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
+    test.setTimeout(600000);
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -49,7 +57,8 @@ describe('Topic Manager', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Arithmetic Operations',
       'Addition',
-      'Addition'
+      'Addition',
+      true
     );
     await curriculumAdmin.addStoryToTopic(
       'The Broken Calculator',
@@ -81,12 +90,13 @@ describe('Topic Manager', function () {
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 600000);
+  });
 
-  it('should be able to add questions to skills using the topic editor', async function () {
+  test('should be able to add questions to skills using the topic editor', async function () {
     await topicManager.openTopicEditor('Arithmetic Operations');
     await topicManager.navigateToTabInTopicEditorPage('Questions Tab');
     await topicManager.selectSkillInQuestionsTab('Addition');
@@ -291,7 +301,7 @@ describe('Topic Manager', function () {
     await topicManager.expectQuestionToBeVisible('Enter 100km.');
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
