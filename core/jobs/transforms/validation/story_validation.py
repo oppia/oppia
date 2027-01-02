@@ -18,7 +18,8 @@
 
 from __future__ import annotations
 
-from core.domain import story_domain
+from core.constants import constants
+from core.domain import story_domain, story_fetchers
 from core.jobs import job_utils
 from core.jobs.decorators import validation_decorators
 from core.jobs.transforms.validation import base_validation
@@ -31,6 +32,10 @@ if MYPY:  # pragma: no cover
     from mypy_imports import story_models
 
 (story_models,) = models.Registry.import_models([models.Names.STORY])
+
+STORY_COMMIT_LOG_ENTRY_MODEL_ID_PATTERN: str = (
+    r'^story-[A-Za-z0-9_-]{%s}-[1-9][0-9]*$' % constants.STORY_ID_LENGTH
+)
 
 
 @validation_decorators.AuditsExisting(story_models.StorySnapshotMetadataModel)
@@ -55,6 +60,15 @@ class ValidateStorySnapshotMetadataModel(
             changes made by commit commands of the model.
         """
         return story_domain.StoryChange
+
+
+@validation_decorators.AuditsExisting(story_models.StoryCommitLogEntryModel)
+class ValidateStoryCommitLogEntryModelId(base_validation.ValidateBaseModelId):
+    """Overrides regex to match the story commit log entry ID pattern."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self._pattern = STORY_COMMIT_LOG_ENTRY_MODEL_ID_PATTERN
 
 
 @validation_decorators.AuditsExisting(story_models.StoryCommitLogEntryModel)
@@ -85,3 +99,29 @@ class ValidateStoryCommitLogEntryModel(
             return story_domain.StoryChange
         else:
             return None
+
+
+@validation_decorators.AuditsExisting(story_models.StoryCommitLogEntryModel)
+class ValidateStoryCommitLogEntryModelDomainObjectsInstances(
+    base_validation.ValidateModelDomainObjectInstances[
+        story_models.StoryCommitLogEntryModel
+    ]
+):
+    """Provides the validation type for validating story commit log objects."""
+
+    def _get_model_domain_object_instance(
+        self, commit_log_entry_model: story_models.StoryCommitLogEntryModel
+    ) -> story_domain.StoryCommitLogEntry:
+        """Returns story commit log entry domain object instance created from
+        the model.
+
+        Args:
+            commit_log_entry_model: datastore_services.Model. Entity to
+                validate.
+
+        Returns:
+            StoryCommitLogEntry. A domain object to validate.
+        """
+        return story_fetchers.get_story_commit_log_entry_from_model(
+            commit_log_entry_model
+        )
