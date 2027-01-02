@@ -22,8 +22,8 @@ import {EventEmitter, Injectable} from '@angular/core';
 
 import {StoryChange} from 'domain/editor/undo_redo/change.model';
 import {UndoRedoService} from 'domain/editor/undo_redo/undo-redo.service';
-import {SkillSummaryBackendDict} from 'domain/skill/skill-summary.model';
-import {Story, StoryBackendDict} from 'domain/story/story.model';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
+import {Story} from 'domain/story/story.model';
 import {
   EditableStoryBackendApiService,
   STORY_PUBLICATION_ACTION_PUBLISH,
@@ -48,7 +48,7 @@ export class StoryEditorStateService {
   _storyIsLoading: boolean = false;
   _storyIsBeingSaved: boolean = false;
   _storyIsPublished: boolean = false;
-  _skillSummaries: SkillSummaryBackendDict[] = [];
+  _skillSummaries: SkillSummary[] = [];
   _expIdsChanged: boolean = false;
   _storyWithUrlFragmentExists: boolean = false;
   _currentNodeIsPublishable: boolean = false;
@@ -87,7 +87,7 @@ export class StoryEditorStateService {
     }
   }
 
-  private _setSkillSummaries(skillSummaries: SkillSummaryBackendDict[]): void {
+  private _setSkillSummaries(skillSummaries: SkillSummary[]): void {
     this._skillSummaries = cloneDeep(skillSummaries);
   }
 
@@ -97,10 +97,6 @@ export class StoryEditorStateService {
 
   private _setStoryPublicationStatus(storyIsPublished: boolean): void {
     this._storyIsPublished = storyIsPublished;
-  }
-
-  private _updateStory(newBackendStoryObject: StoryBackendDict): void {
-    this._setStory(Story.createFromBackendDict(newBackendStoryObject));
   }
 
   private _setStoryWithUrlFragmentExists(
@@ -126,16 +122,14 @@ export class StoryEditorStateService {
     this._storyIsLoading = true;
     this.loaderService.showLoadingScreen('Loading Story Editor');
     this.editableStoryBackendApiService.fetchStoryAsync(storyId).then(
-      newBackendStoryObject => {
-        this._setTopicName(newBackendStoryObject.topicName);
-        this._setStoryPublicationStatus(newBackendStoryObject.storyIsPublished);
-        this._setSkillSummaries(newBackendStoryObject.skillSummaries);
-        this._updateStory(newBackendStoryObject.story);
+      response => {
+        this._setTopicName(response.topicName);
+        this._setStoryPublicationStatus(response.storyIsPublished);
+        this._setSkillSummaries(response.skillSummaries);
+        this._setStory(response.story);
         this._storyIsLoading = false;
-        this._setClassroomUrlFragment(
-          newBackendStoryObject.classroomUrlFragment
-        );
-        this._setTopicUrlFragment(newBackendStoryObject.topicUrlFragment);
+        this._setClassroomUrlFragment(response.classroomUrlFragment);
+        this._setTopicUrlFragment(response.topicUrlFragment);
         this.loaderService.hideLoadingScreen();
       },
       error => {
@@ -187,7 +181,7 @@ export class StoryEditorStateService {
     return this._story;
   }
 
-  getSkillSummaries(): SkillSummaryBackendDict[] {
+  getSkillSummaries(): SkillSummary[] {
     return this._skillSummaries;
   }
 
@@ -243,8 +237,8 @@ export class StoryEditorStateService {
         this.undoRedoService.getCommittableChangeList() as StoryChange[]
       )
       .then(
-        storyBackendObject => {
-          this._updateStory(storyBackendObject);
+        story => {
+          this._setStory(story);
           this.undoRedoService.clearChanges();
           this._storyIsBeingSaved = false;
           this.setChapterStatusIsChanging(false);

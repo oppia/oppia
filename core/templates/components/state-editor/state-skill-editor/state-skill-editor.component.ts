@@ -17,7 +17,6 @@
  */
 
 import {Component, EventEmitter, OnInit, Output} from '@angular/core';
-import {SkillSummaryBackendDict} from 'core/templates/domain/skill/skill-summary.model';
 import {SelectSkillModalComponent} from 'components/skill-selector/select-skill-modal.component';
 import {
   DeleteStateSkillModalComponent,
@@ -96,8 +95,7 @@ export class StateSkillEditorComponent implements OnInit {
   }
 
   addSkill(): void {
-    let sortedSkillSummaries =
-      this.storyEditorStateService.getSkillSummaries() as SkillSummaryBackendDict[];
+    const sortedSkillSummaries = this.storyEditorStateService.getSkillSummaries();
     let allowSkillsFromOtherTopics = true;
     let skillsInSameTopicCount = 0;
     let modalRef: NgbModalRef = this.ngbModal.open(SelectSkillModalComponent, {

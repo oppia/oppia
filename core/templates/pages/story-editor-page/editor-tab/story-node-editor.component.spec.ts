@@ -32,6 +32,7 @@ import {SubtitledHtml} from 'domain/exploration/subtitled-html.model';
 import {ConceptCard} from 'domain/skill/concept-card.model';
 import {Skill} from 'domain/skill/skill.model';
 import {StoryUpdateService} from 'domain/story/story-update.service';
+import {SkillSummary} from 'domain/skill/skill-summary.model';
 import {Story} from 'domain/story/story.model';
 import {AlertsService} from 'services/alerts.service';
 import {FocusManagerService} from 'services/stateful/focus-manager.service';
@@ -281,15 +282,7 @@ describe('Story node editor component', () => {
 
     spyOn(windowDimensionsService, 'isWindowNarrow').and.returnValue(true);
     spyOn(storyEditorStateService, 'getSkillSummaries').and.returnValue([
-      {
-        id: '1',
-        description: 'Skill description',
-        language_code: 'en',
-        version: 1,
-        misconception_count: 0,
-        skill_model_created_on: 0,
-        skill_model_last_updated: 0,
-      },
+      new SkillSummary('1', 'Skill description', 'en', 1, 0, 0, 0),
     ]);
     spyOn(storyEditorStateService, 'getStory').and.returnValue(story);
     spyOn(storyEditorStateService, 'getClassroomUrlFragment').and.returnValue(
