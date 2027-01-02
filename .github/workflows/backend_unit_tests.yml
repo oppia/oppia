@@ -38,6 +38,7 @@ jobs:
           message: "A backend test failed on the upstream develop branch."
           webhook-url: ${{ secrets.BUILD_FAILURE_ROOM_WEBHOOK_URL }}
       - name: Upload time report
+        if: startsWith(github.head_ref, 'update-changelog-for-release') == false
         uses: actions/upload-artifact@v4
         with:
           name: ${{ format('backend_test_time_shard_{0}', matrix.shard) }}
