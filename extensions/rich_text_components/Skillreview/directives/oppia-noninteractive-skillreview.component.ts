@@ -51,6 +51,7 @@ import {OppiaNoninteractiveSkillreviewConceptCardModalComponent} from './oppia-n
 @Component({
   selector: 'oppia-noninteractive-skillreview',
   templateUrl: './skillreview.component.html',
+  styleUrls: ['./skillreview.component.css'],
 })
 export class NoninteractiveSkillreview implements OnInit, OnChanges {
   // These properties are initialized using Angular lifecycle hooks

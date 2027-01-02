@@ -283,7 +283,7 @@ const historyTabContentContainerSelector = '.e2e-test-exploration-history-tab';
 const historyTableIndex = '.history-table-index';
 const historyListOptions = '.e2e-test-history-list-options';
 const downloadExplorationButton =
-  'a.dropdown-item.e2e-test-download-exploration';
+  '.dropdown-item.e2e-test-download-exploration';
 const feedbackTabBackButtonSelector = '.e2e-test-oppia-feedback-back-button';
 const feedbackStatusMenu = '.e2e-test-oppia-feedback-status-menu';
 const feedbackTabRowSelector = '.e2e-test-oppia-feedback-tab-row';
