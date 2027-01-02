@@ -31,11 +31,21 @@ from typing import Dict, List, Union
 secrets_services = models.Registry.import_secrets_services()
 
 
-class AzureSpeechSynthesisTests(test_utils.GenericTestBase):
+class AzureSpeechSynthesisTests(test_utils.TestBase):
     """Tests for synthesizing speech using Azure service."""
 
     def setUp(self) -> None:
         super().setUp()
+        # The service sleeps before every synthesis attempt, and doubles the
+        # delay after retryable errors. Replace the `time` module with a mock
+        # so that the tests do not actually wait (the retry test would
+        # otherwise sleep for more than 17 minutes). This also keeps the tests
+        # independent of any wall-clock or platform behavior.
+        time_swap = self.swap(
+            azure_speech_synthesis_services, 'time', mock.MagicMock()
+        )
+        time_swap.__enter__()
+        self.addCleanup(time_swap.__exit__, None, None, None)
         self.swap_api_key_secrets_return_none = self.swap_to_always_return(
             secrets_services, 'get_secret', None
         )

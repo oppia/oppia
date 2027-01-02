@@ -38,7 +38,7 @@ from scripts import (
     servers,
 )
 
-from typing import Callable, Final, List, Set, Tuple
+from typing import Callable, Final, List, Optional, Set, Tuple
 
 TEST_RUNNER_PATH: Final = os.path.join(
     os.getcwd(), 'core', 'tests', 'gae_suite.py'
@@ -1121,6 +1121,75 @@ class RunBackendTestsTests(test_utils.GenericTestBase):
                     with swap_coverage, self.swap_execute_task:
                         run_backend_tests.main(args=['--skip_install'])
             mock_third_party_install.assert_not_called()
+
+    def test_exclude_scalability_tests_sets_env_var_before_running_tests(
+        self,
+    ) -> None:
+        """Tests that scalability test exclusion is enabled before task execution.
+
+        When --exclude_scalability_tests is passed, the scalability-test
+        environment variable should be set to '1' when tasks are executed.
+        """
+        env_var_values_at_execution: List[Optional[str]] = []
+
+        def mock_execute_tasks_with_env_check(
+            unused_tasks: List[concurrent_task_utils.TaskThread],
+            unused_semaphore: threading.Semaphore,
+        ) -> None:
+            env_var_values_at_execution.append(
+                os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR)
+            )
+
+        swap_execute_tasks = self.swap(
+            concurrent_task_utils,
+            'execute_tasks',
+            mock_execute_tasks_with_env_check,
+        )
+        swap_check_results = self.swap(
+            run_backend_tests,
+            'check_test_results',
+            lambda *_: (100, 0, 0, {}),
+        )
+        swap_coverage = self.swap(
+            run_backend_tests, 'check_coverage', lambda *_: ('', 100.0)
+        )
+        with unittest.mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
+            with self.swap_redis_server:
+                with self.swap_cloud_datastore_emulator, swap_check_results:
+                    with swap_coverage, swap_execute_tasks:
+                        run_backend_tests.main(
+                            args=[
+                                '--skip_install',
+                                '--exclude_scalability_tests',
+                            ]
+                        )
+            self.assertEqual(env_var_values_at_execution, ['1'])
+            self.assertEqual(
+                os.environ.get(common.SKIP_SCALABILITY_TESTS_ENV_VAR), '1'
+            )
+
+    def test_scalability_tests_are_not_excluded_by_default(self) -> None:
+        """Tests that scalability tests remain enabled without an exclusion flag.
+
+        Running backend tests without --exclude_scalability_tests should leave
+        the scalability-test environment variable unset.
+        """
+        swap_check_results = self.swap(
+            run_backend_tests,
+            'check_test_results',
+            lambda *_: (100, 0, 0, {}),
+        )
+        swap_coverage = self.swap(
+            run_backend_tests, 'check_coverage', lambda *_: ('', 100.0)
+        )
+        with unittest.mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop(common.SKIP_SCALABILITY_TESTS_ENV_VAR, None)
+            with self.swap_redis_server:
+                with self.swap_cloud_datastore_emulator, swap_check_results:
+                    with swap_coverage, self.swap_execute_task:
+                        run_backend_tests.main(args=['--skip_install'])
+            self.assertNotIn(common.SKIP_SCALABILITY_TESTS_ENV_VAR, os.environ)
 
     def test_third_party_install_with_skip_flag_not_set(self) -> None:
         with unittest.mock.patch(

@@ -5443,6 +5443,7 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             0,
         )
 
+    @test_utils.scalability_test
     def test_increment_translation_stats_for_than_100_suggestions_accepted(
         self,
     ) -> None:
@@ -5545,6 +5546,7 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             suggestion_models.REVIEW_OUTCOME_REJECTED,
         )
 
+    @test_utils.scalability_test
     def test_increment_translation_stats_for_than_100_suggestions_rejected(
         self,
     ) -> None:
@@ -6259,6 +6261,7 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
         letters = string.ascii_letters
         return (''.join(random.choice(letters) for _ in range(length))).lower()
 
+    @test_utils.scalability_test
     def test_increment_question_stats_for_than_100_suggestions_accepted(
         self,
     ) -> None:
@@ -6357,6 +6360,7 @@ class SuggestionIntegrationTests(test_utils.GenericTestBase):
             suggestion_models.REVIEW_OUTCOME_REJECTED,
         )
 
+    @test_utils.scalability_test
     def test_increment_question_stats_for_than_100_suggestions_rejected(
         self,
     ) -> None:

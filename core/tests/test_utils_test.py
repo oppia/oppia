@@ -21,6 +21,7 @@ from __future__ import annotations
 import logging
 import os
 import re
+import unittest
 from unittest import mock
 
 from core import feature_flag_list
@@ -33,6 +34,7 @@ from core.domain import (
 )
 from core.platform import models
 from core.tests import test_utils
+from scripts import common
 
 import webapp2
 from typing import Callable, Final, List, OrderedDict, Tuple
@@ -70,6 +72,46 @@ class EnableFeatureFlagTests(test_utils.GenericTestBase):
         self.assertTrue(
             feature_flag_services.is_feature_flag_enabled('blog_pages', None)
         )
+
+
+class ScalabilityTestDecoratorTests(test_utils.GenericTestBase):
+    """Tests for test_utils.scalability_test."""
+
+    def test_scalability_test_runs_when_not_excluded(self) -> None:
+        with mock.patch.dict(
+            os.environ, {common.SKIP_SCALABILITY_TESTS_ENV_VAR: ''}
+        ):
+
+            class SampleTestCase(unittest.TestCase):
+                """Test case whose scalability test should run."""
+
+                @test_utils.scalability_test
+                def test_sample(self) -> None:
+                    pass
+
+        result = unittest.TestResult()
+        SampleTestCase('test_sample').run(result)
+        self.assertEqual(result.skipped, [])
+        self.assertEqual(result.failures, [])
+        self.assertEqual(result.errors, [])
+
+    def test_scalability_test_is_skipped_when_excluded(self) -> None:
+        with mock.patch.dict(
+            os.environ, {common.SKIP_SCALABILITY_TESTS_ENV_VAR: '1'}
+        ):
+
+            class SampleTestCase(unittest.TestCase):
+                """Test case whose scalability test should be skipped."""
+
+                @test_utils.scalability_test
+                def test_sample(self) -> None:
+                    pass
+
+        result = unittest.TestResult()
+        SampleTestCase('test_sample').run(result)
+        self.assertEqual(len(result.skipped), 1)
+        self.assertEqual(result.failures, [])
+        self.assertEqual(result.errors, [])
 
 
 class FunctionWrapperTests(test_utils.GenericTestBase):

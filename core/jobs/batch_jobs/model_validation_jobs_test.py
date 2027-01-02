@@ -24,6 +24,7 @@ from core.jobs.batch_jobs import model_validation_jobs
 from core.jobs.transforms.validation import base_validation
 from core.jobs.types import base_validation_errors, model_property
 from core.platform import models
+from core.tests import test_utils
 
 from typing import Final, Type
 
@@ -43,9 +44,11 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
 
     VALID_USER_ID: Final = 'uid_%s' % ('a' * feconf.USER_ID_RANDOM_PART_LENGTH)
 
+    @test_utils.scalability_test
     def test_empty_storage(self) -> None:
         self.assert_job_output_is_empty()
 
+    @test_utils.scalability_test
     def test_base_validation(self) -> None:
         base_model_with_invalid_id = self.create_model(
             base_models.BaseModel, id='123@?!*', deleted=False
@@ -97,6 +100,7 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
             ]
         )
 
+    @test_utils.scalability_test
     def test_user_audits(self) -> None:
         user_settings_model_with_invalid_id = self.create_model(
             user_models.UserSettingsModel, id='128', email='a@a.com'
@@ -122,6 +126,7 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
             ]
         )
 
+    @test_utils.scalability_test
     def test_reports_error_when_id_property_target_does_not_exist(self) -> None:
         model = self.create_model(
             user_models.UserEmailPreferencesModel, id=self.VALID_USER_ID
@@ -144,6 +149,7 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
             ]
         )
 
+    @test_utils.scalability_test
     def test_empty_when_id_property_target_exists(self) -> None:
         self.put_multi(
             [
@@ -160,6 +166,7 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is_empty()
 
+    @test_utils.scalability_test
     def test_empty_when_web_of_id_property_targets_exist(self) -> None:
         self.put_multi(
             [
@@ -184,6 +191,7 @@ class AuditAllStorageModelsJobTests(job_test_utils.JobTestBase):
 
         self.assert_job_output_is_empty()
 
+    @test_utils.scalability_test
     def test_reports_missing_id_property_target_even_if_sibling_property_is_valid(  # pylint: disable=line-too-long
         self,
     ) -> None:
