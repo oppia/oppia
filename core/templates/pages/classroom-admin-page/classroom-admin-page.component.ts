@@ -38,10 +38,8 @@ import {CreateNewClassroomModalComponent} from './modals/create-new-classroom-mo
 import {DeleteTopicFromClassroomModalComponent} from './modals/delete-topic-from-classroom-modal.component';
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {TopicsDependencyGraphModalComponent} from './modals/topic-dependency-graph-viz-modal.component';
-import {
-  ImageUploaderParameters,
-  ImageUploaderData,
-} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderData} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderParameters} from 'components/forms/custom-forms-directives/image-uploader-parameters.model';
 import {
   ExistingClassroomData,
   ImageData,

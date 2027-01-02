@@ -23,6 +23,7 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {
   Misconception,
   MisconceptionSkillMap,
+  MisconceptionUpdatedValues,
   TaggedMisconception,
 } from 'domain/skill/misconception.model';
 import {ExternalSaveService} from 'services/external-save.service';
@@ -30,12 +31,6 @@ import {TagMisconceptionModalComponent} from './tag-misconception-modal-componen
 import {SubtitledHtmlBackendDict} from 'domain/exploration/subtitled-html.model';
 import {Rule} from 'domain/exploration/rule.model';
 import {Subscription} from 'rxjs';
-
-export interface MisconceptionUpdatedValues {
-  misconception: Misconception | null;
-  skillId: string | null;
-  feedbackIsUsed: boolean;
-}
 
 export interface Outcome {
   feedback: SubtitledHtmlBackendDict;

@@ -23,7 +23,7 @@ import {
   Input,
   ViewChild,
 } from '@angular/core';
-import {ImageUploaderParameters} from './image-uploader.component';
+import {ImageUploaderParameters} from './image-uploader-parameters.model';
 import {SafeResourceUrl} from '@angular/platform-browser';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {ConfirmOrCancelModal} from 'components/common-layout-directives/common-elements/confirm-or-cancel-modal.component';

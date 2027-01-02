@@ -23,8 +23,8 @@ import {StateEditorService} from 'components/state-editor/state-editor-propertie
 import {
   Misconception,
   MisconceptionSkillMap,
+  MisconceptionUpdatedValues,
 } from 'domain/skill/misconception.model';
-import {MisconceptionUpdatedValues} from './question-misconception-editor.component';
 
 @Component({
   selector: 'oppia-tag-misconception-modal',

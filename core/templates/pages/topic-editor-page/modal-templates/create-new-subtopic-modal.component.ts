@@ -36,10 +36,8 @@ import {
 import {AlertsService} from 'services/alerts.service';
 import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {PageContextService} from 'services/page-context.service';
-import {
-  ImageUploaderData,
-  ImageUploaderParameters,
-} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderData} from 'components/forms/custom-forms-directives/image-uploader.component';
+import {ImageUploaderParameters} from 'components/forms/custom-forms-directives/image-uploader-parameters.model';
 import {SchemaDefaultValue} from 'services/schema-default-value.service';
 
 // The schema for the subtopic page content rich-text editor. The 'html' type
