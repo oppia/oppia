@@ -566,7 +566,9 @@ def get_content_updates_from_cmd_edit_state_property_change(
 
 # Repository SAVE and DELETE methods.
 def apply_change_list(
-    exploration_id: str, change_list: Sequence[exp_domain.ExplorationChange]
+    exploration_id: str,
+    change_list: Sequence[exp_domain.ExplorationChange],
+    version: Optional[int] = None,
 ) -> exp_domain.Exploration:
     """Applies a changelist to a pristine exploration and returns the result.
 
@@ -577,6 +579,8 @@ def apply_change_list(
         exploration_id: str. The id of the exploration to which the change list
             is to be applied.
         change_list: list(ExplorationChange). The list of changes to apply.
+        version: int or None. The version of the exploration to apply the
+            change list to. If None, the latest version is used.
 
     Returns:
         Exploration. The exploration domain object that results from applying
@@ -586,7 +590,9 @@ def apply_change_list(
         Exception. Any entries in the changelist are invalid.
         Exception. Solution cannot exist with None interaction id.
     """
-    exploration = exp_fetchers.get_exploration_by_id(exploration_id)
+    exploration = exp_fetchers.get_exploration_by_id(
+        exploration_id, version=version
+    )
     try:
         to_param_domain = param_domain.ParamChange.from_dict
         for change in change_list:
@@ -605,6 +611,20 @@ def apply_change_list(
                 rename_state_cmd = cast(
                     exp_domain.RenameExplorationStateCmd, change
                 )
+                if rename_state_cmd.old_state_name not in exploration.states:
+                    raise utils.ValidationError(
+                        'State %s does not exist'
+                        % rename_state_cmd.old_state_name
+                    )
+                if (
+                    rename_state_cmd.old_state_name
+                    != rename_state_cmd.new_state_name
+                    and rename_state_cmd.new_state_name in exploration.states
+                ):
+                    raise utils.ValidationError(
+                        'Duplicate state name: %s'
+                        % rename_state_cmd.new_state_name
+                    )
                 exploration.rename_state(
                     rename_state_cmd.old_state_name,
                     rename_state_cmd.new_state_name,
@@ -615,8 +635,16 @@ def apply_change_list(
                 delete_state_cmd = cast(
                     exp_domain.DeleteExplorationStateCmd, change
                 )
+                if delete_state_cmd.state_name not in exploration.states:
+                    raise utils.ValidationError(
+                        'State %s does not exist' % delete_state_cmd.state_name
+                    )
                 exploration.delete_state(delete_state_cmd.state_name)
             elif change.cmd == exp_domain.CMD_EDIT_STATE_PROPERTY:
+                if change.state_name not in exploration.states:
+                    raise utils.ValidationError(
+                        'State %s does not exist' % change.state_name
+                    )
                 state: state_domain.State = exploration.states[
                     change.state_name
                 ]
@@ -2135,12 +2163,21 @@ def _update_exp_summary_model_last_updated(
     )
 
 
+class ConcurrentExplorationUpdateError(Exception):
+    """Exception raised when an exploration version advances concurrently and
+    the incoming change list can no longer be merged cleanly.
+    """
+
+    pass
+
+
 def update_exploration(
     committer_id: str,
     exploration_id: str,
     change_list: Optional[Sequence[exp_domain.ExplorationChange]],
     commit_message: Optional[str],
     is_by_voice_artist: bool = False,
+    expected_version: Optional[int] = None,
 ) -> None:
     """Update an exploration. Commits changes.
 
@@ -2158,6 +2195,10 @@ def update_exploration(
             feconf.COMMIT_MESSAGE_ACCEPTED_SUGGESTION_PREFIX.
         is_by_voice_artist: bool. Whether the changes are made by a
             voice artist.
+        expected_version: int or None. Optional exploration version against
+            which the caller built change_list. When provided, if the stored
+            exploration version has concurrently advanced and the changes are
+            no longer mergeable, ConcurrentExplorationUpdateError is raised.
 
     Raises:
         ValueError. No commit message is supplied and the exploration is public.
@@ -2166,6 +2207,8 @@ def update_exploration(
         ValueError. The update is not due to a suggestion, and the commit
             message starts with the same prefix as the commit message for
             accepted suggestions.
+        ConcurrentExplorationUpdateError. The exploration version changed
+            concurrently and change_list is no longer mergeable.
     """
     models_to_put = compute_models_to_put_when_saving_new_exp_version(
         committer_id=committer_id,
@@ -2173,6 +2216,7 @@ def update_exploration(
         change_list=change_list,
         commit_message=commit_message,
         is_by_voice_artist=is_by_voice_artist,
+        expected_version=expected_version,
     )
 
     datastore_services.update_timestamps_multi(models_to_put)
@@ -2191,6 +2235,7 @@ def compute_models_to_put_when_saving_new_exp_version(
     change_list: Optional[Sequence[exp_domain.ExplorationChange]],
     commit_message: Optional[str],
     is_by_voice_artist: bool = False,
+    expected_version: Optional[int] = None,
 ) -> List[base_models.BaseModel]:
     """Computes the exploration and other related models for putting to
     the datastore. This method does not perform the put operation. The caller
@@ -2210,9 +2255,15 @@ def compute_models_to_put_when_saving_new_exp_version(
             feconf.COMMIT_MESSAGE_ACCEPTED_SUGGESTION_PREFIX.
         is_by_voice_artist: bool. Whether the changes are made by a
             voice artist.
+        expected_version: int or None. Optional exploration version against
+            which the caller built change_list. When provided, if the stored
+            exploration version has concurrently advanced and the changes are
+            no longer mergeable, ConcurrentExplorationUpdateError is raised.
 
     Raises:
         ValueError. No commit message is supplied and the exploration is public.
+        ConcurrentExplorationUpdateError. The exploration version changed
+            concurrently and change_list is no longer mergeable.
 
     Returns:
         list(BaseModel). A list of the models that were updated.
@@ -2238,6 +2289,18 @@ def compute_models_to_put_when_saving_new_exp_version(
         caching_services.CACHE_NAMESPACE_EXPLORATION, None, [exploration_id]
     )
     old_exploration = exp_fetchers.get_exploration_by_id(exploration_id)
+    if (
+        expected_version is not None
+        and old_exploration.version > expected_version
+        and not are_changes_mergeable(
+            exploration_id, expected_version, list(change_list)
+        )
+    ):
+        raise ConcurrentExplorationUpdateError(
+            'Exploration %s version changed concurrently from %s to %s '
+            'and the change list cannot be merged.'
+            % (exploration_id, expected_version, old_exploration.version)
+        )
     old_content_id_set = set(old_exploration.get_translatable_content_ids())
 
     updated_exploration = apply_change_list(exploration_id, change_list)
@@ -3403,7 +3466,13 @@ def create_or_update_draft(
     ):
         return
 
-    updated_exploration = apply_change_list(exp_id, change_list)
+    current_exploration = exp_fetchers.get_exploration_by_id(exp_id)
+    validation_version = (
+        exp_version if 1 <= exp_version < current_exploration.version else None
+    )
+    updated_exploration = apply_change_list(
+        exp_id, change_list, version=validation_version
+    )
     updated_exploration.validate(strict=False)
 
     if exp_user_data is None:
