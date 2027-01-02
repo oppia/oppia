@@ -775,23 +775,44 @@ describe('Change List Service when changes are mergable', () => {
     expect(drafts.savedChangeLists[1]).toEqual([]);
   }));
 
-  it('should wait for every in-flight draft write before saving the shorter list', fakeAsync(() => {
+  it('should serialize draft writes and send the latest list after the in-flight write finishes', fakeAsync(() => {
     const drafts = holdDraftSaves();
     changeListService.editStateProperty('Card', 'content', 'first', 'start');
     tick(delayForAutosave());
     changeListService.editStateProperty('Card', 'content', 'second', 'first');
     tick(delayForAutosave());
 
+    // Only one draft write should be in flight at a time.
+    expect(drafts.savedChangeLists.length).toBe(1);
+
     expect(changeListService.discardStateContentChanges('Card', 0, 2)).toBe(
       true
     );
-    drafts.succeed(1);
-
-    expect(drafts.savedChangeLists.length).toBe(2);
+    expect(drafts.savedChangeLists.length).toBe(1);
 
     drafts.succeed(0);
 
-    expect(drafts.savedChangeLists[2]).toEqual([]);
+    expect(drafts.savedChangeLists.length).toBe(2);
+    expect(drafts.savedChangeLists[1]).toEqual([]);
+  }));
+
+  it('should defer the Cancel rewrite while offline and send it on reconnect', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editStateProperty('Card', 'content', 'edited', 'start');
+    tick(delayForAutosave());
+    drafts.succeed(0);
+
+    spyOn(internetConnectivityService, 'isOnline').and.returnValue(false);
+    expect(changeListService.discardStateContentChanges('Card', 0, 1)).toBe(
+      true
+    );
+    expect(drafts.savedChangeLists.length).toBe(1);
+
+    (internetConnectivityService.isOnline as jasmine.Spy).and.returnValue(true);
+    internetConnectivityService.onInternetStateChange.emit(true);
+
+    expect(drafts.savedChangeLists.length).toBe(2);
+    expect(drafts.savedChangeLists[1]).toEqual([]);
   }));
 
   it('should not rewrite the draft if every change is discarded while waiting', fakeAsync(() => {

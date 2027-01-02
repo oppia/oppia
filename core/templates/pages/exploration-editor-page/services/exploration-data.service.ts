@@ -51,6 +51,7 @@ export class ExplorationDataService {
   explorationId!: string;
   resolvedAnswersUrlPrefix!: string;
   data!: ExplorationBackendDict;
+  private latestDraftSaveId = 0;
 
   constructor(
     private alertsService: AlertsService,
@@ -89,6 +90,7 @@ export class ExplorationDataService {
   private async _autosaveChangeListAsync(
     changeList: ExplorationChange[]
   ): Promise<DraftAutoSaveResponse> {
+    const requestId = ++this.latestDraftSaveId;
     this.localStorageService.saveExplorationDraft(
       this.explorationId,
       changeList,
@@ -106,9 +108,11 @@ export class ExplorationDataService {
       .pipe(
         tap(response => {
           this.draftChangeListId = response.draft_change_list_id;
-          // We can safely remove the locally saved draft copy if it was saved
-          // to the backend.
-          this.localStorageService.removeExplorationDraft(this.explorationId);
+          // We can safely remove the locally saved draft copy only if no
+          // newer draft write has started since this one.
+          if (requestId === this.latestDraftSaveId) {
+            this.localStorageService.removeExplorationDraft(this.explorationId);
+          }
         })
       )
       .toPromise();

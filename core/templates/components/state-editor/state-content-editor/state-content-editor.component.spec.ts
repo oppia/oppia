@@ -477,28 +477,28 @@ describe('StateContentEditorComponent', () => {
       flushDraftRequest(cancelRequest);
     }));
 
-    it('should wait only for the Cancel write and keep edits made while it waits', fakeAsync(() => {
+    it('should serialize the Cancel write and keep edits made while it waits', fakeAsync(() => {
       component.openStateContentEditor();
       const firstAutosave = queueDraftEdit('First edit');
-      const secondAutosave = queueDraftEdit('Second edit');
+      component.updateContentHtml('Second edit');
+      tick(500);
+      tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
+      httpTestingController.expectNone(draftUrl);
 
       component.cancelEdit();
       httpTestingController.expectNone(draftUrl);
 
       changeListService.editExplorationProperty('title', 'New title', 'Title');
       tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
-      const titleAutosave = httpTestingController.expectOne(draftUrl);
+      httpTestingController.expectNone(draftUrl);
       const remainingChanges = changeListService.getChangeList();
       expect(remainingChanges.length).toBe(1);
 
-      flushDraftRequest(titleAutosave);
-      flushDraftRequest(secondAutosave);
-      httpTestingController.expectNone(draftUrl);
       flushDraftRequest(firstAutosave);
 
-      const cancelRequest = httpTestingController.expectOne(draftUrl);
-      expectDraft(cancelRequest, remainingChanges);
-      flushDraftRequest(cancelRequest);
+      const latestRequest = httpTestingController.expectOne(draftUrl);
+      expectDraft(latestRequest, remainingChanges);
+      flushDraftRequest(latestRequest);
     }));
 
     it('should remove both autosaves and keep the previous confirmed content', fakeAsync(() => {

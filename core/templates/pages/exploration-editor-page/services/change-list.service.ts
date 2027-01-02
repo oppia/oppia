@@ -109,8 +109,8 @@ export class ChangeListService {
   // Temporary list of the changes made to the exploration when offline.
   temporaryListOfChanges: ExplorationChange[] = [];
 
-  private draftRequestsInProgress = 0;
-  private cancelDraftSavePending = false;
+  private draftRequestInProgress = false;
+  private draftSavePending = false;
 
   @Output() autosaveInProgressEventEmitter: EventEmitter<boolean> =
     new EventEmitter<boolean>();
@@ -169,11 +169,17 @@ export class ChangeListService {
     );
     this.internetConnectivityService.onInternetStateChange.subscribe(
       internetAccessible => {
-        if (internetAccessible && this.temporaryListOfChanges.length > 0) {
+        if (!internetAccessible) {
+          return;
+        }
+        if (this.temporaryListOfChanges.length > 0) {
           for (let change of this.temporaryListOfChanges) {
             this.addChange(change);
           }
           this.temporaryListOfChanges = [];
+        } else if (this.draftSavePending && !this.draftRequestInProgress) {
+          clearTimeout(this.changeListAddedTimeoutId);
+          this.autosaveChangeListOnChange(this.explorationChangeList);
         }
       }
     );
@@ -182,7 +188,15 @@ export class ChangeListService {
   private autosaveChangeListOnChange(
     explorationChangeList: ExplorationChange[] | LostChange[]
   ) {
-    this.draftRequestsInProgress++;
+    if (
+      this.draftRequestInProgress ||
+      !this.internetConnectivityService.isOnline()
+    ) {
+      this.draftSavePending = true;
+      return;
+    }
+    this.draftRequestInProgress = true;
+    this.draftSavePending = false;
     // Asynchronously send an autosave request, and check for errors in the
     // response:
     // If error is present -> Check for the type of error occurred
@@ -222,11 +236,10 @@ export class ChangeListService {
   }
 
   private finishDraftRequest(): void {
-    this.draftRequestsInProgress--;
-    if (!this.cancelDraftSavePending) {
+    this.draftRequestInProgress = false;
+    if (!this.draftSavePending) {
       this.autosaveInProgressEventEmitter.emit(false);
-    } else if (this.draftRequestsInProgress === 0) {
-      this.cancelDraftSavePending = false;
+    } else if (this.internetConnectivityService.isOnline()) {
       clearTimeout(this.changeListAddedTimeoutId);
       this.autosaveChangeListOnChange(this.explorationChangeList);
     }
@@ -285,7 +298,8 @@ export class ChangeListService {
   }
 
   discardAllChanges(): Promise<void> {
-    this.cancelDraftSavePending = false;
+    this.draftSavePending = false;
+    clearTimeout(this.changeListAddedTimeoutId);
     this.explorationChangeList = [];
     this.undoneChangeStack = [];
     return this.explorationDataService.discardDraftAsync();
@@ -402,9 +416,12 @@ export class ChangeListService {
     this.explorationChangeList = this.explorationChangeList.slice(0, fromIndex);
     clearTimeout(this.changeListAddedTimeoutId);
     this.autosaveInProgressEventEmitter.emit(true);
-    // A draft still being written may contain the edits that Cancel removed.
-    if (this.draftRequestsInProgress > 0) {
-      this.cancelDraftSavePending = true;
+    // Only keep one draft write in flight, and defer if offline.
+    if (
+      this.draftRequestInProgress ||
+      !this.internetConnectivityService.isOnline()
+    ) {
+      this.draftSavePending = true;
     } else {
       this.autosaveChangeListOnChange(this.explorationChangeList);
     }
