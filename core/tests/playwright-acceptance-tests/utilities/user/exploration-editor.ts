@@ -35,6 +35,8 @@ const baseUrl = testConstants.URLs.BaseURL;
 
 const createExplorationButtonSelector =
   'button.e2e-test-create-new-exploration-button';
+const creationModalSelector = '.e2e-test-creation-modal';
+const createExplorationFromModalSelector = '.e2e-test-create-exploration';
 const saveContentButton = 'button.e2e-test-save-state-content';
 const addInteractionButton = 'button.e2e-test-open-add-interaction-modal';
 const customizeInteractionBodySelector = '.e2e-test-customize-interaction-body';
@@ -2648,10 +2650,38 @@ export class ExplorationEditor extends BaseUser {
   async navigateToExplorationEditorFromCreatorDashboard(): Promise<void> {
     await this.expectElementToBeVisible(createExplorationButtonSelector);
     await this.clickOnElementWithSelector(createExplorationButtonSelector);
-    await this.page.waitForURL(url => url.href.includes(`${baseUrl}/create/`), {
-      timeout: 10000,
-      waitUntil: 'domcontentloaded',
+    const modalPromise = this.page
+      .locator(creationModalSelector)
+      .waitFor({state: 'visible', timeout: 10000})
+      .then(() => 'modal' as const);
+    const urlPromise = this.page
+      .waitForURL((url: URL) => url.href.includes(`${baseUrl}/create/`), {
+        timeout: 10000,
+        waitUntil: 'domcontentloaded',
+      })
+      .then(() => 'url' as const);
+
+    // Promise.any is ES2021, but the acceptance tests target ES2019,
+    // so use an equivalent wrapper that only rejects if both fail.
+    const result = await new Promise<'modal' | 'url'>((resolve, reject) => {
+      let failureCount = 0;
+      [modalPromise, urlPromise].forEach(promise => {
+        promise.then(resolve, error => {
+          failureCount++;
+          if (failureCount === 2) {
+            reject(error);
+          }
+        });
+      });
     });
+
+    if (result === 'modal') {
+      await this.page.locator(createExplorationFromModalSelector).click();
+      await this.page.waitForURL(
+        (url: URL) => url.href.includes(`${baseUrl}/create/`),
+        {timeout: 10000}
+      );
+    }
   }
 
   /**
