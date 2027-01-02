@@ -74,7 +74,6 @@ class CutReleaseOrHotfixBranchTests(test_utils.GenericTestBase):
         class MockResponse:
             def getcode(self) -> int:
                 """Mock getcode function for mock response object."""
-
                 return 200
 
         self.mock_response = MockResponse()

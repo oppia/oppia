@@ -555,7 +555,6 @@ class InstallBackendPythonLibsTests(test_utils.GenericTestBase):
     def test_main_without_library_mismatches_calls_correct_functions(
         self,
     ) -> None:
-
         def mock_get_mismatches() -> (
             install_python_prod_dependencies.MismatchType
         ):

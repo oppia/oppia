@@ -162,7 +162,6 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
         self.assertEqual(installed_tools, expected_tools)
 
     def test_install_dev_dependencies(self) -> None:
-
         def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
             pass
 
@@ -189,7 +188,6 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
             install_python_dev_dependencies.install_dev_dependencies()
 
     def test_uninstall_dev_dependencies(self) -> None:
-
         def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
             pass
 
@@ -209,7 +207,6 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
             install_python_dev_dependencies.uninstall_dev_dependencies()
 
     def test_compile_pip_requirements_no_change(self) -> None:
-
         def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
             pass
 
@@ -261,7 +258,6 @@ class InstallPythonDevDependenciesTests(test_utils.GenericTestBase):
         self.assertFalse(change)
 
     def test_compile_pip_requirements_change(self) -> None:
-
         def mock_run(*_args: str, **_kwargs: str) -> None:  # pylint: disable=unused-argument
             pass
 

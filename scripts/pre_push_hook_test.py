@@ -203,7 +203,6 @@ class PrePushHookTests(test_utils.GenericTestBase):
     def test_install_hook_with_error_in_making_pre_push_executable(
         self,
     ) -> None:
-
         def mock_islink(unused_file: str) -> bool:
             return True
 

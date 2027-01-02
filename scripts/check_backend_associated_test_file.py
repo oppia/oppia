@@ -75,7 +75,6 @@ def check_if_path_ignored(path_to_check: str) -> bool:
 
 def main() -> None:
     """Finds the non-empty backend files that lack an associated test file."""
-
     all_backend_files = []
     for root, _, files in os.walk(TOPMOST_LEVEL_PATH):
         for file in files:
