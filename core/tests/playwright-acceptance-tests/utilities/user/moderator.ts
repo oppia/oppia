@@ -58,6 +58,11 @@ interface FeedbackMessageProperties {
   username: string;
 }
 
+interface WaitForElementCountArgs {
+  selector: string;
+  expectedCount: number;
+}
+
 export class Moderator extends BaseUser {
   /**
    * Function to navigate to the moderator page.
@@ -394,50 +399,86 @@ export class Moderator extends BaseUser {
   }
 
   /**
-   * Function to feature an activity.
-   * @param {string} explorationId - The ID of the exploration to feature.
-   * @param {number} activityIndex - The 0-based index of the activity to feature.
+   * Saves featured activities and waits for either a success toast or an error
+   * modal to appear.
+   */
+  private async saveFeaturedActivitiesAndWaitForFeedback(): Promise<void> {
+    // Wait for any previous toast to disappear so we only match the result of
+    // this save action.
+    await this.expectElementToBeVisible(toastMessageSelector, false);
+    await this.clickOnElementWithText('Save Featured Activities');
+
+    await this.page.waitForSelector(
+      `${toastMessageSelector}, ${errorModalSelector}`,
+      {state: 'visible', timeout: 30000}
+    );
+
+    if (await this.page.isVisible(toastMessageSelector)) {
+      await this.expectElementToBeVisible(toastMessageSelector, false);
+    }
+  }
+
+  /**
+   * Features an activity by its exploration ID at the given 0-based index.
+   * @param {string | null} explorationId - The ID of the exploration to
+   *     feature.
+   * @param {number} activityIndex - The 0-based index of the activity to
+   *     feature.
    */
   async featureActivity(
     explorationId: string | null,
     activityIndex: number = 0
   ): Promise<void> {
+    if (!explorationId) {
+      throw new Error('Exploration ID must be provided.');
+    }
+    if (activityIndex < 0) {
+      throw new Error(`Invalid activity index: ${activityIndex}.`);
+    }
+
+    const previousFieldCount = (await this.page.$$(explorationIDField)).length;
     await this.clickOnElementWithText('Add element');
 
-    await this.page.waitForSelector(explorationIDField);
-    const explorationIdFieldElements = await this.page.$$(explorationIDField);
+    await this.page.waitForFunction(
+      ({selector, expectedCount}: WaitForElementCountArgs) =>
+        document.querySelectorAll(selector).length >= expectedCount,
+      {selector: explorationIDField, expectedCount: previousFieldCount + 1}
+    );
+
+    let explorationIdFieldElements = await this.page.$$(explorationIDField);
     if (explorationIdFieldElements.length < activityIndex + 1) {
       throw new Error(
-        `Invalid activity index: ${activityIndex}\n.` +
+        `Invalid activity index: ${activityIndex}.\n` +
           `Found only ${explorationIdFieldElements.length} activities.`
       );
     }
-    const explorationIdFieldElement = explorationIdFieldElements[activityIndex];
+
+    await this.page
+      .locator(explorationIDField)
+      .nth(activityIndex)
+      .waitFor({state: 'visible'});
+    explorationIdFieldElements = await this.page.$$(explorationIDField);
+
     await this.typeInInputField(
-      explorationIdFieldElement as ElementHandle<Element>,
-      explorationId as string
+      explorationIdFieldElements[activityIndex],
+      explorationId
     );
     await this.page.keyboard.press('Enter');
     await this.expectElementValueToBe(
-      explorationIdFieldElement as ElementHandle<Element>,
-      explorationId as string
+      explorationIdFieldElements[activityIndex],
+      explorationId
     );
 
-    await this.clickOnElementWithText('Save Featured Activities');
-
-    expect(
-      (await this.isElementVisible(toastMessageSelector, true, 5000)) ||
-        (await this.isElementVisible(errorModalSelector, true, 5000))
-    ).toBe(true);
+    await this.saveFeaturedActivitiesAndWaitForFeedback();
   }
 
   /**
-   * Function to unfeature an activity.
+   * Unfeatures an activity at the given 1-based index.
    * @param {number} index - The 1-based index of the activity to unfeature.
    */
   async unfeatureActivityAtIndex(index: number): Promise<void> {
-    // Subtracting 1 from index to make it 0-based.
-    index -= 1;
+    // Subtracting 1 from index to convert from 1-based to 0-based.
+    const zeroBasedIndex = index - 1;
 
     await this.expectElementToBeVisible(featuredActivityRowSelector);
     const rows = await this.page.$$(featuredActivityRowSelector);
@@ -446,29 +487,30 @@ export class Moderator extends BaseUser {
       throw new Error('No featured activities found');
     }
 
-    if (index < 0 || index >= rows.length) {
-      throw new Error('Invalid index');
+    if (zeroBasedIndex < 0 || zeroBasedIndex >= rows.length) {
+      throw new Error(`Invalid index: ${index}`);
     }
 
-    const row = rows[index];
-    const deleteButton = await row.$(deleteFeaturedActivityButton);
-
+    const previousRowCount = rows.length;
+    const row = rows[zeroBasedIndex];
+    const deleteButton = await row.waitForSelector(
+      deleteFeaturedActivityButton,
+      {state: 'visible'}
+    );
     if (!deleteButton) {
       throw new Error('Delete featured activity button not found');
     }
-    await this.clickOnElement(deleteButton as ElementHandle<Element>);
 
-    await this.clickOnElementWithText(' Save Featured Activities ');
-
-    // Check if either success or error modal message is visible.
-    if (
-      !(
-        (await this.isElementVisible(toastMessageSelector, true, 5000)) ||
-        (await this.isElementVisible(errorModalSelector, true, 5000))
-      )
-    ) {
-      throw new Error('Activity not unfeatured successfully.');
-    }
+    await this.clickOnElement(deleteButton);
+    await this.page.waitForFunction(
+      ({selector, expectedCount}: WaitForElementCountArgs) =>
+        document.querySelectorAll(selector).length === expectedCount,
+      {
+        selector: featuredActivityRowSelector,
+        expectedCount: previousRowCount - 1,
+      }
+    );
+    await this.saveFeaturedActivitiesAndWaitForFeedback();
   }
 }
 
