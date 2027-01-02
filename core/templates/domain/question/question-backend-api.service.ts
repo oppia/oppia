@@ -314,16 +314,24 @@ export class QuestionBackendApiService {
           response => {
             let skillIdToQuestionsDict: SkillIdToQuestionsResponse = {};
 
-            for (let skillId in response.skill_id_to_questions_dict) {
-              const mainQuestion = Question.createFromBackendDict(
-                response.skill_id_to_questions_dict[skillId].main_question
-              );
-              const backupQuestion = Question.createFromBackendDict(
-                response.skill_id_to_questions_dict[skillId].backup_question
-              );
+            try {
+              for (let skillId in response.skill_id_to_questions_dict) {
+                const mainQuestion = Question.createFromBackendDict(
+                  response.skill_id_to_questions_dict[skillId].main_question
+                );
+                const backupQuestion = Question.createFromBackendDict(
+                  response.skill_id_to_questions_dict[skillId].backup_question
+                );
 
-              skillIdToQuestionsDict[skillId] =
-                new DiagnosticTestQuestionsModel(mainQuestion, backupQuestion);
+                skillIdToQuestionsDict[skillId] =
+                  new DiagnosticTestQuestionsModel(
+                    mainQuestion,
+                    backupQuestion
+                  );
+              }
+            } catch (error) {
+              reject(error instanceof Error ? error.message : String(error));
+              return;
             }
 
             resolve(skillIdToQuestionsDict);

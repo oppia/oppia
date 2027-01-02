@@ -850,4 +850,102 @@ describe('Question backend Api service', () => {
       );
     })
   );
+
+  it(
+    'should return an empty dict when no diagnostic test questions are ' +
+      'available',
+    fakeAsync(() => {
+      let successHandler = jasmine.createSpy('success');
+      let failHandler = jasmine.createSpy('fail');
+      let topicId = 'topicID1';
+
+      questionBackendApiService
+        .fetchDiagnosticTestQuestionsAsync(topicId, ['questionId'])
+        .then(successHandler, failHandler);
+
+      let req = httpTestingController.expectOne(
+        '/diagnostic_test_questions_handler_url/topicID1' +
+          '?excluded_question_ids=questionId'
+      );
+      expect(req.request.method).toEqual('GET');
+      req.flush({skill_id_to_questions_dict: {}});
+      flushMicrotasks();
+
+      expect(successHandler).toHaveBeenCalledWith({});
+      expect(failHandler).not.toHaveBeenCalled();
+    })
+  );
+
+  it(
+    'should reject when diagnostic test questions cannot be converted',
+    fakeAsync(() => {
+      let successHandler = jasmine.createSpy('success');
+      let failHandler = jasmine.createSpy('fail');
+      let topicId = 'topicID1';
+      spyOn(Question, 'createFromBackendDict').and.throwError(
+        'Invalid question dict.'
+      );
+
+      questionBackendApiService
+        .fetchDiagnosticTestQuestionsAsync(topicId, ['questionId'])
+        .then(successHandler, failHandler);
+
+      let req = httpTestingController.expectOne(
+        '/diagnostic_test_questions_handler_url/topicID1' +
+          '?excluded_question_ids=questionId'
+      );
+      expect(req.request.method).toEqual('GET');
+
+      req.flush({
+        skill_id_to_questions_dict: {
+          skillID1: {
+            main_question: sampleDataResults.question_dicts[0],
+            backup_question: sampleDataResults.question_dicts[0],
+          },
+        },
+      });
+      flushMicrotasks();
+
+      expect(successHandler).not.toHaveBeenCalled();
+      expect(failHandler).toHaveBeenCalledWith('Invalid question dict.');
+    })
+  );
+
+  it(
+    'should stringify non-Error conversion failures for diagnostic questions',
+    fakeAsync(() => {
+      let successHandler = jasmine.createSpy('success');
+      let failHandler = jasmine.createSpy('fail');
+      let topicId = 'topicID1';
+      let conversionFailure = {
+        toString: () => 'Invalid question data.',
+      };
+      spyOn(Question, 'createFromBackendDict').and.callFake(() => {
+        throw conversionFailure;
+      });
+
+      questionBackendApiService
+        .fetchDiagnosticTestQuestionsAsync(topicId, ['questionId'])
+        .then(successHandler, failHandler);
+
+      let req = httpTestingController.expectOne(
+        '/diagnostic_test_questions_handler_url/topicID1' +
+          '?excluded_question_ids=questionId'
+      );
+      expect(req.request.method).toEqual('GET');
+
+      req.flush({
+        skill_id_to_questions_dict: {
+          skillID1: {
+            main_question: sampleDataResults.question_dicts[0],
+            backup_question: sampleDataResults.question_dicts[0],
+          },
+        },
+      });
+      flushMicrotasks();
+
+      expect(successHandler).not.toHaveBeenCalled();
+      expect(failHandler).toHaveBeenCalledWith('Invalid question data.');
+    })
+  );
 });
