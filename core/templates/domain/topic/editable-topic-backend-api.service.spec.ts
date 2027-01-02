@@ -24,42 +24,103 @@ import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
 import {EditableTopicBackendApiService} from 'domain/topic/editable-topic-backend-api.service';
 import {CsrfTokenService} from 'services/csrf-token.service';
-import {TopicBackendDict} from 'domain/topic/topic-object.model';
+import {
+  StorySummary,
+  StorySummaryBackendDict,
+} from 'domain/story/story-summary.model';
+import {
+  StudyGuide,
+  StudyGuideBackendDict,
+} from 'domain/topic/study-guide.model';
+import {
+  SubtopicPage,
+  SubtopicPageBackendDict,
+} from 'domain/topic/subtopic-page.model';
+import {Topic, TopicBackendDict} from 'domain/topic/topic-object.model';
 
 describe('Editable topic backend API service', () => {
   let httpTestingController: HttpTestingController;
   let editableTopicBackendApiService: EditableTopicBackendApiService;
-  // Sample topic object returnable from the backend.
-  let sampleDataResults = {
-    topic_dict: {
-      id: '0',
-      name: 'Topic Name',
-      description: 'Topic Description',
-      version: '1',
-      canonical_story_references: [
-        {
-          story_id: 'story_1',
-          story_is_published: true,
-        },
-      ],
-      additional_story_references: [
-        {
-          story_id: 'story_2',
-          story_is_published: true,
-        },
-      ],
-      uncategorized_skill_ids: ['skill_id_1'],
-      subtopics: [],
-      language_code: 'en',
-    },
-    canonical_story_summary_dicts: [
+  let sampleTopicDict: TopicBackendDict = {
+    id: '0',
+    name: 'Topic Name',
+    abbreviated_name: 'Topic',
+    description: 'Topic Description',
+    language_code: 'en',
+    uncategorized_skill_ids: ['skill_id_1'],
+    next_subtopic_id: 1,
+    version: 1,
+    thumbnail_filename: 'img.svg',
+    thumbnail_bg_color: '#FFFFFF',
+    subtopics: [],
+    canonical_story_references: [
       {
-        id: '0',
-        title: 'Title',
-        node_count: 1,
-        story_is_published: false,
+        story_id: 'story_1',
+        story_is_published: true,
       },
     ],
+    additional_story_references: [
+      {
+        story_id: 'story_2',
+        story_is_published: true,
+      },
+    ],
+    url_fragment: 'topic-name',
+    practice_tab_is_displayed: false,
+    meta_tag_content: 'meta content',
+    page_title_fragment_for_web: 'page title',
+    skill_ids_for_diagnostic_test: ['skill_id_1'],
+  };
+  let sampleStorySummaryDict: StorySummaryBackendDict = {
+    id: '0',
+    title: 'Title',
+    node_titles: ['Chapter 1'],
+    thumbnail_filename: 'img.svg',
+    thumbnail_bg_color: '#F8BF74',
+    description: 'Description',
+    story_is_published: false,
+    completed_node_titles: [],
+    url_fragment: 'story-title',
+    all_node_dicts: [],
+  };
+  let sampleSubtopicPageDict: SubtopicPageBackendDict = {
+    id: 'topicId-1',
+    topic_id: 'topicId',
+    page_contents: {
+      subtitled_html: {
+        html: '<p>Data</p>',
+        content_id: 'content',
+      },
+      recorded_voiceovers: {
+        voiceovers_mapping: {
+          content: {},
+        },
+      },
+    },
+    language_code: 'en',
+  };
+  let sampleStudyGuideDict: StudyGuideBackendDict = {
+    id: 'topicId-1',
+    topic_id: 'topicId',
+    sections: [
+      {
+        heading: {
+          content_id: 'section_heading_0',
+          unicode_str: 'heading 1',
+        },
+        content: {
+          content_id: 'section_content_0',
+          html: '<p>content 1</p>',
+        },
+      },
+    ],
+    next_content_id_index: 2,
+    language_code: 'en',
+  };
+  // Sample data returnable from the backend.
+  let sampleDataResults = {
+    topic_dict: sampleTopicDict,
+    canonical_story_summary_dicts: [sampleStorySummaryDict],
     grouped_skill_summary_dicts: {},
     skill_id_to_description_dict: {
       skill_id_1: 'Description 1',
@@ -71,40 +132,8 @@ describe('Editable topic backend API service', () => {
     classroom_name: 'math',
     curriculum_admin_usernames: ['admin1'],
     skill_question_count_dict: {},
-    subtopic_page_dict: {
-      id: 'topicId-1',
-      topicId: 'topicId',
-      page_contents: {
-        subtitled_html: {
-          html: '<p>Data</p>',
-          content_id: 'content',
-        },
-        recorded_voiceovers: {
-          voiceovers_mapping: {
-            content: {},
-          },
-        },
-      },
-      language_code: 'en',
-    },
-    study_guide_dict: {
-      id: 'topicId-1',
-      topicId: 'topicId',
-      sections: [
-        {
-          heading: {
-            content_id: 'section_heading_0',
-            unicode_str: 'heading 1',
-          },
-          content: {
-            content_id: 'section_content_0',
-            html: '<p>content 1</p>',
-          },
-        },
-      ],
-      nextContentIdIndex: 2,
-      language_code: 'en',
-    },
+    subtopic_page_dict: sampleSubtopicPageDict,
+    study_guide_dict: sampleStudyGuideDict,
     skill_creation_is_allowed: true,
   };
   let csrfService: CsrfTokenService;
@@ -142,8 +171,10 @@ describe('Editable topic backend API service', () => {
     flushMicrotasks();
 
     expect(successHandler).toHaveBeenCalledWith({
-      topicDict: sampleDataResults.topic_dict,
-      skillIdToDescriptionDict: sampleDataResults.skill_id_to_description_dict,
+      topic: Topic.create(
+        sampleTopicDict,
+        sampleDataResults.skill_id_to_description_dict
+      ),
       groupedSkillSummaries: sampleDataResults.grouped_skill_summary_dicts,
       skillIdToRubricsDict: sampleDataResults.skill_id_to_rubrics_dict,
       skillQuestionCountDict: sampleDataResults.skill_question_count_dict,
@@ -152,7 +183,51 @@ describe('Editable topic backend API service', () => {
       curriculumAdminUsernames: sampleDataResults.curriculum_admin_usernames,
       skillCreationIsAllowed: true,
     });
+    expect(successHandler.calls.mostRecent().args[0].topic).toBeInstanceOf(
+      Topic
+    );
     expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should use the rejection handler if the fetched topic is invalid', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchTopicAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush({
+      ...sampleDataResults,
+      topic_dict: {...sampleTopicDict, subtopics: null},
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the topic throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(Topic, 'create').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid topic data';
+    });
+
+    editableTopicBackendApiService
+      .fetchTopicAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid topic data');
   }));
 
   it('should use the rejection handler if the backend request failed', fakeAsync(() => {
@@ -191,9 +266,54 @@ describe('Editable topic backend API service', () => {
     flushMicrotasks();
 
     expect(successHandler).toHaveBeenCalledWith(
-      sampleDataResults.subtopic_page_dict
+      SubtopicPage.createFromBackendDict(sampleSubtopicPageDict)
+    );
+    expect(successHandler.calls.mostRecent().args[0]).toBeInstanceOf(
+      SubtopicPage
     );
     expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should use the rejection handler if the fetched subtopic page is invalid', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchSubtopicPageAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/subtopic_page_editor_handler/data/topicId/1'
+    );
+    req.flush({...sampleDataResults, subtopic_page_dict: null});
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the subtopic page throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(SubtopicPage, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid subtopic page data';
+    });
+
+    editableTopicBackendApiService
+      .fetchSubtopicPageAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/subtopic_page_editor_handler/data/topicId/1'
+    );
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid subtopic page data');
   }));
 
   it(
@@ -238,14 +358,59 @@ describe('Editable topic backend API service', () => {
     flushMicrotasks();
 
     expect(successHandler).toHaveBeenCalledWith(
-      sampleDataResults.study_guide_dict
+      StudyGuide.createFromBackendDict(sampleStudyGuideDict)
+    );
+    expect(successHandler.calls.mostRecent().args[0]).toBeInstanceOf(
+      StudyGuide
     );
     expect(failHandler).not.toHaveBeenCalled();
   }));
 
+  it('should use the rejection handler if the fetched study guide is invalid', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchStudyGuideAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/study_guide_editor_handler/data/topicId/1'
+    );
+    req.flush({...sampleDataResults, study_guide_dict: null});
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the study guide throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(StudyGuide, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid study guide data';
+    });
+
+    editableTopicBackendApiService
+      .fetchStudyGuideAsync('topicId', 1)
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne(
+      '/study_guide_editor_handler/data/topicId/1'
+    );
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid study guide data');
+  }));
+
   it(
-    'should use the rejection handler when fetching an existing subtopic' +
-      ' page fails',
+    'should use the rejection handler when fetching an existing study' +
+      ' guide fails',
     fakeAsync(() => {
       let successHandler = jasmine.createSpy('success');
       let failHandler = jasmine.createSpy('fail');
@@ -269,50 +434,91 @@ describe('Editable topic backend API service', () => {
     })
   );
 
-  it('should update a topic after fetching it from the backend', fakeAsync(() => {
+  it('should update a topic and return the updated topic', fakeAsync(() => {
     let successHandler = jasmine.createSpy('success');
     let failHandler = jasmine.createSpy('fail');
-    // 'topic' is initialized before it's value is fetched from backend,
-    // hence we need to do non-null assertion. For more information, see
-    // https://github.com/oppia/oppia/wiki/Guide-on-defining-types#ts-7-1
-    let topic!: TopicBackendDict;
-
-    // Loading a topic the first time should fetch it from the backend.
-    editableTopicBackendApiService.fetchTopicAsync('0').then(function (data) {
-      topic = data.topicDict;
-    });
-    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
-    expect(req.request.method).toEqual('GET');
-    req.flush(sampleDataResults);
-
-    flushMicrotasks();
-
-    topic.name = 'New Name';
-    topic.version = 2;
+    let updatedTopicDict: TopicBackendDict = {
+      ...sampleTopicDict,
+      name: 'New Name',
+      version: 2,
+    };
     let topicWrapper = {
-      topic_dict: topic,
+      topic_dict: updatedTopicDict,
       skill_id_to_description_dict: {
         skill_id_1: 'Description 1',
       },
-      skill_id_to_rubrics_dict: [],
+      skill_id_to_rubrics_dict: {
+        skill_id_1: [],
+      },
     };
 
-    // Send a request to update topic.
     editableTopicBackendApiService
-      .updateTopicAsync(topic.id, topic.version, 'Name is updated', [])
+      .updateTopicAsync('0', 1, 'Name is updated', [])
       .then(successHandler, failHandler);
-    req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
     expect(req.request.method).toEqual('PUT');
     req.flush(topicWrapper);
 
     flushMicrotasks();
 
     expect(successHandler).toHaveBeenCalledWith({
-      topicDict: topic,
-      skillIdToDescriptionDict: topicWrapper.skill_id_to_description_dict,
+      topic: Topic.create(
+        updatedTopicDict,
+        topicWrapper.skill_id_to_description_dict
+      ),
       skillIdToRubricsDict: topicWrapper.skill_id_to_rubrics_dict,
     });
+    let updatedTopic: Topic = successHandler.calls.mostRecent().args[0].topic;
+    expect(updatedTopic).toBeInstanceOf(Topic);
+    expect(updatedTopic.getName()).toEqual('New Name');
+    expect(updatedTopic.getVersion()).toEqual(2);
     expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should use the rejection handler if the updated topic is invalid', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .updateTopicAsync('0', 1, 'Name is updated', [])
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush({
+      topic_dict: {...sampleTopicDict, subtopics: null},
+      skill_id_to_description_dict: {},
+      skill_id_to_rubrics_dict: {},
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the updated topic throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(Topic, 'create').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid topic data';
+    });
+
+    editableTopicBackendApiService
+      .updateTopicAsync('0', 1, 'Name is updated', [])
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_handler/data/0');
+    req.flush({
+      topic_dict: sampleTopicDict,
+      skill_id_to_description_dict: {},
+      skill_id_to_rubrics_dict: {},
+    });
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid topic data');
   }));
 
   it("should use the rejection handler if the topic to update doesn't exist", fakeAsync(() => {
@@ -430,10 +636,68 @@ describe('Editable topic backend API service', () => {
 
     flushMicrotasks();
 
-    expect(successHandler).toHaveBeenCalledWith(
-      sampleDataResults.canonical_story_summary_dicts
+    expect(successHandler).toHaveBeenCalledWith([
+      StorySummary.createFromBackendDict(sampleStorySummaryDict),
+    ]);
+    expect(successHandler.calls.mostRecent().args[0][0]).toBeInstanceOf(
+      StorySummary
     );
     expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should resolve with an empty list if the topic has no stories', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchStoriesAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_story_handler/0');
+    expect(req.request.method).toEqual('GET');
+    req.flush({canonical_story_summary_dicts: []});
+
+    flushMicrotasks();
+
+    expect(successHandler).toHaveBeenCalledWith([]);
+    expect(failHandler).not.toHaveBeenCalled();
+  }));
+
+  it('should use the rejection handler if the fetched stories are invalid', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+
+    editableTopicBackendApiService
+      .fetchStoriesAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_story_handler/0');
+    req.flush({canonical_story_summary_dicts: null});
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith(jasmine.any(String));
+  }));
+
+  it('should use the rejection handler if building the stories throws a non-Error value', fakeAsync(() => {
+    let successHandler = jasmine.createSpy('success');
+    let failHandler = jasmine.createSpy('fail');
+    spyOn(StorySummary, 'createFromBackendDict').and.callFake(() => {
+      // The eslint error is suppressed since we need to throw a non-Error
+      // value to test how it is converted to a message.
+      // eslint-disable-next-line no-throw-literal
+      throw 'Invalid story data';
+    });
+
+    editableTopicBackendApiService
+      .fetchStoriesAsync('0')
+      .then(successHandler, failHandler);
+    let req = httpTestingController.expectOne('/topic_editor_story_handler/0');
+    req.flush(sampleDataResults);
+
+    flushMicrotasks();
+
+    expect(successHandler).not.toHaveBeenCalled();
+    expect(failHandler).toHaveBeenCalledWith('Invalid story data');
   }));
 
   it(
