@@ -487,6 +487,72 @@ def get_topic_rights_from_model(
     )
 
 
+def get_topic_commit_log_entry_from_model(
+    commit_log_entry_model: topic_models.TopicCommitLogEntryModel,
+) -> topic_domain.TopicCommitLogEntry:
+    """Constructs a TopicCommitLogEntry domain object from the given commit
+    log entry model.
+
+    The model has no field for the kind of the entry (topic or rights), so
+    the kind is read from the prefix of the model ID. The revision number is
+    also read from the model ID, because rights entries store their version
+    as None.
+
+    Args:
+        commit_log_entry_model: TopicCommitLogEntryModel. The commit log
+            entry model loaded from the datastore.
+
+    Returns:
+        TopicCommitLogEntry. The corresponding domain object.
+    """
+    model_id = commit_log_entry_model.id
+    commit_kind = model_id.split('-', 1)[0]
+    # The topic ID can itself contain '-', so the version is read from the
+    # end of the model ID.
+    version = int(model_id.rsplit('-', 1)[-1])
+
+    return topic_domain.TopicCommitLogEntry(
+        commit_kind,
+        commit_log_entry_model.topic_id,
+        commit_log_entry_model.user_id,
+        commit_log_entry_model.commit_type,
+        commit_log_entry_model.commit_message,
+        commit_log_entry_model.commit_cmds,
+        version,
+        commit_log_entry_model.post_commit_status,
+        commit_log_entry_model.post_commit_community_owned,
+        commit_log_entry_model.post_commit_is_private,
+        commit_log_entry_model.created_on,
+        commit_log_entry_model.last_updated,
+    )
+
+
+def get_topic_commit_log_entry(
+    commit_kind: str, topic_id: str, version: int
+) -> topic_domain.TopicCommitLogEntry:
+    """Returns the commit log entry for the given revision of a topic or of
+    its rights.
+
+    Args:
+        commit_kind: str. The kind of the entry: 'topic' for a commit to the
+            topic, or 'rights' for a commit to the rights of the topic.
+        topic_id: str. The id of the topic.
+        version: int. The revision number of the topic or of its rights.
+
+    Returns:
+        TopicCommitLogEntry. The commit log entry.
+
+    Raises:
+        EntityNotFoundError. No commit log entry exists for that revision.
+    """
+    commit_log_entry_model = topic_models.TopicCommitLogEntryModel.get(
+        topic_domain.TopicCommitLogEntry.generate_storage_id(
+            commit_kind, topic_id, version
+        )
+    )
+    return get_topic_commit_log_entry_from_model(commit_log_entry_model)
+
+
 def get_all_topic_summaries() -> List[topic_domain.TopicSummary]:
     """Returns the summaries of all topics present in the datastore.
 
