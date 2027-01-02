@@ -26,7 +26,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {By} from '@angular/platform-browser';
-import {NgbModule} from '@ng-bootstrap/ng-bootstrap';
+import {NgbDropdown, NgbModule} from '@ng-bootstrap/ng-bootstrap';
 import {DeviceInfoService} from 'services/contextual/device-info.service';
 import {WindowDimensionsService} from 'services/contextual/window-dimensions.service';
 import {WindowRef} from 'services/contextual/window-ref.service';
@@ -955,6 +955,117 @@ describe('TopNavigationBarComponent', () => {
     );
 
     expect(profileDropdown).toBeTruthy();
+  });
+
+  describe('profile menu keyboard navigation', () => {
+    let profileDropdown: NgbDropdown;
+    let profileMenuToggle: HTMLElement;
+
+    beforeEach(() => {
+      component.authStatusResolved = true;
+      component.userIsLoggedIn = true;
+      component.pageIsIframed = false;
+      fixture.detectChanges();
+
+      profileDropdown = fixture.debugElement
+        .query(By.css('.e2e-test-profile-dropdown'))
+        .injector.get(NgbDropdown);
+      profileMenuToggle = fixture.nativeElement.querySelector(
+        '.e2e-test-navbar-dropdown-toggle'
+      );
+    });
+
+    it('should not block Tab on a profile menu item', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLink: HTMLElement = fixture.nativeElement.querySelector(
+        '.e2e-test-profile-link'
+      );
+      // NgbDropdown reads the deprecated 'which' property, which Chrome
+      // derives from 'keyCode'.
+      const tabKeydown = new KeyboardEvent('keydown', {
+        key: 'Tab',
+        keyCode: 9,
+        bubbles: true,
+        cancelable: true,
+      });
+
+      profileLink.dispatchEvent(tabKeydown);
+
+      // If the browser's default action is prevented, focus cannot leave
+      // the item, which traps keyboard users on it.
+      expect(tabKeydown.defaultPrevented).toBeFalse();
+      expect(profileDropdown.isOpen()).toBeTrue();
+    });
+
+    it('should keep the profile menu open while Tab moves between its items', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLinks: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '.profile-dropdown .dropdown-item'
+        )
+      );
+      expect(profileLinks.length).toBeGreaterThan(1);
+      profileLinks[0].dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, bubbles: true})
+      );
+
+      profileLinks[0].dispatchEvent(
+        new FocusEvent('focusout', {relatedTarget: profileLinks[1]})
+      );
+
+      expect(profileDropdown.isOpen()).toBeTrue();
+    });
+
+    it('should close the profile menu when Tab moves focus out of it', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLinks: HTMLElement[] = Array.from(
+        fixture.nativeElement.querySelectorAll(
+          '.profile-dropdown .dropdown-item'
+        )
+      );
+      const lastLink = profileLinks[profileLinks.length - 1];
+      lastLink.dispatchEvent(
+        new KeyboardEvent('keydown', {key: 'Tab', keyCode: 9, bubbles: true})
+      );
+
+      lastLink.dispatchEvent(
+        new FocusEvent('focusout', {relatedTarget: document.body})
+      );
+
+      expect(profileDropdown.isOpen()).toBeFalse();
+    });
+
+    it('should open and close the profile menu once per click', () => {
+      profileMenuToggle.click();
+      expect(profileDropdown.isOpen()).toBeTrue();
+
+      profileMenuToggle.click();
+      expect(profileDropdown.isOpen()).toBeFalse();
+    });
+
+    it('should return focus to the profile menu toggle when Escape closes the menu', () => {
+      profileDropdown.open();
+      fixture.detectChanges();
+      const profileLink: HTMLElement = fixture.nativeElement.querySelector(
+        '.e2e-test-profile-link'
+      );
+      profileLink.focus();
+
+      profileLink.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+
+      expect(profileDropdown.isOpen()).toBeFalse();
+      expect(document.activeElement).toBe(profileMenuToggle);
+    });
   });
 
   it('should set authStatusResolved to true after getUserInfoAsync resolves', fakeAsync(() => {
