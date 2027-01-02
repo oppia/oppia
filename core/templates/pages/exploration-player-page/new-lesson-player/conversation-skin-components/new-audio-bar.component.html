@@ -5,6 +5,7 @@
   <div class="oppia-new-audio-header-control-buttons" #audioControls>
     <div class="oppia-new-audio-header-select desktop-mode" *ngIf="languageAccentDescriptions.length > 1">
       <select class="audio-language-select e2e-test-audio-lang-select"
+              [attr.aria-label]="'I18N_PLAYER_AUDIO_LANGUAGE_LABEL' | translate"
               [(ngModel)]="selectedLanguageAccentDescription"
               (change)="updateSelectedLanguageAccent()">
         <option *ngFor="let opt of languageAccentDescriptions" [value]="opt">{{ opt }}</option>
@@ -40,6 +41,7 @@
 
   <div class="oppia-new-audio-header-select mobile-mode" *ngIf="languageAccentDescriptions.length > 1">
     <select class="audio-language-select e2e-test-audio-lang-select"
+            [attr.aria-label]="'I18N_PLAYER_AUDIO_LANGUAGE_LABEL' | translate"
             [(ngModel)]="selectedLanguageAccentDescription"
             (change)="updateSelectedLanguageAccent()">
       <option *ngFor="let opt of languageAccentDescriptions" [value]="opt">{{ opt }}</option>

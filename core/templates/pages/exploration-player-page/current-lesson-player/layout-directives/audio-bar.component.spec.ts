@@ -192,6 +192,23 @@ describe('Audio Bar Component', () => {
     expect(mockElementRef.nativeElement.focus).toHaveBeenCalled();
   });
 
+  it('should give the audio language dropdown an accessible name', () => {
+    component.languageAccentDecriptions = [
+      'English (India)',
+      'English (United States)',
+    ];
+    component.audioBarIsExpanded = true;
+    fixture.detectChanges();
+
+    const dropdown = (fixture.nativeElement as HTMLElement).querySelector(
+      'select.audio-language-select'
+    );
+    expect(dropdown).not.toBeNull();
+    expect(dropdown?.getAttribute('aria-label')).toBe(
+      'I18N_PLAYER_AUDIO_LANGUAGE_LABEL'
+    );
+  });
+
   it('should check if the audio bar is available', () => {
     component.languageAccentDecriptions = [
       'English (India)',
