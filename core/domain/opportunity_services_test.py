@@ -2222,6 +2222,61 @@ class TranslationOpportunityServicesUnitTest(test_utils.GenericTestBase):
             counts = count_function(['exp_1'], 'hi')
         self.assertEqual(dict(counts), {})
 
+    def test_in_review_count_excludes_already_translated_suggestions(
+        self,
+    ) -> None:
+        owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
+        exp = self.save_new_valid_exploration(
+            'exp_in_review_filter', owner_id, end_state_name='End'
+        )
+
+        content_item = exp.states['Introduction'].content
+        default_outcome = exp.states['Introduction'].interaction.default_outcome
+        assert default_outcome is not None
+        feedback_item = default_outcome.feedback
+        assert feedback_item is not None
+
+        for content_id, content_html in [
+            (content_item.content_id, content_item.html),
+            (feedback_item.content_id, feedback_item.html),
+        ]:
+            suggestion_services.create_suggestion(
+                feconf.SUGGESTION_TYPE_TRANSLATE_CONTENT,
+                feconf.ENTITY_TYPE_EXPLORATION,
+                exp.id,
+                exp.version,
+                owner_id,
+                {
+                    'cmd': exp_domain.CMD_ADD_WRITTEN_TRANSLATION,
+                    'state_name': 'Introduction',
+                    'content_id': content_id,
+                    'language_code': 'hi',
+                    'content_html': content_html,
+                    'translation_html': '<p>Translated %s</p>' % content_id,
+                    'data_format': 'html',
+                },
+                'test description',
+            )
+
+        translation_services.add_new_translation(
+            feconf.TranslatableEntityType.EXPLORATION,
+            exp.id,
+            exp.version,
+            'hi',
+            content_item.content_id,
+            translation_domain.TranslatedContent(
+                '<p>Existing translation</p>',
+                translation_domain.TranslatableContentFormat.HTML,
+                False,
+            ),
+        )
+
+        count_function = (
+            opportunity_services._build_entity_id_to_translation_suggestion_in_review_count  # pylint: disable=protected-access
+        )
+        counts = count_function([exp.id], 'hi')
+        self.assertEqual(dict(counts), {exp.id: 1})
+
     @test_utils.enable_feature_flags(
         [
             feature_flag_list.FeatureNames.ENABLE_TRANSLATION_OPPORTUNITIES_WITH_NEW_OPP_MODELS

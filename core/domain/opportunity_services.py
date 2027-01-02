@@ -34,6 +34,7 @@ from core.domain import (
     skill_fetchers,
     story_domain,
     story_fetchers,
+    suggestion_registry,
     suggestion_services,
     taskqueue_services,
     topic_domain,
@@ -1799,14 +1800,24 @@ def _build_entity_id_to_translation_suggestion_in_review_count(
         translation suggestions currently in review.
     """
     entity_id_to_in_review_count: Dict[str, int] = collections.defaultdict(int)
-    suggestions_in_review = (
-        suggestion_services.get_translation_suggestions_in_review_by_entity_ids(
-            entity_ids, language_code
+    suggestions_in_review = [
+        suggestion
+        for suggestion in (
+            suggestion_services.get_translation_suggestions_in_review_by_entity_ids(
+                entity_ids, language_code
+            )
+        )
+        if isinstance(
+            suggestion, suggestion_registry.SuggestionTranslateContent
+        )
+    ]
+    filtered_suggestions = (
+        suggestion_services.filter_already_translated_suggestions(
+            suggestions_in_review
         )
     )
-    for suggestion in suggestions_in_review:
-        if suggestion is not None:
-            entity_id_to_in_review_count[suggestion.target_id] += 1
+    for suggestion in filtered_suggestions:
+        entity_id_to_in_review_count[suggestion.target_id] += 1
     return entity_id_to_in_review_count
 
 
