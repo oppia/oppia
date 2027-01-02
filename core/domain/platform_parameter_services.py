@@ -19,7 +19,6 @@
 from __future__ import annotations
 
 import copy
-import json
 import logging
 import os
 
@@ -28,27 +27,13 @@ from core.constants import constants
 from core.domain import platform_parameter_domain, platform_parameter_list
 from core.domain import platform_parameter_registry as registry
 
-from typing import Dict, Final, List
+from typing import Dict, List
 
 DATA_TYPE_TO_SCHEMA_TYPE: Dict[str, str] = {
     'number': 'float',
     'string': 'unicode',
     'bool': 'bool',
 }
-
-# We use a relative path here because functions in this file are used within
-# the oppia-beam-job library in Apache Beam, and the root of the execution
-# cannot be assumed to be at oppia/ (since, in that environment, all the Oppia
-# code is a library in Python's site-packages).
-#
-# Note that os.path.abspath(__file__) provides the path of the current
-# platform_parameter_services.py module.
-PACKAGE_JSON_FILE_PATH: Final = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    os.pardir,
-    os.pardir,
-    'package.json',
-)
 
 
 class PlatformParameterNotFoundException(Exception):
@@ -125,9 +110,7 @@ def _create_evaluation_context_for_server() -> (
     Returns:
         EvaluationContext. The context for evaluation.
     """
-    current_app_version = json.load(
-        open(PACKAGE_JSON_FILE_PATH, 'r', encoding='utf-8')
-    )['version']
+    current_app_version = feconf.OPPIA_VERSION
     # We want to make sure that the branch is the release branch.
     if not constants.BRANCH_NAME == '' and 'release' in constants.BRANCH_NAME:
         # We only need current app version so we can drop the 'release' part.
