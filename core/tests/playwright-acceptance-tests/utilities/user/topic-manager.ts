@@ -274,6 +274,11 @@ const optionalMisconceptionToggle = '.e2e-test-misconception-optional-check';
 const saveMisconceptionButton = '.e2e-test-confirm-add-misconception-button';
 const addMisconceptionModalSelector = '.e2e-test-add-misconception-modal';
 
+const saveOrPublishSkillSelector = '.e2e-test-save-or-publish-skill';
+const togglePrerequisiteSkillsDropdown =
+  '.e2e-test-toggle-prereq-skills-dropdown';
+const addPrerequisiteSkillInSkillEditorButton =
+  '.e2e-test-add-prerequisite-skill-in-skill-editor-button';
 const storyRowSelector = 'tr.e2e-test-story-list-item';
 const expandStoryHeaderSelector =
   '.e2e-test-mobile-stories-collapsible-card-header';
@@ -2726,6 +2731,29 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Checks whether "Save Changes" in the skill editor is enabled or disabled.
+   * @param {'enabled' | 'disabled'} status - The expected status.
+   */
+  async expectSaveChangesInSkillEditorToBe(
+    status: 'enabled' | 'disabled'
+  ): Promise<void> {
+    // Check the Publish Changes button itself. Its disabled state comes from
+    // isSkillSaveable(), which also checks validation warnings. The button is
+    // hidden with CSS on mobile, but it stays in the page and is kept up to
+    // date, so this check works on both desktop and mobile.
+    await this.page.waitForFunction(
+      ({selector, enabled}) => {
+        const button = document.querySelector(
+          selector
+        ) as HTMLButtonElement | null;
+        return button !== null && button.disabled === !enabled;
+      },
+      {selector: saveOrPublishSkillSelector, enabled: status === 'enabled'},
+      {timeout: 10000}
+    );
+  }
+
+  /**
    * Escapes special regular expression characters in a string.
    * @param {string} value - The string to escape.
    * @returns {string} The escaped string safe for use in a RegExp.
@@ -2865,6 +2893,33 @@ export class TopicManager extends BaseUser {
     await expect(skillItem.locator(skillsAssignmentSelector)).toHaveText(
       new RegExp(`^\\s*${escapedTopic}\\s*$`)
     );
+  }
+
+  /**
+   * Adds a prerequisite skill to the skill open in the skill editor.
+   * @param {string} skillName - The name of the prerequisite skill.
+   */
+  async addPrerequisiteSkillInSkillEditor(skillName: string): Promise<void> {
+    // On mobile, the Prerequisite Skills card is collapsible. Open it only if
+    // the add button isn't shown yet, since clicking the header again would
+    // close it.
+    if (
+      !(await this.isElementVisible(
+        addPrerequisiteSkillInSkillEditorButton,
+        true,
+        2000
+      ))
+    ) {
+      await this.clickOnElementWithSelector(togglePrerequisiteSkillsDropdown);
+    }
+    await this.clickOnElementWithSelector(
+      addPrerequisiteSkillInSkillEditorButton
+    );
+    await this.fillSkillNameInSkillSelectionModal(skillName);
+    // The search matches substrings, so pick the result whose name matches
+    // exactly instead of the first one.
+    await this.selectSkillAndClickOnDoneInSkillSelectionModal(skillName);
+    showMessage(`Added prerequisite skill: ${skillName}`);
   }
 
   /**

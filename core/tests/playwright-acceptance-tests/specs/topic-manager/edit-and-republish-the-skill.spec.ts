@@ -1,4 +1,4 @@
-// Copyright 2025 The Oppia Authors. All Rights Reserved.
+// Copyright 2026 The Oppia Authors. All Rights Reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -19,6 +19,7 @@
  * TM.SE Edit and republish the skill.
  */
 
+import {test} from '@playwright/test';
 import testConstants from '../../utilities/common/test-constants';
 import {UserFactory} from '../../utilities/common/user-factory';
 import {CurriculumAdmin} from '../../utilities/user/curriculum-admin';
@@ -27,14 +28,17 @@ import {TopicManager} from '../../utilities/user/topic-manager';
 
 const ROLES = testConstants.Roles;
 
-describe('Topic Manager', function () {
-  let topicManager: TopicManager;
+test.describe.configure({mode: 'serial'});
+
+test.describe('Topic Manager', function () {
+  let topicManager: TopicManager & CurriculumAdmin;
   let curriculumAdmin: CurriculumAdmin & ExplorationEditor;
 
-  beforeAll(async function () {
+  test.beforeAll(async function ({browser}) {
     curriculumAdmin = await UserFactory.createNewUser(
       'curriculumAdm',
       'curriculum_adm@example.com',
+      browser,
       [ROLES.CURRICULUM_ADMIN]
     );
 
@@ -46,7 +50,8 @@ describe('Topic Manager', function () {
     await curriculumAdmin.createAndPublishTopic(
       'Arithmetic Operations',
       'Addition',
-      'Addition'
+      'Addition',
+      true
     );
     await curriculumAdmin.addStoryToTopic(
       'The Broken Calculator',
@@ -78,18 +83,21 @@ describe('Topic Manager', function () {
     topicManager = await UserFactory.createNewUser(
       'topicManager',
       'topic_manager@example.com',
+      browser,
       [ROLES.TOPIC_MANAGER],
       'Arithmetic Operations'
     );
-  }, 750000);
+  });
 
-  it('should be able to edit and republish the skill', async function () {
+  test('should be able to edit and republish the skill', async function () {
     // Add worked example to the skill.
     await topicManager.openSkillEditor('Subtraction');
     // TODO(#23231): Add worked example and save.
     // Also, uncomment the below line.
     // await this.expectSaveChangesInSkillEditorToBe('enabled');
-    await topicManager.expectScreenshotToMatch('skillEditor', __dirname);
+    await topicManager.expectScreenshotToMatch('skillEditor', undefined, {
+      fullPage: true,
+    });
 
     // Add a misconception to the skill.
     // TODO(#23231): Uncomment the below line, once the issue is fixed.
@@ -102,7 +110,7 @@ describe('Topic Manager', function () {
     );
     await topicManager.expectSaveChangesInSkillEditorToBe('enabled');
 
-    // Add explaination for a difficulty rubric.
+    // Add explanation for a difficulty rubric.
     await topicManager.publishUpdatedSkill('Added misconception to the skill');
     await topicManager.updateRubric('Easy', 'This is for easy questions.');
     await topicManager.expectSaveChangesInSkillEditorToBe('enabled');
@@ -113,7 +121,7 @@ describe('Topic Manager', function () {
     await topicManager.expectSaveChangesInSkillEditorToBe('enabled');
   });
 
-  afterAll(async function () {
+  test.afterAll(async function () {
     await UserFactory.closeAllBrowsers();
   });
 });
