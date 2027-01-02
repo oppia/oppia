@@ -1,0 +1,6 @@
+img {
+  border: var(--oppia-profile-link-image-border, 0);
+  height: var(--oppia-profile-link-image-height, auto);
+  margin-right: var(--oppia-profile-link-image-margin-right, 0);
+  width: var(--oppia-profile-link-image-width, auto);
+}

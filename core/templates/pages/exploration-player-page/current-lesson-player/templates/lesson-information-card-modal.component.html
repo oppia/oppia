@@ -73,7 +73,8 @@
           <li tabindex="0" class="e2e-test-info-card-rating row-item">
             <span class="fas fa-star fa-lg learn-info-card-star"
                   [ngbTooltip]="'I18N_PLAYER_RATINGS_TOOLTIP' | translate"
-                  placement="top">
+                  placement="top"
+                  container="body">
               <span class="oppia-icon-accessibility-label">
                 {{ 'I18N_PLAYER_RATINGS_TOOLTIP' | translate }}
               </span>
@@ -88,7 +89,8 @@
           <li tabindex="0" class="row-item e2e-test-info-card-views">
             <span class="far fa-eye"
                   [ngbTooltip]="'I18N_PLAYER_VIEWS_TOOLTIP' | translate"
-                  placement="top">
+                  placement="top"
+                  container="body">
               <span class="oppia-icon-accessibility-label">
                 {{ 'I18N_PLAYER_VIEWS_TOOLTIP' | translate }}
               </span>
@@ -98,7 +100,8 @@
           <li tabindex="0" class="row-item e2e-test-info-card-last-updated">
             <span class="far fa-clock"
                   [ngbTooltip]="'I18N_PLAYER_LAST_UPDATED_TOOLTIP' | translate"
-                  placement="top">
+                  placement="top"
+                  container="body">
               <span class="oppia-icon-accessibility-label">
                 {{ 'I18N_PLAYER_LAST_UPDATED_TOOLTIP' | translate }}
               </span>
@@ -122,7 +125,8 @@
           <ul tabindex="0" class="oppia-info-card-exploration-contributors-profile row-item">
             <i class="material-icons oppia-contributors-icon"
                [ngbTooltip]="'I18N_PLAYER_CONTRIBUTORS_TOOLTIP' | translate"
-               placement="top">
+               placement="top"
+               container="body">
                &#xE7EF;
             </i>
             <span class="oppia-icon-accessibility-label">
@@ -147,7 +151,8 @@
             </li>
             <li *ngIf="contributorNames.length === 0"
                 [ngbTooltip]="'I18N_PLAYER_COMMUNITY_EDITABLE_TOOLTIP' | translate"
-                placement="top">
+                placement="top"
+                container="body">
               <span class="far fa-globe fa-lg oppia-info-card-community-editable-icon"></span>
             </li>
           </ul>
@@ -157,7 +162,8 @@
             <div class="oppia-info-card-tag-icon">
               <span class="fas fa-tags oppia-info-card-modal-tooltip"
                     [ngbTooltip]="'I18N_PLAYER_TAGS_TOOLTIP' | translate"
-                    placement="top">
+                    placement="top"
+                    container="body">
                 <span class="oppia-icon-accessibility-label">
                   {{ 'I18N_PLAYER_TAGS_TOOLTIP' | translate }}
                 </span>
@@ -168,7 +174,8 @@
               <span *ngIf="explorationTags.tagsInTooltip.length > 0"
                     class="oppia-info-card-tooltip-more"
                     [ngbTooltip]="explorationTags.tagsInTooltip.join(', ')"
-                    placement="right">
+                    placement="right"
+                    container="body">
                     {{ 'I18N_PLAYER_PLUS_TAGS' | translate:{ additionalTagNumber: explorationTags.tagsInTooltip.length } }}
               </span>
               <span *ngIf="explorationTags.tagsToShow.length > 0">

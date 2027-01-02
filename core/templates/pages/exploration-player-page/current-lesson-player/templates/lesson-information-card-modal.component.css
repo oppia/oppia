@@ -1,4 +1,10 @@
 
+:host {
+  display: block;
+  max-height: calc(100vh - 50px);
+  overflow-y: auto;
+}
+
 .oppia-lesson-info-card {
   border-bottom-left-radius: 4px;
   border-bottom-right-radius: 4px;
@@ -29,13 +35,6 @@
   margin-bottom: -10px;
   padding: 20px 20px 0;
   text-align: left;
-}
-
-.oppia-info-card-exploration-contributors-profile img {
-  border: 3px solid #fff;
-  height: 22px;
-  margin-right: 2px;
-  width: 22px;
 }
 
 .oppia-close-popover-button {
@@ -73,13 +72,18 @@
 }
 
 .oppia-contributors-more-circle {
+  align-items: center;
   background: #888;
   border-radius: 50%;
   color: #fff;
-  font-size: 12px;
-  height: 18px;
-  margin-bottom: 5px;
-  width: 18px;
+  display: flex;
+  flex-shrink: 0;
+  font-size: 11px;
+  height: 20px;
+  justify-content: center;
+  margin-left: 2px;
+  min-width: 20px;
+  padding: 0 2px;
 }
 
 .oppia-info-card-title {
@@ -122,6 +126,10 @@
 }
 
 .oppia-info-card-exploration-contributors-profile {
+  --oppia-profile-link-image-border: 3px solid #fff;
+  --oppia-profile-link-image-height: 22px;
+  --oppia-profile-link-image-margin-right: 2px;
+  --oppia-profile-link-image-width: 22px;
   align-items: center;
   display: flex;
   height: 34px;
@@ -155,23 +163,30 @@
 }
 
 .named-contributors-container .contributor-0 {
+  display: flex;
+  left: 0;
   list-style: none;
   position: absolute;
-  top: 3px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 2;
 }
 
 .named-contributors-container .contributor-1 {
+  display: flex;
+  left: 14px;
   list-style: none;
-  margin-left: 14px;
   position: absolute;
-  top: 3px;
+  top: 50%;
+  transform: translateY(-50%);
 }
 
 .oppia-lesson-exploration-progress-info .card-metrics {
   box-sizing: border-box;
   font-size: 14px;
   list-style-type: none;
+  margin-left: 0;
+  margin-right: 0;
   margin-top: 15px;
   max-width: 100%;
   padding: 0;
