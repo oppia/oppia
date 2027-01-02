@@ -22,6 +22,19 @@ import {NgbModal} from '@ng-bootstrap/ng-bootstrap';
 import {KeyboardShortcutHelpModalComponent} from 'components/keyboard-shortcut-help/keyboard-shortcut-help-modal.component';
 import {WindowRef} from 'services/contextual/window-ref.service';
 
+// Guppy math editors are plain divs, so Mousetrap does not treat them as text
+// fields. Without this, typing e.g. 's' in one triggers the 's' shortcut,
+// which moves focus out of the editor.
+const defaultStopCallback = Mousetrap.prototype.stopCallback;
+Mousetrap.prototype.stopCallback = function (e, element, combo) {
+  // Guppy types into the active editor even when focus is elsewhere, so look
+  // for an active editor instead of checking where the key was pressed.
+  if (document.querySelector('.guppy_active') !== null) {
+    return true;
+  }
+  return defaultStopCallback.call(this, e, element, combo);
+};
+
 @Injectable({
   providedIn: 'root',
 })
