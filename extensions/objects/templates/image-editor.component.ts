@@ -1270,7 +1270,13 @@ export class ImageEditorComponent implements OnInit, OnChanges {
             gifHeight: height,
             images: frames,
           },
-          successCallback
+          (obj: GifshotCallbackObject) => {
+            // The user may have discarded this image in the meantime, in
+            // which case the result must not be saved or displayed.
+            if (this.data.metadata === processedMetadata) {
+              successCallback(obj);
+            }
+          }
         );
       })
       .catch(() => {

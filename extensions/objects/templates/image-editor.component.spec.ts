@@ -2836,6 +2836,38 @@ describe('ImageEditor', () => {
     expect(component.saveImage).toHaveBeenCalledTimes(1);
   }));
 
+  it('should not save a gif that is processed after it is discarded', fakeAsync(() => {
+    spyOn(component, 'saveImage');
+    spyOn(component, 'validateProcessedFilesize').and.stub();
+    const createGIFSpy = spyOn(gifshot, 'createGIF').and.callFake(
+      (obj: object, func: (response: object) => void) => {
+        func({image: dataGif.uploadedImageData, error: false});
+      }
+    );
+    let resolveFrames!: (frames: []) => void;
+    spyOn(gifFrames, 'getFrames').and.returnValue(
+      new Promise(resolve => {
+        resolveFrames = resolve;
+      })
+    );
+    // This throws an error "Type '{ lastModified: number; name:
+    // string; size: number; type: string; }' is missing the following
+    // properties from type 'File': arrayBuffer, slice, stream, text"
+    // We need to suppress this error because we only need the values given
+    // below.
+    // @ts-expect-error
+    component.data.metadata = dataGif;
+    component.saveUploadedFile();
+
+    component.discardUploadedFile();
+    resolveFrames([]);
+    tick(200);
+
+    expect(createGIFSpy).toHaveBeenCalledTimes(1);
+    expect(component.validateProcessedFilesize).not.toHaveBeenCalled();
+    expect(component.saveImage).not.toHaveBeenCalled();
+  }));
+
   it('should let the user retry if a gif fails after it is cropped', fakeAsync(() => {
     spyOn(alertsService, 'addWarning');
     spyOn(component, 'saveImage');
