@@ -49,4 +49,16 @@ describe('BackgroundBannerComponent', () => {
       '/assets/images/background/bannerB.svg'
     );
   });
+
+  it('should default isTopicViewerPage to false and allow toggling', () => {
+    expect(component.isTopicViewerPage).toBe(false);
+    component.isTopicViewerPage = true;
+    fixture.detectChanges();
+    const bannerEl = fixture.nativeElement.querySelector(
+      '.oppia-background-banner'
+    );
+    expect(bannerEl.classList).toContain(
+      'oppia-topic-viewer-background-banner'
+    );
+  });
 });

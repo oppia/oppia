@@ -198,3 +198,14 @@
     line-height: 16px;
   }
 }
+
+.blog-card.oppia-blog-card-in-preview-modal {
+  width: unset;
+}
+
+@media (max-width: 680px) {
+  .blog-card.oppia-blog-card-in-preview-modal {
+    margin: auto;
+    width: unset;
+  }
+}

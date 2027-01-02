@@ -557,6 +557,49 @@ describe('Classroom Admin Page component ', () => {
     expect(component.classroomDataIsChanged).toBe(false);
   }));
 
+  it('should render white spinner stroke while saving classroom data', fakeAsync(() => {
+    component.classroomDetailsIsShown = true;
+    component.classroomViewerMode = false;
+    component.classroomEditorMode = true;
+    component.classroomDataIsChanged = true;
+    component.classroomIdToClassroomNameIndex = [
+      {
+        classroom_name: 'math',
+        classroom_id: 'classroomId',
+        classroom_index: 0,
+      },
+    ];
+    component.tempClassroomData =
+      ExistingClassroomData.createClassroomFromDict(dummyClassroomDict);
+    component.classroomData =
+      ExistingClassroomData.createClassroomFromDict(dummyClassroomDict);
+
+    let resolveSave!: () => void;
+    spyOn(
+      classroomBackendApiService,
+      'updateClassroomDataAsync'
+    ).and.returnValue(
+      new Promise<void>(resolve => {
+        resolveSave = resolve;
+      })
+    );
+
+    component.saveClassroomData('classroomId');
+    fixture.detectChanges();
+
+    expect(component.classroomDataSaveInProgress).toBe(true);
+    const spinnerCircle = fixture.nativeElement.querySelector(
+      '.oppia-update-classroom-data-spinning-button circle'
+    );
+    expect(spinnerCircle).not.toBeNull();
+    expect(getComputedStyle(spinnerCircle).stroke).toBe('rgb(255, 255, 255)');
+
+    resolveSave();
+    tick();
+    fixture.detectChanges();
+    expect(component.classroomDataSaveInProgress).toBe(false);
+  }));
+
   it('should be able handle rejection handler while saving classroom data', fakeAsync(() => {
     const savedClassroomDict = {
       ...dummyClassroomDict,

@@ -30,7 +30,8 @@
     <mat-tab label="{{ 'I18N_BLOG_CARD_PREVIEW_HEADING' | translate }}">
       <div class="modal-body oppia-blog-post-thumbnail e2e-test-blog-card-preview">
         <h5 class="my-3 mx-2" [innerHTML]="'I18N_BLOG_CARD_PREVIEW_CONTEXT' | translate: { link: blogHomePageLink }"></h5>
-        <oppia-blog-card [blogPostSummary]="blogPostSummary">
+        <oppia-blog-card [blogPostSummary]="blogPostSummary"
+                         [isInPreviewModal]="true">
         </oppia-blog-card>
       </div>
     </mat-tab>

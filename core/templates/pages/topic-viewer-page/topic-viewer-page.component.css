@@ -58,10 +58,6 @@ topic-viewer-page-root .oppia-topic-viewer-tabs-container {
   z-index: 1000;
 }
 
-topic-viewer-page-root .oppia-topic-viewer-container /deep/ .oppia-background-banner {
-  margin-top: -50px;
-}
-
 topic-viewer-page-root .oppia-topic-viewer-container .headroom--unpinned {
   transform: translateY(0%);
 }

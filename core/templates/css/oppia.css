@@ -4166,3 +4166,218 @@ mat-tooltip-component .mat-tooltip.oppia-mat-tooltip-list {
 .oppia-signup-page-container .oppia-signup-license-text a:focus {
   outline: 2px solid rgb(23, 23, 255);
 }
+
+/* Login page validation styles target Angular Material 12 internal
+   mat-form-field elements that are outside LoginPageComponent's emulated
+   encapsulation boundary. */
+.login-page .mat-form-field-invalid .mat-input-element {
+  caret-color: #f44336;
+}
+
+.login-page .mat-error,
+.login-page .mat-form-field.mat-form-field-invalid .mat-form-field-label {
+  color: #f44336;
+}
+
+.login-page .mat-form-field.mat-form-field-invalid .mat-form-field-ripple,
+.login-page .mat-form-field.mat-form-field-invalid .mat-form-field-ripple.mat-accent {
+  background-color: #f44336;
+}
+
+/* Audio slider overrides target Angular Material 12 internal mat-slider
+   elements scoped to .oppia-audio-slider. */
+.oppia-audio-slider.mat-accent .mat-slider-track-fill,
+.oppia-audio-slider.mat-accent .mat-slider-thumb,
+.oppia-audio-slider.mat-accent .mat-slider-thumb-label {
+  background: #ff4081;
+}
+
+.oppia-audio-slider .mat-slider-wrapper {
+  position: static;
+}
+
+.oppia-audio-slider.mat-slider-horizontal .mat-slider-wrapper {
+  top: 0 !important;
+}
+
+/* The YouTube iframe is created by @angular/youtube-player inside
+   .oppia-noninteractive-video-iframe, outside VideoComponent's encapsulation. */
+.oppia-noninteractive-video-iframe iframe {
+  height: 100%;
+  left: 0;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+/* Styles Angular Material 12 mat-checkbox internal elements inside
+   SetOfTranslatableHtmlContentIdsEditorComponent. */
+.set-of-translatable-html-content-ids-editor .mat-checkbox .mat-checkbox-label {
+  vertical-align: top;
+}
+
+.set-of-translatable-html-content-ids-editor .mat-checkbox-layout {
+  margin-bottom: 20px;
+  white-space: normal;
+  word-break: break-word;
+}
+
+/* Styles Angular Material 12 mat-card-header-text inside
+   StateSkillEditorComponent. */
+.oppia-skill-editor-header .mat-card-header-text {
+  width: 100%;
+}
+
+/* Styles Angular Material 12 mat-spinner internal circle elements for
+   classroom admin action buttons. */
+.mat-spinner.oppia-update-classroom-data-spinning-button circle,
+.mat-spinner.oppia-create-classroom-spinning-button circle {
+  stroke: #fff;
+}
+
+/* Styles Angular Material 12 mat-progress-bar internal elements inside
+   CancelBeamJobDialogComponent. */
+.cancel-beam-job-dialog .mat-progress-bar.mat-warn .mat-progress-bar-fill::after {
+  background-color: #f44336;
+}
+
+.cancel-beam-job-dialog .mat-progress-bar.mat-warn .mat-progress-bar-buffer {
+  background: #ff7961;
+}
+
+/* Styles Angular Material 12 mat-tab and mat-card-header-text internal
+   elements scoped to BlogDashboardPageComponent. */
+.blog-dashboard-card .mat-tab-label {
+  font-family: 'Roboto', Arial, sans-serif;
+  font-size: 1.6rem;
+}
+
+.blog-dashboard-card .mat-tab-labels {
+  flex-grow: 1;
+  justify-content: space-evenly;
+}
+
+.blog-dashboard-card .mat-tab-label:focus {
+  color: #00645c;
+}
+
+.blog-dashboard-card .mat-tab-body-content {
+  overflow: hidden;
+}
+
+.blog-dashboard-card mat-card-header .mat-card-header-text,
+.blog-post-editor mat-card-header .mat-card-header-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+@media (max-width: 870px) {
+  .blog-dashboard-card .mat-tab-label {
+    font-family: 'Roboto', Arial, sans-serif;
+    font-size: 1.1rem;
+  }
+}
+
+@media (max-width: 620px) {
+  .blog-dashboard-card .mat-card-header-text {
+    margin-right: 0;
+  }
+}
+
+/* Styles Angular Material 12 mat-menu overlay panel and content scoped via
+   panelClass-equivalent class on BlogDashboardTileComponent's mat-menu. */
+.oppia-blog-tile-menu .mat-menu-content:not(:empty) {
+  padding-bottom: unset;
+  padding-top: unset;
+}
+
+.cdk-overlay-pane .oppia-blog-tile-menu.mat-menu-panel {
+  border-radius: 1px;
+  min-height: unset;
+}
+
+/* Styles Angular Material 12 internal button, spinner, and toggle elements
+   scoped to BlogPostEditorComponent. */
+.blog-post-editor .preview-button .mat-button-wrapper {
+  color: #555;
+  display: flex;
+  flex-direction: column;
+  float: right;
+}
+
+.blog-post-editor .mat-spinner circle {
+  stroke: #fff;
+}
+
+.blog-post-editor .tag .mat-button-toggle-label-content {
+  line-height: 14px;
+}
+
+.blog-post-editor .tag .mat-button-toggle-appearance-standard .mat-button-toggle-label-content {
+  padding: 3px 6px;
+}
+
+/* Cookie banner links are injected via innerHTML from translation strings, so
+   BaseContentComponent's emulated styles cannot reach them. */
+.oppia-cookie-banner-container .oppia-cookie-banner .oppia-cookie-banner-explanation a {
+  color: #aed2e9;
+  text-decoration: underline;
+}
+
+/* Collapsible RTE styles target ng-bootstrap ngb-accordion internal elements
+   scoped to .collapsible-rte.oppia-collapsible-rte. */
+.collapsible-rte.oppia-collapsible-rte .card {
+  background-color: #fff;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  -webkit-box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.05);
+  margin-bottom: 20px;
+}
+
+.collapsible-rte.oppia-collapsible-rte .card-header {
+  background-color: #fff;
+  border-bottom: 1px solid transparent;
+  border-top-left-radius: 3px;
+  border-top-right-radius: 3px;
+  padding: 10px 15px;
+}
+
+.collapsible-rte.oppia-collapsible-rte .panel-group {
+  margin-bottom: 20px;
+}
+
+.collapsible-rte.oppia-collapsible-rte .panel-title {
+  background-color: #fff;
+  color: inherit;
+  font-size: 16px;
+  margin-bottom: 0;
+  margin-top: 0;
+  width: 100%;
+}
+
+.collapsible-rte.oppia-collapsible-rte .panel-title > a,
+.collapsible-rte.oppia-collapsible-rte .panel-title > small,
+.collapsible-rte.oppia-collapsible-rte .panel-title > .small,
+.collapsible-rte.oppia-collapsible-rte .panel-title > small > a,
+.collapsible-rte.oppia-collapsible-rte .panel-title > .small > a {
+  color: inherit;
+}
+
+.collapsible-rte.oppia-collapsible-rte .panel-group .card-header {
+  border-bottom: 0;
+}
+
+.collapsible-rte.oppia-collapsible-rte .panel-group .card {
+  border-radius: 4px;
+  margin-bottom: 0;
+}
+
+.collapsible-rte.oppia-collapsible-rte .collapse {
+  display: none;
+}
+
+.collapsible-rte.oppia-collapsible-rte .collapse.show {
+  display: block;
+}

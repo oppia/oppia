@@ -26,6 +26,7 @@ import {
   waitForAsync,
 } from '@angular/core/testing';
 import {FormsModule} from '@angular/forms';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {NgbActiveModal} from '@ng-bootstrap/ng-bootstrap';
 import {WindowRef} from 'services/contextual/window-ref.service';
 import {CreateNewClassroomModalComponent} from './create-new-classroom-modal.component';
@@ -68,7 +69,7 @@ describe('Create new classroom modal', () => {
 
   beforeEach(waitForAsync(() => {
     TestBed.configureTestingModule({
-      imports: [HttpClientTestingModule, FormsModule],
+      imports: [HttpClientTestingModule, FormsModule, MatProgressSpinnerModule],
       declarations: [CreateNewClassroomModalComponent],
       providers: [
         NgbActiveModal,
@@ -122,6 +123,40 @@ describe('Create new classroom modal', () => {
     };
 
     expect(ngbActiveModal.close).toHaveBeenCalledWith(expectedDefaultClassroom);
+  }));
+
+  it('should render white spinner stroke while creating new classroom', fakeAsync(() => {
+    spyOn(ngbActiveModal, 'close');
+    let resolveCreate!: (value: {new_classroom_id: string}) => void;
+    spyOn(
+      classroomBackendApiService,
+      'createNewClassroomAsync'
+    ).and.returnValue(
+      new Promise(resolve => {
+        resolveCreate = resolve;
+      })
+    );
+
+    componentInstance.existingClassroomNames = ['math', 'chemistry'];
+    componentInstance.ngOnInit();
+    componentInstance.tempClassroom.setClassroomName('physics');
+    componentInstance.tempClassroom.setUrlFragment('physics');
+    componentInstance.tempClassroom.setFeedbackEmail('user@email.com');
+
+    componentInstance.createClassroom();
+    fixture.detectChanges();
+
+    expect(componentInstance.newClassroomCreationInProgress).toBe(true);
+    const spinnerCircle = fixture.nativeElement.querySelector(
+      '.oppia-create-classroom-spinning-button circle'
+    );
+    expect(spinnerCircle).not.toBeNull();
+    expect(getComputedStyle(spinnerCircle).stroke).toBe('rgb(255, 255, 255)');
+
+    resolveCreate({new_classroom_id: 'newClassroomId'});
+    tick();
+    fixture.detectChanges();
+    expect(ngbActiveModal.close).toHaveBeenCalled();
   }));
 
   it('should return name validation error from the data service', () => {

@@ -23,6 +23,7 @@ import {
   Component,
   Directive,
   ElementRef,
+  HostBinding,
   Input,
   OnInit,
   SimpleChanges,
@@ -75,7 +76,7 @@ type TemplatePortalName =
 @Component({
   selector: 'oppia-rte-output-display',
   templateUrl: './rte-output-display.component.html',
-  styleUrls: [],
+  styleUrls: ['./rte-output-display.component.css'],
 })
 export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
   // Native HTML elements.
@@ -105,6 +106,9 @@ export class RteOutputDisplayComponent implements OnInit, AfterViewInit {
   @Input() rteString: string = '';
   @Input() rteStringContext!: string;
   @Input() altTextIsDisplayed: boolean = false;
+  @HostBinding('class.oppia-blog-post-rte-display')
+  @Input()
+  isBlogPostContent: boolean = false;
   node: OppiaRteNode | string = '';
   show = false;
   portalTree: PortalTree = [];

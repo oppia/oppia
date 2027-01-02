@@ -124,6 +124,7 @@
         <div tabindex="0" *ngIf="!contentEditorIsActive" (click)="contentEditorIsActive=true" class="e2e-test-content-button blog-post-content-button">
           <div class="oppia-editable-section-mask">
             <oppia-rte-output-display [rteString]="this.blogPostData.content"
+                                      [isBlogPostContent]="true"
                                       class="e2e-test-content-display blog-post-content-display">
             </oppia-rte-output-display>
           </div>

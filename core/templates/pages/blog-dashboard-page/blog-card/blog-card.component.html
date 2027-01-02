@@ -1,6 +1,6 @@
 <mat-card role="button"
           class="blog-card"
-          [ngClass]="{'recommendation-blog-card': shownOnblogPostPage, 'blog-card-is-clickable': !blogCardPreviewModeIsActive}"
+          [ngClass]="{'recommendation-blog-card': shownOnblogPostPage, 'blog-card-is-clickable': !blogCardPreviewModeIsActive, 'oppia-blog-card-in-preview-modal': isInPreviewModal}"
           (click)="navigateToBlogPostPage()"
           (keydown.enter)="navigateToBlogPostPage()">
   <div mat-card-image class="blog-card-thumbnail-container">

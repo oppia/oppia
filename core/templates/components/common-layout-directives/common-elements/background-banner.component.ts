@@ -16,7 +16,7 @@
  * @fileoverview Component for the background banner.
  */
 
-import {Component, OnInit} from '@angular/core';
+import {Component, Input, OnInit} from '@angular/core';
 import {UrlInterpolationService} from 'domain/utilities/url-interpolation.service';
 
 @Component({
@@ -25,6 +25,7 @@ import {UrlInterpolationService} from 'domain/utilities/url-interpolation.servic
   styleUrls: ['./background-banner.component.css'],
 })
 export class BackgroundBannerComponent implements OnInit {
+  @Input() isTopicViewerPage: boolean = false;
   constructor(private urlInterpolationService: UrlInterpolationService) {}
   bannerImageFileUrl: string = '';
   ngOnInit(): void {

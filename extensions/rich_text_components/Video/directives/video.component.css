@@ -6,11 +6,3 @@
   padding-bottom: 60.9%;
   position: relative;
 }
-
-.oppia-noninteractive-video-iframe /deep/ iframe {
-  height: 100%;
-  left: 0;
-  position: absolute;
-  top: 0;
-  width: 100%;
-}
