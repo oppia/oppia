@@ -2726,6 +2726,24 @@ export class TopicManager extends BaseUser {
   }
 
   /**
+   * Updates the review material (concept card) in the skill editor.
+   *
+   * @param {string} updatedMaterial - The updated review material text.
+   */
+  async updateReviewMaterial(updatedMaterial: string): Promise<void> {
+    const editSelector = '.e2e-test-edit-concept-card';
+    const saveSelector = '.e2e-test-save-concept-card';
+    const rteInputSelector = '.e2e-test-rte';
+    await this.expectElementToBeVisible(editSelector);
+    await this.clickOnElementWithSelector(editSelector);
+    await this.clearAllTextFrom(rteInputSelector);
+    await this.typeInInputField(rteInputSelector, updatedMaterial);
+    await this.clickOnElementWithSelector(saveSelector);
+    await this.expectElementToBeVisible(saveSelector, false);
+    showMessage('Updated review material');
+  }
+
+  /**
    * Escapes special regular expression characters in a string.
    * @param {string} value - The string to escape.
    * @returns {string} The escaped string safe for use in a RegExp.

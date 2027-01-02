@@ -76,6 +76,19 @@ const reviewContentContainerSelector = '.e2e-test-review-content-container';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const selectedEntityTypeSelector = '.e2e-test-entity-type-selector-selected';
+const entityTypeOptionSelector = '.e2e-test-entity-type-selector-option';
+const dropdownStateProbeTimeoutMsecs = 2000;
+
+/**
+ * The options offered by the "Content Type" filter on the "Translate Text" and
+ * "Review Translations" tabs.
+ */
+export enum CONTENT_TYPE_FILTER {
+  ALL = 'All',
+  LESSONS = 'Lessons',
+  SKILLS = 'Skills',
+}
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -186,6 +199,118 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
+   * Waits for the opportunity list DOM to stop changing for 200 ms.
+   */
+  private async waitForOpportunityListToStabilize(): Promise<void> {
+    let previousElementIds: string[] = [];
+    let opportunityItemListChanged = true;
+    const stabilizationTimeout = Date.now() + 30000;
+
+    // TODO(#23395): Currently, the opportunity list is refreshed after the
+    // page is loaded. This causes the test to fail. We are using a workaround
+    // for now, by waiting for the opportunity list to be loaded.
+    // Once the issue is fixed, remove the following do-while loop.
+    do {
+      if (Date.now() >= stabilizationTimeout) {
+        throw new Error('Timed out waiting for opportunity list to stabilize.');
+      }
+      await this.page.waitForTimeout(200);
+
+      let currentElementIds: string[];
+      try {
+        currentElementIds = await this.page.evaluate((selector: string) => {
+          const elements = document.querySelectorAll(selector);
+          return Array.from(elements).map((el, index) => {
+            return el.textContent?.trim() || `element-${index}`;
+          });
+        }, opportunityItemSelector);
+      } catch (error) {
+        // The page may still be navigating (e.g. after using the navbar to
+        // open the contributor dashboard), which destroys the execution
+        // context. In that case, we check the list again in the next
+        // iteration.
+        showMessage(`Opportunity list is not ready yet: ${error}`);
+        previousElementIds = [];
+        continue;
+      }
+
+      opportunityItemListChanged =
+        previousElementIds.length !== currentElementIds.length ||
+        !previousElementIds.every(
+          (id, index) => id === currentElementIds[index]
+        );
+
+      previousElementIds = currentElementIds;
+    } while (opportunityItemListChanged);
+  }
+
+  /**
+   * Finds the visible opportunity item matching heading and subheading.
+   * @param {string} heading - The expected heading of the opportunity.
+   * @param {string} subheading - The expected subheading of the opportunity.
+   * @returns {Promise<ElementHandle<Element> | null>} The matching element, or null.
+   */
+  private async findOpportunityItem(
+    heading: string,
+    subheading: string
+  ): Promise<ElementHandle<Element> | null> {
+    const opportunityItems = await this.page.$$(opportunityItemSelector);
+    for (const opportunityItemElement of opportunityItems) {
+      try {
+        const isVisible = await opportunityItemElement.evaluate(
+          (el: Element) => {
+            const htmlEl = el as HTMLElement;
+            return (
+              !htmlEl.closest('[hidden]') &&
+              getComputedStyle(htmlEl).display !== 'none' &&
+              getComputedStyle(htmlEl).visibility !== 'hidden'
+            );
+          }
+        );
+        if (!isVisible) {
+          continue;
+        }
+
+        const {headingTitle, headingText, subheadingTitle, subheadingText} =
+          await opportunityItemElement.evaluate(
+            (
+              el: Element,
+              selectors: {headingSel: string; subheadingSel: string}
+            ) => {
+              const headingEl = el.querySelector(selectors.headingSel);
+              const subheadingEl = el.querySelector(selectors.subheadingSel);
+              return {
+                headingTitle: headingEl?.getAttribute('title')?.trim(),
+                headingText: headingEl?.textContent?.trim(),
+                subheadingTitle: subheadingEl?.getAttribute('title')?.trim(),
+                subheadingText: subheadingEl?.textContent?.trim(),
+              };
+            },
+            {
+              headingSel: opportunityItemHeadingSelector,
+              subheadingSel: opportunitySubHeadingSelector,
+            }
+          );
+
+        const matchesHeading =
+          headingTitle === heading || headingText === heading;
+        const matchesSubheading =
+          subheadingTitle?.includes(subheading) ||
+          subheadingText?.includes(subheading);
+
+        if (matchesHeading && matchesSubheading) {
+          return opportunityItemElement;
+        }
+      } catch {
+        // The element may have detached during a list re-render; skip it and
+        // continue scanning the remaining elements.
+        continue;
+      }
+    }
+    return null;
+  }
+
+  /**
    * Checks if the opportunity is visible and matches the expected values.
    * @param {string} heading - The expected heading of the opportunity.
    * @param {string} subheading - The expected subheading of the opportunity.
@@ -198,59 +323,55 @@ export class Contributor extends ExplorationEditor {
     visible: boolean = true
   ): Promise<ElementHandle<Element> | null> {
     await this.waitForNetworkIdle();
-
-    // Wait for the opportunities to load. If they are not loaded within the
-    // timeout, we still check the list below.
     await this.isElementVisible(opportunityItemSelector);
 
-    const opportunityItems = await this.page.$$(opportunityItemSelector);
-
-    // Handle the case where no opportunity is present.
-    if (opportunityItems.length === 0) {
-      if (visible) {
-        throw new Error(
-          `Opportunity for ${heading} in ${subheading} not found.`
+    const scanningTimeout = Date.now() + 30000;
+    if (!visible) {
+      while (Date.now() < scanningTimeout) {
+        await this.waitForOpportunityListToStabilize();
+        const opportunityItemElement = await this.findOpportunityItem(
+          heading,
+          subheading
         );
+        if (opportunityItemElement === null) {
+          showMessage(
+            `Success: Opportunity for ${heading} in ${subheading} not found.`
+          );
+          return null;
+        }
+        await this.page.waitForTimeout(200);
       }
-      showMessage(
-        `Success: Opportunity for ${heading} in ${subheading} not found.`
-      );
-      return null;
-    }
 
-    // Get the opportunity item element.
-    for (const opportunityItemElement of opportunityItems) {
-      const opportunityItemHeading = await opportunityItemElement.evaluate(
-        (el: Element, sel: string) =>
-          el.querySelector(sel)?.textContent?.trim(),
-        opportunityItemHeadingSelector
+      const opportunityItemElement = await this.findOpportunityItem(
+        heading,
+        subheading
       );
-      const opportunityItemSubHeading = await opportunityItemElement.evaluate(
+      const opportunityItemSubHeading = await opportunityItemElement?.evaluate(
         (el: Element, sel: string) =>
           el.querySelector(sel)?.textContent?.trim(),
         opportunitySubHeadingSelector
       );
+      throw new Error(
+        `Failure: Opportunity for ${heading} in ${opportunityItemSubHeading || subheading} was found.`
+      );
+    }
 
-      if (
-        opportunityItemHeading === heading &&
-        opportunityItemSubHeading?.includes(subheading)
-      ) {
-        if (!visible) {
-          throw new Error(
-            `Failure: Opportunity for ${heading} in ${opportunityItemSubHeading} was found.`
-          );
-        }
+    // The opportunity list can be refreshed after it has been rendered (see
+    // #23395), so a single scan may run against a stale list that does not
+    // contain the target opportunity yet. Keep scanning until it appears.
+    while (Date.now() < scanningTimeout) {
+      await this.waitForOpportunityListToStabilize();
+      const opportunityItemElement = await this.findOpportunityItem(
+        heading,
+        subheading
+      );
+      if (opportunityItemElement !== null) {
         return opportunityItemElement;
       }
+      await this.page.waitForTimeout(200);
     }
 
-    if (visible) {
-      throw new Error(`Opportunity for ${heading} in ${subheading} not found.`);
-    }
-    showMessage(
-      `Success: Opportunity for ${heading} in ${subheading} not found.`
-    );
-    return null;
+    throw new Error(`Opportunity for ${heading} in ${subheading} not found.`);
   }
 
   /**
@@ -614,6 +735,55 @@ export class Contributor extends ExplorationEditor {
    */
   async expectQuestionInReviewModalToBe(question: string): Promise<void> {
     await this.expectTextContentToBe(rteDisplaySelector, question);
+  }
+
+  /**
+   * Filters the opportunity list by content type.
+   *
+   * @param {CONTENT_TYPE_FILTER} contentType - The content type to filter by.
+   */
+  async selectContentTypeFilter(
+    contentType: CONTENT_TYPE_FILTER
+  ): Promise<void> {
+    await this.openContentTypeFilterDropdown();
+
+    const options = this.page.locator(entityTypeOptionSelector);
+    await expect(options.first()).toBeVisible();
+    const targetOption = options.filter({hasText: contentType}).first();
+    if ((await targetOption.count()) === 0) {
+      throw new Error(`Content type option ${contentType} not found.`);
+    }
+
+    // Dispatched on the element itself so mobile center-scrolling does not
+    // park the option under the sticky navigation bar.
+    await targetOption.evaluate(el => (el as HTMLElement).click());
+
+    await this.expectTextContentToBe(selectedEntityTypeSelector, contentType);
+  }
+
+  /**
+   * Opens the "Content Type" dropdown, unless it is already open.
+   */
+  private async openContentTypeFilterDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(selectedEntityTypeSelector);
+    const dropdownIsOpen = await this.isElementVisible(
+      entityTypeOptionSelector,
+      true,
+      dropdownStateProbeTimeoutMsecs
+    );
+    if (dropdownIsOpen) {
+      return;
+    }
+    await this.clickContentTypeFilterToggle();
+  }
+
+  /**
+   * Clicks the control that opens and closes the "Content Type" dropdown.
+   */
+  private async clickContentTypeFilterToggle(): Promise<void> {
+    const toggle = this.page.locator(selectedEntityTypeSelector).first();
+    await toggle.waitFor({state: 'visible'});
+    await toggle.evaluate(el => (el as HTMLElement).click());
   }
 }
 
