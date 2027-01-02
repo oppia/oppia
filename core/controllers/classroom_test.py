@@ -1095,6 +1095,76 @@ class TopicsToClassroomsRelationHandlerTests(BaseClassroomControllerTests):
             sorted(expected_response, key=sort_key),
         )
 
+    def test_get_topics_classroom_info_skips_deleted_topic_in_classroom(
+        self,
+    ) -> None:
+        self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
+        admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
+        deleted_topic_id = topic_fetchers.get_new_topic_id()
+        deleted_topic = topic_domain.Topic.create_default_topic(
+            deleted_topic_id,
+            'deleted_topic_name',
+            'deleted-topic-name',
+            'description',
+            'fragm',
+        )
+        topic_services.save_new_topic(admin_id, deleted_topic)
+        history_classroom = classroom_config_services.get_classroom_by_id(
+            'history'
+        )
+        history_classroom.topic_id_to_prerequisite_topic_ids[
+            deleted_topic_id
+        ] = []
+        classroom_config_services.update_classroom(history_classroom)
+        topic_services.delete_topic(
+            admin_id, deleted_topic_id, force_deletion=True
+        )
+
+        json_response = self.get_json(
+            feconf.TOPICS_TO_CLASSROOM_RELATION_HANDLER_URL
+        )
+        expected_response = [
+            {
+                'topic_id': self.public_topic_id_1,
+                'topic_name': 'public_topic_1_name',
+                'classroom_name': 'math',
+                'classroom_url_fragment': 'math',
+                'feedback_recipient_email': 'user@email.com',
+            },
+            {
+                'topic_id': self.public_topic_id_2,
+                'topic_name': 'public_topic_2_name',
+                'classroom_name': 'history',
+                'classroom_url_fragment': 'history',
+                'feedback_recipient_email': 'user@email.com',
+            },
+            {
+                'topic_id': self.public_topic_id_3,
+                'topic_name': 'public_topic_3_name',
+                'classroom_name': None,
+                'classroom_url_fragment': None,
+                'feedback_recipient_email': None,
+            },
+            {
+                'topic_id': self.private_topic_id,
+                'topic_name': 'private_topic_name',
+                'classroom_name': None,
+                'classroom_url_fragment': None,
+                'feedback_recipient_email': None,
+            },
+        ]
+
+        sort_key: Callable[[Dict[str, Union[str, None]]], str] = lambda item: (
+            item['topic_name'] or ''
+        )
+        self.assertListEqual(
+            sorted(
+                json_response['topics_to_classrooms_relation'], key=sort_key
+            ),
+            sorted(expected_response, key=sort_key),
+        )
+        self.logout()
+
 
 class NewClassroomHandlerTests(BaseClassroomControllerTests):
     def test_get_all_topics_classroom_info(self) -> None:
