@@ -234,7 +234,10 @@ export class ExplorationFooterComponent {
   }
 
   isTooltipVisible(): boolean {
-    return this.conceptCardManagerService.isConceptCardTooltipOpen();
+    return (
+      this.isVisible &&
+      this.conceptCardManagerService.isConceptCardTooltipOpen()
+    );
   }
 
   openProgressReminderModal(): void {

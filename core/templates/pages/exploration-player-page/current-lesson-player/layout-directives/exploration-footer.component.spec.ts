@@ -559,6 +559,30 @@ describe('ExplorationFooterComponent', () => {
     ).toHaveBeenCalled();
   }));
 
+  it('should update the live region when the concept card prompt opens and closes', () => {
+    fixture.detectChanges();
+    const host: HTMLElement = fixture.nativeElement;
+    const liveRegion = host.querySelector('[aria-live="polite"]');
+    expect(liveRegion?.textContent).toBe('');
+
+    conceptCardManagerService.showTooltip();
+    fixture.detectChanges();
+
+    expect(host.querySelector('[aria-live="polite"]')).toBe(liveRegion);
+    expect(liveRegion?.textContent).toBe('I18N_CONCEPT_CARD_NEED_HELP');
+    expect(liveRegion?.getAttribute('aria-atomic')).toBe('true');
+    expect(liveRegion?.querySelector('button')).toBeNull();
+
+    const closeButton = host.querySelector<HTMLButtonElement>(
+      '.hint-box .btn-close'
+    );
+    closeButton?.click();
+    fixture.detectChanges();
+
+    expect(liveRegion?.textContent).toBe('');
+    expect(host.querySelector('.hint-box')).toBeNull();
+  });
+
   it(
     "should show 'Need help? Take a look at the concept" +
       " card for refreshing your concepts.' tooltip",

@@ -183,7 +183,12 @@ export class HintAndSolutionButtonsComponent implements OnInit, OnDestroy {
   }
 
   isTooltipVisible(): boolean {
-    return this.hintsAndSolutionManagerService.isHintTooltipOpen();
+    return (
+      this.currentlyOnLatestCard &&
+      this.isVisible &&
+      !this.iframed &&
+      this.hintsAndSolutionManagerService.isHintTooltipOpen()
+    );
   }
 
   isSolutionTooltipVisible(): boolean {
