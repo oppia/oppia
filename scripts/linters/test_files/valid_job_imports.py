@@ -54,6 +54,7 @@ from core.jobs.batch_jobs import (  # pylint: disable=unused-import  # isort: sk
     user_activities_stale_exploration_cleanup_jobs,
     user_auth_details_repair_jobs,
     user_bios_change_jobs,
+    user_recent_changes_batch_deletion_jobs,
     user_stats_computation_jobs,
     user_validation_jobs,
     cloud_task_run_migration_jobs,
