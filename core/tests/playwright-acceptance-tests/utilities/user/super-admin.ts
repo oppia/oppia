@@ -78,6 +78,17 @@ const roleActionsListItemSelector = '.oppia-actions-container .mt-3 li';
 const assignedUsersContainerSelector = '.oppia-actions-container .container';
 const assignedUsersLoadingSpinnerSelector = '.oppia-usernames-loading-spinner';
 
+// Contributor dashboard admin page: translation configuration tab.
+const autoTranslationToggleInputSelector =
+  '.e2e-test-auto-translation-toggle input';
+const autoTranslationToggleLabelSelector =
+  '.e2e-test-auto-translation-toggle label';
+const languageDropdownSelector = '.e2e-test-language-dropdown';
+const providerDropdownSelector = '.e2e-test-provider-dropdown';
+const addMappingButtonSelector = '.e2e-test-add-mapping-btn';
+const mappingRowSelector = '.e2e-test-mapping-row';
+const translationConfigurationUrl = '/translation-provider-mapping';
+
 const saveAutogenerationToggleButtonSelector =
   '.e2e-test-save-autogeneration-toggle-button';
 const enableAutogenerationToggleSelector =
@@ -479,6 +490,123 @@ export class SuperAdmin extends LoggedInUser {
     await this.expectTextContentToContain(
       actionStatusMessageSelector,
       statusMessage
+    );
+  }
+
+  /**
+   * Returns the selector of the remove button for a language's mapping.
+   * @param {string} languageCode - The language code of the mapping.
+   */
+  private getRemoveMappingButtonSelector(languageCode: string): string {
+    return `.e2e-test-remove-mapping-btn[aria-label="Remove ${languageCode}"]`;
+  }
+
+  /**
+   * Clicks an element which saves the translation configuration, and waits
+   * for the save request to succeed.
+   * @param {string} selector - The selector of the element to click.
+   */
+  private async clickAndWaitForTranslationConfigurationSave(
+    selector: string
+  ): Promise<void> {
+    const responsePromise = this.page.waitForResponse(
+      response =>
+        response.url().includes(translationConfigurationUrl) &&
+        response.request().method() === 'PUT' &&
+        response.status() === 200
+    );
+    await this.clickOnElementWithSelector(selector);
+    await responsePromise;
+  }
+
+  /**
+   * Enables automatic translation suggestions on the contributor dashboard
+   * admin page. Does nothing if they are already enabled.
+   */
+  async enableAutoTranslation(): Promise<void> {
+    // The Material slide toggle renders its checkbox input visually hidden,
+    // so we read the checked state from the input but click the visible
+    // label.
+    await this.expectElementToBeAttachedInDOM(
+      autoTranslationToggleInputSelector
+    );
+    const isChecked = await this.page
+      .locator(autoTranslationToggleInputSelector)
+      .isChecked();
+    if (!isChecked) {
+      await this.clickAndWaitForTranslationConfigurationSave(
+        autoTranslationToggleLabelSelector
+      );
+    }
+    // The language dropdown is disabled until the feature is enabled.
+    await this.page.waitForSelector(
+      `${languageDropdownSelector}:not([disabled])`
+    );
+  }
+
+  /**
+   * Adds a new translation provider mapping.
+   * @param {string} languageCode - The language code for the mapping.
+   * @param {string} providerId - The ID of the translation provider.
+   */
+  async addTranslationProviderMapping(
+    languageCode: string,
+    providerId: string
+  ): Promise<void> {
+    await this.select(languageDropdownSelector, languageCode);
+    await this.select(providerDropdownSelector, providerId);
+    await this.clickAndWaitForTranslationConfigurationSave(
+      addMappingButtonSelector
+    );
+  }
+
+  /**
+   * Removes an existing translation provider mapping.
+   * @param {string} languageCode - The language code of the mapping to remove.
+   */
+  async removeTranslationProviderMapping(languageCode: string): Promise<void> {
+    await this.clickAndWaitForTranslationConfigurationSave(
+      this.getRemoveMappingButtonSelector(languageCode)
+    );
+  }
+
+  /**
+   * Gets the total number of translation provider mappings.
+   * @returns {Promise<number>} The number of provider mappings.
+   */
+  async getProviderMappingRowCount(): Promise<number> {
+    return await this.page.locator(mappingRowSelector).count();
+  }
+
+  /**
+   * Expects a translation provider mapping to be present.
+   * @param {string} languageCode - The language code.
+   * @param {string} providerDisplayText - The provider text displayed.
+   */
+  async expectTranslationProviderMappingToBePresent(
+    languageCode: string,
+    providerDisplayText: string
+  ): Promise<void> {
+    const removeButtonSelector =
+      this.getRemoveMappingButtonSelector(languageCode);
+    await this.expectElementToBeVisible(removeButtonSelector);
+
+    const row = this.page.locator(mappingRowSelector).filter({
+      has: this.page.locator(removeButtonSelector),
+    });
+    await expect(row).toContainText(providerDisplayText);
+  }
+
+  /**
+   * Expects a translation provider mapping to be absent.
+   * @param {string} languageCode - The language code.
+   */
+  async expectTranslationProviderMappingToBeAbsent(
+    languageCode: string
+  ): Promise<void> {
+    await this.expectElementToBeVisible(
+      this.getRemoveMappingButtonSelector(languageCode),
+      false
     );
   }
 
