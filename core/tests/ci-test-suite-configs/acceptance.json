@@ -662,8 +662,8 @@
     },
     {
       "name": "topic-manager/manage-story-adventures",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/topic-manager/manage-story-adventures.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/topic-manager/manage-story-adventures.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/create-and-edit-questions-in-skill-dashboard",
