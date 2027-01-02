@@ -50,11 +50,14 @@ import {AppConstants} from 'app.constants';
 import {VoiceoverLanguageManagementService} from 'services/voiceover-language-management-service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeatureStatusChecker} from 'domain/feature-flag/feature-status-summary.model';
+import {ExplorationLanguageCodeService} from 'pages/exploration-editor-page/services/exploration-language-code.service';
 import {ExplorationStatesService} from 'pages/exploration-editor-page/services/exploration-states.service';
 import {State} from 'domain/state/state.model';
 import {AdminBackendApiService} from 'domain/admin/admin-backend-api.service';
 import {VoiceoverRegenerationJobService} from 'services/voiceover-regeneration-job-service';
 import {StateBackendDict} from 'domain/state/state.model';
+import {EntityTranslation} from 'domain/translation/entity-translation.model';
+import {EntityTranslationsService} from 'services/entity-translations.services';
 
 @Pipe({name: 'formatTime'})
 class MockFormatTimePipe implements PipeTransform {
@@ -93,6 +96,8 @@ describe('Voiceover card component', () => {
   let entityVoiceoversService: EntityVoiceoversService;
   let voiceoverLanguageManagementService: VoiceoverLanguageManagementService;
   let platformFeatureService: PlatformFeatureService;
+  let entityTranslationsService: EntityTranslationsService;
+  let explorationLanguageCodeService: ExplorationLanguageCodeService;
   let explorationStatesService: ExplorationStatesService;
   let adminBackendApiService: AdminBackendApiService;
   let voiceoverRegenerationJobService: VoiceoverRegenerationJobService;
@@ -138,6 +143,11 @@ describe('Voiceover card component', () => {
       VoiceoverLanguageManagementService
     );
     platformFeatureService = TestBed.inject(PlatformFeatureService);
+    entityTranslationsService = TestBed.inject(EntityTranslationsService);
+    explorationLanguageCodeService = TestBed.inject(
+      ExplorationLanguageCodeService
+    );
+    explorationLanguageCodeService.init('en');
     explorationStatesService = TestBed.inject(ExplorationStatesService);
     adminBackendApiService = TestBed.inject(AdminBackendApiService);
     voiceoverRegenerationJobService = TestBed.inject(
@@ -901,6 +911,55 @@ describe('Voiceover card component', () => {
     expect(component.isContentAvaiableForVoiceover()).toBeTruthy();
     component.activeContentId = 'feedback_1';
     expect(component.isContentAvaiableForVoiceover()).toBeFalsy();
+  });
+
+  describe('when the exploration language is not English', () => {
+    beforeEach(() => {
+      const state = State.createDefaultState(
+        'State name',
+        'content_0',
+        'default_outcome_1'
+      );
+      state.content.html = '<p>निम्नलिखित पाठ को ध्यान से पढ़ें:</p>';
+      spyOn(explorationStatesService, 'getState').and.returnValue(state);
+
+      explorationLanguageCodeService.init('hi');
+      entityTranslationsService.languageCodeToLatestEntityTranslations = {};
+      component.activeContentId = 'content_0';
+    });
+
+    it('should mark content as available if the exploration language is selected', () => {
+      component.languageCode = 'hi';
+
+      expect(component.isContentAvaiableForVoiceover()).toBeTrue();
+    });
+
+    it('should mark content as unavailable if the selected language has no translation', () => {
+      component.languageCode = 'en';
+
+      expect(component.isContentAvaiableForVoiceover()).toBeFalse();
+    });
+
+    it('should mark content as available if the selected language has a translation', () => {
+      entityTranslationsService.languageCodeToLatestEntityTranslations = {
+        en: EntityTranslation.createFromBackendDict({
+          entity_id: 'exp_id',
+          entity_type: 'exploration',
+          entity_version: 1,
+          language_code: 'en',
+          translations: {
+            content_0: {
+              content_value: '<p>Read the following text carefully:</p>',
+              content_format: 'html',
+              needs_update: false,
+            },
+          },
+        }),
+      };
+      component.languageCode = 'en';
+
+      expect(component.isContentAvaiableForVoiceover()).toBeTrue();
+    });
   });
 
   it('should disable voiceover regeneration feature flag', () => {
