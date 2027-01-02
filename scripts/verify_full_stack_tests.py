@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-"""Plan and verify the full-stack matrices for one GitHub Actions run."""
+"""Plan full-stack tests and verify all required CI checks for one run."""
 
 from __future__ import annotations
 
@@ -214,10 +214,19 @@ def verify() -> None:
         ValueError. The selection is stale or required work did not pass.
     """
     needs = json.loads(os.environ['NEEDS'])
+    # An empty selection skips only the build and the browser matrices.
     for key in (
         'setup_merge_sha',
+        'lint',
+        'type_checks',
+        'run_backend_associated_test_file_checks',
+        'generate-job-strategy-matrix',
         'acceptance_coverage',
         'check_test_suites_to_run',
+        'backend_tests',
+        'frontend_tests',
+        'check_combined_coverage',
+        'check_backend_test_times',
     ):
         result = needs[key]['result']
         if result != 'success':
