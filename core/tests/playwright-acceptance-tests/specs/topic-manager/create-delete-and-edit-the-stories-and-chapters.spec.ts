@@ -209,7 +209,7 @@ test.describe('Topic Manager', function () {
     await topicManager.editChapterDetails(
       'New Title',
       'New Description',
-      'New Chapter Outline',
+      {outline: 'New Chapter Outline'},
       testConstants.data.curriculumAdminThumbnailImage
     );
     await topicManager.saveStoryDraft();
