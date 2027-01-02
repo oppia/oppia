@@ -182,8 +182,8 @@
     },
     {
       "name": "lesson-creator/create-a-collection",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/lesson-creator/create-a-collection.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/lesson-creator/create-a-collection.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-in-user/add-concept-card-with-workedexample-to-exploration",
@@ -322,8 +322,8 @@
     },
     {
       "name": "super-admin/load-dummy-data-in-dev-mode",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/load-dummy-data-in-dev-mode.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/load-dummy-data-in-dev-mode.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "topic-manager/create-and-delete-questions-in-skill-editor",
@@ -337,8 +337,8 @@
     },
     {
       "name": "topic-manager/edit-and-republish-story-with-mobile-supported-explorations",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/topic-manager/edit-and-republish-story-with-mobile-supported-explorations.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/topic-manager/edit-and-republish-story-with-mobile-supported-explorations.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "voiceover-admin/assign-unassign-voiceover-artist-to-an-exploration",
@@ -362,8 +362,8 @@
     },
     {
       "name": "exploration-creator/exploration-feedback",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/exploration-creator/exploration-feedback.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/exploration-creator/exploration-feedback.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "exploration-creator/exploration-help",
@@ -562,8 +562,8 @@
     },
     {
       "name": "translation-submitter/feature-translation-opps-with-new-opps-model/check-their-accomplishment",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/translation-submitter/feature-translation-opps-with-new-opps-model/check-their-accomplishment.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/translation-submitter/feature-translation-opps-with-new-opps-model/check-their-accomplishment.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "translation-reviewer/review-the-translations",
@@ -607,8 +607,8 @@
     },
     {
       "name": "blog-admin/assign-and-remove-blog-editor-and-blog-admin-roles",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/blog-admin/assign-and-remove-blog-editor-and-blog-admin-roles.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/blog-admin/assign-and-remove-blog-editor-and-blog-admin-roles.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "blog-post-writer/register-and-update-blog-profile",
@@ -702,8 +702,8 @@
     },
     {
       "name": "translation-coordinator/manage-contributors-translation-review-rights",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/translation-coordinator/manage-contributors-translation-review-rights.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/translation-coordinator/manage-contributors-translation-review-rights.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "practice-question-coordinator/manage-contributors-question-review-submission-rights",
@@ -737,8 +737,8 @@
     },
     {
       "name": "super-admin/edit-users-role",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/super-admin/edit-users-role.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/super-admin/edit-users-role.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "super-admin/use-misc-tab-feature",
