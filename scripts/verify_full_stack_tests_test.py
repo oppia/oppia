@@ -26,6 +26,25 @@ from unittest import mock
 from scripts import verify_full_stack_tests as verifier
 
 import yaml
+from typing import Final
+
+_WORKFLOW: Final = pathlib.Path('.github/workflows/full_stack_tests.yml')
+_LEVEL_ONE_JOBS: Final = (
+    'lint',
+    'type_checks',
+    'run_backend_associated_test_file_checks',
+    'generate-job-strategy-matrix',
+    'acceptance_coverage',
+    'check_test_suites_to_run',
+)
+_UNCONDITIONAL_JOBS: Final = (
+    'setup_merge_sha',
+    *_LEVEL_ONE_JOBS,
+    'backend_tests',
+    'frontend_tests',
+    'check_combined_coverage',
+    'check_backend_test_times',
+)
 
 
 class VerifyFullStackTests(unittest.TestCase):
@@ -93,9 +112,7 @@ class VerifyFullStackTests(unittest.TestCase):
     def _needs(self, plan: object, **results: str) -> None:
         """Simulate dependency results and the selector output."""
         jobs = (
-            'setup_merge_sha',
-            'acceptance_coverage',
-            'check_test_suites_to_run',
+            *_UNCONDITIONAL_JOBS,
             'build',
             'acceptance_test',
             'lighthouse_test',
@@ -228,6 +245,22 @@ class VerifyFullStackTests(unittest.TestCase):
                 self._needs(self.plan, **{job: result})
                 verifier.verify()
 
+    def test_empty_selection_still_requires_all_other_checks(self) -> None:
+        plan = dict(self.plan, acceptance=self.empty, lighthouse=self.empty)
+        for job in _UNCONDITIONAL_JOBS:
+            for result in ('skipped', 'failure', 'cancelled'):
+                with self.subTest(job=job, result=result):
+                    self._needs(
+                        plan,
+                        build='skipped',
+                        acceptance_test='skipped',
+                        lighthouse_test='skipped',
+                        **{job: result},
+                    )
+                    with self.assertRaisesRegex(ValueError, job):
+                        verifier.verify()
+        self.api.assert_not_called()
+
     def test_partial_retry_keeps_successful_siblings_across_pages(self) -> None:
         failed = dict(self.editor, conclusion='failure')
         passed = dict(self.editor, run_attempt=2)
@@ -285,8 +318,7 @@ class VerifyFullStackTests(unittest.TestCase):
             verifier.verify()
 
     def test_required_check_runs_after_failures_but_not_cleanup(self) -> None:
-        workflow = pathlib.Path('.github/workflows/full_stack_tests.yml')
-        jobs = yaml.safe_load(workflow.read_text(encoding='utf-8'))['jobs']
+        jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
         summary = jobs['check_workflow_statuses']
         self.assertIn('Check that all necessary tests pass', summary['name'])
         self.assertIn('always()', summary['if'])
@@ -300,9 +332,61 @@ class VerifyFullStackTests(unittest.TestCase):
             if step['name'].startswith(('Re-run', 'Run Mobile')):
                 self.assertIn('!cancelled()', step['if'])
 
+    def test_cla_credentials_stay_in_the_trusted_workflow(self) -> None:
+        caller = _WORKFLOW.read_text(encoding='utf-8')
+        for secret in ('SHEETS_CRED', 'SHEETS_TOKEN', 'SPREADSHEET_ID'):
+            self.assertNotIn(secret, caller)
+        jobs = yaml.safe_load(caller)['jobs']
+        gate = jobs['setup_merge_sha']
+        for action in ('closed', 'destroyed'):
+            self.assertIn(f"action != '{action}'", gate['if'])
+        event = 'pull_request'
+        self.assertEqual(
+            gate['steps'][-1]['if'], f"github.event_name == '{event}'"
+        )
+        path = _WORKFLOW.with_name('oppiabot.yml')
+        trusted = yaml.safe_load(path.read_text(encoding='utf-8'))
+        events = trusted.get('on', trusted.get(True, {}))
+        self.assertNotIn('pull_request', events)
+        self.assertCountEqual(
+            events['pull_request_target']['types'],
+            ('opened', 'reopened', 'synchronize'),
+        )
+        for step in trusted['jobs']['oppiabot']['steps']:
+            self.assertFalse(
+                step.get('uses', '').startswith(('actions/checkout', './'))
+            )
+
+    def test_ci_levels_gate_build_and_browser_tests(self) -> None:
+        jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
+        for job in _LEVEL_ONE_JOBS:
+            self.assertEqual(jobs[job]['needs'], 'setup_merge_sha')
+        level_two = ('build', 'backend_tests', 'frontend_tests')
+        for job in level_two:
+            self.assertCountEqual(
+                jobs[job]['needs'], ('setup_merge_sha', *_LEVEL_ONE_JOBS)
+            )
+        for job in ('acceptance_test', 'lighthouse_test'):
+            self.assertCountEqual(
+                jobs[job]['needs'],
+                ('setup_merge_sha', 'check_test_suites_to_run', *level_two),
+            )
+        for job in ('check_combined_coverage', 'check_backend_test_times'):
+            self.assertCountEqual(
+                jobs[job]['needs'], ('setup_merge_sha', 'backend_tests')
+            )
+
+    def test_reusable_checks_have_no_independent_triggers(self) -> None:
+        jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
+        for job in ('lint', 'type_checks', 'backend_tests', 'frontend_tests'):
+            source = pathlib.Path(jobs[job]['uses']).read_text(encoding='utf-8')
+            called = yaml.safe_load(source)
+            # PyYAML parses an unquoted 'on' key as True.
+            triggers = called.get('on', called.get(True, {}))
+            self.assertEqual(set(triggers), {'workflow_call'})
+
     def test_workflow_job_and_step_names_match_verifier(self) -> None:
-        workflow = pathlib.Path('.github/workflows/full_stack_tests.yml')
-        jobs = yaml.safe_load(workflow.read_text(encoding='utf-8'))['jobs']
+        jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
         results = []
         for job_id, suite in (
             ('acceptance_test', 'editor'),
