@@ -40,7 +40,7 @@ from core.domain import (
 from core.platform import models
 from core.tests import test_utils
 
-from typing import Final
+from typing import Final, List
 
 MYPY = False
 if MYPY:  # pragma: no cover
@@ -49,9 +49,138 @@ if MYPY:  # pragma: no cover
 (collection_models,) = models.Registry.import_models([models.Names.COLLECTION])
 
 
-class ExplorationDisplayableSummariesTest(
+def _create_user(
+    test_case: test_utils.GenericTestBase, email: str, username: str
+) -> str:
+    """Creates a user directly, bypassing the sign-up web flow.
+
+    The sign-up flow renders and submits web pages and fetches an avatar, all
+    of which make tests slower without exercising any summary behaviour. The
+    services only need the user to exist with a username and an up-to-date
+    terms agreement, so those are set directly here.
+
+    Args:
+        test_case: GenericTestBase. The test case creating the user.
+        email: str. The email of the user.
+        username: str. The username of the user.
+
+    Returns:
+        str. The user ID of the newly created user.
+    """
+    existing_user_settings = user_services.get_user_settings_by_auth_id(
+        test_case.get_auth_id_from_email(email)
+    )
+    if existing_user_settings is not None:
+        # Parent test classes may have already created this user during their
+        # own setup, so reuse it rather than creating a duplicate account.
+        return existing_user_settings.user_id
+    user_settings = user_services.create_new_user(
+        test_case.get_auth_id_from_email(email), email
+    )
+    user_settings.username = username
+    # Web handlers treat accounts without an up-to-date terms agreement as
+    # partially logged in and block them, so record the agreement.
+    user_settings.last_agreed_to_terms = utils.get_current_utc_datetime()
+    # The sign-up flow logs the user in and records this, which prevents the
+    # first handler request from writing a redundant login timestamp.
+    user_settings.last_logged_in = utils.get_current_utc_datetime()
+    user_services.save_user_settings(user_settings)
+    return user_settings.user_id
+
+
+def _add_user_role(username: str, user_role: str) -> None:
+    """Assigns a role to the given user directly, bypassing the admin handler.
+
+    Args:
+        username: str. The username of the user.
+        user_role: str. The role to assign.
+    """
+    user_id = user_services.get_user_id_from_username(username)
+    assert user_id is not None
+    user_services.add_user_role(user_id, user_role)
+
+
+class SummaryServicesTestsBase(test_utils.GenericTestBase):
+    """Base class for the summary service tests.
+
+    None of these tests depend on the default super admin, so we skip creating
+    it: every creation runs a full sign-up, which is slow and untested here.
+    Roles are applied directly through the domain services instead of the admin
+    HTTP handlers, which also avoids the extra web requests.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+
+class ExplorationServicesSummaryTestsBase(
     exp_services_test.ExplorationServicesUnitTests
 ):
+    """Base class for summary tests that need exploration fixtures.
+
+    The parent class creates the owner user, so only the default super admin is
+    skipped here for the same reasons as SummaryServicesTestsBase.
+    """
+
+    AUTO_CREATE_DEFAULT_SUPERADMIN_USER: bool = False
+
+    def setUp(self) -> None:
+        super().setUp()
+        # The default super admin sign-up used to log the user out as a side
+        # effect. Since we skip that sign-up, reset the login state explicitly
+        # so that tests always start as guests.
+        self.logout()
+
+    def create_user(self, email: str, username: str) -> str:
+        """Creates a user directly, bypassing the sign-up web flow.
+
+        Args:
+            email: str. The email of the user.
+            username: str. The username of the user.
+
+        Returns:
+            str. The user ID of the newly created user.
+        """
+        return _create_user(self, email, username)
+
+    def set_curriculum_admins(self, usernames: List[str]) -> None:
+        """Sets the role of the given users as CURRICULUM_ADMIN.
+
+        Args:
+            usernames: list(str). The usernames of the users.
+        """
+        for username in usernames:
+            _add_user_role(username, feconf.ROLE_ID_CURRICULUM_ADMIN)
+
+
+class ExplorationDisplayableSummariesTest(ExplorationServicesSummaryTestsBase):
     """Test functions for getting displayable exploration summary dicts."""
 
     ALBERT_EMAIL: Final = 'albert@example.com'
@@ -96,8 +225,8 @@ class ExplorationDisplayableSummariesTest(
 
         super().setUp()
 
-        self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
-        self.signup(self.BOB_EMAIL, self.BOB_NAME)
+        self.create_user(self.ALBERT_EMAIL, self.ALBERT_NAME)
+        self.create_user(self.BOB_EMAIL, self.BOB_NAME)
 
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.bob_id = self.get_user_id_from_email(self.BOB_EMAIL)
@@ -166,8 +295,8 @@ class ExplorationDisplayableSummariesTest(
         self.save_new_valid_exploration(self.EXP_ID_3, self.albert_id)
         rights_manager.publish_exploration(self.albert, self.EXP_ID_3)
         exp_services.delete_exploration(self.albert_id, self.EXP_ID_3)
-        self.signup(self.USER_C_EMAIL, self.USER_C_NAME)
-        self.signup(self.USER_D_EMAIL, self.USER_D_NAME)
+        self.create_user(self.USER_C_EMAIL, self.USER_C_NAME)
+        self.create_user(self.USER_D_EMAIL, self.USER_D_NAME)
         self.user_c_id = self.get_user_id_from_email(self.USER_C_EMAIL)
         self.user_d_id = self.get_user_id_from_email(self.USER_D_EMAIL)
         user_services.update_profile_picture_data_url(
@@ -465,7 +594,7 @@ class ExplorationDisplayableSummariesTest(
         self.assertEqual(displayable_summaries[2]['id'], self.EXP_ID_5)
 
 
-class LibraryGroupsTest(exp_services_test.ExplorationServicesUnitTests):
+class LibraryGroupsTest(ExplorationServicesSummaryTestsBase):
     """Test functions for getting summary dicts for library groups."""
 
     def setUp(self) -> None:
@@ -479,6 +608,11 @@ class LibraryGroupsTest(exp_services_test.ExplorationServicesUnitTests):
         """
 
         super().setUp()
+        # The parent class only creates the owner user, so create the admin
+        # used below directly instead of through the sign-up flow.
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
         self.login(self.CURRICULUM_ADMIN_EMAIL, is_super_admin=True)
         csrf_token = self.get_new_csrf_token()
 
@@ -585,7 +719,7 @@ class LibraryGroupsTest(exp_services_test.ExplorationServicesUnitTests):
         self.assertFalse(collection_id_present)
 
 
-class FeaturedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
+class FeaturedExplorationDisplayableSummariesTest(SummaryServicesTestsBase):
     """Test functions for getting displayable featured exploration
     summary dicts.
     """
@@ -610,8 +744,10 @@ class FeaturedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
 
         super().setUp()
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.ALBERT_EMAIL, self.ALBERT_NAME)
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.albert = user_services.get_user_actions_info(self.albert_id)
@@ -763,7 +899,7 @@ class FeaturedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
         self.assertEqual(len(featured_activity_summaries), 0)
 
 
-class CollectionLearnerDictTests(test_utils.GenericTestBase):
+class CollectionLearnerDictTests(SummaryServicesTestsBase):
     """Test get_learner_collection_dict_by_id."""
 
     EXP_ID: Final = 'exploration_id'
@@ -773,8 +909,8 @@ class CollectionLearnerDictTests(test_utils.GenericTestBase):
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
-        self.signup(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.EDITOR_EMAIL, self.EDITOR_USERNAME)
 
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         self.editor_id = self.get_user_id_from_email(self.EDITOR_EMAIL)
@@ -958,7 +1094,7 @@ class CollectionLearnerDictTests(test_utils.GenericTestBase):
         self.assertIsNone(collection_node_dicts[1]['exploration_summary'])
 
 
-class TopRatedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
+class TopRatedExplorationDisplayableSummariesTest(SummaryServicesTestsBase):
     """Test functions for getting displayable top rated exploration
     summary dicts.
     """
@@ -1007,10 +1143,12 @@ class TopRatedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
 
         super().setUp()
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
-        self.signup(self.ALICE_EMAIL, self.ALICE_NAME)
-        self.signup(self.BOB_EMAIL, self.BOB_NAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.ALBERT_EMAIL, self.ALBERT_NAME)
+        self.create_user(self.ALICE_EMAIL, self.ALICE_NAME)
+        self.create_user(self.BOB_EMAIL, self.BOB_NAME)
 
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
@@ -1167,7 +1305,7 @@ class TopRatedExplorationDisplayableSummariesTest(test_utils.GenericTestBase):
 
 
 class RecentlyPublishedExplorationDisplayableSummariesTest(
-    test_utils.GenericTestBase
+    SummaryServicesTestsBase
 ):
     """Test functions for getting displayable recently published exploration
     summary dicts.
@@ -1195,8 +1333,10 @@ class RecentlyPublishedExplorationDisplayableSummariesTest(
 
         super().setUp()
 
-        self.signup(self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME)
-        self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
+        self.create_user(
+            self.CURRICULUM_ADMIN_EMAIL, self.CURRICULUM_ADMIN_USERNAME
+        )
+        self.create_user(self.ALBERT_EMAIL, self.ALBERT_NAME)
         self.admin_id = self.get_user_id_from_email(self.CURRICULUM_ADMIN_EMAIL)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.albert = user_services.get_user_actions_info(self.albert_id)
@@ -1344,7 +1484,7 @@ class RecentlyPublishedExplorationDisplayableSummariesTest(
         self.assertEqual(exp1_summary['translated_metadata_fields'], ['title'])
 
 
-class ActivityReferenceAccessCheckerTests(test_utils.GenericTestBase):
+class ActivityReferenceAccessCheckerTests(SummaryServicesTestsBase):
     """Tests for checking id validity of activities
     that don't exist or are private."""
 
@@ -1354,7 +1494,7 @@ class ActivityReferenceAccessCheckerTests(test_utils.GenericTestBase):
 
     def setUp(self) -> None:
         super().setUp()
-        self.signup(self.OWNER_EMAIL, self.OWNER_USERNAME)
+        self.create_user(self.OWNER_EMAIL, self.OWNER_USERNAME)
         self.owner_id = self.get_user_id_from_email(self.OWNER_EMAIL)
         self.owner = user_services.get_user_actions_info(self.owner_id)
 
@@ -1446,9 +1586,7 @@ class ActivityReferenceAccessCheckerTests(test_utils.GenericTestBase):
         self.assertEqual(private_collection_ids, [])
 
 
-class CollectionNodeMetadataDictsTest(
-    exp_services_test.ExplorationServicesUnitTests
-):
+class CollectionNodeMetadataDictsTest(ExplorationServicesSummaryTestsBase):
     """Test functions for getting collection node metadata dicts."""
 
     ALBERT_EMAIL: Final = 'albert@example.com'
@@ -1467,8 +1605,8 @@ class CollectionNodeMetadataDictsTest(
     def setUp(self) -> None:
         super().setUp()
 
-        self.signup(self.ALBERT_EMAIL, self.ALBERT_NAME)
-        self.signup(self.BOB_EMAIL, self.BOB_NAME)
+        self.create_user(self.ALBERT_EMAIL, self.ALBERT_NAME)
+        self.create_user(self.BOB_EMAIL, self.BOB_NAME)
         self.albert_id = self.get_user_id_from_email(self.ALBERT_EMAIL)
         self.bob_id = self.get_user_id_from_email(self.BOB_EMAIL)
 

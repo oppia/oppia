@@ -32,6 +32,7 @@ from core.jobs import job_test_utils
 from core.jobs.batch_jobs import contributor_admin_stats_jobs
 from core.jobs.types import job_run_result
 from core.platform import models
+from core.tests import test_utils
 
 from typing import Any, Final, List, Mapping, Type
 
@@ -1508,6 +1509,7 @@ class GenerateContributorAdminStatsJobTests(ContributorDashboardTest):
             question_reviewer_total_stats.last_contribution_date,
         )
 
+    @test_utils.scalability_test
     def test_job_for_recent_review_outcomes_limit(self) -> None:
         for i in range(1, 130):
             if i < 40:
@@ -1802,6 +1804,7 @@ class AuditGenerateContributorAdminStatsJobTests(ContributorDashboardTest):
             ]
         )
 
+    @test_utils.scalability_test
     def test_job_for_recent_review_outcomes_limit(self) -> None:
         for i in range(1, 120):
             suggestion_models.GeneralSuggestionModel(
@@ -2583,6 +2586,7 @@ class ValidateTotalContributionStatsJobTests(ContributorDashboardTest):
             ]
         )
 
+    @test_utils.scalability_test
     def test_more_than_hundred_translation_and_question_suggestions(
         self,
     ) -> None:
