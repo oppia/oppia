@@ -22,7 +22,10 @@ import {
 } from '@angular/common/http/testing';
 import {TestBed, fakeAsync, flushMicrotasks} from '@angular/core/testing';
 
-import {CertificateAssessmentOfferingBackendApiService} from './certificate-assessment-offering-backend-api.service';
+import {
+  CertificateAssessmentOfferingBackendApiService,
+  getErrorMessage,
+} from './certificate-assessment-offering-backend-api.service';
 import {
   AvailableCertificateAssessmentOfferingData,
   CertificateAssessmentOfferingData,
@@ -1268,4 +1271,67 @@ describe('Certificate Assessment Offering backend api service', () => {
       )
     );
   }));
+
+  it('should preserve string errors', () => {
+    expect(getErrorMessage('network failure')).toEqual('network failure');
+  });
+
+  it('should preserve structured backend errors', () => {
+    const structuredError = {error: 'Cooldown', error_type: 'cooldown'};
+    expect(getErrorMessage({error: {error: structuredError}})).toEqual(
+      structuredError
+    );
+  });
+
+  it('should not treat malformed structured errors as structured errors', () => {
+    expect(
+      getErrorMessage({
+        error: {error: {error: 42, error_type: 'cooldown'}},
+        message: 'HTTP 429',
+      })
+    ).toEqual('HTTP 429');
+    expect(
+      getErrorMessage({
+        error: {error: {error: 'Cooldown', error_type: 42}},
+        message: 'HTTP 429',
+      })
+    ).toEqual('HTTP 429');
+  });
+
+  it('should preserve message from Error instances', () => {
+    expect(getErrorMessage(new Error('connection lost'))).toEqual(
+      'connection lost'
+    );
+  });
+
+  it('should use the fallback message when no error message is present', () => {
+    expect(getErrorMessage({error: {}})).toEqual('An unknown error occurred');
+  });
+
+  it('should use the fallback message for an empty object', () => {
+    expect(getErrorMessage({})).toEqual('An unknown error occurred');
+  });
+
+  it('should use the fallback message when message is not a string', () => {
+    expect(getErrorMessage({message: 42})).toEqual('An unknown error occurred');
+    expect(getErrorMessage({error: {error: 42}})).toEqual(
+      'An unknown error occurred'
+    );
+  });
+
+  it('should use the fallback message for null', () => {
+    expect(getErrorMessage(null)).toEqual('An unknown error occurred');
+  });
+
+  it('should fall back to message when nested error is an empty string', () => {
+    expect(
+      getErrorMessage({error: {error: ''}, message: 'HTTP 400 Bad Request'})
+    ).toEqual('HTTP 400 Bad Request');
+  });
+
+  it('should use the fallback when nested error is an empty string without message', () => {
+    expect(getErrorMessage({error: {error: ''}})).toEqual(
+      'An unknown error occurred'
+    );
+  });
 });

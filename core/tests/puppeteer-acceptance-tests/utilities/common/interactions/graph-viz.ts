@@ -18,6 +18,7 @@
 
 import puppeteer, {ElementHandle} from 'puppeteer';
 import isElementClickable from '../../../functions/is-element-clickable';
+import {toError} from '../puppeteer-utils';
 
 const graphContainerSelector = '.e2e-test-graph-input-viz-container';
 const graphVertexSelector = '.e2e-test-graph-vertex';
@@ -172,7 +173,8 @@ export class GraphViz {
         initalVertices.length + 1,
         graphContainer
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error: Error & {type?: string} = toError(errorValue);
       const currentVertices = await graphContainer.$$(graphVertexSelector);
       throw new Error(
         `Expected ${initalVertices.length + 1} vertices, but found ${currentVertices.length}.\n` +
@@ -198,7 +200,8 @@ export class GraphViz {
         {},
         vertex
       );
-    } catch (error) {
+    } catch (errorValue) {
+      const error = toError(errorValue);
       throw new Error(
         `Vertex ${vertex} is not hovered.\n` + `${error.message}`
       );
@@ -257,7 +260,7 @@ export class GraphViz {
         graphEdgeSelector,
         initalEdges.length + 1
       );
-    } catch (error) {
+    } catch {
       const currentEdges = await graphContainer.$$(graphEdgeSelector);
       throw new Error(
         `Expected ${initalEdges.length + 1} edges, but found ${currentEdges.length}.` +
@@ -304,7 +307,7 @@ export class GraphViz {
     const graphContainer = await this.getGraphContainer();
     try {
       await graphContainer.waitForSelector(graphVertexSelector);
-    } catch (error) {
+    } catch {
       return [];
     }
 
