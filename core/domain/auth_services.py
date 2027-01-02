@@ -38,7 +38,7 @@ platform_auth_services = models.Registry.import_auth_services()
 
 # NOTE TO DEVELOPERS: Don't modify this constant since it is used to
 # identify a specific datastore entity in production.
-CSRF_SECRET_INSTANCE_ID: Final = 'csrf_secret'
+CSRF_SECRET_INSTANCE_ID: Final = auth_domain.CSRF_SECRET_INSTANCE_ID
 
 
 def create_profile_user_auth_details(
@@ -292,6 +292,39 @@ def revoke_super_admin_privileges(user_id: str) -> None:
     firebase_auth_services.revoke_super_admin_privileges(user_id)
 
 
+def get_csrf_secret_from_model(
+    csrf_secret_model: auth_models.CsrfSecretModel,
+) -> auth_domain.CsrfSecret:
+    """Returns a CsrfSecret domain object from the given model.
+
+    Args:
+        csrf_secret_model: CsrfSecretModel. The source model.
+
+    Returns:
+        CsrfSecret. The domain object with values taken from the model.
+    """
+    return auth_domain.CsrfSecret(
+        csrf_secret_model.id, csrf_secret_model.oppia_csrf_secret
+    )
+
+
+def save_csrf_secret(csrf_secret: auth_domain.CsrfSecret) -> None:
+    """Validates and saves a CsrfSecret domain object to the datastore.
+
+    Args:
+        csrf_secret: CsrfSecret. The domain object to persist.
+    """
+    csrf_secret.validate()
+    auth_models.CsrfSecretModel(
+        id=csrf_secret.csrf_secret_id, **csrf_secret.to_dict()
+    ).put()
+    caching_services.delete_multi(
+        caching_services.CACHE_NAMESPACE_DEFAULT,
+        None,
+        [csrf_secret.csrf_secret_id],
+    )
+
+
 def get_csrf_secret_value() -> str:
     """Returns the CSRF secret value. If this value does not exist,
     creates a new secret value and returns it.
@@ -316,10 +349,13 @@ def get_csrf_secret_value() -> str:
     )
 
     if csrf_secret_model is None:
-        csrf_secret_value = base64.urlsafe_b64encode(os.urandom(20)).decode()
-        auth_models.CsrfSecretModel(
-            id=CSRF_SECRET_INSTANCE_ID, oppia_csrf_secret=csrf_secret_value
-        ).put()
+        csrf_secret_value = base64.urlsafe_b64encode(
+            os.urandom(auth_domain.CSRF_SECRET_BYTE_LENGTH)
+        ).decode()
+        new_csrf_secret = auth_domain.CsrfSecret(
+            CSRF_SECRET_INSTANCE_ID, csrf_secret_value
+        )
+        save_csrf_secret(new_csrf_secret)
         caching_services.set_multi(
             caching_services.CACHE_NAMESPACE_DEFAULT,
             None,
@@ -332,8 +368,6 @@ def get_csrf_secret_value() -> str:
     # Ruling out the possibility of csrf_secret_model being None in
     # order to avoid mypy error.
     assert csrf_secret_model is not None
-    csrf_secret_value = csrf_secret_model.oppia_csrf_secret
-    # Ruling out the possibility for csrf_secret_value of being type other
-    # than str in order to avoid mypy error.
-    assert isinstance(csrf_secret_value, str)
-    return csrf_secret_value
+    csrf_secret = get_csrf_secret_from_model(csrf_secret_model)
+    csrf_secret.validate()
+    return csrf_secret.oppia_csrf_secret

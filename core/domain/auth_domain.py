@@ -18,11 +18,13 @@
 
 from __future__ import annotations
 
+import base64
+import binascii
 import collections
 
 from core import utils
 
-from typing import Any, Optional, TypedDict
+from typing import Any, Final, Optional, TypedDict
 
 # Auth ID refers to an identifier that links many Identity Providers to a single
 # user. For example, an individual user's Facebook, Google, and Apple profiles
@@ -263,3 +265,97 @@ class UserAuthDetails:
             'parent_user_id': self.parent_user_id,
             'deleted': self.deleted,
         }
+
+
+# NOTE TO DEVELOPERS: Don't modify this constant since it is used to
+# identify a specific datastore entity in production.
+CSRF_SECRET_INSTANCE_ID: Final = 'csrf_secret'
+CSRF_SECRET_BYTE_LENGTH: Final = 20
+
+
+class CsrfSecretDict(TypedDict):
+    """Dictionary representing the CsrfSecret object."""
+
+    oppia_csrf_secret: str
+
+
+class CsrfSecret:
+    """Domain object representing Oppia's CSRF secret.
+
+    Attributes:
+        csrf_secret_id: str. The fixed ID of the CSRF secret instance.
+        oppia_csrf_secret: str. The URL-safe base64-encoded CSRF secret value
+            (decoding to 20 bytes).
+    """
+
+    def __init__(self, csrf_secret_id: str, oppia_csrf_secret: str) -> None:
+        self.csrf_secret_id = csrf_secret_id
+        self.oppia_csrf_secret = oppia_csrf_secret
+
+    def __repr__(self) -> str:
+        return 'CsrfSecret(csrf_secret_id=%r, oppia_csrf_secret=%r)' % (
+            self.csrf_secret_id,
+            self.oppia_csrf_secret,
+        )
+
+    def validate(self) -> None:
+        """Checks whether csrf_secret_id and oppia_csrf_secret are valid.
+
+        Raises:
+            ValidationError. The csrf_secret_id is not a string or does not
+                match CSRF_SECRET_INSTANCE_ID.
+            ValidationError. The oppia_csrf_secret is not a string, is empty,
+                is not valid canonical URL-safe base64, or does not decode to
+                CSRF_SECRET_BYTE_LENGTH bytes.
+        """
+        if not isinstance(self.csrf_secret_id, str):
+            raise utils.ValidationError(
+                'csrf_secret_id must be a string, but got %r'
+                % (self.csrf_secret_id,)
+            )
+
+        if self.csrf_secret_id != CSRF_SECRET_INSTANCE_ID:
+            raise utils.ValidationError(
+                'csrf_secret_id must be %r, but got %r'
+                % (CSRF_SECRET_INSTANCE_ID, self.csrf_secret_id)
+            )
+
+        if not isinstance(self.oppia_csrf_secret, str):
+            raise utils.ValidationError(
+                'oppia_csrf_secret must be a string, but got %r'
+                % (self.oppia_csrf_secret,)
+            )
+
+        if not self.oppia_csrf_secret:
+            raise utils.ValidationError('No oppia_csrf_secret specified')
+
+        try:
+            secret_bytes = self.oppia_csrf_secret.encode('ascii')
+            decoded_bytes = base64.urlsafe_b64decode(secret_bytes)
+        except (UnicodeEncodeError, binascii.Error, ValueError) as e:
+            raise utils.ValidationError(
+                'oppia_csrf_secret must be a valid URL-safe base64 string'
+            ) from e
+
+        if len(decoded_bytes) != CSRF_SECRET_BYTE_LENGTH:
+            raise utils.ValidationError(
+                'oppia_csrf_secret must decode to %d bytes, but got %d'
+                % (CSRF_SECRET_BYTE_LENGTH, len(decoded_bytes))
+            )
+
+        canonical_value = base64.urlsafe_b64encode(decoded_bytes).decode(
+            'ascii'
+        )
+        if canonical_value != self.oppia_csrf_secret:
+            raise utils.ValidationError(
+                'oppia_csrf_secret must use canonical URL-safe base64 encoding'
+            )
+
+    def to_dict(self) -> CsrfSecretDict:
+        """Returns values corresponding to CsrfSecretModel's properties.
+
+        Returns:
+            CsrfSecretDict. A dict of values from self using CsrfSecretModel
+            property names as keys.
+        """
+        return {'oppia_csrf_secret': self.oppia_csrf_secret}
