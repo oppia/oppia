@@ -211,8 +211,9 @@ export class RouterService {
 
   _getCurrentStateFromLocationPath(): string | null {
     let location = this.windowRef.nativeWindow.location.hash;
-    if (location.indexOf('/gui/') !== -1) {
-      return location.substring('/gui/'.length);
+    const guiPathIndex = location.indexOf('/gui/');
+    if (guiPathIndex !== -1) {
+      return decodeURI(location.substring(guiPathIndex + '/gui/'.length));
     } else {
       return null;
     }
@@ -263,10 +264,10 @@ export class RouterService {
 
   navigateToMainTab(stateName: string | null): void {
     this._savePendingChanges();
-    let oldState = this._getCurrentStateFromLocationPath();
-    oldState = oldState ? decodeURI(oldState) : null;
-
-    if (oldState === '/' + stateName) {
+    if (
+      stateName !== null &&
+      this._getCurrentStateFromLocationPath() === stateName
+    ) {
       return;
     }
 
