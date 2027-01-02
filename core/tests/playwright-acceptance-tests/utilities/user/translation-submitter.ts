@@ -382,6 +382,9 @@ export class TranslationSubmitter extends Contributor {
         return;
       }
       instructionsSeen.push(instruction);
+      if (skips === maxSkips) {
+        break;
+      }
 
       const skipLinkIsShown = await this.isElementVisible(
         skipTranslationButtonSelector,
