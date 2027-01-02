@@ -1074,6 +1074,20 @@ class FaviconHandlerTest(test_utils.GenericTestBase):
             response.headers['location'],
         )
 
+    def test_partially_logged_in_user_can_access_favicon(self) -> None:
+        email = 'partial@example.com'
+        user_services.create_new_user(self.get_auth_id_from_email(email), email)
+
+        with self.login_context(email):
+            response = self.get_html_response(
+                '/favicon.ico', expected_status_int=302
+            )
+
+        self.assertEqual(
+            'http://localhost:8181/assetsstatic/favicon.ico',
+            response.headers['location'],
+        )
+
 
 class RobotsTxtHandlerTest(test_utils.GenericTestBase):
     """Test for the RobotsTxtHandler."""
