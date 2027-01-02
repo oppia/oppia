@@ -31,6 +31,7 @@ from core.domain import (
     exp_services,
     html_validation_service,
     interaction_registry,
+    param_domain,
     rules_registry,
     state_domain,
     translation_domain,
@@ -3336,6 +3337,1037 @@ class StateDomainUnitTests(test_utils.GenericTestBase):
             ],
         )
 
+    def test_answer_group_validate_valid_tagged_skill_misconception_id(
+        self,
+    ) -> None:
+        """Tests AnswerGroup.validate when tagged_skill_misconception_id is
+        required and valid.
+        """
+        interaction = interaction_registry.Registry.get_interaction_by_id(
+            'NumericInput'
+        )
+        answer_group = state_domain.AnswerGroup(
+            state_domain.Outcome(
+                'State1',
+                None,
+                state_domain.SubtitledHtml('feedback_1', '<p>Feedback</p>'),
+                False,
+                [],
+                None,
+                None,
+            ),
+            [state_domain.RuleSpec('Equals', {'x': 5})],
+            [],
+            'skillId12345-1',
+        )
+        answer_group.validate(
+            interaction, {}, tagged_skill_misconception_id_required=True
+        )
+
+    def test_from_dict_with_validate_false_skips_validation(self) -> None:
+        """Tests from_dict with validate=False on Hint, Solution, Outcome,
+        and State.
+        """
+        uncleaned_html = '<script>alert(1)</script><p>Hi</p>'
+        validate_swap = self.swap_to_always_raise(
+            state_domain.SubtitledHtml,
+            'validate',
+            AssertionError('validate should not be called'),
+        )
+        with validate_swap:
+            hint = state_domain.Hint.from_dict(
+                {
+                    'hint_content': {
+                        'content_id': 'hint_1',
+                        'html': uncleaned_html,
+                    }
+                },
+                validate=False,
+            )
+            self.assertEqual(hint.hint_content.html, uncleaned_html)
+
+            solution = state_domain.Solution.from_dict(
+                'TextInput',
+                {
+                    'answer_is_exclusive': False,
+                    'correct_answer': 'ans',
+                    'explanation': {
+                        'content_id': 'solution',
+                        'html': uncleaned_html,
+                    },
+                },
+                validate=False,
+            )
+            self.assertEqual(solution.explanation.html, uncleaned_html)
+
+            outcome = state_domain.Outcome.from_dict(
+                {
+                    'dest': 'State1',
+                    'dest_if_really_stuck': None,
+                    'feedback': {
+                        'content_id': 'feedback_1',
+                        'html': uncleaned_html,
+                    },
+                    'labelled_as_correct': False,
+                    'param_changes': [],
+                    'refresher_exploration_id': None,
+                    'missing_prerequisite_skill_id': None,
+                },
+                validate=False,
+            )
+            self.assertEqual(outcome.feedback.html, uncleaned_html)
+
+            state_dict = state_domain.State.create_default_state(
+                'State1', 'content_0', 'default_outcome_1'
+            ).to_dict()
+            state_dict['content']['html'] = uncleaned_html
+            state = state_domain.State.from_dict(state_dict, validate=False)
+            self.assertEqual(state.content.html, uncleaned_html)
+
+    def test_convert_html_in_solution_when_interaction_cannot_have_solution(
+        self,
+    ) -> None:
+        """Tests convert_html_in_solution when interaction cannot have a
+        solution.
+        """
+        solution_dict: state_domain.SolutionDict = {
+            'answer_is_exclusive': True,
+            'correct_answer': 'Answer1',
+            'explanation': {
+                'content_id': 'solution',
+                'html': (
+                    '<p>Value</p><oppia-noninteractive-math raw_latex-'
+                    'with-value="&amp;quot;+,-,-,+&amp;quot;"></oppia-'
+                    'noninteractive-math>'
+                ),
+            },
+        }
+        interaction_spec = interaction_registry.Registry.get_all_specs()[
+            'MultipleChoiceInput'
+        ]
+        converted = state_domain.Solution.convert_html_in_solution(
+            'MultipleChoiceInput',
+            copy.deepcopy(solution_dict),
+            html_validation_service.add_math_content_to_math_rte_components,
+            rules_registry.Registry.get_html_field_types_to_rule_specs(),
+            interaction_spec,
+        )
+        self.assertEqual(converted['correct_answer'], 'Answer1')
+        self.assertNotEqual(
+            converted['explanation']['html'],
+            solution_dict['explanation']['html'],
+        )
+
+    def test_convert_html_in_solution_with_empty_correct_answer(self) -> None:
+        """Tests convert_html_in_solution when correct_answer is empty."""
+        solution_dict: state_domain.SolutionDict = {
+            'answer_is_exclusive': True,
+            'correct_answer': '',
+            'explanation': {
+                'content_id': 'solution',
+                'html': (
+                    '<p>Value</p><oppia-noninteractive-math raw_latex-'
+                    'with-value="&amp;quot;+,-,-,+&amp;quot;"></oppia-'
+                    'noninteractive-math>'
+                ),
+            },
+        }
+        interaction_spec = interaction_registry.Registry.get_all_specs()[
+            'TextInput'
+        ]
+        converted = state_domain.Solution.convert_html_in_solution(
+            'TextInput',
+            copy.deepcopy(solution_dict),
+            html_validation_service.add_math_content_to_math_rte_components,
+            rules_registry.Registry.get_html_field_types_to_rule_specs(),
+            interaction_spec,
+        )
+        self.assertEqual(converted['correct_answer'], '')
+        self.assertNotEqual(
+            converted['explanation']['html'],
+            solution_dict['explanation']['html'],
+        )
+
+    def test_validate_numeric_input_with_valid_rules(self) -> None:
+        """Tests strict validation of NumericInput with non-overlapping
+        valid rules.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        self.set_interaction_for_state(
+            state, 'NumericInput', content_id_generator
+        )
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {'rule_type': 'IsLessThan', 'inputs': {'x': 3}},
+                            {'rule_type': 'Equals', 'inputs': {'x': 5}},
+                            {
+                                'rule_type': 'IsWithinTolerance',
+                                'inputs': {'x': 7, 'tol': 1},
+                            },
+                            {'rule_type': 'IsGreaterThan', 'inputs': {'x': 10}},
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Good</p>',
+                            },
+                            'labelled_as_correct': False,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+    def test_validate_valid_fraction_number_with_units_and_multi_choice(
+        self,
+    ) -> None:
+        """Tests strict validation of FractionInput, NumberWithUnits, and
+        MultipleChoiceInput with valid answer groups.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+
+        self.set_interaction_for_state(
+            state, 'FractionInput', content_id_generator
+        )
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {
+                                'rule_type': 'IsExactlyEqualTo',
+                                'inputs': {
+                                    'f': {
+                                        'isNegative': False,
+                                        'wholeNumber': 0,
+                                        'numerator': 1,
+                                        'denominator': 2,
+                                    }
+                                },
+                            }
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Half</p>',
+                            },
+                            'labelled_as_correct': True,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+        self.set_interaction_for_state(
+            state, 'NumberWithUnits', content_id_generator
+        )
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {
+                                'rule_type': 'IsEquivalentTo',
+                                'inputs': {
+                                    'f': {
+                                        'type': 'real',
+                                        'real': 2,
+                                        'fraction': {
+                                            'isNegative': False,
+                                            'wholeNumber': 0,
+                                            'numerator': 0,
+                                            'denominator': 1,
+                                        },
+                                        'units': [
+                                            {'unit': 'km', 'exponent': 1},
+                                            {'unit': 'hr', 'exponent': -1},
+                                        ],
+                                    }
+                                },
+                            }
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Good</p>',
+                            },
+                            'labelled_as_correct': True,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+        self.set_interaction_for_state(
+            state, 'MultipleChoiceInput', content_id_generator
+        )
+        choices_value = [
+            state_domain.SubtitledHtml(
+                content_id_generator.generate(
+                    translation_domain.ContentType.CUSTOMIZATION_ARG,
+                    extra_prefix='choices',
+                ),
+                '<p>Choice A</p>',
+            ),
+            state_domain.SubtitledHtml(
+                content_id_generator.generate(
+                    translation_domain.ContentType.CUSTOMIZATION_ARG,
+                    extra_prefix='choices',
+                ),
+                '<p>Choice B</p>',
+            ),
+        ]
+        state.interaction.customization_args['choices'].value = choices_value
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {'rule_type': 'Equals', 'inputs': {'x': 0}}
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Choice A</p>',
+                            },
+                            'labelled_as_correct': True,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+    def test_validate_drag_and_drop_input_non_redundant_rules(self) -> None:
+        """Tests strict validation of DragAndDropSortInput with
+        allowMultipleItemsInSamePosition=True and non-redundant rules.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        self.set_interaction_for_state(
+            state, 'DragAndDropSortInput', content_id_generator
+        )
+        choices = [
+            state_domain.SubtitledHtml('ca_choices_0', '<p>Item 0</p>'),
+            state_domain.SubtitledHtml('ca_choices_1', '<p>Item 1</p>'),
+            state_domain.SubtitledHtml('ca_choices_2', '<p>Item 2</p>'),
+        ]
+        state.interaction.customization_args['choices'].value = choices
+        state.interaction.customization_args[
+            'allowMultipleItemsInSamePosition'
+        ].value = True
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {
+                                'rule_type': (
+                                    'IsEqualToOrderingWithOneItemAt'
+                                    'IncorrectPosition'
+                                ),
+                                'inputs': {
+                                    'x': [
+                                        ['ca_choices_1'],
+                                        ['ca_choices_2'],
+                                        ['ca_choices_0'],
+                                    ]
+                                },
+                            },
+                            {
+                                'rule_type': 'IsEqualToOrdering',
+                                'inputs': {
+                                    'x': [
+                                        ['ca_choices_0'],
+                                        ['ca_choices_1', 'ca_choices_2'],
+                                    ]
+                                },
+                            },
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Good</p>',
+                            },
+                            'labelled_as_correct': False,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+        state.interaction.customization_args[
+            'allowMultipleItemsInSamePosition'
+        ].value = False
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {
+                                'rule_type': 'HasElementXAtPositionY',
+                                'inputs': {'x': 'ca_choices_0', 'y': 3},
+                            },
+                            {
+                                'rule_type': 'IsEqualToOrdering',
+                                'inputs': {
+                                    'x': [
+                                        ['ca_choices_0'],
+                                        ['ca_choices_1'],
+                                        ['ca_choices_2'],
+                                    ]
+                                },
+                            },
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Good</p>',
+                            },
+                            'labelled_as_correct': True,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+    def test_validate_text_input_non_redundant_rules(self) -> None:
+        """Tests strict validation of TextInput with non-redundant Contains,
+        StartsWith, and Equals rules.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        self.set_interaction_for_state(state, 'TextInput', content_id_generator)
+        rule_type = translation_domain.ContentType.RULE
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {
+                                'rule_type': 'Contains',
+                                'inputs': {
+                                    'x': {
+                                        'contentId': (
+                                            content_id_generator.generate(
+                                                rule_type
+                                            )
+                                        ),
+                                        'normalizedStrSet': ['alpha'],
+                                    }
+                                },
+                            },
+                            {
+                                'rule_type': 'Contains',
+                                'inputs': {
+                                    'x': {
+                                        'contentId': (
+                                            content_id_generator.generate(
+                                                rule_type
+                                            )
+                                        ),
+                                        'normalizedStrSet': ['beta'],
+                                    }
+                                },
+                            },
+                            {
+                                'rule_type': 'StartsWith',
+                                'inputs': {
+                                    'x': {
+                                        'contentId': (
+                                            content_id_generator.generate(
+                                                rule_type
+                                            )
+                                        ),
+                                        'normalizedStrSet': ['gamma'],
+                                    }
+                                },
+                            },
+                            {
+                                'rule_type': 'StartsWith',
+                                'inputs': {
+                                    'x': {
+                                        'contentId': (
+                                            content_id_generator.generate(
+                                                rule_type
+                                            )
+                                        ),
+                                        'normalizedStrSet': ['delta'],
+                                    }
+                                },
+                            },
+                            {
+                                'rule_type': 'Equals',
+                                'inputs': {
+                                    'x': {
+                                        'contentId': (
+                                            content_id_generator.generate(
+                                                rule_type
+                                            )
+                                        ),
+                                        'normalizedStrSet': ['epsilon'],
+                                    }
+                                },
+                            },
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Good</p>',
+                            },
+                            'labelled_as_correct': False,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.validate({}, allow_null_interaction=False, strict=True)
+
+    def test_rule_spec_get_translatable_contents_for_set_input(self) -> None:
+        """Tests get_translatable_contents_collection for SetInput RuleSpec
+        with unicodeStrSet.
+        """
+        rule_spec = state_domain.RuleSpec(
+            'Equals',
+            {
+                'x': {
+                    'contentId': 'rule_input_1',
+                    'unicodeStrSet': ['apple', 'banana'],
+                }
+            },
+        )
+        collection = rule_spec.get_translatable_contents_collection(
+            interaction_id='SetInput'
+        )
+        field = collection.content_id_to_translatable_content['rule_input_1']
+        self.assertEqual(
+            field.content_format,
+            translation_domain.TranslatableContentFormat.SET_OF_UNICODE_STRING,
+        )
+        self.assertEqual(field.content_value, ['apple', 'banana'])
+
+    def test_convert_html_in_rule_spec_with_set_format_and_non_html_inputs(
+        self,
+    ) -> None:
+        """Tests convert_html_in_rule_spec when rule_type 'Equals' receives
+        non-list or list-of-non-str inputs.
+        """
+        html_field_types_to_rule_specs = (
+            rules_registry.Registry.get_html_field_types_to_rule_specs(
+                state_schema_version=41
+            )
+        )
+        numeric_equals_dict: state_domain.RuleSpecDict = {
+            'rule_type': 'Equals',
+            'inputs': {'x': 5},
+        }
+        self.assertEqual(
+            state_domain.RuleSpec.convert_html_in_rule_spec(
+                copy.deepcopy(numeric_equals_dict),
+                html_validation_service.add_math_content_to_math_rte_components,
+                html_field_types_to_rule_specs,
+            ),
+            numeric_equals_dict,
+        )
+
+        nested_list_equals_dict: state_domain.RuleSpecDict = {
+            'rule_type': 'Equals',
+            'inputs': {'x': [['a']]},
+        }
+        self.assertEqual(
+            state_domain.RuleSpec.convert_html_in_rule_spec(
+                copy.deepcopy(nested_list_equals_dict),
+                html_validation_service.add_math_content_to_math_rte_components,
+                html_field_types_to_rule_specs,
+            ),
+            nested_list_equals_dict,
+        )
+
+    def test_state_validate_with_param_changes_and_linked_skill_id(
+        self,
+    ) -> None:
+        """Tests State.validate and update_param_changes with param_changes and
+        a valid linked_skill_id.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        self.set_interaction_for_state(state, 'TextInput', content_id_generator)
+        param_changes = [
+            param_domain.ParamChange(
+                'ParamChange',
+                'RandomSelector',
+                {'list_of_values': ['3', '4'], 'parse_with_jinja': True},
+            )
+        ]
+        state.update_param_changes(param_changes)
+        state.update_linked_skill_id('skill_1')
+        self.assertEqual(state.param_changes, param_changes)
+        state.validate(
+            {'ParamChange': param_domain.ParamSpec('UnicodeString')},
+            allow_null_interaction=False,
+        )
+
+    def test_convert_state_dict_to_yaml_success(self) -> None:
+        """Tests converting a valid state_dict to YAML."""
+        state = state_domain.State.create_default_state(
+            'Introduction', 'content_0', 'default_outcome_1'
+        )
+        yaml_str = state_domain.State.convert_state_dict_to_yaml(
+            state.to_dict(), 80
+        )
+        self.assertEqual(utils.dict_from_yaml(yaml_str), state.to_dict())
+
+    def test_update_interaction_id_with_non_translatable_rule_inputs(
+        self,
+    ) -> None:
+        """Tests update_interaction_id clears answer groups when existing
+        rule inputs are not BaseTranslatableObject subclasses.
+        """
+        exploration = exp_domain.Exploration.create_default_exploration(
+            'exp_id'
+        )
+        state = exploration.init_state
+        content_id_generator = translation_domain.ContentIdGenerator(
+            exploration.next_content_id_index
+        )
+        self.set_interaction_for_state(
+            state, 'NumericInput', content_id_generator
+        )
+        state.update_interaction_answer_groups(
+            [
+                state_domain.AnswerGroup.from_dict(
+                    {
+                        'rule_specs': [
+                            {'rule_type': 'Equals', 'inputs': {'x': 5}}
+                        ],
+                        'outcome': {
+                            'dest': exploration.init_state_name,
+                            'dest_if_really_stuck': None,
+                            'feedback': {
+                                'content_id': content_id_generator.generate(
+                                    translation_domain.ContentType.FEEDBACK
+                                ),
+                                'html': '<p>Five</p>',
+                            },
+                            'labelled_as_correct': False,
+                            'param_changes': [],
+                            'refresher_exploration_id': None,
+                            'missing_prerequisite_skill_id': None,
+                        },
+                        'training_data': [],
+                        'tagged_skill_misconception_id': None,
+                    }
+                )
+            ]
+        )
+        state.update_interaction_id('TextInput')
+        self.assertEqual(state.interaction.id, 'TextInput')
+        self.assertEqual(state.interaction.answer_groups, [])
+
+    def test_convert_html_fields_with_old_interaction_cust_args_schema(
+        self,
+    ) -> None:
+        """Tests convert_html_fields_in_state with
+        state_uses_old_interaction_cust_args_schema=True.
+        """
+        html_with_old_math = (
+            '<p>Value</p><oppia-noninteractive-math raw_latex-with-value="&a'
+            'mp;quot;+,-,-,+&amp;quot;"></oppia-noninteractive-math>'
+        )
+        html_with_new_math = (
+            '<p>Value</p><oppia-noninteractive-math math_content-with-value="'
+            '{&amp;quot;raw_latex&amp;quot;: &amp;quot;+,-,-,+&amp;quot;, '
+            '&amp;quot;svg_filename&amp;quot;: &amp;quot;&amp;quot;}">'
+            '</oppia-noninteractive-math>'
+        )
+        base_state_dict: state_domain.StateDict = {
+            'content': {'content_id': 'content_0', 'html': '<p>Hi</p>'},
+            'param_changes': [],
+            'solicit_answer_details': False,
+            'card_is_checkpoint': False,
+            'linked_skill_id': None,
+            'inapplicable_skill_misconception_ids': [],
+            'classifier_model_id': None,
+            'interaction': {
+                'solution': None,
+                'answer_groups': [],
+                'default_outcome': None,
+                'customization_args': {
+                    'maxAllowableSelectionCount': {'value': 1},
+                    'minAllowableSelectionCount': {'value': 1},
+                    'choices': {'value': [html_with_old_math]},
+                },
+                'confirmed_unclassified_answers': [],
+                'id': 'ItemSelectionInput',
+                'hints': [],
+            },
+        }
+        converted = state_domain.State.convert_html_fields_in_state(
+            copy.deepcopy(base_state_dict),
+            html_validation_service.add_math_content_to_math_rte_components,
+            state_uses_old_interaction_cust_args_schema=True,
+        )
+        self.assertEqual(
+            converted['interaction']['customization_args']['choices']['value'],
+            [html_with_new_math],
+        )
+
+        no_choices_state_dict = copy.deepcopy(base_state_dict)
+        no_choices_state_dict['interaction']['customization_args'] = {}
+        converted_no_choices = state_domain.State.convert_html_fields_in_state(
+            copy.deepcopy(no_choices_state_dict),
+            html_validation_service.add_math_content_to_math_rte_components,
+            state_uses_old_interaction_cust_args_schema=True,
+        )
+        self.assertEqual(
+            converted_no_choices['interaction']['customization_args'], {}
+        )
+
+        end_exp_state_dict = copy.deepcopy(base_state_dict)
+        end_exp_state_dict['interaction']['id'] = 'EndExploration'
+        end_exp_state_dict['interaction']['customization_args'] = {
+            'recommendedExplorationIds': {'value': ['exp1']}
+        }
+        converted_end_exp = state_domain.State.convert_html_fields_in_state(
+            copy.deepcopy(end_exp_state_dict),
+            html_validation_service.add_math_content_to_math_rte_components,
+            state_uses_old_interaction_cust_args_schema=True,
+        )
+        self.assertEqual(
+            converted_end_exp['interaction']['customization_args'],
+            {'recommendedExplorationIds': {'value': ['exp1']}},
+        )
+
+    def test_v54_content_id_helpers(self) -> None:
+        """Tests traverse_v54_state_dict_for_contents,
+        update_old_content_id_to_new_content_id_in_v54_states, and
+        generate_old_content_id_to_new_content_id_in_v54_states.
+        """
+        states_dict: Dict[str, state_domain.StateDict] = {
+            'StateA': {
+                'content': {'content_id': 'content', 'html': '<p>A</p>'},
+                'param_changes': [],
+                'solicit_answer_details': False,
+                'card_is_checkpoint': False,
+                'linked_skill_id': None,
+                'inapplicable_skill_misconception_ids': [],
+                'classifier_model_id': None,
+                # Here we use MyPy ignore because the latest schema of state
+                # dict does not contain recorded_voiceovers property.
+                'recorded_voiceovers': {  # type: ignore[typeddict-unknown-key]
+                    'voiceovers_mapping': {
+                        'content': {},
+                        'default_outcome': {},
+                        'feedback_1': {},
+                        'hint_1': {},
+                        'solution': {},
+                        'ca_placeholder_1': {},
+                    }
+                },
+                'interaction': {
+                    'id': 'TextInput',
+                    'customization_args': {
+                        'catchMisspellings': {'value': False},
+                        'rows': {'value': 1},
+                        'placeholder': {
+                            'value': {
+                                'unicode_str': '',
+                                'content_id': 'ca_placeholder_1',
+                            }
+                        },
+                    },
+                    'answer_groups': [
+                        {
+                            'outcome': {
+                                'dest': 'StateB',
+                                'dest_if_really_stuck': None,
+                                'feedback': {
+                                    'content_id': 'feedback_1',
+                                    'html': '<p>FB</p>',
+                                },
+                                'labelled_as_correct': False,
+                                'param_changes': [],
+                                'refresher_exploration_id': None,
+                                'missing_prerequisite_skill_id': None,
+                            },
+                            'rule_specs': [
+                                {
+                                    'rule_type': 'Equals',
+                                    'inputs': {
+                                        'x': {
+                                            'contentId': 'rule_input_1',
+                                            'normalizedStrSet': ['hi'],
+                                        }
+                                    },
+                                }
+                            ],
+                            'training_data': [],
+                            'tagged_skill_misconception_id': None,
+                        }
+                    ],
+                    'default_outcome': {
+                        'dest': 'StateA',
+                        'dest_if_really_stuck': None,
+                        'feedback': {
+                            'content_id': 'default_outcome',
+                            'html': '<p>Default</p>',
+                        },
+                        'labelled_as_correct': False,
+                        'param_changes': [],
+                        'refresher_exploration_id': None,
+                        'missing_prerequisite_skill_id': None,
+                    },
+                    'confirmed_unclassified_answers': [],
+                    'hints': [
+                        {
+                            'hint_content': {
+                                'content_id': 'hint_1',
+                                'html': '<p>Hint</p>',
+                            }
+                        }
+                    ],
+                    'solution': {
+                        'answer_is_exclusive': False,
+                        'correct_answer': 'hi',
+                        'explanation': {
+                            'content_id': 'solution',
+                            'html': '<p>Sol</p>',
+                        },
+                    },
+                },
+            },
+            'StateB': {
+                'content': {'content_id': 'content', 'html': '<p>B</p>'},
+                'param_changes': [],
+                'solicit_answer_details': False,
+                'card_is_checkpoint': False,
+                'linked_skill_id': None,
+                'inapplicable_skill_misconception_ids': [],
+                'classifier_model_id': None,
+                # Here we use MyPy ignore because the latest schema of state
+                # dict does not contain recorded_voiceovers property.
+                'recorded_voiceovers': {  # type: ignore[typeddict-unknown-key]
+                    'voiceovers_mapping': {
+                        'content': {},
+                        'default_outcome': {},
+                        'feedback_2': {},
+                        'ca_buttonText_1': {},
+                    }
+                },
+                'interaction': {
+                    'id': 'SetInput',
+                    'customization_args': {
+                        'buttonText': {
+                            'value': {
+                                'unicode_str': 'Add Item',
+                                'content_id': 'ca_buttonText_1',
+                            }
+                        }
+                    },
+                    'answer_groups': [
+                        {
+                            'outcome': {
+                                'dest': 'StateC',
+                                'dest_if_really_stuck': None,
+                                'feedback': {
+                                    'content_id': 'feedback_2',
+                                    'html': '<p>FB2</p>',
+                                },
+                                'labelled_as_correct': False,
+                                'param_changes': [],
+                                'refresher_exploration_id': None,
+                                'missing_prerequisite_skill_id': None,
+                            },
+                            'rule_specs': [
+                                {
+                                    'rule_type': 'Equals',
+                                    'inputs': {
+                                        'x': {
+                                            'contentId': 'rule_input_2',
+                                            'unicodeStrSet': ['a'],
+                                        }
+                                    },
+                                },
+                                {
+                                    'rule_type': 'Equals',
+                                    'inputs': {'x': ['legacy']},
+                                },
+                            ],
+                            'training_data': [],
+                            'tagged_skill_misconception_id': None,
+                        }
+                    ],
+                    'default_outcome': {
+                        'dest': 'StateB',
+                        'dest_if_really_stuck': None,
+                        'feedback': {
+                            'content_id': 'default_outcome',
+                            'html': '<p>Default B</p>',
+                        },
+                        'labelled_as_correct': False,
+                        'param_changes': [],
+                        'refresher_exploration_id': None,
+                        'missing_prerequisite_skill_id': None,
+                    },
+                    'confirmed_unclassified_answers': [],
+                    'hints': [],
+                    'solution': None,
+                },
+            },
+            'StateC': {
+                'content': {'content_id': 'content', 'html': '<p>C</p>'},
+                'param_changes': [],
+                'solicit_answer_details': False,
+                'card_is_checkpoint': False,
+                'linked_skill_id': None,
+                'inapplicable_skill_misconception_ids': [],
+                'classifier_model_id': None,
+                # Here we use MyPy ignore because the latest schema of state
+                # dict does not contain recorded_voiceovers property.
+                'recorded_voiceovers': {  # type: ignore[typeddict-unknown-key]
+                    'voiceovers_mapping': {'content': {}}
+                },
+                'interaction': {
+                    'id': None,
+                    'customization_args': {},
+                    'answer_groups': [],
+                    'default_outcome': None,
+                    'confirmed_unclassified_answers': [],
+                    'hints': [],
+                    'solution': None,
+                },
+            },
+        }
+
+        id_mapping, next_idx = (
+            state_domain.State.generate_old_content_id_to_new_content_id_in_v54_states(
+                copy.deepcopy(states_dict)
+            )
+        )
+        self.assertEqual(next_idx, 13)
+        self.assertEqual(id_mapping['StateA']['rule_input_1'], 'rule_input_3')
+        self.assertEqual(id_mapping['StateB']['rule_input_2'], 'rule_input_10')
+        self.assertEqual(id_mapping['StateC']['content'], 'content_12')
+
+        updated_states, updated_next_idx = (
+            state_domain.State.update_old_content_id_to_new_content_id_in_v54_states(
+                copy.deepcopy(states_dict)
+            )
+        )
+        self.assertEqual(updated_next_idx, 13)
+        state_a_input = updated_states['StateA']['interaction'][
+            'answer_groups'
+        ][0]['rule_specs'][0]['inputs']['x']
+        assert isinstance(state_a_input, dict)
+        self.assertEqual(state_a_input['contentId'], 'rule_input_3')
+
+        state_b_input = updated_states['StateB']['interaction'][
+            'answer_groups'
+        ][0]['rule_specs'][0]['inputs']['x']
+        assert isinstance(state_b_input, dict)
+        self.assertEqual(state_b_input['contentId'], 'rule_input_10')
+        self.assertEqual(
+            updated_states['StateC']['content']['content_id'], 'content_12'
+        )
+
 
 class InteractionCustomizationArgDomainTests(test_utils.GenericTestBase):
     """Test methods for InteractionCustomizationArg domain object."""
@@ -3749,6 +4781,24 @@ class RecordedVoiceoversDomainUnitTests(test_utils.GenericTestBase):
             ),
         ):
             recorded_voiceovers.validate(['invalid_content'])
+
+    def test_validate_valid_recorded_voiceovers(self) -> None:
+        recorded_voiceovers_dict: state_domain.RecordedVoiceoversDict = {
+            'voiceovers_mapping': {
+                'content': {
+                    'en': {
+                        'filename': 'xyz.mp3',
+                        'file_size_bytes': 123,
+                        'needs_update': False,
+                        'duration_secs': 1.1,
+                    }
+                }
+            }
+        }
+        recorded_voiceovers = state_domain.RecordedVoiceovers.from_dict(
+            recorded_voiceovers_dict
+        )
+        recorded_voiceovers.validate(['content'])
 
 
 class VoiceoverDomainTests(test_utils.GenericTestBase):
