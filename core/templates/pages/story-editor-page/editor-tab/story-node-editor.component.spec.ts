@@ -138,6 +138,7 @@ describe('Story node editor component', () => {
   let alertsService: AlertsService;
   let storyEditorStateService: StoryEditorStateService;
   let focusManagerService: FocusManagerService;
+  let getTopicNameSpy: jasmine.Spy;
   let modalRef: NgbModalRef;
   let mockPlatformFeatureService = new MockPlatformFeatureService();
   let mockEventEmitterLast = new EventEmitter();
@@ -298,7 +299,10 @@ describe('Story node editor component', () => {
     spyOn(storyEditorStateService, 'getTopicUrlFragment').and.returnValue(
       'fractions'
     );
-    spyOn(storyEditorStateService, 'getTopicName').and.returnValue('addition');
+    getTopicNameSpy = spyOn(
+      storyEditorStateService,
+      'getTopicName'
+    ).and.returnValue('addition');
     spyOnProperty(
       storyEditorStateService,
       'onRecalculateAvailableNodes'
@@ -1001,13 +1005,57 @@ describe('Story node editor component', () => {
     spyOn(storyUpdateService, 'addAcquiredSkillIdToNode').and.callFake(
       () => {}
     );
+    const dashboardService = TestBed.inject(
+      TopicsAndSkillsDashboardBackendApiService
+    );
+    spyOn(dashboardService, 'fetchDashboardDataAsync').and.returnValue(
+      Promise.resolve({
+        allClassroomNames: [],
+        canDeleteTopic: false,
+        canCreateTopic: false,
+        canDeleteSkill: false,
+        canCreateSkill: false,
+        mergeableSkillSummaries: [],
+        totalSkillCount: 0,
+        topicSummaries: [],
+        categorizedSkillsDict: {
+          addition: {uncategorized: []},
+          subtraction: {uncategorized: []},
+        },
+        untriagedSkillSummaries: [],
+      })
+    );
+    component.ngOnInit();
+    flush();
+
     const modalSpy = spyOn(ngbModal, 'open').and.callFake(() => modalRef);
 
     component.addAcquiredSkillId();
     tick();
 
     expect(modalSpy).toHaveBeenCalled();
+    expect(modalRef.componentInstance.categorizedSkills).toEqual({
+      addition: {uncategorized: []},
+    });
+    expect(modalRef.componentInstance.activeTopicId).toBe('topic_id');
   }));
+
+  it(
+    'should pass empty categorizedSkills when topic is missing on ' +
+      'addAcquiredSkillId',
+    fakeAsync(() => {
+      spyOn(storyUpdateService, 'addAcquiredSkillIdToNode').and.callFake(
+        () => {}
+      );
+      spyOn(ngbModal, 'open').and.callFake(() => modalRef);
+      getTopicNameSpy.and.returnValue('missing_topic');
+
+      component.addAcquiredSkillId();
+      tick();
+
+      expect(modalRef.componentInstance.categorizedSkills).toEqual({});
+    })
+  );
 
   it(
     'should show alert message when we try to ' +
