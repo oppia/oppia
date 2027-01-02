@@ -1,3 +1,8 @@
+.audio-progress-bar {
+  --oppia-audio-buffer-color: #77bdb3;
+  --oppia-audio-track-color: #d9e4e2;
+}
+
 /* stylelint-disable selector-pseudo-element-no-unknown */
 .audio-progress-bar ::ng-deep .mat-slider-track-fill,
 .audio-progress-bar ::ng-deep .mat-slider-thumb,

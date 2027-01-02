@@ -142,7 +142,7 @@ describe('Audio Bar Component', () => {
       discardPeriodicTasks();
       fixture.detectChanges();
 
-      expect(component.isPaused).toBeTruthy();
+      expect(component.isPaused).toBe(false);
     })
   );
 
@@ -166,11 +166,39 @@ describe('Audio Bar Component', () => {
     spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(true);
     spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
     spyOn(audioPlayerService, 'getCurrentTimeInSecs').and.returnValue(5);
+    spyOn(audioPlayerService, 'getBufferedTimeInSecs').and.returnValue(10);
+    spyOn(audioPlayerService, 'getAudioDuration').and.returnValue(20.4);
 
     component.currentVoiceoverTime = 0;
     component.ngAfterContentChecked();
 
     expect(component.currentVoiceoverTime).toEqual(5);
+    expect(component.bufferedVoiceoverTime).toEqual(10);
+    expect(component.totalVoiceoverDurationSecs).toEqual(20.4);
+  });
+
+  it('should not update currentVoiceoverTime while user is sliding', () => {
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(true);
+    spyOn(audioPlayerService, 'isPlaying').and.returnValue(true);
+    spyOn(audioPlayerService, 'getCurrentTimeInSecs').and.returnValue(15);
+    spyOn(audioPlayerService, 'getAudioDuration').and.returnValue(0);
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio-en.mp3',
+      file_size_bytes: 0.5,
+      needs_update: false,
+      duration_secs: 12,
+    });
+    component.currentVoiceoverTime = 3;
+
+    component.onSlidingStateChange(true);
+    component.ngAfterContentChecked();
+
+    expect(component.isUserSliding).toBe(true);
+    expect(component.currentVoiceoverTime).toEqual(3);
+    expect(component.totalVoiceoverDurationSecs).toEqual(12);
+
+    component.onSlidingStateChange(false);
+    expect(component.isUserSliding).toBe(false);
   });
 
   it('should call focusOnAudioControls when expanding the audio bar', () => {
@@ -346,6 +374,8 @@ describe('Audio Bar Component', () => {
       // Setting audio is playing to be true.
       spyOn(audioPlayerService, 'isPlaying').and.returnValue(false);
       // Settings audio tracks loaded to be false.
+      spyOn(audioPreloaderService, 'pausePreloading');
+      spyOn(audioPreloaderService, 'resumePreloading');
       spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
       let loadAndPlaySpy = spyOn(component, 'loadAndPlayAudioTranslation');
       spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
@@ -549,35 +579,64 @@ describe('Audio Bar Component', () => {
       expect(playSpy).toHaveBeenCalled();
     }));
 
-    it(
-      'should restart audio track if audio is not' + 'stored in cache',
-      fakeAsync(() => {
-        component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
-          filename: 'audio-en.mp3',
-          file_size_bytes: 0.5,
-          needs_update: true,
-          duration_secs: 0.5,
-        });
-        spyOn(
-          audioPreloaderService,
-          'setMostRecentlyRequestedAudioFilename'
-        ).and.callThrough();
-        // Setting cached value to be true.
-        spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
-        spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
-          'Start'
-        );
-        let restartAudioSpy = spyOn(
-          audioPreloaderService,
-          'restartAudioPreloader'
-        ).and.returnValue();
+    it('should play audio even when not cached', fakeAsync(() => {
+      component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+        filename: 'audio-en.mp3',
+        file_size_bytes: 0.5,
+        needs_update: true,
+        duration_secs: 0.5,
+      });
+      spyOn(
+        audioPreloaderService,
+        'setMostRecentlyRequestedAudioFilename'
+      ).and.callThrough();
+      spyOn(assetsBackendApiService, 'isCached').and.returnValue(false);
+      const pausePreloadSpy = spyOn(audioPreloaderService, 'pausePreloading');
+      const getVoiceoversSpy = spyOn(
+        entityVoiceoversService,
+        'getAllContentIdsToVoiceovers'
+      );
+      getVoiceoversSpy.and.returnValue({});
+      const getStateSpy = spyOn(component, 'getCurrentStateName');
+      getStateSpy.and.returnValue('Start');
+      const resumeAudioSpy = spyOn(audioPreloaderService, 'resumePreloading');
+      const playCacheAudioSpy = spyOn(
+        component,
+        'playCachedAudioTranslation'
+      ).and.callThrough();
+      const playSpy = spyOn(audioPlayerService, 'play').and.callThrough();
+      const loadSpy = spyOn(audioPlayerService, 'loadAsync');
+      loadSpy.and.returnValue(Promise.resolve());
 
-        component.loadAndPlayAudioTranslation();
-        tick();
+      component.loadAndPlayAudioTranslation();
+      tick();
+      discardPeriodicTasks();
 
-        expect(restartAudioSpy).toHaveBeenCalled();
-      })
-    );
+      expect(pausePreloadSpy).toHaveBeenCalledWith('audio-en.mp3');
+      expect(playCacheAudioSpy).toHaveBeenCalledWith('audio-en.mp3');
+      expect(playSpy).toHaveBeenCalled();
+      expect(resumeAudioSpy).not.toHaveBeenCalled();
+
+      audioPlayerService.onCanPlayThrough.emit('audio-en.mp3');
+      expect(resumeAudioSpy).not.toHaveBeenCalled();
+
+      audioPlayerService.onStreamFullyBuffered.emit('other.mp3');
+      expect(resumeAudioSpy).not.toHaveBeenCalled();
+
+      audioPlayerService.onStreamFullyBuffered.emit('audio-en.mp3');
+      expect(resumeAudioSpy).toHaveBeenCalledWith('Start', 'audio-en.mp3');
+    }));
+
+    it('should ignore stream buffered event when no voiceover is set', () => {
+      component.voiceoverToBePlayed = undefined;
+      const restartAudioSpy = spyOn(
+        audioPreloaderService,
+        'restartAudioPreloader'
+      );
+
+      audioPlayerService.onStreamFullyBuffered.emit('audio-en.mp3');
+      expect(restartAudioSpy).not.toHaveBeenCalled();
+    });
   });
 
   it('should play audio from cache after finishing loading', () => {
@@ -590,6 +649,28 @@ describe('Audio Bar Component', () => {
 
     component.onFinishedLoadingAudio('audio-en.mp3');
     expect(playCacheAudioSpy).toHaveBeenCalled();
+  });
+
+  it('should not interrupt active playback on finished loading', () => {
+    spyOn(
+      audioPreloaderService,
+      'getMostRecentlyRequestedAudioFilename'
+    ).and.returnValue('audio-en.mp3');
+    const isPlayingSpy = spyOn(audioPlayerService, 'isPlaying');
+    isPlayingSpy.and.returnValue(true);
+    const isLoadedSpy = spyOn(audioPlayerService, 'isTrackLoaded');
+    isLoadedSpy.and.returnValue(false);
+    component.audioLoadingIndicatorIsShown = true;
+    const playCacheAudioSpy = spyOn(component, 'playCachedAudioTranslation');
+
+    component.onFinishedLoadingAudio('audio-en.mp3');
+    expect(playCacheAudioSpy).not.toHaveBeenCalled();
+
+    isPlayingSpy.and.returnValue(false);
+    isLoadedSpy.and.returnValue(true);
+
+    component.onFinishedLoadingAudio('audio-en.mp3');
+    expect(playCacheAudioSpy).not.toHaveBeenCalled();
   });
 
   it('should be able to get current state name', () => {
@@ -637,4 +718,128 @@ describe('Audio Bar Component', () => {
 
     expect(component.isAutoVoiceoversEnabled()).toEqual(false);
   });
+
+  it('should restore preloading after leaving an unready stream', () => {
+    spyOn(component, 'isCached').and.returnValue(false);
+    spyOn(component, 'playCachedAudioTranslation');
+    spyOn(component, 'getCurrentStateName').and.returnValue('State B');
+    spyOn(audioPreloaderService, 'pausePreloading');
+    spyOn(
+      entityVoiceoversService,
+      'getAllContentIdsToVoiceovers'
+    ).and.returnValue({});
+    const resumeSpy = spyOn(audioPreloaderService, 'resumePreloading');
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'a.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    const nextVoiceover = Voiceover.createFromBackendDict({
+      filename: 'b.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    spyOn(voiceoverPlayerService, 'getActiveVoiceover').and.returnValue(
+      nextVoiceover
+    );
+    component.ngOnInit();
+    component.loadAndPlayAudioTranslation();
+    component.isPaused = true;
+    voiceoverPlayerService.onActiveVoiceoverChanged.emit();
+    expect(resumeSpy).toHaveBeenCalledWith('State B', 'b.mp3');
+  });
+
+  it('should restart learner preloading excluding active stream on buffer', () => {
+    spyOn(pageContextService, 'isInExplorationPlayerPage').and.returnValue(
+      true
+    );
+    spyOn(playerPositionService, 'getCurrentStateName').and.returnValue(
+      'State A'
+    );
+    spyOn(
+      entityVoiceoversService,
+      'getAllContentIdsToVoiceovers'
+    ).and.returnValue({});
+    const resumeSpy = spyOn(audioPreloaderService, 'resumePreloading');
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    audioPlayerService.onStreamFullyBuffered.emit('audio.mp3');
+    expect(resumeSpy).toHaveBeenCalledWith('State A', 'audio.mp3');
+  });
+
+  it('should cancel pending load when play button is clicked while buffering', () => {
+    component.audioLoadingIndicatorIsShown = true;
+    const stopSpy = spyOn(audioPlayerService, 'stop');
+    spyOn(audioPreloaderService, 'resumePreloading');
+
+    component.onPlayButtonClicked();
+
+    expect(component.audioLoadingIndicatorIsShown).toBe(false);
+    expect(stopSpy).toHaveBeenCalled();
+  });
+
+  it('should resume preloading when streaming ends before buffering', () => {
+    spyOn(component, 'isCached').and.returnValue(false);
+    spyOn(component, 'playCachedAudioTranslation');
+    spyOn(component, 'getCurrentStateName').and.returnValue('State A');
+    spyOn(audioPreloaderService, 'pausePreloading');
+    spyOn(
+      entityVoiceoversService,
+      'getAllContentIdsToVoiceovers'
+    ).and.returnValue({});
+    const resumeSpy = spyOn(audioPreloaderService, 'resumePreloading');
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    component.loadAndPlayAudioTranslation();
+    component.audioLoadingIndicatorIsShown = false;
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    component.ngAfterContentChecked();
+    expect(resumeSpy).toHaveBeenCalledWith('State A', 'audio.mp3');
+  });
+
+  it('should clear the loading indicator on streaming failure and recover on retry', fakeAsync(() => {
+    component.ngOnInit();
+    component.voiceoverToBePlayed = Voiceover.createFromBackendDict({
+      filename: 'audio-en.mp3',
+      file_size_bytes: 1000,
+      needs_update: false,
+      duration_secs: 10,
+    });
+    spyOn(audioPreloaderService, 'pausePreloading');
+    spyOn(audioPreloaderService, 'resumePreloading');
+    spyOn(
+      entityVoiceoversService,
+      'getAllContentIdsToVoiceovers'
+    ).and.returnValue({});
+    spyOn(audioPlayerService, 'isTrackLoaded').and.returnValue(false);
+    const loadSpy = spyOn(audioPlayerService, 'loadAsync').and.returnValue(
+      Promise.resolve()
+    );
+    const playSpy = spyOn(audioPlayerService, 'play');
+
+    component.onPlayButtonClicked();
+    tick();
+    expect(loadSpy).toHaveBeenCalledTimes(1);
+
+    audioPlayerService.onPlaybackError.emit();
+    expect(component.audioLoadingIndicatorIsShown).toBe(false);
+    expect(component.isPaused).toBe(true);
+
+    component.onPlayButtonClicked();
+    tick();
+    discardPeriodicTasks();
+    expect(loadSpy).toHaveBeenCalledTimes(2);
+    expect(loadSpy).toHaveBeenCalledWith('audio-en.mp3');
+    expect(playSpy).toHaveBeenCalledTimes(2);
+  }));
 });

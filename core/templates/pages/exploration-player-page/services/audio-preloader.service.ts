@@ -16,7 +16,7 @@
  * @fileoverview Service to preload audio into AssetsBackendApiService's cache.
  */
 
-import {Injectable} from '@angular/core';
+import {Injectable, OnDestroy} from '@angular/core';
 
 import {AppConstants} from 'app.constants';
 import {Exploration} from 'domain/exploration/exploration.model';
@@ -25,10 +25,20 @@ import {AssetsBackendApiService} from 'services/assets-backend-api.service';
 import {ComputeGraphService} from 'services/compute-graph.service';
 import {PageContextService} from 'services/page-context.service';
 
+const DEFERRED_PLAYER_PRELOAD_DELAY_MS = 2500;
+const MAX_AUDIO_PRELOAD_RETRIES = 2;
+
 @Injectable({
   providedIn: 'root',
 })
-export class AudioPreloaderService {
+export class AudioPreloaderService implements OnDestroy {
+  private preloadGeneration = 0;
+  private activePreloadKey: string | null = null;
+  private isPaused = false;
+  private waitingForOnline = false;
+  private retryCounts: {[filename: string]: number} = {};
+  private onlineListener: (() => void) | null = null;
+  private kickOffTimeoutId: ReturnType<typeof setTimeout> | null = null;
   private filenamesOfAudioCurrentlyDownloading: string[] = [];
   private filenamesOfAudioToBeDownloaded: string[] = [];
   public contentIdsToVoiceovers: {[contentId: string]: Voiceover[]} = {};
@@ -49,15 +59,72 @@ export class AudioPreloaderService {
   ) {}
 
   init(exploration: Exploration): void {
+    this.cancelPreloading();
     this.exploration = exploration;
   }
 
-  kickOffAudioPreloader(sourceStateName: string): void {
-    this.filenamesOfAudioToBeDownloaded =
-      this.getAudioFilenamesInBfsOrder(sourceStateName);
+  ngOnDestroy(): void {
+    this.cancelPreloading();
+  }
 
+  private clearOnlineListener(): void {
+    this.waitingForOnline = false;
+    if (typeof window !== 'undefined' && this.onlineListener !== null) {
+      window.removeEventListener('online', this.onlineListener);
+      this.onlineListener = null;
+    }
+  }
+
+  private waitForOnline(): void {
+    this.waitingForOnline = true;
+    if (typeof window !== 'undefined' && this.onlineListener === null) {
+      this.onlineListener = () => {
+        this.clearOnlineListener();
+        this.fillDownloadQueue();
+      };
+      window.addEventListener('online', this.onlineListener);
+    }
+  }
+
+  private isBrowserOffline(): boolean {
+    return typeof navigator !== 'undefined' && navigator.onLine === false;
+  }
+
+  private clearDeferredKickOffTimer(): void {
+    if (this.kickOffTimeoutId !== null) {
+      clearTimeout(this.kickOffTimeoutId);
+      this.kickOffTimeoutId = null;
+    }
+  }
+
+  private getMaxConcurrentDownloads(): number {
+    return this.pageContextService.isInExplorationPlayerPage()
+      ? 1
+      : AppConstants.MAX_NUM_AUDIO_FILES_TO_DOWNLOAD_SIMULTANEOUSLY;
+  }
+
+  private buildPreloadKey(
+    sourceStateName: string,
+    targetFilenames: string[],
+    excludedAudioFilename?: string
+  ): string {
+    return JSON.stringify({
+      sourceStateName,
+      excludedAudioFilename: excludedAudioFilename ?? null,
+      filenames: targetFilenames,
+    });
+  }
+
+  private fillDownloadQueue(): void {
+    if (this.isPaused || this.waitingForOnline) {
+      return;
+    }
+    if (this.isBrowserOffline()) {
+      this.waitForOnline();
+      return;
+    }
     const numFilesToDownload =
-      AppConstants.MAX_NUM_AUDIO_FILES_TO_DOWNLOAD_SIMULTANEOUSLY -
+      this.getMaxConcurrentDownloads() -
       this.filenamesOfAudioCurrentlyDownloading.length;
     if (numFilesToDownload > 0) {
       const filesToDownload = this.filenamesOfAudioToBeDownloaded.splice(
@@ -69,13 +136,132 @@ export class AudioPreloaderService {
     }
   }
 
+  kickOffAudioPreloader(
+    sourceStateName: string,
+    excludedAudioFilename?: string,
+    deferInPlayer = true
+  ): void {
+    const targetFilenames = this.getAudioFilenamesInBfsOrder(
+      sourceStateName
+    ).filter(filename => filename !== excludedAudioFilename);
+    const preloadKey = this.buildPreloadKey(
+      sourceStateName,
+      targetFilenames,
+      excludedAudioFilename
+    );
+    if (this.activePreloadKey === preloadKey) {
+      if (this.kickOffTimeoutId === null) {
+        this.fillDownloadQueue();
+      }
+      return;
+    }
+    this.clearDeferredKickOffTimer();
+    this.activePreloadKey = preloadKey;
+    this.filenamesOfAudioToBeDownloaded = targetFilenames.filter(
+      filename =>
+        !this.assetsBackendApiService.isCached(filename) &&
+        !this.isLoadingAudioFile(filename)
+    );
+    if (
+      !this.isPaused &&
+      deferInPlayer &&
+      this.pageContextService.isInExplorationPlayerPage()
+    ) {
+      this.kickOffTimeoutId = setTimeout(() => {
+        this.kickOffTimeoutId = null;
+        this.fillDownloadQueue();
+      }, DEFERRED_PLAYER_PRELOAD_DELAY_MS);
+      return;
+    }
+    this.fillDownloadQueue();
+  }
+
   isLoadingAudioFile(filename: string): boolean {
     return this.filenamesOfAudioCurrentlyDownloading.indexOf(filename) !== -1;
   }
 
-  restartAudioPreloader(sourceStateName: string): void {
-    this.cancelPreloading();
-    this.kickOffAudioPreloader(sourceStateName);
+  restartAudioPreloader(
+    sourceStateName: string,
+    excludedAudioFilename?: string
+  ): void {
+    if (this.exploration === undefined) {
+      this.cancelPreloading();
+      this.kickOffAudioPreloader(sourceStateName, excludedAudioFilename, false);
+      return;
+    }
+    const targetFilenames = this.getAudioFilenamesInBfsOrder(
+      sourceStateName
+    ).filter(filename => filename !== excludedAudioFilename);
+    const preloadKey = this.buildPreloadKey(
+      sourceStateName,
+      targetFilenames,
+      excludedAudioFilename
+    );
+    if (this.activePreloadKey === preloadKey) {
+      if (this.kickOffTimeoutId === null) {
+        this.fillDownloadQueue();
+      }
+      return;
+    }
+    this.clearDeferredKickOffTimer();
+    const targetSet = new Set(targetFilenames);
+    const downloadsToAbort = this.filenamesOfAudioCurrentlyDownloading.filter(
+      filename => !targetSet.has(filename)
+    );
+    downloadsToAbort.forEach(filename => {
+      this.assetsBackendApiService.abortAudioDownload(filename);
+    });
+    this.filenamesOfAudioCurrentlyDownloading =
+      this.filenamesOfAudioCurrentlyDownloading.filter(filename =>
+        targetSet.has(filename)
+      );
+    this.activePreloadKey = null;
+    this.kickOffAudioPreloader(sourceStateName, excludedAudioFilename);
+  }
+
+  pausePreloading(excludedAudioFilename?: string): void {
+    this.clearDeferredKickOffTimer();
+    this.isPaused = true;
+    if (excludedAudioFilename !== undefined) {
+      this.filenamesOfAudioToBeDownloaded =
+        this.filenamesOfAudioToBeDownloaded.filter(
+          filename => filename !== excludedAudioFilename
+        );
+    }
+    if (this.filenamesOfAudioCurrentlyDownloading.length > 0) {
+      this.preloadGeneration++;
+      const inFlightFiles = [...this.filenamesOfAudioCurrentlyDownloading];
+      this.filenamesOfAudioCurrentlyDownloading.length = 0;
+      const filesToRequeue: string[] = [];
+      inFlightFiles.forEach(filename => {
+        this.assetsBackendApiService.abortAudioDownload(filename);
+        if (filename === excludedAudioFilename) {
+          this.activePreloadKey = null;
+        } else if (
+          this.filenamesOfAudioToBeDownloaded.indexOf(filename) === -1
+        ) {
+          filesToRequeue.push(filename);
+        }
+      });
+      if (filesToRequeue.length > 0) {
+        this.filenamesOfAudioToBeDownloaded.unshift(...filesToRequeue);
+      }
+    }
+  }
+
+  resumePreloading(
+    sourceStateName?: string,
+    excludedAudioFilename?: string
+  ): void {
+    this.clearDeferredKickOffTimer();
+    this.isPaused = false;
+    if (sourceStateName !== undefined) {
+      this.restartAudioPreloader(sourceStateName, excludedAudioFilename);
+      this.clearDeferredKickOffTimer();
+      this.fillDownloadQueue();
+    } else {
+      this.fillDownloadQueue();
+    }
   }
 
   setAudioLoadedCallback(audioLoadedCallback: (_: string) => void): void {
@@ -111,8 +297,11 @@ export class AudioPreloaderService {
           sourceStateName
         );
     }
+    const statesToPreload = this.pageContextService.isInExplorationPlayerPage()
+      ? bfsTraversalOfStates.filter(stateName => stateName !== sourceStateName)
+      : bfsTraversalOfStates;
     const audioFilenamesInBfsOrder = [];
-    for (const stateName of bfsTraversalOfStates) {
+    for (const stateName of statesToPreload) {
       let contentIds = this.getAllContentIdsFromState(stateName) as string[];
       for (let contentId of contentIds) {
         let voiceovers = this.contentIdsToVoiceovers[contentId];
@@ -139,31 +328,86 @@ export class AudioPreloaderService {
   }
 
   private loadAudio(audioFilename: string): void {
+    const generation = this.preloadGeneration;
     this.assetsBackendApiService
       .loadAudio(this.pageContextService.getExplorationId(), audioFilename)
-      .then(loadedAudio => {
-        const index = this.filenamesOfAudioCurrentlyDownloading.findIndex(
-          filename => filename === loadedAudio.filename
-        );
-        if (index !== -1) {
-          this.filenamesOfAudioCurrentlyDownloading.splice(index, 1);
-        }
-
-        if (this.filenamesOfAudioToBeDownloaded.length > 0) {
-          const nextAudioFilename = this.filenamesOfAudioToBeDownloaded.shift();
-          if (nextAudioFilename !== undefined) {
-            this.loadAudio(nextAudioFilename);
-            this.filenamesOfAudioCurrentlyDownloading.push(nextAudioFilename);
+      .then(
+        loadedAudio => {
+          if (generation !== this.preloadGeneration) {
+            return;
           }
-        }
+          const index = this.filenamesOfAudioCurrentlyDownloading.findIndex(
+            filename => filename === loadedAudio.filename
+          );
+          if (index !== -1) {
+            this.filenamesOfAudioCurrentlyDownloading.splice(index, 1);
+          }
 
-        if (this.audioLoadedCallback) {
-          this.audioLoadedCallback(loadedAudio.filename);
+          delete this.retryCounts[loadedAudio.filename];
+          this.fillDownloadQueue();
+
+          if (this.audioLoadedCallback) {
+            this.audioLoadedCallback(loadedAudio.filename);
+          }
+        },
+        () => {
+          if (generation !== this.preloadGeneration) {
+            return;
+          }
+          const index = this.filenamesOfAudioCurrentlyDownloading.findIndex(
+            filename => filename === audioFilename
+          );
+          if (index !== -1) {
+            this.filenamesOfAudioCurrentlyDownloading.splice(index, 1);
+          }
+
+          if (this.isBrowserOffline()) {
+            if (
+              this.filenamesOfAudioToBeDownloaded.indexOf(audioFilename) === -1
+            ) {
+              this.filenamesOfAudioToBeDownloaded.unshift(audioFilename);
+            }
+            this.waitForOnline();
+            return;
+          }
+
+          const status =
+            this.assetsBackendApiService.getLastFailedDownloadStatus(
+              audioFilename
+            );
+          if (
+            status !== undefined &&
+            status >= 400 &&
+            status < 500 &&
+            status !== 408 &&
+            status !== 429
+          ) {
+            this.fillDownloadQueue();
+            return;
+          }
+
+          const retries = (this.retryCounts[audioFilename] || 0) + 1;
+          if (retries <= MAX_AUDIO_PRELOAD_RETRIES) {
+            this.retryCounts[audioFilename] = retries;
+            if (
+              this.filenamesOfAudioToBeDownloaded.indexOf(audioFilename) === -1
+            ) {
+              this.filenamesOfAudioToBeDownloaded.push(audioFilename);
+            }
+          }
+          this.fillDownloadQueue();
         }
-      });
+      );
   }
 
-  private cancelPreloading(): void {
+  cancelPreloading(): void {
+    this.clearDeferredKickOffTimer();
+    this.clearOnlineListener();
+    this.retryCounts = {};
+    this.preloadGeneration++;
+    this.activePreloadKey = null;
+    this.isPaused = false;
+    this.filenamesOfAudioToBeDownloaded.length = 0;
     this.assetsBackendApiService.abortAllCurrentAudioDownloads();
     this.filenamesOfAudioCurrentlyDownloading.length = 0;
   }

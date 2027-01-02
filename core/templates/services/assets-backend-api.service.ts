@@ -52,6 +52,8 @@ export class AssetsBackendApiService {
   /** Map from asset filename to asset blob. */
   private assetsCache: Map<string, Blob> = new Map();
 
+  private lastFailedDownloadStatus: {[filename: string]: number} = {};
+
   constructor(
     private csrfTokenService: CsrfTokenService,
     private http: HttpClient,
@@ -197,6 +199,17 @@ export class AssetsBackendApiService {
     return this.assetsCache.has(filename);
   }
 
+  abortAudioDownload(filename: string): void {
+    const fileDownloadRequests = this.getFileDownloadRequestsByAssetType(
+      AppConstants.ASSET_TYPE_AUDIO
+    );
+    const index = fileDownloadRequests.findIndex(r => r.filename === filename);
+    if (index !== -1) {
+      fileDownloadRequests[index].subscription.unsubscribe();
+      fileDownloadRequests.splice(index, 1);
+    }
+  }
+
   abortAllCurrentAudioDownloads(): void {
     this.abortAllCurrentDownloads(AppConstants.ASSET_TYPE_AUDIO);
   }
@@ -298,7 +311,14 @@ export class AssetsBackendApiService {
       .get(this.getDownloadUrl(entityType, entityId, filename, assetType), {
         responseType: 'blob',
       })
-      .subscribe(onResolve, onReject);
+      .subscribe(onResolve, (error: HttpErrorResponse) => {
+        if (typeof error?.status === 'number') {
+          this.lastFailedDownloadStatus[filename] = error.status;
+        } else {
+          delete this.lastFailedDownloadStatus[filename];
+        }
+        onReject();
+      });
 
     const fileDownloadRequests =
       this.getFileDownloadRequestsByAssetType(assetType);
@@ -306,6 +326,7 @@ export class AssetsBackendApiService {
 
     try {
       const blob = await blobPromise;
+      delete this.lastFailedDownloadStatus[filename];
       this.assetsCache.set(filename, blob);
       if (assetType === AppConstants.ASSET_TYPE_AUDIO) {
         return new AudioFile(filename, blob);
@@ -315,11 +336,17 @@ export class AssetsBackendApiService {
     } catch {
       return Promise.reject(filename);
     } finally {
-      const i = fileDownloadRequests.findIndex(r => r.filename === filename);
+      const i = fileDownloadRequests.findIndex(
+        r => r.subscription === subscription
+      );
       if (i !== -1) {
         fileDownloadRequests.splice(i, 1);
       }
     }
+  }
+
+  getLastFailedDownloadStatus(filename: string): number | undefined {
+    return this.lastFailedDownloadStatus[filename];
   }
 
   private abortAllCurrentDownloads(assetType: string): void {
