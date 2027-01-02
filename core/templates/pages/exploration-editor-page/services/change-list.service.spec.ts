@@ -70,14 +70,22 @@ class MockWindowRef {
   }
 }
 
+interface DraftSaveResponse {
+  changes_are_mergeable: boolean;
+  is_version_of_draft_valid: boolean;
+}
+
+interface HeldDraftSaves {
+  savedChangeLists: ExplorationChange[][];
+  succeed: (index: number) => void;
+  fail: (index: number) => void;
+}
+
 class MockExplorationDataService1 {
   explorationId!: 0;
   autosaveChangeListAsync(
-    changeList: string[],
-    successCb: (arg0: {
-      changes_are_mergeable: boolean;
-      is_version_of_draft_valid: boolean;
-    }) => void,
+    changeList: ExplorationChange[],
+    successCb: (response: DraftSaveResponse) => void,
     errorCb: () => void
   ) {
     successCb({
@@ -94,11 +102,8 @@ class MockExplorationDataService1 {
 class MockExplorationDataService2 {
   explorationId!: 0;
   autosaveChangeListAsync(
-    changeList: string[],
-    successCb: (arg0: {
-      changes_are_mergeable: boolean;
-      is_version_of_draft_valid: boolean;
-    }) => void,
+    changeList: ExplorationChange[],
+    successCb: (response: DraftSaveResponse) => void,
     errorCb: () => void
   ) {
     successCb({
@@ -596,31 +601,17 @@ describe('Change List Service when changes are mergable', () => {
     changeListService.temporaryListOfChanges = [];
   };
 
-  const holdDraftSaves = (): {
-    savedChangeLists: ExplorationChange[][];
-    succeed: (index: number) => void;
-    fail: (index: number) => void;
-  } => {
+  const holdDraftSaves = (): HeldDraftSaves => {
     const savedChangeLists: ExplorationChange[][] = [];
-    const successes: ((response: {
-      changes_are_mergeable: boolean;
-      is_version_of_draft_valid: boolean;
-    }) => void)[] = [];
+    const successes: ((response: DraftSaveResponse) => void)[] = [];
     const errors: (() => void)[] = [];
     spyOn(mockExplorationDataService, 'autosaveChangeListAsync').and.callFake(
       (
-        changeList: string[],
-        successCallback: (response: {
-          changes_are_mergeable: boolean;
-          is_version_of_draft_valid: boolean;
-        }) => void,
+        changeList: ExplorationChange[],
+        successCallback: (response: DraftSaveResponse) => void,
         errorCallback: () => void
       ) => {
-        savedChangeLists.push(
-          [...(changeList as unknown as ExplorationChange[])].map(change => ({
-            ...change,
-          }))
-        );
+        savedChangeLists.push(changeList.map(change => ({...change})));
         successes.push(successCallback);
         errors.push(errorCallback);
       }

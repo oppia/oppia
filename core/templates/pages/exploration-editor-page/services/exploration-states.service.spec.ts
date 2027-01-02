@@ -335,7 +335,7 @@ describe('ExplorationStatesService', () => {
       useDraftAppliedState('Hola', 'Saved text');
       spyOn(changeListService, 'editStateProperty');
       const getChanges = spyOn(changeListService, 'getChangeList');
-      spyOn(ngbModal, 'open').and.returnValue({
+      const open = spyOn(ngbModal, 'open').and.returnValue({
         componentInstance: {},
         result: Promise.reject('Escape'),
       } as NgbModalRef);
@@ -346,6 +346,16 @@ describe('ExplorationStatesService', () => {
 
       expect(await reviewDraft()).toBeFalse();
       expect(getChanges).not.toHaveBeenCalled();
+
+      getChanges.and.returnValue([
+        contentEdit('Hola', 'content', 'Saved text', 'Draft text'),
+      ]);
+      open.and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
     });
 
     it('should count translation actions only after the latest edit and stop on dismissal', async () => {
@@ -377,6 +387,13 @@ describe('ExplorationStatesService', () => {
       } as NgbModalRef);
       expect(await reviewDraft()).toBeFalse();
       expect(open).toHaveBeenCalledTimes(1);
+
+      open.and.returnValue({
+        componentInstance: {},
+        result: Promise.resolve(),
+      } as NgbModalRef);
+      expect(await reviewDraft()).toBeTrue();
+      expect(open).toHaveBeenCalledTimes(2);
     });
   });
 

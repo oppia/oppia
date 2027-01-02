@@ -984,6 +984,12 @@ describe('Exploration save service ' + 'while saving changes', () => {
       result: Promise.resolve('commitMessage'),
     } as NgbModalRef);
 
+    const explorationDataService = TestBed.inject(ExplorationDataService);
+    const getLastSavedDataSpy = spyOn(
+      explorationDataService,
+      'getLastSavedDataAsync'
+    ).and.callThrough();
+
     explorationSaveService.saveChangesAsync(startLoadingCb, endLoadingCb);
 
     flush();
@@ -991,18 +997,25 @@ describe('Exploration save service ' + 'while saving changes', () => {
       'savePendingChanges',
       'reviewDraftContentTranslations',
     ]);
+    expect(getLastSavedDataSpy).not.toHaveBeenCalled();
     expect(modalSpy).not.toHaveBeenCalled();
     finishTranslationReview(true);
     flush();
     tick();
     flush();
 
+    expect(getLastSavedDataSpy).toHaveBeenCalledTimes(1);
     expect(modalSpy).toHaveBeenCalled();
     expect(regenerateVoiceoverSpy).toHaveBeenCalled();
   }));
 
   it('should stop saving when the draft content review is dismissed', fakeAsync(() => {
     const open = spyOn(ngbModal, 'open');
+    const explorationDataService = TestBed.inject(ExplorationDataService);
+    const getLastSavedDataSpy = spyOn(
+      explorationDataService,
+      'getLastSavedDataAsync'
+    ).and.callThrough();
     const startLoading = jasmine.createSpy('startLoading');
     const endLoading = jasmine.createSpy('endLoading');
     const saveFinished = jasmine.createSpy('saveFinished');
@@ -1020,6 +1033,7 @@ describe('Exploration save service ' + 'while saving changes', () => {
       .then(saveFinished);
     flush();
 
+    expect(getLastSavedDataSpy).not.toHaveBeenCalled();
     expect(open).not.toHaveBeenCalled();
     expect(startLoading).not.toHaveBeenCalled();
     expect(saveFinished).toHaveBeenCalled();
