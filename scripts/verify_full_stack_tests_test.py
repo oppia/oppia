@@ -377,6 +377,35 @@ class VerifyFullStackTests(unittest.TestCase):
                 jobs[job]['needs'], ('setup_merge_sha', 'backend_tests')
             )
 
+    def test_release_changelog_skips_timing_steps_but_keeps_job(self) -> None:
+        jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
+        timing = jobs['check_backend_test_times']
+        self.assertNotIn('if', timing)
+        path = pathlib.Path(jobs['backend_tests']['uses'])
+        backend = yaml.safe_load(path.read_text(encoding='utf-8'))['jobs'][
+            'run_tests'
+        ]
+        conditions = {
+            step['name']: step.get('if')
+            for job in (backend, timing)
+            for step in job['steps']
+        }
+        shards = backend['strategy']['matrix']['shard']
+        prefix = 'update-changelog-for-release'
+        for name in (
+            'Run backend test shard',
+            'Upload time report',
+            *(f'Download time report for shard {shard}' for shard in shards),
+            'Move time reports from artifact folders to '
+            'backend_test_time_reports folder',
+            'Check test times',
+        ):
+            with self.subTest(step=name):
+                self.assertEqual(
+                    conditions[name],
+                    f"startsWith(github.head_ref, '{prefix}') == false",
+                )
+
     def test_reusable_checks_have_no_independent_triggers(self) -> None:
         jobs = yaml.safe_load(_WORKFLOW.read_text(encoding='utf-8'))['jobs']
         for job in ('lint', 'type_checks', 'backend_tests', 'frontend_tests'):
