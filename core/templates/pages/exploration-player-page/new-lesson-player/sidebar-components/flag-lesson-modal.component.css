@@ -1,3 +1,9 @@
+.modal-header {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+}
+
 .oppia-long-text h4 {
   font-size: 16px;
   margin-bottom: 20px;

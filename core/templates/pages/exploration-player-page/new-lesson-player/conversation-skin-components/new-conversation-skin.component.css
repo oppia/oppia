@@ -4,39 +4,28 @@ otherwise they will interfere with the iframed conversation skin directive. */
 
 /* All classes below should start with .conversation-skin */
 .new-conversation-skin-correctness-footer-container {
-  bottom: 40px;
+  bottom: 0;
+  height: 0;
   left: 0;
   padding: 0;
   pointer-events: none;
-  position: absolute;
-  width: 100%;
+  position: fixed;
+  /* Same width as the navigation footer, so that the pop-up is centred on the
+     lesson card instead of on the whole viewport. */
+  width: calc(100vw - 83px);
   z-index: 16;
+}
+
+.new-conversation-skin-correctness-footer-container.expanded-sidebar {
+  width: calc(100vw - 243px);
+}
+
+.new-conversation-skin-correctness-footer-container.question-player-footer {
+  width: 100%;
 }
 
 .new-supplemental-card-parent-container {
   min-width: 50%;
-}
-
-.new-conversation-skin-next-lesson-wrapper {
-  align-items: center;
-  background-color: white;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  overflow: hidden;
-  padding: 10px;
-  position: relative;
-  text-align: right;
-  vertical-align: middle;
-  width: 100%;
-}
-
-.new-conversation-skin-next-lesson-text {
-  color: #0d48a1;
-  display: block;
-  font-size: 14px;
-  font-weight: 800;
-  height: 14px;
 }
 
 .new-conversation-skin-cards-container {
@@ -77,29 +66,47 @@ otherwise they will interfere with the iframed conversation skin directive. */
   margin: 0 auto;
 }
 
-.new-conversation-skin-next-lesson-text-container {
-  cursor: default;
-  margin-left: 10px;
-  margin-right: 10px;
-}
-
 .supplemental-cards {
   margin: 0;
   margin-bottom: 28px;
   width: 40vw;
 }
 
-.oppia-new-button-raised.mat-raised-raised {
+.new-conversation-skin-next-lesson-wrapper {
+  align-items: center;
+  background-color: #fff;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  margin: 0 40px;
+  padding: 10px;
+  text-align: right;
+}
+
+.new-conversation-skin-next-lesson-text-container {
+  cursor: default;
+  margin: 0 10px;
+}
+
+.new-conversation-skin-next-lesson-text {
+  color: #0d48a1;
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.new-conversation-skin-next-lesson-wrapper .oppia-new-button-raised {
   align-items: center;
   background-color: #0d48a1;
   display: flex;
   height: 32px;
   justify-content: center;
-  width: 32px;
+  padding: 0;
 }
 
-.oppia-button-icon {
+.new-conversation-skin-next-lesson-wrapper .oppia-button-icon {
   color: #fff;
+  font-size: 42px;
 }
 
 .oppia-exploration-checkpoints-message .toast-container .checkpoints-toast-info {
@@ -136,7 +143,18 @@ oppia-card-navigation-control {
   width: 100%;
 }
 
+@media(max-width: 768px) {
+  .new-conversation-skin-next-lesson-wrapper {
+    margin: 0;
+  }
+}
+
 @media(max-width: 767px) {
+  .new-conversation-skin-correctness-footer-container,
+  .new-conversation-skin-correctness-footer-container.expanded-sidebar {
+    width: 100vw;
+  }
+
   oppia-card-navigation-control {
     left: 0;
     width: 100vw;

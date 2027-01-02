@@ -257,6 +257,17 @@ describe('LessonFeedbackModalComponent', () => {
 
       expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
     });
+
+    it('should close modal when close icon button is clicked', () => {
+      spyOn(component, 'closeModal').and.callThrough();
+      fixture.detectChanges();
+
+      const closeButton =
+        fixture.debugElement.nativeElement.querySelector('.close-modal-btn');
+      closeButton.click();
+
+      expect(bottomSheetRef.dismiss).toHaveBeenCalledWith('cancel');
+    });
   });
 
   describe('with NgbActiveModal', () => {

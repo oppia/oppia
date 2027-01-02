@@ -66,4 +66,46 @@ describe('End chapter confetti component', function () {
     expect(component.confettiIsShown).toBe(true);
     expect(component.endChapterCelebratoryAudio.play).toHaveBeenCalled();
   });
+
+  it('should hide the stage only when reduced motion is preferred', () => {
+    const sidebarSpy = spyOn(component, 'getSidebarIsExpanded');
+    fixture.detectChanges();
+    const stage = fixture.nativeElement.querySelector('.stage');
+    const motionRules = Array.from(document.styleSheets)
+      .flatMap(sheet => Array.from(sheet.cssRules))
+      .filter(
+        (rule): rule is CSSMediaRule =>
+          rule instanceof CSSMediaRule &&
+          rule.media.mediaText.includes('prefers-reduced-motion') &&
+          rule.cssText.includes('.stage')
+      );
+    const originalQueries = motionRules.map(rule => rule.media.mediaText);
+    expect(originalQueries.length).toBeGreaterThan(0);
+    originalQueries.forEach(query => {
+      expect(query).toBe('(prefers-reduced-motion: reduce)');
+    });
+    // Karma cannot change the OS motion setting, so force the query on or off.
+    const setReducedMotion = (isReduced: boolean): void => {
+      motionRules.forEach(rule => {
+        rule.media.mediaText = isReduced ? 'all' : 'not all';
+      });
+    };
+
+    try {
+      for (const isExpanded of [false, true]) {
+        sidebarSpy.and.returnValue(isExpanded);
+        fixture.detectChanges();
+
+        setReducedMotion(true);
+        expect(getComputedStyle(stage).display).toBe('none');
+
+        setReducedMotion(false);
+        expect(getComputedStyle(stage).display).not.toBe('none');
+      }
+    } finally {
+      motionRules.forEach((rule, index) => {
+        rule.media.mediaText = originalQueries[index];
+      });
+    }
+  });
 });

@@ -87,10 +87,6 @@ export class NewConversationSkinComponent {
     return this._editorPreviewMode;
   }
 
-  get openInNewWindow(): boolean {
-    return this.isIframed;
-  }
-
   isLoggedIn!: boolean;
   voiceoversAreLoaded: boolean = false;
   explorationId!: string;
@@ -678,6 +674,14 @@ export class NewConversationSkinComponent {
     return (
       this.windowDimensionsService.getWidth() >
       NewLessonPlayerConstants.TWO_CARD_THRESHOLD_PX
+    );
+  }
+
+  isSubmitButtonShown(): boolean {
+    return (
+      !this.getAnswerIsBeingProcessed() &&
+      !this.continueToReviseStateButtonIsVisible &&
+      !this.getDisplayedCard().isCompleted()
     );
   }
 

@@ -562,6 +562,11 @@ input.ng-dirty.ng-invalid, textarea.ng-dirty.ng-invalid, mat-form-field.ng-inval
   margin-top: 5px;
 }
 
+.oppia-new-player-content .oppia-form-error,
+.oppia-new-player-content .oppia-form-error-container {
+  font-size: smaller;
+}
+
 .oppia-serious-warning-text {
   color: red;
 }
