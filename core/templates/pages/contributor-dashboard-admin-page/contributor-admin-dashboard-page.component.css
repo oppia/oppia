@@ -237,10 +237,22 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
 }
 
 .dashboard-content-mobile {
+  align-items: flex-start;
   border: 0;
   border-radius: 0;
-  display: none;
+  display: flex;
+  flex-direction: column;
   max-width: 1000px;
+}
+.dashboard-content-mobile .dropdown {
+  align-self: center;
+  background: white;
+  border-radius: 5px;
+  display: flex;
+  height: 90px;
+  margin-bottom: 20px;
+  padding: 20px;
+  width: 220px;
 }
 
 .dashboard-tabs .dashboard-tabs-text {
@@ -431,7 +443,8 @@ mat-chip-list .mat-standard-chip .mat-chip-remove {
     max-width: 400px;
   }
   .mat-card.oppia-mat-card {
-    width: 380px;
+    max-width: 380px;
+    width: auto;
   }
   .dashboard-tabs {
     box-shadow: 0 0 5px #333;

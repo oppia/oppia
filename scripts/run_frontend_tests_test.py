@@ -445,7 +445,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -474,7 +474,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -510,7 +510,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         self.assertIn(
             'If you run into the error "Trying to get the Angular injector",'
             ' please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.',
             self.print_arr,
         )
@@ -657,6 +657,18 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
                 'logged-in-learner/'
                 'manage-community-lesson-progress-in-home-learner-dashboard'
                 '.spec.ts'
+            )
+            result = run_frontend_tests.get_file_spec(file_path)
+            self.assertIsNone(result)
+
+    def test_get_file_spec_with_custom_eslint_rule_spec(self) -> None:
+        def mock_exists(path: str) -> bool:  # pylint: disable=unused-argument
+            return True
+
+        with self.swap(os.path, 'exists', mock_exists):
+            file_path = (
+                'scripts/linters/custom_eslint_checks/rules/'
+                'no-direct-dom-manipulation.spec.js'
             )
             result = run_frontend_tests.get_file_spec(file_path)
             self.assertIsNone(result)
@@ -810,7 +822,7 @@ class RunFrontendTestsTests(test_utils.GenericTestBase):
         angular_msg = (
             'If you run into the error "Trying to get the Angular '
             'injector", please see https://github.com/oppia/oppia/wiki/'
-            'Frontend-unit-tests-guide#how-to-handle-common-errors'
+            'Frontend-tests#how-to-handle-common-errors'
             ' for details on how to fix it.'
         )
         self.assertNotIn(angular_msg, self.print_arr)

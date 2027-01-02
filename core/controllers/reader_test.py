@@ -1880,6 +1880,33 @@ class LearnerProgressTest(test_utils.GenericTestBase):
             csrf_token=csrf_token,
         )
 
+    def test_exp_maybe_leave_handler_with_invalid_event_returns_400(
+        self,
+    ) -> None:
+        csrf_token = self.get_new_csrf_token()
+        # An empty session_id passes the handler schema but fails the
+        # domain object's validation.
+        payload = {
+            'client_time_spent_in_secs': 0,
+            'params': {},
+            'session_id': '',
+            'state_name': 'middle',
+            'version': 1,
+        }
+        response = self.post_json(
+            '/explorehandler/exploration_maybe_leave_event/%s' % self.EXP_ID_0,
+            payload,
+            csrf_token=csrf_token,
+            expected_status_int=400,
+        )
+        self.assertIn(
+            'Expected session_id to be a non-empty string', response['error']
+        )
+        self.assertEqual(
+            stats_models.MaybeLeaveExplorationEventLogEntryModel.get_all().count(),
+            0,
+        )
+
     def test_exp_maybe_leave_handler_for_logged_out_user_with_story(
         self,
     ) -> None:
@@ -4284,6 +4311,26 @@ class MetadataVersionHistoryHandlerUnitTests(test_utils.GenericTestBase):
                 'metadata_dict_in_previous_version': (
                     exploration_v1.get_metadata().to_dict()
                 ),
+            },
+        )
+
+        self.logout()
+
+    def test_version_history_with_no_previous_metadata_version(
+        self,
+    ) -> None:
+        self.login(self.OWNER_EMAIL)
+        response = self.get_json(
+            '%s/%s/%s'
+            % (feconf.METADATA_VERSION_HISTORY_URL_PREFIX, self.EXP_ID, 1)
+        )
+
+        self.assertEqual(
+            response,
+            {
+                'last_edited_version_number': None,
+                'last_edited_committer_username': self.OWNER_USERNAME,
+                'metadata_dict_in_previous_version': None,
             },
         )
 

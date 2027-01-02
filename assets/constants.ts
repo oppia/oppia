@@ -6223,11 +6223,13 @@ export default {
   "MIN_CHOICES_IN_MULTIPLE_CHOICE_INPUT_REGULAR_EXP": 2,
 
   "CD_USER_RIGHTS_CATEGORY_REVIEW_TRANSLATION": "translation",
+  "CD_USER_RIGHTS_CATEGORY_SUBMIT_TRANSLATION": "submit_translation",
   "CD_USER_RIGHTS_CATEGORY_REVIEW_VOICEOVER": "voiceover",
   "CD_USER_RIGHTS_CATEGORY_REVIEW_QUESTION": "question",
   "CD_USER_RIGHTS_CATEGORY_SUBMIT_QUESTION": "submit_question",
   "CD_USER_RIGHTS_CATEGORIES": [
     "translation",
+    "submit_translation",
     "question",
     "voiceover",
     "submit_question"
@@ -6317,6 +6319,11 @@ export default {
   // This value must be the same as the one specified in
   // opportunities-list-item.component.html.
   "OPPORTUNITIES_LIST_ITEM_MOBILE_BREAKPOINT": 700,
+
+  // The breakpoint (in px) below which the contributor admin dashboard
+  // switches to its mobile layout. Shared by the dashboard page and the
+  // stats table so both stay in sync.
+  "CONTRIBUTOR_ADMIN_DASHBOARD_MOBILE_BREAKPOINT": 800,
 
   // Represents the string value indicating "All topics" in the Contributor
   // Dashboard topic selector.

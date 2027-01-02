@@ -36,7 +36,7 @@ Run this script from the oppia root folder:
 The root folder MUST be named 'oppia'.
 Note: You can replace 'it' with 'fit' or 'describe' with 'fdescribe' to run
 a single test or test suite.
-"""
+""",
 )
 
 _PARSER.add_argument(
@@ -96,6 +96,13 @@ def get_file_spec(file_path: str) -> str | None:
     ) or normalized_file_path.startswith(
         'core/tests/playwright-acceptance-tests/'
     ):
+        return None
+
+    # Custom ESLint rule specs run under Mocha via
+    # scripts.run_custom_eslint_tests. They use ESLint's RuleTester, which
+    # depends on Node.js built-in modules (fs, path, os) that cannot be
+    # bundled for the Karma browser environment.
+    if normalized_file_path.startswith('scripts/linters/custom_eslint_checks/'):
         return None
 
     if file_path.endswith(
@@ -284,7 +291,7 @@ def main(args: Optional[Sequence[str]] = None) -> None:
             print(
                 'If you run into the error "Trying to get the Angular '
                 'injector", please see https://github.com/oppia/oppia/wiki/'
-                'Frontend-unit-tests-guide#how-to-handle-common-errors'
+                'Frontend-tests#how-to-handle-common-errors'
                 ' for details on how to fix it.'
             )
 
