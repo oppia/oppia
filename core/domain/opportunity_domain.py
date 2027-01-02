@@ -20,6 +20,7 @@ from __future__ import annotations
 
 from core import feconf, utils
 from core.constants import constants
+from core.domain import opportunity_domain_errors, skill_domain
 
 from typing import Dict, List, Optional, TypedDict
 
@@ -321,8 +322,19 @@ class SkillOpportunity:
             ValidationError. One or more attributes of the object are invalid.
         """
 
-        if self.question_count < 0:
-            raise utils.ValidationError(
+        try:
+            skill_domain.Skill.require_valid_description(self.skill_description)
+        except utils.ValidationError as error:
+            raise opportunity_domain_errors.InvalidSkillDescriptionError(
+                str(error)
+            ) from error
+
+        if (
+            isinstance(self.question_count, bool)
+            or not isinstance(self.question_count, int)
+            or self.question_count < 0
+        ):
+            raise opportunity_domain_errors.InvalidQuestionCountError(
                 'Expected question_count to be a non-negative integer, '
                 'received %s' % self.question_count
             )
