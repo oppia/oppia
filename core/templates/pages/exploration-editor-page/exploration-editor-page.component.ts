@@ -78,6 +78,8 @@ import {EntityTranslation} from 'domain/translation/entity-translation.model';
 import {EntityBulkTranslationsBackendApiService} from './services/entity-bulk-translations-backend-api.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {ExplorationChange} from 'domain/exploration/exploration-draft.model';
+import {FeedbackPromptModalComponent} from './modal-templates/feedback-prompt-modal.component';
+import {FeedbackBackendApiService} from 'domain/feedback/feedback-backend-api.service';
 import {
   InsertScriptService,
   KNOWN_SCRIPTS,
@@ -128,6 +130,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   checkRevertExplorationValidUrl: string = '';
   explorationDownloadUrl: string = '';
   improvementsTabIsEnabled: boolean = false;
+  feedbackPromptModalHasBeenShown: boolean = false;
   reconnectedMessageTimeoutMilliseconds: number = 4000;
   disconnectedMessageTimeoutMilliseconds: number = 5000;
   autosaveIsInProgress: boolean = false;
@@ -141,6 +144,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
   currentVersion: number = 0;
   areExplorationWarningsVisible: boolean = false;
   isModalOpenable: boolean = true;
+  isDestroyed: boolean = false;
   modifyTranslationsFeatureFlagIsEnabled: boolean = false;
 
   constructor(
@@ -171,6 +175,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     private explorationTagsService: ExplorationTagsService,
     private explorationTitleService: ExplorationTitleService,
     private explorationWarningsService: ExplorationWarningsService,
+    private feedbackBackendApiService: FeedbackBackendApiService,
     private focusManagerService: FocusManagerService,
     private graphDataService: GraphDataService,
     private internetConnectivityService: InternetConnectivityService,
@@ -363,9 +368,7 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
         (!currentStateName ||
           !explorationData.states.hasOwnProperty(currentStateName))
       ) {
-        if (this.threadDataBackendApiService.getOpenThreadsCount() > 0) {
-          this.routerService.navigateToFeedbackTab();
-        }
+        this.maybeShowFeedbackPromptModal();
       }
 
       if (this.modifyTranslationsFeatureFlagIsEnabled) {
@@ -845,7 +848,81 @@ export class ExplorationEditorPageComponent implements OnInit, OnDestroy {
     return this.improvementsTabIsEnabled;
   }
 
+  isNewCreatorFeedbackTabEnabled(): boolean {
+    return this.platformFeatureService.status
+      .ExplorationEditorNewCreatorFeedbackTab.isEnabled;
+  }
+
+  showFeedbackPromptModal(openThreadsCount: number): void {
+    this.feedbackPromptModalHasBeenShown = true;
+    this.isModalOpenable = false;
+
+    const modalRef = this.ngbModal.open(FeedbackPromptModalComponent, {
+      ariaLabelledBy: 'feedback-prompt-modal-title',
+      backdrop: 'static',
+      keyboard: false,
+      windowClass: 'oppia-confirm-or-cancel-modal',
+    });
+
+    modalRef.componentInstance.openThreadsCount = openThreadsCount;
+
+    modalRef.result.then(
+      () => {
+        this.routerService.navigateToFeedbackTab();
+        this.isModalOpenable = true;
+      },
+      () => {
+        this.isModalOpenable = true;
+      }
+    );
+  }
+
+  maybeShowFeedbackPromptModal(): void {
+    if (
+      !this.isModalOpenable ||
+      this.feedbackPromptModalHasBeenShown ||
+      this.autosaveInfoModalsService.isModalOpen() ||
+      this.isDestroyed
+    ) {
+      return;
+    }
+
+    if (this.isNewCreatorFeedbackTabEnabled()) {
+      const explorationId = this.pageContextService.getExplorationId();
+      this.feedbackBackendApiService
+        .fetchLessonFeedbackStatusCountsAsync(explorationId)
+        .then(response => {
+          const openFeedbackCount = response.lesson_feedback_counts.open;
+
+          if (
+            openFeedbackCount === 0 ||
+            !this.isModalOpenable ||
+            this.feedbackPromptModalHasBeenShown ||
+            this.autosaveInfoModalsService.isModalOpen() ||
+            this.isDestroyed
+          ) {
+            return;
+          }
+
+          this.showFeedbackPromptModal(openFeedbackCount);
+        })
+        .catch(() => {
+          // Leave the modal closed if feedback status counts cannot be fetched.
+        });
+    } else {
+      const openThreadsCount =
+        this.threadDataBackendApiService.getOpenThreadsCount();
+
+      if (openThreadsCount === 0) {
+        return;
+      }
+
+      this.showFeedbackPromptModal(openThreadsCount);
+    }
+  }
+
   ngOnDestroy(): void {
+    this.isDestroyed = true;
     this.directiveSubscriptions.unsubscribe();
   }
 }
