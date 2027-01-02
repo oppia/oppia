@@ -46,7 +46,10 @@ import {
   CollectionPlayerPageComponent,
   IconParametersArray,
 } from './collection-player-page.component';
-import {CollectionNodeBackendDict} from 'domain/collection/collection-node.model';
+import {
+  CollectionNode,
+  CollectionNodeBackendDict,
+} from 'domain/collection/collection-node.model';
 import {MockTranslatePipe} from 'tests/unit-test-utils';
 import {PageTitleService} from 'services/page-title.service';
 import {I18nLanguageCodeService} from 'services/i18n-language-code.service';
@@ -667,11 +670,11 @@ describe('Collection player page component', () => {
       fixture.detectChanges();
 
       // Opening the preview card.
-      let icons = fixture.nativeElement.querySelectorAll(
-        '.e2e-mobile-test-collection-exploration'
+      let mobileButtons = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-node-small-screen'
       );
-      let icon = icons[0];
-      icon.dispatchEvent(new Event('click'));
+      let mobileButton = mobileButtons[0];
+      mobileButton.click();
 
       expect(component.scrollToLocation).toHaveBeenCalledWith(
         'mobile-path-anchor-0'
@@ -774,4 +777,249 @@ describe('Collection player page component', () => {
     component.updateCollection(null);
     expect(component.collection).toEqual(sampleCollection);
   });
+
+  it(
+    'should hide decorative start-here SVG elements and remove nested ' +
+      'desktop anchor tags',
+    fakeAsync(() => {
+      const unstartedCollection = Collection.create({
+        ...sampleCollectionBackendObject,
+        playthrough_dict: {
+          next_exploration_id: 'exp_id',
+          completed_exploration_ids: [],
+        },
+      });
+      spyOn(
+        readOnlyCollectionBackendApiService,
+        'loadCollectionAsync'
+      ).and.resolveTo(unstartedCollection);
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        Promise.resolve(userInfoForCollectionCreator)
+      );
+
+      fixture.detectChanges();
+      component.ngOnInit();
+      tick();
+      fixture.detectChanges();
+
+      const images = Array.from(
+        fixture.nativeElement.querySelectorAll('svg image')
+      ) as Element[];
+      const startArrowImages = images.filter(img => {
+        const xlinkHref =
+          img.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ||
+          img.getAttribute('xlink:href') ||
+          '';
+        return xlinkHref.includes('collection_start_here_arrow.svg');
+      });
+      expect(startArrowImages.length).toBe(2);
+      startArrowImages.forEach((img: Element) => {
+        expect(img.getAttribute('aria-hidden')).toBe('true');
+      });
+
+      const startTexts = fixture.nativeElement.querySelectorAll('svg text');
+      expect(startTexts.length).toBe(2);
+      startTexts.forEach((textEl: Element) => {
+        expect(textEl.getAttribute('aria-hidden')).toBe('true');
+      });
+
+      const desktopSvgs = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-path-section .e2e-test-collection-exploration'
+      );
+      expect(desktopSvgs.length).toBe(6);
+      desktopSvgs.forEach((svg: Element) => {
+        expect(svg.getAttribute('aria-hidden')).toBe('true');
+        expect(svg.querySelector('a')).toBeNull();
+        expect(svg.querySelector('g.glow-button')).not.toBeNull();
+      });
+    })
+  );
+
+  it('should mark completed paw SVG images as aria-hidden', fakeAsync(() => {
+    const startedCollection = Collection.create({
+      ...sampleCollectionBackendObject,
+      playthrough_dict: {
+        next_exploration_id: 'exp_id',
+        completed_exploration_ids: ['exp_id'],
+      },
+    });
+    spyOn(
+      readOnlyCollectionBackendApiService,
+      'loadCollectionAsync'
+    ).and.resolveTo(startedCollection);
+    spyOn(userService, 'getUserInfoAsync').and.returnValue(
+      Promise.resolve(userInfoForCollectionCreator)
+    );
+
+    fixture.detectChanges();
+    component.ngOnInit();
+    tick();
+    fixture.detectChanges();
+
+    const images = Array.from(
+      fixture.nativeElement.querySelectorAll('svg image')
+    ) as Element[];
+    const pawImages = images.filter(img => {
+      const xlinkHref =
+        img.getAttributeNS('http://www.w3.org/1999/xlink', 'href') ||
+        img.getAttribute('xlink:href') ||
+        '';
+      return xlinkHref.includes('collection_paw.svg');
+    });
+    expect(pawImages.length).toBeGreaterThan(0);
+    pawImages.forEach((img: Element) => {
+      expect(img.getAttribute('aria-hidden')).toBe('true');
+    });
+  }));
+
+  it(
+    'should label only the first unstarted node as the start CTA on ' +
+      'desktop and mobile',
+    fakeAsync(() => {
+      const unstartedCollection = Collection.create({
+        ...sampleCollectionBackendObject,
+        playthrough_dict: {
+          next_exploration_id: 'exp_id',
+          completed_exploration_ids: [],
+        },
+      });
+      spyOn(
+        readOnlyCollectionBackendApiService,
+        'loadCollectionAsync'
+      ).and.resolveTo(unstartedCollection);
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        Promise.resolve(userInfoForCollectionCreator)
+      );
+
+      fixture.detectChanges();
+      component.ngOnInit();
+      tick();
+      fixture.detectChanges();
+
+      const desktopLinks = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-path-section > a.oppia-collection-node-desktop'
+      );
+      expect(desktopLinks.length).toBe(6);
+      expect(desktopLinks[0].getAttribute('aria-label')).toBe(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+      );
+      expect(desktopLinks[1].getAttribute('aria-label')).toBeNull();
+
+      const mobileButtons = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-table button.oppia-collection-node-small-screen'
+      );
+      expect(mobileButtons.length).toBe(6);
+      expect(mobileButtons[0].tagName).toBe('BUTTON');
+      expect(mobileButtons[0].getAttribute('type')).toBe('button');
+      expect(mobileButtons[0].getAttribute('aria-label')).toBe(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+      );
+      expect(mobileButtons[1].getAttribute('aria-label')).toBe('2. Test Title');
+    })
+  );
+
+  it(
+    'should keep standard exploration labels when collection is already ' +
+      'started',
+    fakeAsync(() => {
+      spyOn(
+        readOnlyCollectionBackendApiService,
+        'loadCollectionAsync'
+      ).and.resolveTo(sampleCollection);
+      spyOn(userService, 'getUserInfoAsync').and.returnValue(
+        Promise.resolve(userInfoForCollectionCreator)
+      );
+
+      fixture.detectChanges();
+      component.ngOnInit();
+      tick();
+      fixture.detectChanges();
+
+      const desktopLinks = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-path-section > a.oppia-collection-node-desktop'
+      );
+      expect(desktopLinks[0].getAttribute('aria-label')).toBeNull();
+      expect(desktopLinks[1].getAttribute('aria-label')).toBeNull();
+
+      const mobileButtons = fixture.nativeElement.querySelectorAll(
+        '.oppia-collection-table button.oppia-collection-node-small-screen'
+      );
+      expect(mobileButtons[0].getAttribute('aria-label')).toBe('1. Test Title');
+      expect(mobileButtons[1].getAttribute('aria-label')).toBe('2. Test Title');
+    })
+  );
+
+  it('should compute desktop and mobile aria-labels via helpers', () => {
+    const translateSpy = spyOn(translateService, 'instant').and.callThrough();
+    const unstartedCollection = Collection.create({
+      ...sampleCollectionBackendObject,
+      playthrough_dict: {
+        next_exploration_id: 'exp_id',
+        completed_exploration_ids: [],
+      },
+    });
+    const node = unstartedCollection.getCollectionNodes()[0];
+    component.collection = unstartedCollection;
+
+    component.collectionPlaythrough = undefined;
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(translateSpy).toHaveBeenCalledWith(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION',
+      {
+        collectionTitle: 'title',
+        explorationTitle: 'Test Title',
+      }
+    );
+    expect(component.getDesktopNodeAriaLabel(node, 1)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 1)).toBe('2. Test Title');
+
+    component.collectionPlaythrough = unstartedCollection.getPlaythrough();
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+    );
+    expect(component.getDesktopNodeAriaLabel(node, 1)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 1)).toBe('2. Test Title');
+
+    component.collectionPlaythrough = sampleCollection.getPlaythrough();
+    expect(component.getDesktopNodeAriaLabel(node, 0)).toBeNull();
+    expect(component.getMobileNodeAriaLabel(node, 0)).toBe('1. Test Title');
+  });
+
+  it(
+    'should default missing collection and exploration titles to empty ' +
+      'strings in start aria-label',
+    () => {
+      const translateSpy = spyOn(translateService, 'instant').and.callThrough();
+      const untitledCollection = Collection.create({
+        ...sampleCollectionBackendObject,
+        title: null,
+        playthrough_dict: {
+          next_exploration_id: 'exp_id',
+          completed_exploration_ids: [],
+        },
+      });
+      const untitledNode = CollectionNode.createFromExplorationId('exp_id');
+      component.collection = untitledCollection;
+      component.collectionPlaythrough = untitledCollection.getPlaythrough();
+
+      expect(component.getDesktopNodeAriaLabel(untitledNode, 0)).toBe(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION'
+      );
+      expect(translateSpy).toHaveBeenCalledWith(
+        'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION',
+        {
+          collectionTitle: '',
+          explorationTitle: '',
+        }
+      );
+    }
+  );
 });

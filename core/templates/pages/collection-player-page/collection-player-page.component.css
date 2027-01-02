@@ -42,8 +42,18 @@
   font-size: 45px;
 }
 
+.oppia-collection-node-desktop {
+  border-radius: 4px;
+  display: inline-block;
+}
+
 .oppia-collection-node-small-screen {
+  background: none;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
   left: 50%;
+  padding: 0;
   position: absolute;
   text-align: center;
   transform: translate(-50%, 195px);
@@ -59,6 +69,12 @@
   text-align: center;
   top: -30px;
   width: 220px;
+}
+
+.oppia-collection-node-desktop:focus-visible,
+.oppia-collection-node-small-screen:focus-visible {
+  outline: 3px solid #00645c;
+  outline-offset: 4px;
 }
 .oppia-collection-exploration {
   position: relative;

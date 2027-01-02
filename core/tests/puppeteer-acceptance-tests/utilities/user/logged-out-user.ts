@@ -490,14 +490,16 @@ const collectionSummaryTileTitleSelector =
 const collectionExplorationSelector = '.e2e-test-collection-exploration';
 const mobileCollectionExplorationSelector =
   '.e2e-mobile-test-collection-exploration';
-const mobilePathSegmentLinkSelector = '.mobile-path-segment a';
+const mobilePathSegmentLinkSelector =
+  '.mobile-path-segment .oppia-collection-node-small-screen';
 const collectionPreviewTileSelector = '.oppia-exploration-summary-tile';
 const collectionPlayerTitleSelector = '.oppia-collection-player-title-font';
 const backToCollectionLinkSelector = '.conversation-skin-back-to-collection';
 const shareCollectionFooterSelector = '.e2e-test-share-collection-footer';
 const collectionPathLinkSelector = '.oppia-collection-path-section > a';
 const collectionPathExplorationLinkSelector =
-  '.oppia-collection-path-section a, .mobile-path-segment a';
+  '.oppia-collection-path-section a, ' +
+  '.mobile-path-segment .oppia-collection-node-small-screen';
 const contributorIconInLessonInfoSelctor =
   '.e2e-test-lesson-info-contributor-profile';
 
@@ -3091,7 +3093,7 @@ export class LoggedOutUser extends BaseUser {
     if (this.isViewportAtMobileWidth()) {
       // On mobile, explorations are rendered as SVG circles inside
       // .mobile-path-segment elements. The exploration name is stored in the
-      // title-data attribute of the parent <a> element, not in textContent.
+      // title-data attribute of the parent <button> element, not in textContent.
       await this.expectElementToBeVisible(mobileCollectionExplorationSelector);
       const found = await this.page.evaluate(
         (name: string, selector: string) => {

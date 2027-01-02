@@ -289,6 +289,34 @@ export class CollectionPlayerPageComponent implements OnInit, OnDestroy {
     return '/explore/' + explorationId + '?collection_id=' + this.collectionId;
   }
 
+  private isFirstUnstartedNode(index: number): boolean {
+    return !this.collectionPlaythrough?.hasStartedCollection() && index === 0;
+  }
+
+  private getStartExplorationAriaLabel(node: CollectionNode): string {
+    return this.translateService.instant(
+      'I18N_COLLECTION_PLAYER_PAGE_START_EXPLORATION',
+      {
+        collectionTitle: this.collection.getTitle() || '',
+        explorationTitle: node.getExplorationTitle() || '',
+      }
+    );
+  }
+
+  getDesktopNodeAriaLabel(node: CollectionNode, index: number): string | null {
+    if (this.isFirstUnstartedNode(index)) {
+      return this.getStartExplorationAriaLabel(node);
+    }
+    return null;
+  }
+
+  getMobileNodeAriaLabel(node: CollectionNode, index: number): string {
+    if (this.isFirstUnstartedNode(index)) {
+      return this.getStartExplorationAriaLabel(node);
+    }
+    return `${index + 1}. ${node.getExplorationTitle()}`;
+  }
+
   getExplorationTitlePosition(index: number): string {
     if (index % 2 === 0) {
       return '-13px';
