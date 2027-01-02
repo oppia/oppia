@@ -95,9 +95,20 @@ export class StateContentEditorComponent
       this.stateContentService.hasChanged() &&
       !this.isCardContentLengthLimitReached()
     ) {
+      const editSession = this.contentEditSession;
+      const previousLength = this.changeListService.getChangeList().length;
       this.saveDisplayedContent(false);
-      if (this.contentEditSession) {
-        this.contentEditSession.autosaveCount++;
+      if (editSession) {
+        const currentLength = this.changeListService.getChangeList().length;
+        const merged =
+          currentLength === previousLength + 1 &&
+          this.changeListService.collapseLastStateContentChange(
+            editSession.stateName,
+            editSession.initialChangeListLength
+          );
+        if (!merged) {
+          editSession.autosaveCount++;
+        }
       }
     }
   }, 500);

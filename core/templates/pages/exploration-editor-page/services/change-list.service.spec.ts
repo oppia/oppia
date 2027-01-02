@@ -639,6 +639,44 @@ describe('Change List Service when changes are mergable', () => {
     };
   };
 
+  it('should collapse consecutive content edits in one session only', fakeAsync(() => {
+    const drafts = holdDraftSaves();
+    changeListService.editStateProperty('Card', 'content', 'first', 'start');
+    tick(delayForAutosave());
+    drafts.succeed(0);
+
+    changeListService.editStateProperty('Card', 'content', 'second', 'first');
+    expect(changeListService.collapseLastStateContentChange('Card', 0)).toBe(
+      true
+    );
+    expect(changeListService.getChangeList()).toEqual([
+      {
+        cmd: 'edit_state_property',
+        state_name: 'Card',
+        property_name: 'content',
+        old_value: 'start',
+        new_value: 'second',
+      },
+    ]);
+    tick(delayForAutosave());
+    drafts.succeed(1);
+
+    // Must not collapse across an unrelated change.
+    changeListService.editExplorationProperty('title', 'New title', 'Title');
+    changeListService.editStateProperty('Card', 'content', 'third', 'second');
+    expect(changeListService.collapseLastStateContentChange('Card', 0)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(3);
+
+    // Must not collapse before fromIndex.
+    changeListService.editStateProperty('Card', 'content', 'fourth', 'third');
+    expect(changeListService.collapseLastStateContentChange('Card', 3)).toBe(
+      false
+    );
+    expect(changeListService.getChangeList().length).toBe(4);
+  }));
+
   it('should keep the draft when the edit session is not only content autosaves', fakeAsync(() => {
     expect(changeListService.discardStateContentChanges('Card', 0, 0)).toBe(
       false

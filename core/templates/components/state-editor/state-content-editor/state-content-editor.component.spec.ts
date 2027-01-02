@@ -513,7 +513,14 @@ describe('StateContentEditorComponent', () => {
       flushDraftRequest(queueDraftEdit('First autosave'));
       component.updateContentHtml('Second autosave');
       tick(500);
-      expect(changeListService.getChangeList().length).toBe(3);
+      expect(changeListService.getChangeList().length).toBe(2);
+      expect(changeListService.getChangeList()[1]).toEqual({
+        cmd: 'edit_state_property',
+        state_name: stateName,
+        property_name: 'content',
+        old_value: _getContent('content', 'Manual edit').toBackendDict(),
+        new_value: _getContent('content', 'Second autosave').toBackendDict(),
+      });
 
       component.updateContentHtml('Pending edit');
       component.cancelEdit();

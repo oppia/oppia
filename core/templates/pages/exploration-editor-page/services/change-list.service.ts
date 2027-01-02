@@ -353,6 +353,32 @@ export class ChangeListService {
     return cloneDeep(this.explorationChangeList);
   }
 
+  collapseLastStateContentChange(
+    stateName: string,
+    fromIndex: number
+  ): boolean {
+    if (this.explorationChangeList.length < fromIndex + 2) {
+      return false;
+    }
+    const previousChange =
+      this.explorationChangeList[this.explorationChangeList.length - 2];
+    const lastChange =
+      this.explorationChangeList[this.explorationChangeList.length - 1];
+    if (
+      previousChange.cmd !== 'edit_state_property' ||
+      previousChange.property_name !== 'content' ||
+      previousChange.state_name !== stateName ||
+      lastChange.cmd !== 'edit_state_property' ||
+      lastChange.property_name !== 'content' ||
+      lastChange.state_name !== stateName
+    ) {
+      return false;
+    }
+    previousChange.new_value = lastChange.new_value;
+    this.explorationChangeList.pop();
+    return true;
+  }
+
   discardStateContentChanges(
     stateName: string,
     fromIndex: number,
