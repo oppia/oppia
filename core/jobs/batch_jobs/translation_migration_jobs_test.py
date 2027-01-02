@@ -18,6 +18,8 @@
 
 from __future__ import annotations
 
+from unittest import mock
+
 from core import feconf
 from core.domain import exp_domain, rights_manager, state_domain
 from core.jobs import job_test_utils
@@ -249,9 +251,9 @@ class EntityTranslationsModelGenerationOneOffJobTests(
         ] = translation_models.EntityTranslationsModel.get_all().fetch()
 
         self.assertEqual(len(entity_translation_models), 0)
-        raise_swap = self.swap_to_always_raise(
+        raise_swap = mock.patch.object(
             state_domain.State,
-            'generate_old_content_id_to_new_content_id_in_v54_states',
+            'generate_old_content_id_to_new_content_id_in_v54_states', side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -277,8 +279,8 @@ class EntityTranslationsModelGenerationOneOffJobTests(
         ] = translation_models.EntityTranslationsModel.get_all().fetch()
 
         self.assertEqual(len(entity_translation_models), 0)
-        raise_swap = self.swap_to_always_raise(
-            translation_models.EntityTranslationsModel, 'create_new'
+        raise_swap = mock.patch.object(
+            translation_models.EntityTranslationsModel, 'create_new', side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -372,9 +374,9 @@ class AuditEntityTranslationsModelGenerationOneOffJobTests(
         ] = translation_models.EntityTranslationsModel.get_all().fetch()
 
         self.assertEqual(len(entity_translation_models), 0)
-        raise_swap = self.swap_to_always_raise(
+        raise_swap = mock.patch.object(
             state_domain.State,
-            'generate_old_content_id_to_new_content_id_in_v54_states',
+            'generate_old_content_id_to_new_content_id_in_v54_states',side_effect=Exception
         )
         with raise_swap:
             self.assert_job_output_is(
@@ -400,8 +402,8 @@ class AuditEntityTranslationsModelGenerationOneOffJobTests(
         ] = translation_models.EntityTranslationsModel.get_all().fetch()
 
         self.assertEqual(len(entity_translation_models), 0)
-        raise_swap = self.swap_to_always_raise(
-            translation_models.EntityTranslationsModel, 'create_new'
+        raise_swap = mock.patch.object(
+            translation_models.EntityTranslationsModel, 'create_new', side_effect=Exception,
         )
         with raise_swap:
             self.assert_job_output_is(
