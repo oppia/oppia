@@ -329,6 +329,14 @@ const chapterSkillSelectors = {
   },
 } as const;
 
+interface ChapterOutlineChange {
+  outline: string;
+}
+
+interface ChapterExplorationIdChange {
+  explorationId: string;
+}
+
 export class TopicManager extends BaseUser {
   /**
    * Adds a prerequisite or acquired skill to a chapter in chapter editor.
@@ -1335,7 +1343,7 @@ export class TopicManager extends BaseUser {
   async editChapterDetails(
     chapterName: string,
     description: string,
-    change: {outline: string} | {explorationId: string},
+    change: ChapterOutlineChange | ChapterExplorationIdChange,
     thumbnailImage: string
   ): Promise<void> {
     await this.clearAllTextFrom(chapterTitleField);
