@@ -315,6 +315,14 @@ export class ExplorationStatesService {
     );
   }
 
+  isContentReviewedInSession(contentId: string): boolean {
+    return this.contentIdsReviewedInSession.has(contentId);
+  }
+
+  markContentReviewedInSession(contentId: string): void {
+    this.contentIdsReviewedInSession.add(contentId);
+  }
+
   async reviewDraftContentTranslations(): Promise<boolean> {
     if (
       this.pendingContentTranslationReview &&

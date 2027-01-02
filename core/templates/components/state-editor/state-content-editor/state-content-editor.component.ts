@@ -86,6 +86,7 @@ export class StateContentEditorComponent
     autosaveCount: number;
     originalContent: SubtitledHtml;
     displayedContent: SubtitledHtml;
+    wasContentReviewed: boolean;
   } | null = null;
 
   private autosaveContent = debounce((content: SubtitledHtml) => {
@@ -202,12 +203,16 @@ export class StateContentEditorComponent
       !this.contentEditorIsOpen &&
       this.pageContextService.isInExplorationEditorPage()
     ) {
+      const contentId = this.stateContentService.displayed.contentId;
       this.contentEditSession = {
         stateName: this.stateContentService.stateName,
         initialChangeListLength: this.changeListService.getChangeList().length,
         autosaveCount: 0,
         originalContent: cloneDeep(this.stateContentService.displayed),
         displayedContent: this.stateContentService.displayed,
+        wasContentReviewed:
+          contentId !== null &&
+          this.explorationStatesService.isContentReviewedInSession(contentId),
       };
     }
     this.contentEditorIsOpen = true;
@@ -238,6 +243,7 @@ export class StateContentEditorComponent
       editSession.displayedContent === this.stateContentService.displayed
     ) {
       this.stateContentService.displayed = editSession.originalContent;
+      const restoredContentId = editSession.originalContent.contentId;
       if (
         this.changeListService.discardStateContentChanges(
           editSession.stateName,
@@ -251,8 +257,18 @@ export class StateContentEditorComponent
         state.content = editSession.originalContent;
         this.stateContentService.saveDisplayedValue();
         this.explorationStatesService.setState(editSession.stateName, state);
+        if (editSession.wasContentReviewed && restoredContentId !== null) {
+          this.explorationStatesService.markContentReviewedInSession(
+            restoredContentId
+          );
+        }
       } else if (this.stateContentService.hasChanged()) {
         this.saveDisplayedContent(false);
+        if (editSession.wasContentReviewed && restoredContentId !== null) {
+          this.explorationStatesService.markContentReviewedInSession(
+            restoredContentId
+          );
+        }
       }
     } else {
       this.stateContentService.restoreFromMemento();

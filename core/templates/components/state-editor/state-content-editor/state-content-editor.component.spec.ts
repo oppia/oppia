@@ -581,6 +581,47 @@ describe('StateContentEditorComponent', () => {
       flushDraftRequest(cancelRequest);
     }));
 
+    it('should restore the Leave as is decision when Cancel restores content', fakeAsync(() => {
+      component.openStateContentEditor();
+      component.updateContentHtml('Saved B');
+      component.onSaveContentButtonClicked();
+      tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
+      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+      expect(openModal).toHaveBeenCalledTimes(1);
+      openModal.calls.reset();
+
+      // Reopen, autosave C, then Cancel (discard branch).
+      component.openStateContentEditor();
+      flushDraftRequest(queueDraftEdit('Autosaved C'));
+      component.cancelEdit();
+      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+
+      let reviewPassed = false;
+      explorationStatesService
+        .reviewDraftContentTranslations()
+        .then(result => (reviewPassed = result));
+      tick();
+      expect(reviewPassed).toBeTrue();
+      expect(openModal).not.toHaveBeenCalled();
+
+      // Reopen, autosave C, make an unrelated change, then Cancel (fallback branch).
+      component.openStateContentEditor();
+      component.updateContentHtml('Autosaved C2');
+      tick(500);
+      explorationStatesService.saveCardIsCheckpoint(stateName, true);
+      component.cancelEdit();
+      tick(changeListService.DEFAULT_WAIT_FOR_AUTOSAVE_MSEC);
+      flushDraftRequest(httpTestingController.expectOne(draftUrl));
+
+      reviewPassed = false;
+      explorationStatesService
+        .reviewDraftContentTranslations()
+        .then(result => (reviewPassed = result));
+      tick();
+      expect(reviewPassed).toBeTrue();
+      expect(openModal).not.toHaveBeenCalled();
+    }));
+
     it('should prompt on Save Content after autosaving the same text', fakeAsync(() => {
       component.openStateContentEditor();
       flushDraftRequest(queueDraftEdit('Autosaved edit'));
