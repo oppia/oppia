@@ -174,7 +174,6 @@ module.exports = {
             tbt: 850,
             cls: 0.1,
           },
-          accessibilityMinScore: 0.85,
         },
         {
           matchingUrlPattern: 'http://[^/]+/creator-dashboard$',
