@@ -382,8 +382,13 @@
   margin: 10px 20px;
 }
 
-.save-progress-menu .sign-in-box .sign-in-text a {
+.save-progress-menu .sign-in-box .sign-in-text .sign-in-link {
+  background: none;
+  border: 0;
   color: #00645c;
+  cursor: pointer;
+  font: inherit;
+  padding: 0;
   text-decoration: underline;
 }
 

@@ -43,6 +43,7 @@ import {ExplorationEngineService} from '../../services/exploration-engine.servic
 import {CheckpointCelebrationUtilityService} from 'pages/exploration-player-page/services/checkpoint-celebration-utility.service';
 import {SiteAnalyticsService} from 'services/site-analytics.service';
 import {SignInEventService} from 'services/sign-in-event.service';
+import {FocusManagerService} from 'services/stateful/focus-manager.service';
 import {PlatformFeatureService} from 'services/platform-feature.service';
 import {FeedbackModalType} from 'domain/feedback/feedback.model';
 import {FeedbackModalComponent} from 'base-components/feedback-modal.component';
@@ -58,6 +59,12 @@ const CHECKPOINT_STATUS_INCOMPLETE = 'incomplete';
 const CHECKPOINT_STATUS_COMPLETED = 'completed';
 const CHECKPOINT_STATUS_IN_PROGRESS = 'in-progress';
 const EXPLORATION_STATUS_PRIVATE = 'private';
+// Focus labels used with the oppiaFocusOn directive in the template.
+const SAVE_PROGRESS_BUTTON_FOCUS_LABEL = 'saveProgressButton';
+const SAVE_PROGRESS_MENU_FOCUS_LABEL = 'saveProgressMenuOpened';
+const FOCUSABLE_ELEMENTS_SELECTOR =
+  'a[href], button:not([disabled]), input:not([disabled]), ' +
+  '[tabindex]:not([tabindex="-1"])';
 
 @Component({
   selector: 'oppia-lesson-information-card-modal',
@@ -119,7 +126,8 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
     private playerPositionService: PlayerPositionService,
     private platformFeatureService: PlatformFeatureService,
     private siteAnalyticsService: SiteAnalyticsService,
-    private signInEventService: SignInEventService
+    private signInEventService: SignInEventService,
+    private focusManagerService: FocusManagerService
   ) {
     super(ngbActiveModal);
   }
@@ -288,6 +296,9 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
       });
     }
     this.saveProgressMenuIsShown = true;
+    // The menu is rendered by *ngIf, so it only exists after the next change
+    // detection cycle. FocusManagerService waits for that before focusing.
+    this.focusManagerService.setFocus(SAVE_PROGRESS_MENU_FOCUS_LABEL);
   }
 
   onLoginButtonClicked(): void {
@@ -396,5 +407,41 @@ export class LessonInformationCardModalComponent extends ConfirmOrCancelModal {
 
   closeSaveProgressMenu(): void {
     this.saveProgressMenuIsShown = false;
+    this.focusManagerService.setFocus(SAVE_PROGRESS_BUTTON_FOCUS_LABEL);
+  }
+
+  /**
+   * Keeps keyboard focus inside the save progress menu while it is open, so
+   * that Tab and Shift+Tab do not move focus to the lesson information card
+   * that is hidden behind the menu's backdrop.
+   *
+   * @param {KeyboardEvent} event - The keydown event fired inside the menu.
+   */
+  keepFocusInsideSaveProgressMenu(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') {
+      return;
+    }
+    const menu = event.currentTarget as HTMLElement;
+    const focusableElements = Array.from(
+      menu.querySelectorAll<HTMLElement>(FOCUSABLE_ELEMENTS_SELECTOR)
+    );
+    const firstFocusableElement = focusableElements[0];
+    const lastFocusableElement =
+      focusableElements[focusableElements.length - 1];
+    const activeElement = document.activeElement;
+    let elementToFocus: HTMLElement | null = null;
+    if (event.shiftKey && activeElement === firstFocusableElement) {
+      elementToFocus = lastFocusableElement;
+    } else if (!event.shiftKey && activeElement === lastFocusableElement) {
+      elementToFocus = firstFocusableElement;
+    }
+    if (elementToFocus === null) {
+      return;
+    }
+    elementToFocus.focus();
+    event.preventDefault();
+    // The surrounding ngbModal has its own focus trap, which would otherwise
+    // move focus to the first or last element of the whole modal.
+    event.stopPropagation();
   }
 }
