@@ -75,8 +75,7 @@ interface GifFrameData {
   };
 }
 import {WindowRef} from 'services/contextual/window-ref.service';
-
-const gifshot = require('gifshot');
+import {GifshotCallbackObject} from 'gifshot';
 
 // We attach GifFrames to the window and use it in our codebase and the
 // default Window interface doesn't contain "GifFrames" property. Hence we want
@@ -131,16 +130,6 @@ type GifFrameProcessor = (dataUrl: string) => Promise<string>;
 type GifshotSuccessCallback = (
   gifshotCallbackObject: GifshotCallbackObject
 ) => void;
-
-// Reference: https://github.com/yahoo/gifshot#creategifoptions-callback.
-interface GifshotCallbackObject {
-  image: string;
-  cameraStream: MediaStream;
-  error: boolean;
-  errorCode: string;
-  errorMsg: string;
-  savedRenderingContexts: ImageData;
-}
 
 interface ImageUploadBackendResponse {
   filename: string;
@@ -711,6 +700,8 @@ export class ImageEditorComponent implements OnInit, OnChanges {
       crop: true,
     };
     this.imageIsUploading = false;
+    // The discarded image may be a GIF that is still being processed.
+    document.body.style.cursor = 'default';
     this.imageResizeRatio = 1;
     this.invalidTagsAndAttributes = {
       tags: [],
@@ -1232,6 +1223,9 @@ export class ImageEditorComponent implements OnInit, OnChanges {
     // especially if there are a lot. Changing the cursor will let the
     // user know that something is happening.
     document.body.style.cursor = 'wait';
+    // Cropping replaces this.data but keeps its metadata object, while
+    // discarding or replacing the image creates a new metadata object.
+    const processedMetadata = this.data.metadata;
     this.gifFramesService
       .getFrames({
         url: imageDataURI,
@@ -1268,14 +1262,36 @@ export class ImageEditorComponent implements OnInit, OnChanges {
             : dataURL;
           frames.push(updatedFrame);
         }
+        // The library is loaded here because only animated GIFs need it.
+        const {default: gifshot} = await import('gifshot');
         gifshot.createGIF(
           {
             gifWidth: width,
             gifHeight: height,
             images: frames,
           },
-          successCallback
+          (obj: GifshotCallbackObject) => {
+            // The user may have discarded this image in the meantime, in
+            // which case the result must not be saved or displayed.
+            if (this.data.metadata === processedMetadata) {
+              successCallback(obj);
+            }
+          }
         );
+      })
+      .catch(() => {
+        // The user has discarded this image in the meantime, so the current
+        // state belongs to another image.
+        if (this.data.metadata !== processedMetadata) {
+          return;
+        }
+        // This can happen if the GIF libraries, which are loaded on first use,
+        // cannot be fetched. The state is reset so that the user can try again.
+        this.alertsService.addWarning(
+          'Could not process the GIF. Please check your connection and try again.'
+        );
+        document.body.style.cursor = 'default';
+        this.imageIsUploading = false;
       });
   }
 

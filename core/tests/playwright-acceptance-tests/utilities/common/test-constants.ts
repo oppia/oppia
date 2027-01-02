@@ -272,6 +272,7 @@ export default {
 };
 
 export const FILEPATHS = {
+  ANIMATED_GIF: path.resolve(__dirname, '../../data/animated-test-pattern.gif'),
   PROFILE_PHOTO_BMP: path.resolve(
     __dirname,
     '../../data/profile-pictures/profile.bmp'
