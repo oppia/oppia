@@ -239,6 +239,7 @@ def compute_voiceover_related_change(
     language_code_to_language_accent_mapping = (
         get_all_language_accent_codes_for_voiceovers()
     )
+
     for change in voiceover_changes:
         if change.cmd == exp_domain.CMD_UPDATE_VOICEOVERS:
             # Here we use cast because this forces change to have type
@@ -296,11 +297,18 @@ def compute_voiceover_related_change(
             entity_voiceover_id_to_entity_voiceovers[entity_voiceover_id] = (
                 entity_voiceovers
             )
+
         elif change.cmd == exp_domain.CMD_MARK_VOICEOVER_AS_NEEDING_UPDATE:
             language_code = change.language_code
-            language_accent_codes = language_code_to_language_accent_mapping[
-                language_code
-            ].keys()
+            if language_code == constants.constants.DEFAULT_LANGUAGE_CODE:
+                language_accent_codes = []
+            else:
+                language_accent_codes = list(
+                    language_code_to_language_accent_mapping.get(
+                        language_code, {}
+                    ).keys()
+                )
+
             all_entity_voiceovers = (
                 entity_voiceover_id_to_entity_voiceovers.values()
             )
@@ -325,9 +333,15 @@ def compute_voiceover_related_change(
 
         elif change.cmd == exp_domain.CMD_REMOVE_VOICEOVERS:
             language_code = change.language_code
-            language_accent_codes = language_code_to_language_accent_mapping[
-                language_code
-            ].keys()
+            if language_code == constants.constants.DEFAULT_LANGUAGE_CODE:
+                language_accent_codes = []
+            else:
+                language_accent_codes = list(
+                    language_code_to_language_accent_mapping.get(
+                        language_code, {}
+                    ).keys()
+                )
+
             all_entity_voiceovers = (
                 entity_voiceover_id_to_entity_voiceovers.values()
             )
