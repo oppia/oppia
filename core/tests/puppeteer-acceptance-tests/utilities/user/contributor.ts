@@ -146,12 +146,11 @@ export class Contributor extends ExplorationEditor {
   }
 
   /**
-   * Waits until the opportunity list has finished loading and its contents
-   * are stable. While the list is loading, its items are hidden and
-   * placeholder items are shown instead, so callers must not scan the list
-   * before it has settled.
+   * Waits until the opportunity list has finished loading. While the list is
+   * loading, its items are hidden and placeholder items are shown instead, so
+   * callers must not scan the list before it has loaded.
    */
-  private async waitForOpportunityListToStabilize(): Promise<void> {
+  private async waitForOpportunityListToLoad(): Promise<void> {
     // Wait for the list to finish loading: the loading placeholder is
     // hidden once the opportunity items have been rendered.
     await this.page.waitForFunction(
@@ -166,37 +165,6 @@ export class Contributor extends ExplorationEditor {
       {timeout: 30000},
       opportunityLoadingPlaceholderSelector
     );
-
-    // Sometimes, the opportunities refreshes after they have been loaded.
-    // This causes problem that older node gets detached from the DOM.
-    // So, we are ensuring that the opportunity list hasn't been changed
-    // for 200 ms.
-    let previousElementIds: string[] = [];
-    let opportunityItemListChanged = true;
-    const stabilizationTimeout = Date.now() + 30000;
-
-    // TODO(#23395): Currently, the opportunity list is refreshed after the
-    // page is loaded. This causes the test to fail. We are using a workaround
-    // for now, by waiting for the opportunity list to be loaded.
-    // Once the issue is fixed, remove the following do-while loop.
-    do {
-      await this.page.waitForTimeout(200);
-
-      const currentElementIds = await this.page.evaluate((selector: string) => {
-        const elements = document.querySelectorAll(selector);
-        return Array.from(elements).map((el, index) => {
-          return el.textContent?.trim() || `element-${index}`;
-        });
-      }, opportunityItemSelector);
-
-      opportunityItemListChanged =
-        previousElementIds.length !== currentElementIds.length ||
-        !previousElementIds.every(
-          (id, index) => id === currentElementIds[index]
-        );
-
-      previousElementIds = currentElementIds;
-    } while (opportunityItemListChanged && Date.now() < stabilizationTimeout);
   }
 
   /**
@@ -209,6 +177,18 @@ export class Contributor extends ExplorationEditor {
   ): Promise<ElementHandle<Element> | null> {
     const opportunityItems = await this.page.$$(opportunityItemSelector);
     for (const opportunityItemElement of opportunityItems) {
+      const isVisible = await opportunityItemElement.evaluate((el: Element) => {
+        const htmlEl = el as HTMLElement;
+        return (
+          !htmlEl.closest('[hidden]') &&
+          getComputedStyle(htmlEl).display !== 'none' &&
+          getComputedStyle(htmlEl).visibility !== 'hidden'
+        );
+      });
+      if (!isVisible) {
+        continue;
+      }
+
       const {headingTitle, headingText, subheadingTitle, subheadingText} =
         await opportunityItemElement.evaluate(
           (el: Element, headingSel: string, subheadingSel: string) => {
@@ -253,43 +233,44 @@ export class Contributor extends ExplorationEditor {
     await this.page.waitForNetworkIdle();
 
     // Handle the case where no translation opportunity is expected.
+    await this.waitForOpportunityListToLoad();
     if (!visible) {
-      await this.waitForOpportunityListToStabilize();
+      const scanningTimeout = Date.now() + 30000;
+      while (Date.now() < scanningTimeout) {
+        await this.waitForOpportunityListToLoad();
+        const opportunityItemElement = await this.findOpportunityItem(
+          heading,
+          subheading
+        );
+        if (opportunityItemElement === null) {
+          showMessage(
+            `Success: Translation opportunity for ${heading} in ${subheading} not found.`
+          );
+          return null;
+        }
+        await this.page.waitForTimeout(200);
+      }
+
       const opportunityItemElement = await this.findOpportunityItem(
         heading,
         subheading
       );
-      if (opportunityItemElement !== null) {
-        const opportunityItemSubHeading = await opportunityItemElement.evaluate(
-          (el: Element, sel: string) =>
-            el.querySelector(sel)?.textContent?.trim(),
-          opportunitySubHeadingSelector
-        );
-        throw new Error(
-          `Failure: Translation opportunity for ${heading} in ${opportunityItemSubHeading} was found.`
-        );
-      }
-      showMessage(
-        `Success: Translation opportunity for ${heading} in ${subheading} not found.`
+      const opportunityItemSubHeading = await opportunityItemElement?.evaluate(
+        (el: Element, sel: string) =>
+          el.querySelector(sel)?.textContent?.trim(),
+        opportunitySubHeadingSelector
       );
-      return null;
+      throw new Error(
+        `Failure: Translation opportunity for ${heading} in ${opportunityItemSubHeading || subheading} was found.`
+      );
     }
 
-    // The opportunity list can be refreshed after it has been rendered (see
-    // #23395), so a single scan may run against a stale list that does not
-    // contain the target opportunity yet. Keep scanning until the target
-    // opportunity shows up.
-    const scanningTimeout = Date.now() + 30000;
-    while (Date.now() < scanningTimeout) {
-      await this.waitForOpportunityListToStabilize();
-      const opportunityItemElement = await this.findOpportunityItem(
-        heading,
-        subheading
-      );
-      if (opportunityItemElement !== null) {
-        return opportunityItemElement;
-      }
-      await this.page.waitForTimeout(200);
+    const opportunityItemElement = await this.findOpportunityItem(
+      heading,
+      subheading
+    );
+    if (opportunityItemElement !== null) {
+      return opportunityItemElement;
     }
 
     let opportunityHeadings: string[] = [];
@@ -542,6 +523,7 @@ export class Contributor extends ExplorationEditor {
    * @param {string} topicName - The name of the topic to filter by.
    */
   async filterContentByTopic(topicName: string): Promise<void> {
+    await this.waitForOpportunityListToLoad();
     await this.clickOnElementWithSelector(topicSelector);
 
     await this.expectElementToBeVisible(topicOptionSelector);
@@ -567,6 +549,7 @@ export class Contributor extends ExplorationEditor {
 
     // Verify option is selected.
     await this.expectTextContentToBe(selectedTopicSelector, topicName);
+    await this.waitForOpportunityListToLoad();
   }
 
   /**

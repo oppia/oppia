@@ -107,6 +107,9 @@ const filledRatingStarSelector = '.fas.fa-star';
 
 // Learner dashboard selectors.
 const profileDropdown = '.e2e-test-profile-dropdown';
+const creatorDashboardMenuLink = '.e2e-test-creator-dashboard-link';
+const creatorDashboardContainerSelector =
+  '.e2e-test-creator-dashboard-container';
 const contributorDashboardMenuLink =
   '.e2e-test-contributor-dashboard-menu-link';
 const contributorDashboardContainerSelector =
@@ -221,6 +224,7 @@ const explorationSummaryTileTitleSpanSelector =
   '.e2e-test-exp-summary-tile-title span span';
 const profileMenuLink = '.e2e-test-profile-link';
 const profileContainerSelector = '.e2e-test-profile-container';
+const latestFeedbackMessageSelector = '.e2e-test-conversation-feedback-latest';
 
 export class LoggedInUser extends BaseUser {
   /**
@@ -848,6 +852,19 @@ export class LoggedInUser extends BaseUser {
       newError.stack = (error as Error).stack;
       throw newError;
     }
+  }
+
+  /**
+   * Navigates to the creator dashboard through the profile menu.
+   */
+  async navigateToCreatorDashboardUsingProfileDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(profileDropdown);
+    await this.clickOnElementWithSelector(profileDropdown);
+
+    await this.expectElementToBeVisible(creatorDashboardMenuLink);
+    await this.clickOnElementWithSelector(creatorDashboardMenuLink);
+
+    await this.expectElementToBeVisible(creatorDashboardContainerSelector);
   }
 
   /**
@@ -1503,6 +1520,18 @@ export class LoggedInUser extends BaseUser {
   }
 
   /**
+   * Verifies that the feedback and response match the expected values.
+   * @param {string} expectedFeedback - The expected feedback.
+   */
+  async expectResponseFeedbackToBe(expectedFeedback: string): Promise<void> {
+    await this.expectElementToBeVisible(latestFeedbackMessageSelector);
+    await this.expectTextContentToBe(
+      latestFeedbackMessageSelector,
+      expectedFeedback
+    );
+  }
+
+  /**
    * Clicks on a goal card to open the goal details.
    * @param topicName - The name of the topic.
    */
@@ -2064,6 +2093,10 @@ export class LoggedInUser extends BaseUser {
       await this.expectElementToBeVisible(ratingsHeaderSelector);
       const ratingStars = await this.page.$$(ratingStarSelector);
       await this.clickOnElement(ratingStars[rating - 1]);
+      if (!feedback || feedback.trim() === '') {
+        showMessage('No feedback provided; skipping feedback submission.');
+        return;
+      }
 
       await this.typeInInputField(feedbackTextareaSelector, feedback);
       if (stayAnonymous) {
