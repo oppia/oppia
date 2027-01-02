@@ -6,9 +6,9 @@
     </div>
     <div  [class.loading-content]="!allCardsLoaded">
       <div class="oppia-learner-dash-section e2e-test-learner-dash-section" *ngIf="getTotalInProgressLessons() > 0 ">
-        <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading">
+        <h2 class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading">
           {{ 'I18N_LEARNER_DASHBOARD_CONTINUE_WHERE_YOU_LEFT_OFF_SECTION' | translate }}
-        </p>
+        </h2>
         <div class="d-flex flex-wrap justify-content-between w-100">
           <oppia-card-display *ngIf="continueWhereYouLeftOffList.length !== 0 || incompleteExplorationsList?.length > 0 || incompleteCollectionsList?.length > 0 || partiallyLearntTopicsList.length !== 0"
                               [headingI18n]="'I18N_LEARNER_DASHBOARD_HOME_PROGRESS_SECTION'"
@@ -39,7 +39,7 @@
         </div>
       </div>
       <div class="oppia-learner-dash-section  e2e-test-learner-dash-section" *ngIf="(isNonemptyObject(untrackedTopics)) && !isGoalLimitReached()">
-        <p class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION' | translate }} </p>
+        <h2 class="oppia-learner-dash-section-heading e2e-test-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION' | translate }} </h2>
         <!--TODO(#18384): Add search bar -->
         <!--TODO(#18384): Only untracked topics. Will need to change headings when there are multiple classrooms-->
         <ng-container *ngFor="let item of untrackedTopics | keyvalue">
@@ -54,7 +54,7 @@
       </div>
       <div class="oppia-learner-dash-section px-3 py-4 w-100 e2e-test-learner-dash-section"
         *ngIf="!isNonemptyObject(untrackedTopics) && continueWhereYouLeftOffList.length === 0">
-        <p class="oppia-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION' | translate }} </p>
+        <h2 class="oppia-learner-dash-section-heading"> {{ 'I18N_LEARNER_DASHBOARD_LEARN_SOMETHING_NEW_SECTION' | translate }} </h2>
         <div class="empty-suggested-for-you-section e2e-test-home-tab-empty-suggestions">
           <p> {{ 'I18N_LEARNER_DASHBOARD_EMPTY_SUGGESTED_FOR_YOU_SECTION' | translate }} </p>
         </div>

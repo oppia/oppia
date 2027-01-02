@@ -49,7 +49,11 @@
   color: #333;
   font-size: 20px;
   font-weight: 500;
-  margin-bottom: 0;
+  line-height: 1.2;
+  margin: 0;
+  text-align: start;
+  word-spacing: 0;
+  word-wrap: break-word;
 }
 
 .card-display-arrow-button-container {

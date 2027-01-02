@@ -544,6 +544,47 @@ describe('Learner dashboard page', () => {
       flush();
     }));
 
+    it('should leave the page heading to the learner groups tab', () => {
+      const dashboard: HTMLElement = fixture.nativeElement;
+      expect(
+        dashboard.querySelector('oppia-learner-groups-tab')
+      ).not.toBeNull();
+      expect(
+        dashboard.querySelector('.oppia-learner-dash-greeting')
+      ).toBeNull();
+    });
+
+    it('should show the home heading for a disabled learner groups link', fakeAsync(() => {
+      const features = platformFeatureService.status;
+      spyOnProperty(platformFeatureService, 'status', 'get').and.returnValue({
+        ...features,
+        LearnerGroupsAreEnabled: {isEnabled: false},
+      });
+
+      component.ngOnInit();
+      flush();
+      fixture.detectChanges();
+
+      const dashboard: HTMLElement = fixture.nativeElement;
+      expect(dashboard.querySelector('h1')?.textContent?.trim()).toBe(
+        'I18N_LEARNER_DASHBOARD_HOME_SECTION_HEADING'
+      );
+    }));
+
+    it('should update the single h1 when switching dashboard tabs', () => {
+      const dashboard: HTMLElement = fixture.nativeElement;
+      const tabs = component.LEARNER_DASHBOARD_SECTION_I18N_IDS;
+
+      for (const tab of [tabs.HOME, tabs.GOALS, tabs.PROGRESS]) {
+        component.setActiveSection(tab);
+        fixture.detectChanges();
+
+        const headings = dashboard.querySelectorAll('h1');
+        expect(headings.length).toBe(1);
+        expect(headings[0].textContent?.trim()).toBe(tab + '_HEADING');
+      }
+    });
+
     it('should populate curated exploration IDs from topics with canonical story summaries', fakeAsync(() => {
       (
         learnerDashboardBackendApiService.fetchLearnerDashboardTopicsAndStoriesDataAsync as jasmine.Spy

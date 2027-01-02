@@ -450,6 +450,16 @@ oppia-learner-dashboard-page .oppia-learner-groups-icon {
   color: #fff;
 }
 
+.oppia-learner-dash-greeting,
+.oppia-learner-dash-section-heading {
+  font-weight: 400;
+  line-height: 1.2;
+  margin-bottom: 18px;
+  margin-top: 0;
+  text-align: start;
+  word-spacing: 0;
+}
+
 .oppia-learner-dash-greeting {
   color: #00645c;
   font-family: 'Capriola', 'Roboto', Arial, sans-serif;

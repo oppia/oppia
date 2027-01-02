@@ -80,6 +80,13 @@ describe('CardDisplayComponent', () => {
     );
   });
 
+  it('should render the card group title as an h3 heading', () => {
+    const card: HTMLElement = fixture.nativeElement;
+    const headings = card.querySelectorAll('h3');
+    expect(headings.length).toBe(1);
+    expect(headings[0].textContent?.trim()).toBe(component.headingI18n);
+  });
+
   it('should return 0 shifts for getMaxShifts if container can fit cards perfectly', () => {
     component.numCards = 2;
 
