@@ -20,7 +20,11 @@ from __future__ import annotations
 
 from core import feconf, utils
 from core.constants import constants
-from core.domain import state_domain, study_guide_domain
+from core.domain import (
+    state_domain,
+    study_guide_domain,
+    study_guide_domain_errors,
+)
 from core.tests import test_utils
 
 
@@ -383,15 +387,6 @@ class StudyGuideDomainUnitTests(test_utils.GenericTestBase):
         ):
             self.study_guide.update_section_content(new_content, 'invalid_id')
 
-    def _assert_study_guide_validation_error(
-        self, expected_error_substring: str
-    ) -> None:
-        """Checks that the study guide validation raises expected error."""
-        with self.assertRaisesRegex(
-            utils.ValidationError, expected_error_substring
-        ):
-            self.study_guide.validate()
-
     def test_topic_id_validation(self) -> None:
         """Test validation of topic_id field."""
         # Here we use MyPy ignore because we are assigning an integer
@@ -399,20 +394,198 @@ class StudyGuideDomainUnitTests(test_utils.GenericTestBase):
         # the stored instance with an integer in order to trigger the
         # validation error during update.
         self.study_guide.topic_id = 1  # type: ignore[assignment]
-        self._assert_study_guide_validation_error(
-            'Expected topic_id to be a string'
-        )
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidTopicIdError,
+            'Expected topic_id to be a string',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.topic_id = ''
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidTopicIdError,
+            'Expected topic_id to be a non-empty string, received \'\'',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.topic_id = '   '
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidTopicIdError,
+            'Expected topic_id to be a non-empty string, received \'   \'',
+        ):
+            self.study_guide.validate()
+
+        # Here we use MyPy ignore because we are assigning None where a string
+        # is expected in order to trigger the validation error.
+        self.study_guide.topic_id = None  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidTopicIdError,
+            'Expected topic_id to be a string',
+        ):
+            self.study_guide.validate()
 
     def test_version_validation(self) -> None:
         """Test validation of version field."""
+        # Version 0 is valid on domain objects before the first save.
+        self.study_guide.version = 0
+        self.study_guide.validate()
+
         # Here we use MyPy ignore because we are assigning a string
         # value where an integer is expected, and this is done to
         # replace the stored instance with a string in order to
         # trigger the validation error during update.
         self.study_guide.version = 'invalid_version'  # type: ignore[assignment]
-        self._assert_study_guide_validation_error(
-            'Expected version number to be an int'
-        )
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidVersionError,
+            'Expected version number to be an int',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.version = True
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidVersionError,
+            'Expected version number to be an int',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.version = -1
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidVersionError,
+            'Expected version number to be non-negative',
+        ):
+            self.study_guide.validate()
+
+    def test_next_content_id_index_validation(self) -> None:
+        """Test validation of next_content_id_index field."""
+        # Here we use MyPy ignore because we are assigning a string
+        # value where an integer is expected in order to trigger the
+        # validation error.
+        self.study_guide.next_content_id_index = 'invalid'  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            'Expected next_content_id_index to be an int',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.next_content_id_index = True
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            'Expected next_content_id_index to be an int',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.next_content_id_index = -1
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            'Expected next_content_id_index to be non-negative',
+        ):
+            self.study_guide.validate()
+
+        # Section content IDs are section_heading_0 and section_content_1, so
+        # next_content_id_index must be strictly greater than 1.
+        self.study_guide.next_content_id_index = 1
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            r'Expected next_content_id_index \(1\) to be greater than '
+            'content id index in section_content_1',
+        ):
+            self.study_guide.validate()
+
+        # Heading content ID index must also be strictly less than next index.
+        self.study_guide.sections[0].heading.content_id = 'section_heading_2'
+        self.study_guide.sections[0].content.content_id = 'section_content_0'
+        self.study_guide.next_content_id_index = 2
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            r'Expected next_content_id_index \(2\) to be greater than '
+            'content id index in section_heading_2',
+        ):
+            self.study_guide.validate()
+
+        # Excessively long ASCII digit suffix must not crash int() conversion.
+        long_content_id = 'section_content_%s' % ('9' * 5000)
+        self.study_guide.sections[0].heading.content_id = 'section_heading_0'
+        self.study_guide.sections[0].content.content_id = long_content_id
+        self.study_guide.next_content_id_index = 2
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidNextContentIdIndexError,
+            r'Expected next_content_id_index \(2\) to be greater than '
+            'content id index in section_content_',
+        ):
+            self.study_guide.validate()
+
+        # Non-ASCII digits and non-section prefixes must not crash validation.
+        self.study_guide.sections[
+            0
+        ].heading.content_id = 'section_heading_\u00b2'
+        self.study_guide.sections[0].content.content_id = 'custom_id_99'
+        self.study_guide.next_content_id_index = 0
+        self.study_guide.validate()
+
+        self.study_guide.next_content_id_index = 0
+        self.study_guide.sections = []
+        self.study_guide.validate()
+
+    def test_sections_validation(self) -> None:
+        """Test validation of sections list, elements, and duplicate IDs."""
+        # Here we use MyPy ignore because we are assigning a dict where a list
+        # is expected in order to trigger the validation error.
+        self.study_guide.sections = {}  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsError,
+            'Expected sections to be a list',
+        ):
+            self.study_guide.validate()
+
+        # Here we use MyPy ignore because we are assigning a string element
+        # where StudyGuideSection is expected in order to trigger the error.
+        self.study_guide.sections = ['invalid']  # type: ignore[list-item]
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsError,
+            'Expected each section to be a StudyGuideSection',
+        ):
+            self.study_guide.validate()
+
+        # Duplicate content_id within a single section.
+        self.study_guide.sections = [
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_0', 'Heading', 'section_heading_0', '<p>Hi</p>'
+            )
+        ]
+        self.study_guide.next_content_id_index = 2
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsError,
+            'Duplicate content_id \'section_heading_0\' found',
+        ):
+            self.study_guide.validate()
+
+        # Duplicate content_id across two sections.
+        self.study_guide.sections = [
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_0', 'H1', 'section_content_1', '<p>C1</p>'
+            ),
+            study_guide_domain.StudyGuideSection.create_study_guide_section(
+                'section_heading_0', 'H2', 'section_content_2', '<p>C2</p>'
+            ),
+        ]
+        self.study_guide.next_content_id_index = 3
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsError,
+            'Duplicate content_id \'section_heading_0\' found',
+        ):
+            self.study_guide.validate()
+
+    def test_schema_version_checked_before_sections(self) -> None:
+        """Test schema version error precedes section validation errors."""
+        self.study_guide.sections_schema_version = 0
+        # Here we use MyPy ignore because we are assigning a dict where a list
+        # is expected to verify schema version is validated first.
+        self.study_guide.sections = {}  # type: ignore[assignment]
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsSchemaVersionError,
+            'Expected sections schema version to be %s'
+            % feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION,
+        ):
+            self.study_guide.validate()
 
     def test_sections_schema_version_type_validation(self) -> None:
         """Test validation of sections schema version type."""
@@ -421,17 +594,28 @@ class StudyGuideDomainUnitTests(test_utils.GenericTestBase):
         # replace the stored instance with a string in order to
         # trigger the validation error during update.
         self.study_guide.sections_schema_version = 'invalid_version'  # type: ignore[assignment]
-        self._assert_study_guide_validation_error(
-            'Expected sections schema version to be an integer'
-        )
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsSchemaVersionError,
+            'Expected sections schema version to be an integer',
+        ):
+            self.study_guide.validate()
+
+        self.study_guide.sections_schema_version = True
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsSchemaVersionError,
+            'Expected sections schema version to be an integer',
+        ):
+            self.study_guide.validate()
 
     def test_sections_schema_version_value_validation(self) -> None:
         """Test validation of sections schema version value."""
         self.study_guide.sections_schema_version = 0
-        self._assert_study_guide_validation_error(
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidSectionsSchemaVersionError,
             'Expected sections schema version to be %s'
-            % feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION
-        )
+            % feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION,
+        ):
+            self.study_guide.validate()
 
     def test_language_code_validation(self) -> None:
         """Test validation of language_code field."""
@@ -440,12 +624,18 @@ class StudyGuideDomainUnitTests(test_utils.GenericTestBase):
         # the stored instance with an integer in order to trigger the
         # validation error during update.
         self.study_guide.language_code = 0  # type: ignore[assignment]
-        self._assert_study_guide_validation_error(
-            'Expected language code to be a string'
-        )
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidLanguageCodeError,
+            'Expected language code to be a string',
+        ):
+            self.study_guide.validate()
 
         self.study_guide.language_code = 'xz'
-        self._assert_study_guide_validation_error('Invalid language code')
+        with self.assertRaisesRegex(
+            study_guide_domain_errors.InvalidLanguageCodeError,
+            'Invalid language code',
+        ):
+            self.study_guide.validate()
 
 
 class StudyGuideChangeDomainUnitTests(test_utils.GenericTestBase):

@@ -61,6 +61,7 @@ class MigrateStudyGuideJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_1_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=1,
             language_code='cs',
             version=1,
@@ -99,6 +100,7 @@ class MigrateStudyGuideJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_1_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=1,
             language_code='abc',
         )
@@ -114,6 +116,7 @@ class MigrateStudyGuideJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_2_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=1,
             language_code='en',
         )
@@ -128,7 +131,7 @@ class MigrateStudyGuideJobTests(job_test_utils.JobTestBase):
                 job_run_result.JobRunResult(
                     stderr=(
                         'STUDY GUIDE PROCESSED ERROR: "(\'study_guide_1_id\', '
-                        'ValidationError(\'Invalid language code: abc\''
+                        'InvalidLanguageCodeError(\'Invalid language code: abc\''
                         '))": 1'
                     )
                 ),
@@ -153,6 +156,7 @@ class MigrateStudyGuideJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_1_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=(
                 feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION
             ),
@@ -207,6 +211,7 @@ class AuditStudyGuideMigrationJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_1_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=1,
             language_code='abc',
         )
@@ -222,6 +227,7 @@ class AuditStudyGuideMigrationJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_2_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=1,
             language_code='en',
         )
@@ -236,7 +242,7 @@ class AuditStudyGuideMigrationJobTests(job_test_utils.JobTestBase):
                 job_run_result.JobRunResult(
                     stderr=(
                         'STUDY GUIDE PROCESSED ERROR: "(\'study_guide_1_id\', '
-                        'ValidationError(\'Invalid language code: abc\''
+                        'InvalidLanguageCodeError(\'Invalid language code: abc\''
                         '))": 1'
                     )
                 ),
@@ -261,6 +267,7 @@ class AuditStudyGuideMigrationJobTests(job_test_utils.JobTestBase):
             id=self.STUDY_GUIDE_1_ID,
             topic_id=self.TOPIC_1_ID,
             sections=[self.study_guide.sections[0].to_dict()],
+            next_content_id_index=self.study_guide.next_content_id_index,
             sections_schema_version=(
                 feconf.CURRENT_STUDY_GUIDE_SECTIONS_SCHEMA_VERSION
             ),
