@@ -597,8 +597,8 @@
     },
     {
       "name": "logged-out-user/feature-translation-opps-with-new-opps-model/view-translated-lesson-metadata-and-concept-cards",
-      "module": "core/tests/puppeteer-acceptance-tests/specs/logged-out-user/feature-translation-opps-with-new-opps-model/view-translated-lesson-metadata-and-concept-cards.spec.ts",
-      "framework": "puppeteer"
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-out-user/feature-translation-opps-with-new-opps-model/view-translated-lesson-metadata-and-concept-cards.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "voiceover-submitter/create-delete-and-update-status-of-voiceovers-of-the-explorations",
@@ -789,6 +789,11 @@
       "name": "logged-in-learner/view-a-collection",
       "module": "core/tests/puppeteer-acceptance-tests/specs/logged-in-learner/view-a-collection.spec.ts",
       "framework": "puppeteer"
+    },
+    {
+      "name": "logged-in-user/translation-migration-utility-regressions",
+      "module": "core/tests/playwright-acceptance-tests/specs/logged-in-user/translation-migration-utility-regressions.spec.ts",
+      "framework": "playwright"
     },
     {
       "name": "logged-in-learner/check-out-the-topic-and-see-what-to-do-next",

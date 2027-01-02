@@ -74,8 +74,29 @@ const paginationButtonPreviousSelector = '.e2e-test-pagination-button-previous';
 const paginationButtonNextSelector = '.e2e-test-pagination-button-next';
 const reviewContentContainerSelector = '.e2e-test-review-content-container';
 const opportunityStatusLabelSelector = '.e2e-test-opportunity-list-item-label';
+const opportunityLoadingPlaceholderSelector =
+  '.e2e-test-opportunity-loading-placeholder';
 const reviewCommentTextareaSelector = '.e2e-test-suggestion-review-message';
 const rteDisplaySelector = '.e2e-test-state-content-display';
+const selectedEntityTypeSelector = '.e2e-test-entity-type-selector-selected';
+const entityTypeOptionSelector = '.e2e-test-entity-type-selector-option';
+
+// How long to wait when checking whether the "Content Type" dropdown is
+// already open. The dropdown is toggled by a local click with no network call
+// behind it, so this only has to cover a render, and keeping it well below the
+// default probe timeout keeps the common closed case cheap.
+const dropdownStateProbeTimeoutMsecs = 2000;
+
+/**
+ * The options offered by the "Content Type" filter on the "Translate Text" and
+ * "Review Translations" tabs.
+ */
+export enum CONTENT_TYPE_FILTER {
+  ALL = 'All',
+  LESSONS = 'Lessons',
+  SKILLS = 'Skills',
+  TOPICS = 'Topics',
+}
 
 export class Contributor extends ExplorationEditor {
   /**
@@ -140,6 +161,7 @@ export class Contributor extends ExplorationEditor {
    * @param {string} topicName - The name of the topic to filter by.
    */
   async filterContentByTopic(topicName: string): Promise<void> {
+    await this.waitForOpportunityListToStabilize();
     await this.clickOnElementWithSelector(topicSelector);
 
     await this.expectElementToBeVisible(topicOptionSelector);
@@ -160,9 +182,82 @@ export class Contributor extends ExplorationEditor {
       throw new Error(`Option ${topicName} not found.`);
     }
 
-    await optionElement.click();
+    // Track the two-stage reload sequence triggered when selecting an uncached
+    // topic: TranslationTopicService.setActiveTopicId() first requests
+    // /gettranslatabletopicnames, then emits onActiveTopicChanged which starts
+    // the opportunities fetch (/opportunitiessummaryhandler/ or
+    // /getreviewableopportunities). Track both sequentially so we never return
+    // while either the lookup or the subsequent reload is still in flight.
+    const pendingTopicLookups = new Set<object>();
+    const pendingOpportunityLoads = new Set<object>();
+    let sawTopicLookup = false;
+    let sawOpportunityLoad = false;
 
-    await this.expectTextContentToBe(selectedTopicSelector, topicName);
+    const isTopicLookupRequest = (url: string): boolean =>
+      url.includes('/gettranslatabletopicnames');
+    const isOpportunitiesRequest = (url: string): boolean =>
+      url.includes('/opportunitiessummaryhandler/') ||
+      url.includes('/getreviewableopportunities');
+
+    const onRequest = (request: {url: () => string}): void => {
+      const url = request.url();
+      if (isTopicLookupRequest(url)) {
+        sawTopicLookup = true;
+        pendingTopicLookups.add(request);
+      } else if (isOpportunitiesRequest(url)) {
+        sawOpportunityLoad = true;
+        pendingOpportunityLoads.add(request);
+      }
+    };
+    const onRequestFinished = (request: {url: () => string}): void => {
+      pendingTopicLookups.delete(request);
+      pendingOpportunityLoads.delete(request);
+    };
+
+    const waitForPendingSet = async (
+      pendingSet: Set<object>,
+      stageLabel: string
+    ): Promise<void> => {
+      const deadline = Date.now() + 30000;
+      while (pendingSet.size > 0 && Date.now() < deadline) {
+        await this.page.waitForTimeout(50);
+      }
+      if (pendingSet.size > 0) {
+        throw new Error(
+          `Timed out waiting for ${stageLabel} after selecting topic "${topicName}".`
+        );
+      }
+    };
+
+    this.page.on('request', onRequest);
+    this.page.on('requestfinished', onRequestFinished);
+    this.page.on('requestfailed', onRequestFinished);
+
+    try {
+      await optionElement.click();
+
+      await this.expectTextContentToBe(selectedTopicSelector, topicName);
+
+      await waitForPendingSet(pendingTopicLookups, 'topic names lookup');
+
+      // Flush one browser macrotask turn after the lookup resolves so
+      // TranslationTopicService's .then() callback can emit
+      // onActiveTopicChanged and dispatch the opportunities request before we
+      // inspect pendingOpportunityLoads.
+      if (sawTopicLookup && !sawOpportunityLoad) {
+        await this.page.evaluate(
+          () => new Promise<void>(resolve => setTimeout(resolve, 0))
+        );
+      }
+
+      await waitForPendingSet(pendingOpportunityLoads, 'opportunities reload');
+    } finally {
+      this.page.off('request', onRequest);
+      this.page.off('requestfinished', onRequestFinished);
+      this.page.off('requestfailed', onRequestFinished);
+    }
+
+    await this.waitForOpportunityListToStabilize();
   }
 
   /**
@@ -614,6 +709,139 @@ export class Contributor extends ExplorationEditor {
    */
   async expectQuestionInReviewModalToBe(question: string): Promise<void> {
     await this.expectTextContentToBe(rteDisplaySelector, question);
+  }
+
+  /**
+   * Waits until the opportunity list has finished loading and its elements
+   * are stable. While the list is loading, its items are hidden and
+   * placeholder items are shown instead, so callers must not scan the list
+   * before it has settled.
+   */
+  private async waitForOpportunityListToStabilize(): Promise<void> {
+    const isPlaceholderHidden = async (): Promise<boolean> => {
+      return await this.page.evaluate((selector: string) => {
+        const placeholder = document.querySelector(selector);
+        return (
+          placeholder === null ||
+          (placeholder as HTMLElement).hidden ||
+          getComputedStyle(placeholder).display === 'none'
+        );
+      }, opportunityLoadingPlaceholderSelector);
+    };
+
+    await this.page.waitForFunction(
+      (selector: string) => {
+        const placeholder = document.querySelector(selector);
+        return (
+          placeholder === null ||
+          (placeholder as HTMLElement).hidden ||
+          getComputedStyle(placeholder).display === 'none'
+        );
+      },
+      opportunityLoadingPlaceholderSelector,
+      {timeout: 30000}
+    );
+
+    let previousElementIds: string[] = [];
+    let opportunityItemListChanged = true;
+    const stabilizationDurationMsecs = 30000;
+    const stabilizationTimeout = Date.now() + stabilizationDurationMsecs;
+
+    // TODO(#23395): Currently, the opportunity list is refreshed after the
+    // page is loaded. This causes the test to fail. We are using a workaround
+    // for now, by waiting for the opportunity list to be loaded.
+    // Once the issue is fixed, remove the following do-while loop.
+    do {
+      await this.page.waitForTimeout(200);
+
+      if (!(await isPlaceholderHidden())) {
+        previousElementIds = [];
+        opportunityItemListChanged = true;
+        continue;
+      }
+
+      const currentElementIds = await this.page.evaluate((selector: string) => {
+        const elements = document.querySelectorAll(selector);
+        return Array.from(elements)
+          .filter(el => {
+            const htmlEl = el as HTMLElement;
+            return (
+              !htmlEl.hidden && getComputedStyle(htmlEl).display !== 'none'
+            );
+          })
+          .map((el, index) => {
+            return el.textContent?.trim() || `element-${index}`;
+          });
+      }, opportunityItemSelector);
+
+      opportunityItemListChanged =
+        previousElementIds.length !== currentElementIds.length ||
+        !previousElementIds.every(
+          (id, index) => id === currentElementIds[index]
+        );
+
+      previousElementIds = currentElementIds;
+    } while (opportunityItemListChanged && Date.now() < stabilizationTimeout);
+
+    if (opportunityItemListChanged) {
+      throw new Error(
+        `Opportunity list did not stabilize within ${stabilizationDurationMsecs}ms ` +
+          `(${previousElementIds.length} items currently rendered).`
+      );
+    }
+  }
+
+  /**
+   * Selects an option in the "Content Type" filter.
+   * @param {CONTENT_TYPE_FILTER} contentType - The content type to filter the opportunity list by.
+   */
+  async selectContentTypeFilter(
+    contentType: CONTENT_TYPE_FILTER
+  ): Promise<void> {
+    await this.openContentTypeFilterDropdown();
+
+    await this.expectElementToBeVisible(entityTypeOptionSelector);
+    let optionElement: ElementHandle<Element> | null = null;
+    for (const option of await this.page.$$(entityTypeOptionSelector)) {
+      const optionText = await option.evaluate(el => el.textContent?.trim());
+      if (optionText === contentType) {
+        optionElement = option;
+        break;
+      }
+    }
+
+    if (!optionElement) {
+      throw new Error(`Content type option ${contentType} not found.`);
+    }
+
+    // Dispatched on the element itself so a mobile re-centre does not put the
+    // option under the sticky navigation bar.
+    await optionElement.evaluate(el => (el as HTMLElement).click());
+
+    await this.expectTextContentToBe(selectedEntityTypeSelector, contentType);
+  }
+
+  /**
+   * Opens the "Content Type" dropdown, unless it is already open.
+   */
+  private async openContentTypeFilterDropdown(): Promise<void> {
+    await this.expectElementToBeVisible(selectedEntityTypeSelector);
+    const dropdownIsOpen = await this.isElementVisible(
+      entityTypeOptionSelector,
+      true,
+      dropdownStateProbeTimeoutMsecs
+    );
+    if (dropdownIsOpen) {
+      return;
+    }
+
+    await this.page.waitForSelector(selectedEntityTypeSelector);
+    const toggle = await this.page.$(selectedEntityTypeSelector);
+    if (!toggle) {
+      throw new Error('Content type filter toggle not found.');
+    }
+    await toggle.evaluate(el => (el as HTMLElement).click());
+    await this.expectElementToBeVisible(entityTypeOptionSelector);
   }
 }
 

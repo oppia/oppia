@@ -2752,8 +2752,12 @@ export class ExplorationEditor extends BaseUser {
   /**
    * Function to update a card with content and insert a concept card.
    * @param {string} content - The content to be added to the card.
+   * @param {string} [skillName] - Optional exact skill description to select.
    */
-  async updateCardContentWithConceptCard(content: string): Promise<void> {
+  async updateCardContentWithConceptCard(
+    content: string,
+    skillName?: string
+  ): Promise<void> {
     await this.waitForStaticAssetsToLoad();
     await this.expectElementToBeVisible(stateEditSelector);
     await this.clickOnElementWithSelector(stateEditSelector);
@@ -2762,7 +2766,38 @@ export class ExplorationEditor extends BaseUser {
 
     // Add the concept card.
     await this.clickOnElementWithSelector(addSkillReviewComponentButton);
-    await this.clickOnElementWithSelector(skillItemInRTESelector);
+    if (skillName) {
+      const skillFilterInput = this.page.locator(skillNameInput).first();
+      if ((await skillFilterInput.count()) > 0) {
+        await skillFilterInput.waitFor({state: 'visible'});
+        await skillFilterInput.fill(skillName);
+      }
+
+      const skillItems = this.page.locator(`${skillItemInRTESelector}:visible`);
+      await skillItems.first().waitFor({state: 'visible'});
+      const count = await skillItems.count();
+      let matchedIndex = -1;
+      for (let i = 0; i < count; i++) {
+        const item = skillItems.nth(i);
+        const heading = item.locator('label.list-group-item-heading');
+        const labelText =
+          (await heading.count()) > 0
+            ? (await heading.first().textContent())?.trim()
+            : (await item.textContent())?.trim();
+        if (labelText === skillName) {
+          matchedIndex = i;
+          break;
+        }
+      }
+      if (matchedIndex === -1) {
+        throw new Error(
+          `Skill "${skillName}" was not found in the concept card skill selector.`
+        );
+      }
+      await skillItems.nth(matchedIndex).click();
+    } else {
+      await this.clickOnElementWithSelector(skillItemInRTESelector);
+    }
     await this.clickOnElementWithSelector(closeButtonForExtraModel);
 
     await this.clickOnElementWithSelector(saveContentButton);

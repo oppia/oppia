@@ -85,6 +85,8 @@ const previousCardButton = '.e2e-test-back-button';
 const mainContentSelector = '.e2e-test-main-content';
 const lessonLanguageSelector = '.oppia-content-language-selector';
 const lessonInfoModalHeaderSelector = '.e2e-test-lesson-info-modal-header';
+const lessonInfoModalObjectiveSelector = '.oppia-exploration-description';
+const lessonInfoModalTagsSelector = '.exploration-tags';
 const saveProgressButton = '.save-progress-btn';
 const saveProgressBtnTooltipSelector = '.save-progress-btn-tooltip';
 const signInBoxInSaveProressModalSelector = '.sign-in-box';
@@ -5665,6 +5667,28 @@ export class LoggedOutUser extends BaseUser {
       volunteerIdealistPageUrl,
       'Oppia Idealist page'
     );
+  }
+
+  /**
+   * Checks if the exploration objective in the lesson info modal matches
+   * the expected objective.
+   * @param {string} objective - The expected objective.
+   */
+  async expectLessonInfoModalObjectiveToBe(objective: string): Promise<void> {
+    await this.expectElementToBeVisible(lessonInfoModalObjectiveSelector);
+    await this.expectTextContentToMatch(
+      lessonInfoModalObjectiveSelector,
+      objective
+    );
+  }
+
+  /**
+   * Checks if the lesson info modal tags section contains the expected text.
+   * @param {string} tagText - The expected tags text.
+   */
+  async expectLessonInfoModalTagsToBe(tagText: string): Promise<void> {
+    await this.expectElementToBeVisible(lessonInfoModalTagsSelector);
+    await this.expectTextContentToContain(lessonInfoModalTagsSelector, tagText);
   }
 }
 

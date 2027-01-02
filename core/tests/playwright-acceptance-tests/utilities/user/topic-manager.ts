@@ -149,6 +149,9 @@ const assignSubtopicButton = '.e2e-test-assign-subtopic';
 const editSkillItemSelector = 'i.e2e-test-skill-item-edit-btn';
 const confirmSkillAssignationButton =
   'button.e2e-test-skill-assign-subtopic-confirm';
+const editConceptCardSelector = '.e2e-test-edit-concept-card';
+const saveConceptCardSelector = '.e2e-test-save-concept-card';
+const rteSelector = '.e2e-test-rte';
 const changeSubtopicAssignmentModal =
   '.oppia-change-subtopic-assignment-modal div.modal-content';
 const mobileSaveStoryChangesDropdown =
@@ -2916,6 +2919,20 @@ export class TopicManager extends BaseUser {
     }
 
     showMessage('Filtered skills match the expected skills.');
+  }
+
+  /**
+   * Updates the review material in the skill editor.
+   * @param {string} updatedMaterial - The updated review material.
+   */
+  async updateReviewMaterial(updatedMaterial: string): Promise<void> {
+    await this.expectElementToBeVisible(editConceptCardSelector);
+    await this.clickOnElementWithSelector(editConceptCardSelector);
+    await this.clearAllTextFrom(rteSelector);
+    await this.typeInInputField(rteSelector, updatedMaterial);
+    await this.clickOnElementWithSelector(saveConceptCardSelector);
+    await this.expectElementToBeVisible(saveConceptCardSelector, false);
+    showMessage('Updated review material.');
   }
 }
 export let TopicManagerFactory = (page: Page): TopicManager => {
