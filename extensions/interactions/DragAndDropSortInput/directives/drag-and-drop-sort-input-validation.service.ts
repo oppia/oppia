@@ -121,7 +121,10 @@ export class DragAndDropSortInputValidationService {
           }
         }
       }
-      return noOfMismatches === 1;
+      // The backend also rejects an ordering that is identical to the earlier
+      // rule (0 mismatches) when the exploration is published, so flag it here
+      // too (#17555).
+      return noOfMismatches <= 1;
     };
 
     for (var i = 0; i < answerGroups.length; i++) {
@@ -275,6 +278,31 @@ export class DragAndDropSortInputValidationService {
             rule.type === 'IsEqualToOrdering'
           ) {
             if (checkRedundancy(earlierRule, rule)) {
+              warningsList.push({
+                type: AppConstants.WARNING_TYPES.ERROR,
+                message:
+                  `Learner answer ${j + 1} from Oppia response ${i + 1} ` +
+                  'will never be matched because it is made redundant by ' +
+                  `answer ${ranges[k].ruleIndex + 1} from response ` +
+                  `${ranges[k].answerGroupIndex + 1}`,
+              });
+            }
+          }
+          // An ordering that has element X at position Y is always caught by
+          // an earlier "has element X at position Y" rule. The backend rejects
+          // this when the exploration is published (#17555), so warn here.
+          if (
+            earlierRule.type === 'HasElementXAtPositionY' &&
+            rule.type === 'IsEqualToOrdering'
+          ) {
+            const element = earlierRule.inputs.x as string;
+            const position = Number(earlierRule.inputs.y);
+            const ordering = rule.inputs.x as string[][];
+            if (
+              position >= 1 &&
+              position <= ordering.length &&
+              ordering[position - 1].includes(element)
+            ) {
               warningsList.push({
                 type: AppConstants.WARNING_TYPES.ERROR,
                 message:

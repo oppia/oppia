@@ -382,6 +382,110 @@ describe('DragAndDropSortInputValidationService', () => {
     ]);
   });
 
+  it('should catch an ordering identical to an earlier one-item-off rule', () => {
+    const identicalOrderingRule = Rule.createFromBackendDict(
+      {
+        rule_type: 'IsEqualToOrdering',
+        inputs: {
+          x: [['ca_0'], ['ca_3'], ['ca_2'], ['ca_1']],
+        },
+      },
+      'DragAndDropSortInput'
+    );
+    answerGroups[0].rules = [equalsListWithValuesRule, identicalOrderingRule];
+
+    var warnings = validatorService.getAllWarnings(
+      currentState,
+      customizationArgs,
+      answerGroups,
+      goodDefaultOutcome
+    );
+    expect(warnings).toEqual([
+      {
+        type: WARNING_TYPES.ERROR,
+        message:
+          'Learner answer 2 from Oppia response 1 will never be ' +
+          'matched because it is made redundant by answer 1 from response 1',
+      },
+    ]);
+  });
+
+  describe('when an ordering follows a "has element X at position Y" rule', () => {
+    let elementAAtPosition1Rule: Rule;
+
+    beforeEach(() => {
+      elementAAtPosition1Rule = Rule.createFromBackendDict(
+        {
+          rule_type: 'HasElementXAtPositionY',
+          inputs: {x: 'ca_0', y: 1},
+        },
+        'DragAndDropSortInput'
+      );
+    });
+
+    it('should catch the ordering made redundant by it', () => {
+      answerGroups[0].rules = [elementAAtPosition1Rule];
+
+      var warnings = validatorService.getAllWarnings(
+        currentState,
+        customizationArgs,
+        answerGroups,
+        goodDefaultOutcome
+      );
+      // The ordering in answer 1 of response 2 (goodRule1) has 'ca_0' at
+      // position 1.
+      expect(warnings).toEqual([
+        {
+          type: WARNING_TYPES.ERROR,
+          message:
+            'Learner answer 1 from Oppia response 2 will never be ' +
+            'matched because it is made redundant by answer 1 from response 1',
+        },
+      ]);
+    });
+
+    it('should not warn when the element is at another position', () => {
+      elementAAtPosition1Rule.inputs.y = 2;
+      answerGroups[0].rules = [elementAAtPosition1Rule];
+
+      var warnings = validatorService.getAllWarnings(
+        currentState,
+        customizationArgs,
+        answerGroups,
+        goodDefaultOutcome
+      );
+      expect(warnings).toEqual([]);
+    });
+
+    it('should not warn when the ordering comes first', () => {
+      answerGroups[0].rules = [goodRule1, elementAAtPosition1Rule];
+      answerGroups[1].rules = [goodRule2];
+
+      var warnings = validatorService.getAllWarnings(
+        currentState,
+        customizationArgs,
+        answerGroups,
+        goodDefaultOutcome
+      );
+      expect(warnings).toEqual([]);
+    });
+
+    it('should not warn when the position is past the end of the ordering', () => {
+      elementAAtPosition1Rule.inputs.y = 4;
+      answerGroups[0].rules = [elementAAtPosition1Rule];
+      answerGroups[1].rules = [equalsListWithAllowedValuesRule];
+
+      var warnings = validatorService.getAllWarnings(
+        currentState,
+        customizationArgs,
+        answerGroups,
+        goodDefaultOutcome
+      );
+      // The ordering in equalsListWithAllowedValuesRule has only 3 positions.
+      expect(warnings).toEqual([]);
+    });
+  });
+
   it('should catch non-distinct selected choices', () => {
     answerGroups[0].rules = [hasXBeforeYRule];
 
