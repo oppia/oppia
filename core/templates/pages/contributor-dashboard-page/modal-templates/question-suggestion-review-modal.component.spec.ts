@@ -739,6 +739,89 @@ describe('Question Suggestion Review Modal component', () => {
     expect(component.isFirstItem).toBeTrue();
   }));
 
+  it('should save edits to the displayed suggestion after navigating', fakeAsync(() => {
+    // Avoid changing the mock data that is shared with the other tests.
+    component.allContributions = cloneDeep(component.allContributions);
+    const editorModalInstance = {suggestionId: ''};
+    const originalQuestionDict =
+      component.allContributions['1'].suggestion.change_cmd.question_dict;
+    const newQuestionDict = cloneDeep(originalQuestionDict);
+    newQuestionDict.question_state_data.content.html = 'edited html';
+    spyOn(ngbModal, 'open').and.returnValue({
+      componentInstance: editorModalInstance,
+      result: Promise.resolve({
+        questionDict: newQuestionDict,
+        skillDifficulty: 0.6,
+      }),
+    } as NgbModalRef);
+    spyOn(component.editSuggestionEmitter, 'emit');
+
+    component.goToNextItem();
+    tick();
+    component.suggestion.change_cmd.skill_id = 'skill_1';
+    component.edit();
+    tick();
+
+    expect(editorModalInstance.suggestionId).toEqual('2');
+    expect(
+      component.allContributions['1'].suggestion.change_cmd.question_dict
+    ).toBe(originalQuestionDict);
+    expect(
+      component.allContributions['2'].suggestion.change_cmd.question_dict
+    ).toBe(newQuestionDict);
+    expect(component.editSuggestionEmitter.emit).toHaveBeenCalledWith(
+      jasmine.objectContaining({suggestionId: '2'})
+    );
+  }));
+
+  it('should reopen the displayed suggestion when editing is cancelled after navigating', fakeAsync(() => {
+    spyOn(ngbModal, 'open').and.callFake(() => {
+      return {
+        componentInstance: {},
+        result: Promise.reject(),
+      } as NgbModalRef;
+    });
+    spyOn(component.editSuggestionEmitter, 'emit');
+    component.allContributions = cloneDeep(component.allContributions);
+
+    component.goToNextItem();
+    tick();
+    component.suggestion.change_cmd.skill_id = 'skill_1';
+    component.edit();
+    tick();
+
+    expect(component.editSuggestionEmitter.emit).toHaveBeenCalledWith(
+      jasmine.objectContaining({suggestionId: '2'})
+    );
+  }));
+
+  it('should disable the edit button until the next question has loaded', fakeAsync(() => {
+    fixture.detectChanges();
+    component.allContributions = cloneDeep(component.allContributions);
+    component.allContributions['2'].suggestion.change_cmd.skill_id = 'skill_1';
+    const skillPromise = skillBackendApiService.fetchSkillAsync('skill_1');
+    let finishLoading!: () => void;
+    (skillBackendApiService.fetchSkillAsync as jasmine.Spy).and.returnValue(
+      new Promise<FetchSkillResponse>(resolve => {
+        finishLoading = () => resolve(skillPromise);
+      })
+    );
+    const editButton: HTMLButtonElement = fixture.nativeElement.querySelector(
+      '.e2e-test-question-suggestion-review-edit-button'
+    );
+    expect(editButton.disabled).toBeFalse();
+
+    component.goToNextItem();
+    tick();
+    fixture.detectChanges();
+    expect(editButton.disabled).toBeTrue();
+
+    finishLoading();
+    tick();
+    fixture.detectChanges();
+    expect(editButton.disabled).toBeFalse();
+  }));
+
   it('should throw Error if selection is null', fakeAsync(() => {
     component.remainingContributionIdStack = [];
     expect(() => {

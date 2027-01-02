@@ -80,6 +80,7 @@
     <div tooltip-placement="bottom">
       <button class="btn btn-secondary oppia-review-button e2e-test-question-suggestion-review-edit-button"
               *ngIf="reviewable"
+              [disabled]="!showQuestion"
               (click)="edit()">
         Edit
       </button>
