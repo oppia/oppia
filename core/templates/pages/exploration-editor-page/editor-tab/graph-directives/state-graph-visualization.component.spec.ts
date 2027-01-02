@@ -583,4 +583,71 @@ describe('State Graph Visualization Component when graph is redrawn', () => {
       expect(component.overallTransformStr).toBe('translate(465,487.5)');
     })
   );
+
+  it('should prevent default and trigger deletion on Enter and Space keydown', () => {
+    fixture.detectChanges();
+    component.isEditable = true;
+    component.initStateId = 'node_1';
+    component.nodeList = [
+      {
+        depth: 0,
+        offset: 0,
+        reachable: true,
+        y0: 10,
+        x0: 10,
+        yLabel: 5,
+        xLabel: 5,
+        height: 10,
+        width: 100,
+        id: 'node_1',
+        label: 'Introduction',
+        reachableFromEnd: true,
+        secondaryLabel: '',
+        style: '',
+        nodeClass: '',
+        canDelete: false,
+      },
+      {
+        depth: 1,
+        offset: 0,
+        reachable: true,
+        y0: 50,
+        x0: 10,
+        yLabel: 45,
+        xLabel: 5,
+        height: 10,
+        width: 100,
+        id: 'node_2',
+        label: 'Second Card',
+        reachableFromEnd: true,
+        secondaryLabel: '',
+        style: '',
+        nodeClass: '',
+        canDelete: true,
+      },
+    ];
+    spyOn(component.onDeleteFunction, 'emit');
+    fixture.detectChanges();
+
+    const deleteButtons = fixture.nativeElement.querySelectorAll(
+      '.e2e-test-delete-node text[role="button"]'
+    );
+    expect(deleteButtons.length).toBe(1);
+
+    const enterEvent = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      cancelable: true,
+    });
+    deleteButtons[0].dispatchEvent(enterEvent);
+    expect(enterEvent.defaultPrevented).toBe(true);
+    expect(component.onDeleteFunction.emit).toHaveBeenCalledWith('node_2');
+
+    const spaceEvent = new KeyboardEvent('keydown', {
+      key: ' ',
+      cancelable: true,
+    });
+    deleteButtons[0].dispatchEvent(spaceEvent);
+    expect(spaceEvent.defaultPrevented).toBe(true);
+    expect(component.onDeleteFunction.emit).toHaveBeenCalledTimes(2);
+  });
 });
