@@ -19,6 +19,7 @@
 from __future__ import annotations
 
 import os
+import threading
 
 from core import feconf, utils
 from core.domain import (
@@ -186,6 +187,41 @@ class StatisticsServicesTests(test_utils.GenericTestBase):
             ].num_times_solution_viewed_v2,
             1,
         )
+
+    def test_update_stats_keeps_both_of_two_overlapping_updates(self) -> None:
+        aggregated_stats: stats_domain.AggregatedStatsDict = {
+            'num_starts': 1,
+            'num_actual_starts': 0,
+            'num_completions': 0,
+            'state_stats_mapping': {},
+        }
+        save_stats_model = stats_services.save_stats_model
+
+        def run_other_update() -> None:
+            with datastore_services.get_ndb_context(namespace=self.namespace):
+                stats_services.update_stats('exp_id1', 1, aggregated_stats)
+
+        other_update = threading.Thread(target=run_other_update)
+
+        def save_after_other_update(
+            exploration_stats: stats_domain.ExplorationStats,
+        ) -> None:
+            if other_update.ident is None:
+                other_update.start()
+                other_update.join(timeout=5)
+            save_stats_model(exploration_stats)
+
+        with self.swap(
+            stats_services, 'save_stats_model', save_after_other_update
+        ):
+            stats_services.update_stats('exp_id1', 1, aggregated_stats)
+        other_update.join()
+
+        exploration_stats = stats_services.get_exploration_stats_by_id(
+            'exp_id1', 1
+        )
+        assert exploration_stats is not None
+        self.assertEqual(exploration_stats.num_starts_v2, 2)
 
     def test_update_stats_throws_if_exp_version_is_not_latest(self) -> None:
         """Test the update_stats method."""

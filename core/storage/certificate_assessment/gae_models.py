@@ -311,6 +311,64 @@ class CertificateAssessmentOfferingModel(base_models.VersionedModel):
         return offering_instance
 
 
+class CertificateAssessmentAttemptStateModel(base_models.BaseModel):
+    """Serializes starts and submissions for one learner and certificate."""
+
+    learner_id = datastore_services.StringProperty(required=True, indexed=True)
+    last_started_at = datastore_services.AwareDateTimeProperty(indexed=False)
+    last_submitted_index = datastore_services.IntegerProperty(
+        default=0, indexed=False
+    )
+
+    @classmethod
+    def get_or_create(
+        cls, learner_id: str, certificate_id: str
+    ) -> CertificateAssessmentAttemptStateModel:
+        """Reads the shared key inside the attempt transaction.
+
+        A missing record is only saved with a successful start or submission.
+        """
+        state_id = '%s.%s' % (learner_id, certificate_id)
+        return cls.get_by_id(state_id) or cls(
+            id=state_id, learner_id=learner_id
+        )
+
+    @staticmethod
+    def get_deletion_policy() -> base_models.DELETION_POLICY:
+        """Delete the derived state when the learner is deleted."""
+        return base_models.DELETION_POLICY.DELETE
+
+    @staticmethod
+    def get_model_association_to_user() -> (
+        base_models.MODEL_ASSOCIATION_TO_USER
+    ):
+        """The source attempts already export both values in Takeout."""
+        return base_models.MODEL_ASSOCIATION_TO_USER.NOT_CORRESPONDING_TO_USER
+
+    @classmethod
+    def has_reference_to_user_id(cls, user_id: str) -> bool:
+        """Whether the learner has any attempt state."""
+        return (
+            cls.query(cls.learner_id == user_id).get(keys_only=True) is not None
+        )
+
+    @classmethod
+    def apply_deletion_policy(cls, user_id: str) -> None:
+        """Delete all attempt state for this learner."""
+        keys = cls.query(cls.learner_id == user_id).fetch(keys_only=True)
+        datastore_services.delete_multi(keys)
+
+    @classmethod
+    def get_export_policy(cls) -> Dict[str, base_models.EXPORT_POLICY]:
+        """The learner's attempts already contain these values."""
+        return {
+            **super(cls, cls).get_export_policy(),
+            'learner_id': base_models.EXPORT_POLICY.NOT_APPLICABLE,
+            'last_started_at': base_models.EXPORT_POLICY.NOT_APPLICABLE,
+            'last_submitted_index': base_models.EXPORT_POLICY.NOT_APPLICABLE,
+        }
+
+
 class CertificateAssessmentAttemptModel(base_models.BaseModel):
     """Storage model for a certificate assessment attempt.
 

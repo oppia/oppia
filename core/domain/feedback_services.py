@@ -957,8 +957,7 @@ def enqueue_feedback_message_instant_email_task_transactional(
     )
 
 
-@transaction_services.run_in_transaction_wrapper
-def _enqueue_feedback_thread_status_change_email_task_transactional(
+def _enqueue_feedback_thread_status_change_email_task(
     user_id: str,
     reference: feedback_domain.FeedbackMessageReference,
     old_status: str,
@@ -1037,7 +1036,9 @@ def _add_feedback_message_reference_transactional(
         )
         model.update_timestamps()
         model.put()
-        enqueue_feedback_message_batch_email_task(user_id)
+        transaction_services.call_on_commit(
+            lambda: enqueue_feedback_message_batch_email_task(user_id)
+        )
 
 
 @transaction_services.run_in_transaction_wrapper
@@ -1089,7 +1090,9 @@ def pop_feedback_message_references_transactional(
         )
         model.update_timestamps()
         model.put()
-        enqueue_feedback_message_batch_email_task(user_id)
+        transaction_services.call_on_commit(
+            lambda: enqueue_feedback_message_batch_email_task(user_id)
+        )
 
 
 @transaction_services.run_in_transaction_wrapper
@@ -1268,7 +1271,7 @@ def _send_feedback_thread_status_change_emails(
         recipient_list, can_recipients_receive_email
     ):
         if can_receive_email:
-            _enqueue_feedback_thread_status_change_email_task_transactional(
+            _enqueue_feedback_thread_status_change_email_task(
                 recipient_id, feedback_message_reference, old_status, new_status
             )
 
